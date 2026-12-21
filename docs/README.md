@@ -1,0 +1,20 @@
+# 北京胡同旅游导览 · 文档导航
+
+**当前阶段为调研与规划收尾（Day 1 完成）。** 已通过两波 14 路调研形成 **「推荐」** 方案（史家胡同 + 纯静态 Web + JSON/LocalStorage + 内联 SVG 导览图，见 [ADR-001](01-research/adr-001-topic-and-stack.md)），**待用户确认后转为「已确认」并启动 Day 2 编码**。
+
+| 要做的事 | 文档入口 |
+|---|---|
+| 查看整体目标、规范与总索引 | [AGENTS.md](../AGENTS.md) |
+| 核对课程要求、评分权重与页数预算 | [课程要求与追溯矩阵](00-course-requirements.md) |
+| 查看选题横向对比与决策记录 | [7 胡同首轮对比](01-research/topic-comparison.md) · [七项复核评分](01-research/scoring-rubric.md) · [技术对比](01-research/tech-comparison.md) · [ADR-001](01-research/adr-001-topic-and-stack.md) |
+| 查阅调研流程、规范与模板 | [调研流程](01-research/README.md) · [核验规范](01-research/research-guidelines.md) · [候选模板](01-research/candidate-template.md) |
+| 查阅各候选独立档案 | [H01 史家](01-research/candidates/H01-shijia.md) · [H02 杨梅竹](01-research/candidates/H02-yangmeizhuxiejie.md) · [H03 南锣](01-research/candidates/H03-nanluoguxiang.md) · [H04 砖塔](01-research/candidates/H04-zhuanta.md) · [H05 什刹海](01-research/candidates/H05-shichahai.md) · [H06 五道营](01-research/candidates/H06-wudaoying.md) · [H07 烟袋斜街](01-research/candidates/H07-yandaixiejie.md) |
+| 查阅史家胡同摘要、POI 与来源表 | [半页摘要](01-research/hutong-summary-half-page.md) · [POI 采集表](01-research/poi-data-sheet.md) · [来源登记](01-research/source-register.md) |
+| 查阅计划书、需求优先级与任务分工 | [项目计划书 (DOC-01)](02-plan/project-plan.md) · [功能优先级](02-plan/requirements-and-priority.md) · [任务分配表](02-plan/task-allocation.md) |
+| 查阅系统架构、数据结构与原型 | [设计说明书 (DOC-02)](03-design/design-spec.md) |
+| 查阅每日站会记录（`PROC-03`） | [Day 1](04-process/standups/day1.md) · [Day 2](04-process/standups/day2.md) · [Day 3](04-process/standups/day3.md) · [Day 4](04-process/standups/day4.md) · [Day 5](04-process/standups/day5.md) |
+| 查阅每日进度报告（`PROC-01`） | [Day 1](04-process/daily-reports/day1.md) · [Day 2](04-process/daily-reports/day2.md) · [Day 3](04-process/daily-reports/day3.md) · [Day 4](04-process/daily-reports/day4.md) · [Day 5](04-process/daily-reports/day5.md) |
+| 评估风险、审查、Bug 与测试 | [风险预案](04-process/risk-and-contingency.md) · [问题台账](04-process/bugs.md) · [审查记录](04-process/reviews/README.md) · [Day 3 集成测试](04-process/tests/integration-test-day3.md) · [Day 4 系统测试](04-process/tests/system-test-day4.md) |
+| 查阅用户手册与答辩总结 | [用户手册 (DOC-03)](05-manual/user-manual.md) · [项目总结 (DOC-04)](06-summary-defense/project-summary.md) · [PPT 大纲与演示脚本](06-summary-defense/defense-outline-and-script.md) |
+
+> 正式提交包 `DOC-01`~`DOC-04` 合计预算 **10 页 A4**（上限 10 页）；`docs/01-research/` 与 `docs/04-process/` 为内部过程追溯档案。
