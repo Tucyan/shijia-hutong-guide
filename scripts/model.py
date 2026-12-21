@@ -105,13 +105,14 @@ def components():
             x,z=math.cos(a),math.sin(a)
             b(x*.48,3+i*.19,z*.48,abs(x)+.2,.24,abs(z)+.2,bark)
             b(x,3.74+i*.19,z,.24,1.6,.24,bark)
-        for i in range(39):
+        for i in range(54):
             a=i*2.4
-            r=math.sqrt(rng.random())*(2 if m==fall else 2.6)
+            r=math.sqrt(rng.random())*(2.45 if m==fall else 2.86)
             x,z=r*math.cos(a),r*math.sin(a)
             y=6.7-r*.88+rng.uniform(-.68,.65)
             w=rng.uniform(.85,1.7)
             b(x,y,z,w,1.3,w,m,.68+(y-3)*.126)
+            if i%2==0:b(x*1.18,y+.31,z*1.18,.76,.8,.82,m,.9+(y-3)*.1)
             if key in ['persimmon','crabapple']:
                 b(x,y-.7,z,.21,.23,.22,orange if key=='persimmon' else red,1.22)
         finish(component=True)
@@ -125,6 +126,11 @@ def components():
     b(0,0,0,1.1,.73,.49,light)
     for i in row(8,.073):b(0,i,.25,.92,.038,.05,dark)
     finish(component=True)
+    start('boundary')
+    b(0,1.24,0,1,2.48,.28,grey)
+    b(0,2.55,0,1,.17,.46,tile)
+    b(0,.23,0,1,.46,.34,dark)
+    finish()
     for i in range(5):
         start('lane-'+str(i))
         w=9
@@ -255,7 +261,12 @@ def gate(n):
             b(.733*t,1.74,-.41,1.45,3.27,.23,m)
             for x in row(6,.23):b(.733*t+x,1.77,-.284,.21,3.07,.036,m,1.08)
             b(.26*t,1.72,-.23,.19,.26,.095,gold if main else base)
-            b(.26*t,1.59,-.17,.12,.16,.06,coal)
+            for dx in [-.064,.064]:b(.26*t+dx,1.59,-.163,.035,.162,.037,base)
+            b(.26*t,1.51,-.163,.16,.038,.037,base)
+            if n==53:
+                b(t*1.394,1.78,-.238,.044,3.04,.049,yellow)
+                b(t*.72,3.25,-.238,1.36,.05,.053,yellow)
+                b(t*1.22,3.14,-.238,.089,.21,.053,yellow)
             if n in [53,55]:
                 for y in [.61,2.79]:b(t*1.21,y,-.23,.5,.104,.044,gold)
         if main:
@@ -263,7 +274,13 @@ def gate(n):
             if n==53:
                 for y,w,d in [(1.17,.56,.61),(1.54,.67,.64),(1.74,.5,.47)]:
                     b(t*1.97,y,.76,w,.38,d,ivory)
-                for dx in [-.19,.19]:b(t*1.97+dx,1.59,1.1,.057,.066,.053,dark)
+                for dx in [-.19,.19]:
+                    b(t*1.97+dx,1.59,1.1,.067,.076,.053,dark)
+                    b(t*1.97+dx,1.96,.76,.15,.17,.17,cream)
+                    b(t*1.97+dx,1.08,1.05,.17,.22,.28,ivory)
+                for j in range(9):
+                    b(t*1.97+.34*math.cos(j*.7),1.61+.33*math.sin(j*.7),.52,.19,.19,.23,cream)
+                b(t*1.97,1.48,1.25,.15,.105,.09,light)
                 b(t*1.97,1.41,1.12,.32,.14,.24,pave)
         if n in [32,53,24,51]:use('lantern',t*2.45,h-.24,.74)
         if n==45:
@@ -271,6 +288,12 @@ def gate(n):
         if n==24:
             b(t*1.7,2,.424,.3,2.51,.07,store)
             for y in row(8,.29):b(t*1.7,y+2,.465,.12,.13,.025,gold)
+    if n==53:
+        b(0,3.76,.314,5.61,.74,.084,ivory)
+    if n in [45,55,24,51]:
+        for side in [-1,1]:
+            for i in range(4):
+                b(side*1.7,h-.53+i*.114,.53,.43+i*.27,.115,.51,wine if i%2 else wood)
     if n==41:
         for x in row(19,.154):b(x,1.51,-.34,.052,3,.12,coal)
         for y in [.29,2.51]:b(0,y,-.34,3,.12,.15,coal)
@@ -306,6 +329,12 @@ references={
 }
 scene=dict(schemaVersion=1,paletteId=pal,instances=[],frontages={},footprints=[])
 def place(key,x,z,a=0,k=1,y=0):
+    if key in ['lamp','garden','locust','ginkgo']:
+        if not (root/'models'/('prop-'+key)).exists():
+            start('prop-'+key)
+            use(key,0,0,0)
+            finish()
+        key='prop-'+key
     scene['instances'].append(dict(instanceId='item-'+str(len(scene['instances'])),assetId=key,position=vec(x,y,z),yawDeg=round(a,5),scale=k))
 
 line=sorted(set(tuple(v) for h in osm['highways'] if h['name']=='史家胡同' for v in h['polyline_xz_m']))
@@ -358,6 +387,15 @@ def street_scene():
         finish('east-context_junction_bjd_REFONLY_01.jpg' if east else 'west-junction_junction_commons_CCBYSA4_01.jpg','' if east else '坡顶标识墙')
         place(key,737 if east else 13,-14 if east else -6)
     scene['centerline']=line
+    start('hedges')
+    for i in range(128):
+        x=19+i*5.55
+        for t in [-1,1]:
+            z=street(x)[0]+t*4.85
+            for j in range(7):
+                b(x+rng.uniform(-1.6,1.6),.046,z+rng.uniform(-1.76,.65),.105,.018,.078,fall if j%3 else earth)
+    finish()
+    place('hedges',0,0)
     zones={-1:[],1:[]}
     pending={50:156,47:214,45:251,41:285,32:354,11:548,8:626}
     for p in pois:
@@ -387,8 +425,15 @@ def street_scene():
             if t>0:gap=min(gap,min(abs(x-u)-2.5 for u in [186,317,561,662]))
             if gap>4.36:
                 place('lane-'+str(rng.randrange(5)),x,z+t*6.09,yaw)
+            else:
+                for j in range(-4,5):
+                    u=x+j
+                    if min(abs(u-v)-w for v,w in zones[t])<.38:continue
+                    if t>0 and min(abs(u-v) for v in [186,317,561,662])<2.8:continue
+                    zz,aa=street(u)
+                    place('boundary',u,zz+t*6.27,aa)
             if gap>1 and (i+(t==1))%2==0:
-                place(rng.choice(['ginkgo','locust','locust']),x,z+t*4.24,yaw,rng.choice([.86,1,1.21]))
+                place(rng.choice(['ginkgo','locust','locust']),x,z+t*4.24,yaw,rng.choice([1.04,1.15,1.32]))
             if i%4==1 and gap>1:place('lamp',x+1.3,z+t*4.57,yaw)
             if gap>5 and i%3==1:place('garden',x+2,z+t*5.44,yaw)
     return zones
@@ -436,7 +481,14 @@ def outskirts(zones):
         if model['boxes']:
             finish('osm.json',item['osm_id'],'轮廓按条带近似，街面和地标优先，屋面和高度推断')
             place(key,*origin,-angle)
+    occupied=unary_union([mask]+[Polygon(o['polygon_xz_m']).buffer(0) for o in osm['buildings']])
     for t in [-1,1]:
+        for distance in [31,44,57]:
+            for x in range(24,730,10):
+                z=street(x)[0]+t*distance
+                if occupied.intersects(box(x-5,z-4,x+5,z+4)):continue
+                if rng.random()<.21:place('locust',x,z,0,1.36)
+                else:place('lane-'+str(rng.randrange(5)),x,z-t*3,180 if t>0 else 0)
         for i in range(77):
             x=24+i*9
             z=street(x)[0]+t*18
@@ -448,3 +500,4 @@ if __name__=='__main__':
     components()
     outskirts(street_scene())
     save(root/'scenes/shijia-hutong.json',scene)
+

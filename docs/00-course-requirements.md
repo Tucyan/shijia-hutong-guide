@@ -43,7 +43,7 @@
 | `FUNC-UX-03` | MUST 文字内容展示 | 京味高对比度排版、核验/开放标签、礼仪与隐私提醒 | `IT-02` | 未开始 |
 | `FUNC-UX-04` | MUST 基本错误处理 | 权限拒绝降级、SQLite 异常恢复、3D WebGL 降级、空搜索/空手记态 | `IT-04`、`IT-05b`、`ST-04a/b/c` | 未开始 |
 | `FUNC-AUDIO-01` | COULD/额外功能（P1/P2） | 语音播放 / 讲解（Android TTS 播报 `audio_script`，V1.1 可挂授权音频）；**非 P0 阻塞项，过往项目曾有“模拟器正常、真机不能播放”，验收须真机实测**，失败降级文字稿 | `IT-08`（真机必测）、`ST-04a` | 未开始 |
-| `FUNC-VOXEL-01` | P1 体素胡同 3D 游览 | 离线 WebView + Three.js 轻量化廊道（按 8 个 OSM 节点或面中心相对落位，标「示意沙盘 · 非测绘复原」；支持 2.5D 降级） | [资产契约](03-design/voxel-assets.md)、Day 2 Spike、`IT-09` | 独立实验已有，App 未实现 |
+| `FUNC-VOXEL-01` | P1 体素胡同 3D 游览 | 离线 WebView + Three.js 轻量化廊道（按 8 个 OSM 节点或面中心相对落位，标「示意沙盘 · 非测绘复原」；支持 2.5D 降级） | [资产契约](03-design/voxel-assets.md)、Day 2 Spike、`IT-09` | [全街离线预览](../DELIVERY_REPORT.md)已完成桌面抽测，App 未集成 |
 | `FUNC-JOURNAL-01` | P1 漫游手记与潮流导出 | 图文记录 + 2 套社交模板率先落地（报刊特刊/拍立得 `3:4`）+ 复制文案 + ViewShot 导出分享 | `ST-06` | 未开始 |
 | `FUNC-STAMP-01` | P1 电子拍照打卡盖章册 | 原创矢量印章（标「非官方实体章」）+ 拍照/相册打卡 + 隐私提示 + 动效入库 + 长图导出 | `ST-07` | 未开始 |
 

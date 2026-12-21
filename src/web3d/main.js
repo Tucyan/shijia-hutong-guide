@@ -1,0 +1,334 @@
+import * as T from 'three'
+const {models,components,places,scene,colors}=DATA
+const $=id=>document.getElementById(id), canvas=$('view'), jump=$('jump')
+const world=new T.Scene(), camera=new T.PerspectiveCamera(63,1,.06,1800)
+const rad=Math.PI/180, V=T.Vector3, clamp=T.MathUtils.clamp
+const site=scene.frontages, entries=Object.keys(places), keys=new Set()
+const send=o=>window.ReactNativeWebView?.postMessage(JSON.stringify(o))
+function street(x){
+ const l=scene.centerline
+ for(let i=1;i<l.length;i++){
+  let [a,b]=l[i-1],[c,d]=l[i]
+  if(x<=c)return b+(d-b)*(x-a)/(c-a)
+ }
+ return -7.18
+}
+for(let id of entries){
+ let [,n,title,p]=places[id]
+ jump.add(new Option(n+' · '+title+(p?'':'（区间示意）'),id))
+}
+for(let [id,name] of [['west','西口'],['east','东口']])jump.add(new Option(name,id))
+let renderer,mode='',selected='yard-53',yaw=0,pitch=0,dirty=true,broken=false
+const light=new T.DirectionalLight(0xffebca,2.26)
+const pos=camera.position
+function transform(p,a,k){
+ return new T.Matrix4().makeRotationY((a||0)*rad).scale(new V(k,k,k)).setPosition(...p)
+}
+const geometry=new T.BoxGeometry()
+const mat=new T.MeshLambertMaterial()
+mat.onBeforeCompile=shader=>{
+ shader.vertexShader='attribute float kind; varying float stoneKind; varying vec3 wp; varying vec3 wn;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+ #include <begin_vertex>
+ stoneKind=kind;
+ wp=(instanceMatrix*vec4(position,1.)).xyz;
+ wn=normalize(mat3(instanceMatrix)*normal);`)
+ shader.fragmentShader='varying float stoneKind; varying vec3 wp; varying vec3 wn;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ #include <color_fragment>
+ float k=stoneKind;
+ vec2 uv=abs(wn.z)>.6?wp.xy:wp.zy;
+ if(abs(wn.y)>.6)uv=wp.xz;
+ float fade=1.-smoothstep(10.,42.,distance(cameraPosition,wp));
+ if(k<2.5 || k==18. || k==19. || k==31. || k==10.){
+   vec2 p=uv/(k==10.?vec2(.94,.52):vec2(.43,.155));
+   p.x+=.5*mod(floor(p.y),2.);
+   float f=fract(sin(dot(floor(p),vec2(31.5,78.1)))*437.1);
+   vec2 edge=min(fract(p),1.-fract(p));
+   float joint=1.-smoothstep(.012,.048,min(edge.x*2.5,edge.y));
+   diffuseColor.rgb*=1.+fade*(.22*(f-.5)+.27*joint);
+ }
+ if(k==4.){
+   float tube=cos(wp.x*40.);
+   diffuseColor.rgb*=1.+fade*(.3*tube-.17*abs(tube));
+ }
+ if(k==26.){
+   diffuseColor.rgb*=.72+.44*smoothstep(1.2,2.7,wp.y);
+ }
+ if(k==9.)diffuseColor.rgb*=1.+.12*fade*fract(sin(dot(floor(wp.xz*30.),vec2(45.,53.)))*442.);
+ `)
+}
+function populate(){
+ const batches=new Map()
+ function add([boxes,parts],matrix,batch){
+  for(let [x,y,z,w,h,d,m,s] of boxes){
+   let mm=new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z).premultiply(matrix)
+   batch.push([mm,new T.Color(colors[m]).multiplyScalar(s*s),m])
+  }
+  for(let c of parts)add(components[c.componentId],matrix.clone().multiply(transform(c.position,c.yawDeg,c.scale??1)),batch)
+ }
+ for(let i of scene.instances){
+  const id=i.instanceId,p=i.position||site[id],model=models[i.assetId||places[id][0]]
+  const key=i.poiId?id:Math.floor(p[0]/35)+'/'+Math.floor(p[2]/35)
+  if(!batches.has(key))batches.set(key,[])
+  add(model,transform(p,i.yawDeg,i.scale),batches.get(key))
+ }
+ let count=0
+ for(let [key,batch] of batches){
+  const mesh=new T.InstancedMesh(geometry.clone(),mat,batch.length)
+  const kinds=new Float32Array(batch.length)
+  batch.forEach(([mm,c,k],i)=>{mesh.setMatrixAt(i,mm);mesh.setColorAt(i,c);kinds[i]=k})
+  mesh.geometry.setAttribute('kind',new T.InstancedBufferAttribute(kinds,1))
+  mesh.castShadow=mesh.receiveShadow=true
+  mesh.name=key
+  world.add(mesh)
+  count+=batch.length
+ }
+ console.log('boxes',count)
+ world.add(new T.HemisphereLight(0xfff8ed,0xcab696,1.98),light,light.target)
+ light.castShadow=true
+ const r=innerWidth<800?1024:2048
+ light.shadow.mapSize.set(r,r)
+ Object.assign(light.shadow.camera,{left:-41,right:41,top:41,bottom:-41,near:.1,far:149})
+ light.shadow.normalBias=.035
+ light.shadow.bias=-.00022
+ light.shadow.camera.updateProjectionMatrix()
+}
+const chart=document.createElement('canvas')
+canvas.after(chart)
+let pins=[]
+function drawMap(){
+ const w=innerWidth,h=innerHeight,c=chart.getContext('2d')
+ chart.style.width=w+'px';chart.style.height=h+'px'
+ chart.width=w*2;chart.height=h*2;c.scale(2,2)
+ const cols=w>700?5:3,rows=15/cols,step=(h-(w>700?210:195))/rows
+ pins=[]
+ c.fillStyle='#f4eee1';c.fillRect(0,0,w,h)
+ const poly=(points,fill)=>{
+  c.fillStyle=fill;c.beginPath();for(let [x,y] of points)c.lineTo(x,y);c.closePath();c.fill()
+ }
+ for(let row=0;row<rows;row++){
+  let y=(w>700?124:138)+(row+.5)*step
+  c.fillStyle='#cebea4';c.fillRect(0,y,w,6)
+  for(let j=0;j<cols;j++){
+   const id=entries[row*cols+j],x=(j+.5)*w/cols
+   let a=Math.min(43,w/cols*.31,step*.34),b=y-4
+   pins.push([x,y,id])
+   c.save();c.translate(x,b);c.scale(a,a)
+   poly([[-1,0],[0,.4],[1,0],[0,-.42]],'#b6aa95')
+   poly([[-.8,-.65],[0,-.32],[0,.28],[-.8,-.05]],'#ada59a')
+   poly([[0,-.32],[.8,-.65],[.8,-.05],[0,.28]],'#766557')
+   poly([[-1,-.64],[-.59,-1.15],[.36,-.76],[0,-.24]],id===selected?'#a8442e':'#536468')
+   poly([[0,-.24],[.36,-.76],[1,-.63]],'#35454b')
+   c.restore()
+   c.textAlign='center';c.font='bold 13px system-ui';c.fillStyle=id===selected?'#a23c20':'#42382c'
+   c.fillText(places[id][1]+(places[id][3]?'':' · 区间'),x,y+a*.43+14)
+  }
+ }
+}
+function setMode(next){
+ mode=broken?'map':next
+ chart.hidden=mode!=='map';canvas.hidden=!chart.hidden
+ $('lift').hidden=mode!=='fly';$('stick').hidden=mode==='map'||mode==='all'
+ for(let id of ['walk','fly','map','all'])$(id).classList.toggle('active',id===mode)
+ $('guide').textContent=mode==='map'?'点选院落 · 按街序排列 · 区间示意定位 · 非实测坐标':
+ mode==='all'?'点击街段飞往该处 · 滚轮拉近':'拖动环顾 · WASD 移动 · Shift 加速 · '+(mode==='fly'?'E 上升 / Q 下降 · H 隐藏界面':'沿主巷步行 · F 飞行')
+ if(mode==='map')drawMap()
+ dirty=true
+}
+function aim(x,y,z){
+ const v=new V(x,y,z).sub(pos)
+ yaw=Math.atan2(-v.x,-v.z);pitch=Math.atan2(v.y,Math.hypot(v.x,v.z))
+}
+function focus(id,notify=false){
+ if(!places[id]&&!['west','east'].includes(id))return
+ selected=jump.value=id
+ const [x,,z]=site[id]||(id==='west'?[13,0,-6]:[737,0,-14])
+ const t=Math.sign(street(x)-z)
+ if(mode==='map')drawMap()
+ else{
+  if(mode!=='walk')setMode('fly')
+  if(mode==='walk')pos.set(x-1.8*t,1.68,street(x)+2*t)
+  else {
+   const wide=Math.max(1,1.17/camera.aspect)*(id==='yard-59'?1.23:1)
+   pos.set(x-3.55*t*Math.min(1.35,wide),3.19,street(x)+(camera.aspect<.8?1.92:3.12)*t)
+  }
+  if(mode==='fly'&&['yard-11','yard-20'].includes(id)){
+   const tall=id==='yard-20'
+   pos.set(x-5*t,tall?13:10,street(x)+1*t)
+   aim(x,tall?6:3.4,z-6*t)
+  }else aim(x,id==="yard-59"?2.88:2.3,z)
+ }
+ if(notify&&places[id])send({type:'selectPoi',poiId:places[id][4]})
+ label(id)
+ dirty=true
+}
+function label(id){
+ let p=places[id]
+ const far=mode!=='map'&&p&&Math.abs(pos.x-site[id][0])>18
+ if(far){$('info').textContent='距西口约 '+Math.round(pos.x)+' 米';return}
+ $('info').textContent=p?p[1]+'  ·  '+p[2]+(!p[3]?'　区间示意定位 · 非实测坐标':'')+(['yard-42','yard-50'].includes(id)?'（外观推断）':''):
+ id==='west'?'西口 · 东四南大街':id==='east'?'东口 · 朝阳门南小街':'史家胡同　西 ← 746 m → 东'
+}
+function overview(){
+ if(broken)return
+ setMode('all')
+ pos.set(373,Math.max(168,734/camera.aspect),67)
+ aim(373,0,-4);label('')
+}
+function change(m){
+ if(broken)return
+ if(mode==='map'||mode==='all'){setMode(m);focus(selected);if(m==='fly')return}
+ setMode(m)
+ if(m==='walk'){
+  pos.x=clamp(pos.x,1,745);pos.z=street(pos.x);pos.y=1.68;pitch=.09;yaw=pos.x<700?-Math.PI/2:Math.PI/2
+ }else if(pos.y<3){pos.y=5;pitch=-.34}
+}
+$('walk').onclick=()=>change('walk')
+$('fly').onclick=()=>change('fly')
+$('map').onclick=()=>{setMode('map');label(selected)}
+$('all').onclick=overview
+$('info').onclick=()=>focus(selected)
+jump.onchange=()=>{focus(jump.value,true);jump.blur()}
+function fallback(reason){
+ broken=true;setMode('map');label(selected);send({type:'fallback2D',reason})
+}
+function receive(e){
+ try{
+ const m=typeof e.data==='string'?JSON.parse(e.data):e.data
+ if(m.type==='resetCamera')overview()
+ if(m.type==='focusPoi'){
+  const id=entries.find(i=>places[i][4]===m.poiId)
+  if(id){if(!broken&&mode==='map')setMode('fly');focus(id)}
+ }
+ }catch{}
+}
+window.addEventListener('message',receive)
+document.addEventListener('message',receive)
+const ray=new T.Raycaster()
+function pick(x,y){
+ camera.updateMatrixWorld()
+ ray.setFromCamera({x:2*x/innerWidth-1,y:1-2*y/innerHeight},camera)
+ if(mode==='all'){
+  let point=ray.ray.intersectPlane(new T.Plane(new V(0,1,0),0),new V())
+  if(point){
+   setMode('fly')
+   const a=clamp(point.x,0,746)
+   pos.set(a,29,street(a)+17);aim(a,0,street(a))
+  }
+  return
+ }
+ const hit=ray.intersectObjects(world.children.filter(m=>m.isMesh&&m.visible),false)[0]
+ if(hit&&places[hit.object.name])focus(hit.object.name,true)
+}
+chart.onpointerdown=e=>{
+ const pin=pins.find(([x,y])=>Math.abs(e.clientX-x)<55&&Math.abs(e.clientY-y)<52)
+ if(pin)focus(pin[2],true)
+}
+let drag,dx=0,dy=0
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId)
+ drag=[e.clientX,e.clientY,yaw,pitch]
+}
+canvas.onpointermove=e=>{
+ if(!drag||mode==='all')return
+ yaw=drag[2]-(e.clientX-drag[0])*.005
+ pitch=clamp(drag[3]-(e.clientY-drag[1])*.005,-1.55,1.52);dirty=true
+}
+canvas.onpointerup=e=>{
+ if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5)pick(e.clientX,e.clientY)
+ drag=null
+}
+canvas.onpointercancel=()=>drag=null
+canvas.onwheel=e=>{
+ if(mode==='all'){pick(e.clientX,e.clientY);return}
+ pos.addScaledVector(camera.getWorldDirection(new V()),-Math.sign(e.deltaY)*1.4);dirty=true
+}
+const stick=$('stick')
+stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);joystick(e)}
+function joystick(e){
+ const rect=stick.getBoundingClientRect()
+ dx=clamp((e.clientX-rect.left-55)/34,-1,1)
+ dy=clamp((e.clientY-rect.top-55)/34,-1,1)
+ stick.firstChild.style.transform='translate('+dx*31+'px,'+dy*31+'px)'
+}
+stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))joystick(e)}
+stick.onlostpointercapture=()=>{dx=dy=0;stick.firstChild.style.transform=''}
+for(let [id,key] of [['up','KeyE'],['down','KeyQ']]){
+ $(id).onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);keys.add(key)}
+ $(id).onlostpointercapture=()=>keys.delete(key)
+}
+window.onkeydown=e=>{
+ if(e.target===jump)return
+ if(e.code==='KeyH'&&!e.repeat)document.body.classList.toggle('clean')
+ if(e.code==='KeyF'&&!e.repeat)change(mode==='fly'?'walk':'fly')
+ keys.add(e.code)
+}
+window.onkeyup=e=>keys.delete(e.code)
+window.onblur=()=>keys.clear()
+function resize(){
+ camera.aspect=innerWidth/innerHeight
+ camera.fov=clamp(2*Math.atan(.52/camera.aspect)/rad,63,102)
+ camera.far=Math.max(1800,1400/camera.aspect)
+ camera.updateProjectionMatrix()
+ renderer?.setSize(innerWidth,innerHeight)
+ if(mode==='map')drawMap()
+ if(mode==='all')overview()
+ dirty=true
+}
+window.onresize=resize
+let last=0
+const fog=new T.FogExp2(0xeee3ce,.0078)
+function frame(time){
+ const dt=Math.min(.05,(time-last)/1000)
+ last=time
+ if(mode==='map'||document.hidden)return
+ const all=mode==='all',walk=mode==='walk'
+ const k=s=>+keys.has(s)
+ const speed=dt*(walk?3.3:10)*(k('ShiftLeft')?3:1)
+ const f=k('KeyW')-k('KeyS')-dy,r=k('KeyD')-k('KeyA')+dx,u=k('KeyE')-k('KeyQ')
+ if(!all&&(f||r||u)){
+  pos.x+=speed*(-f*Math.sin(yaw)+r*Math.cos(yaw))
+  pos.z+=speed*(-f*Math.cos(yaw)-r*Math.sin(yaw))
+  pos.y+=u*speed;dirty=true
+ }
+ if(!dirty)return
+ dirty=false
+ if(!all){
+  pos.x=clamp(pos.x,0,746)
+  pos.y=walk?1.68:clamp(pos.y,1,155)
+  pos.z=walk?clamp(pos.z,street(pos.x)-3.52,street(pos.x)+3.52):clamp(pos.z,-112,112)
+  let near=entries.reduce((a,b)=>Math.abs(site[a][0]-pos.x)<Math.abs(site[b][0]-pos.x)?a:b)
+  if(pos.x<18)near='west'
+  if(pos.x>730)near='east'
+  if(Math.abs(pos.x-(site[selected]?.[0]??(selected==='west'?13:737)))>8){
+   selected=jump.value=near
+  }
+  label(selected)
+ }
+ const near=all?Math.max(2,pos.y*.2):Math.max(.07,(pos.y-20)*.06)
+ if(camera.near!==near){
+  camera.near=near
+  camera.updateProjectionMatrix()
+ }
+ camera.rotation.set(pitch,yaw,0,'YXZ')
+ world.fog=all?null:fog
+ renderer.shadowMap.enabled=!all&&pos.y<51
+ light.target.position.set(pos.x,0,pos.z)
+ light.position.copy(light.target.position).add(new V(-34,55,23))
+ for(const mesh of world.children){
+  if(!mesh.isInstancedMesh)continue
+  if(!mesh.boundingSphere)mesh.computeBoundingSphere()
+  const bounds=mesh.boundingSphere
+  mesh.visible=all||bounds.center.distanceTo(pos)<bounds.radius+184+pos.y*2
+ }
+ renderer.render(world,camera)
+}
+try{
+ renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
+ renderer.setPixelRatio(Math.min(1.65,devicePixelRatio))
+ renderer.shadowMap.type=T.PCFShadowMap
+ canvas.addEventListener('webglcontextlost',()=>fallback('context-lost'))
+ populate();resize();focus(selected)
+ renderer.setAnimationLoop(frame)
+ window.onpagehide=()=>{renderer.setAnimationLoop(null);renderer.dispose()}
+ window.onpageshow=e=>{if(e.persisted)location.reload()}
+}catch(err){console.error(err);fallback('webgl-unavailable')}

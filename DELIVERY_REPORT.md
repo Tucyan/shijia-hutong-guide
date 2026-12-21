@@ -1,0 +1,32 @@
+# 史家胡同 · 漫游志
+
+FUNC-VOXEL-01 / FUNC-UX-04 · 示意沙盘 · 非测绘复原
+
+双击 [离线网页](dist-web3d/index.html) 即可使用，可以单独复制这个文件。按 F 切换步行和飞行，按住鼠标拖动环顾，WASD 移动，左 Shift 加速，飞行时 E 上升、Q 下降。H 收起操作栏。手机使用左摇杆、右侧升降键和空白区域拖动。全景点选任意街段可飞到该处，点击底部地点名回到取景位。
+
+![好园入口](qa-renders/haoyuan.jpg)
+
+## 资产和取舍
+
+- [源场景](assets/voxel/scenes/shijia-hutong.json) 包括 799 个实例、130 个模型、10 个构件，展开为 43,977 个盒体。离线 HTML 约 1.03 MB，内嵌 Three.js、着色器及几何数据，不带参考照片。
+- 15 处地点、东西口和约 746 米主街。8 处保留原始平面锚点，门楼投影到临街面。7 处仅作区间展示。42、50 号外观推断。门牌定位、院内尺度、背街体量和树木均不可作为实测依据。
+- [OSM 提取数据](scripts/data/osm.json) © OpenStreetMap contributors，ODbL。读取 106 个建筑轮廓，优先给主街、院落与道路留位，裁剪后 92 个轮廓有剩余面积，沿主方向分条近似。空白部分按通用民居模数补齐。部分墙角可能相交或留缝。
+- 步行限主巷，飞行可穿过建筑。导览图按街序排列，无 WebGL 时仅供选点。网页版桥接按场景实例解析地点，预览内置 [地点快照](scripts/data/pois-voxel-contract.json)。接入 Android 时把入口复制到包内 assets/web3d/index.html，并对接数据库、消息和原生降级页。
+
+## 校验与重建
+
+在 Windows 仓库根目录执行。重新生成几何需要微软雅黑字体，手调 JSON 后跳过 model.py 以免覆盖。
+
+```powershell
+python -m pip install shapely Pillow jsonschema -i https://pypi.tuna.tsinghua.edu.cn/simple
+New-Item -ItemType Directory -Force tmp | Out-Null
+Copy-Item scripts/package.json tmp/package.json
+npm install --prefix tmp --registry=https://registry.npmmirror.com
+python scripts/model.py
+python scripts/validate_and_build.py
+```
+
+[构建脚本](scripts/validate_and_build.py) 校验模型和场景 Schema、引用、材质、位置及白名单，生成 [SHA-256 清单](assets/voxel/manifest.json) 和网页。
+
+桌面 Chrome 断网模式抽测通过。使用 Playwright 和本机 Chrome，检查点选消息、步行和飞行画面变化、全景跳转、390 × 844 竖屏和模拟 WebGL 上下文丢失，未记录页面错误。[截图](qa-renders/) 包含 [步行](qa-renders/walk.jpg)、[飞行](qa-renders/above.jpg)、[全景](qa-renders/overview.jpg)、[竖屏](qa-renders/mobile.jpg) 和 [降级](qa-renders/fallback.jpg)。复测可执行 `npm install --prefix tmp --no-save playwright --registry=https://registry.npmmirror.com` 和 `node scripts/preview-test.cjs`。未实测 Android 真机帧率、触控和 RN 联动，未完成 IT-09 验收。
+

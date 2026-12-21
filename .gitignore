@@ -50,3 +50,6 @@ docs/01-research/voxel-refs/boards/
 
 # Local course submission bundles (keep out of git)
 作业交付/
+
+# Python modelling tools
+__pycache__/
