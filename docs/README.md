@@ -17,7 +17,7 @@
 | 查阅各候选独立档案 | [H01 史家](01-research/candidates/H01-shijia.md) · [H02 杨梅竹](01-research/candidates/H02-yangmeizhuxiejie.md) · [H03 南锣](01-research/candidates/H03-nanluoguxiang.md) · [H04 砖塔](01-research/candidates/H04-zhuanta.md) · [H05 什刹海](01-research/candidates/H05-shichahai.md) · [H06 五道营](01-research/candidates/H06-wudaoying.md) · [H07 烟袋斜街](01-research/candidates/H07-yandaixiejie.md) |
 | 查阅史家胡同摘要、POI 与来源表 | [半页摘要](01-research/hutong-summary-half-page.md) · [POI 采集表](01-research/poi-data-sheet.md) · [来源登记](01-research/source-register.md) |
 | 查阅计划书、需求优先级与任务分工 | [项目计划书 (DOC-01)](02-plan/project-plan.md) · [功能优先级](02-plan/requirements-and-priority.md) · [任务分配表](02-plan/task-allocation.md) |
-| 查阅架构、SQLite 表设计与原型 | [设计说明书 (DOC-02)](03-design/design-spec.md) |
+| 查阅架构、SQLite 表设计与原型 | [设计说明书 (DOC-02)](03-design/design-spec.md) · [Day 1 五屏交互草图](03-design/day1-prototype.html) |
 | 实施与验收（内部规范） | [工程约定](03-design/engineering-guidelines.md) · [协作与变更追溯](04-process/collaboration.md) · [阶段检查](04-process/quality-gates.md) |
 | 查阅每日站会记录（`13:00`） | [Day 1](04-process/standups/day1.md) · [Day 2](04-process/standups/day2.md) · [Day 3](04-process/standups/day3.md) · [Day 4](04-process/standups/day4.md) · [Day 5](04-process/standups/day5.md) |
 | 查阅每日进度报告（`16:45` 前） | [Day 1](04-process/daily-reports/day1.md) · [Day 2](04-process/daily-reports/day2.md) · [Day 3](04-process/daily-reports/day3.md) · [Day 4](04-process/daily-reports/day4.md) · [Day 5](04-process/daily-reports/day5.md) |

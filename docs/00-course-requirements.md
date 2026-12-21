@@ -61,7 +61,7 @@
 
 | 天数 | 阶段与交付要求 | 依据或规划路径 | 状态 |
 |---|---|---|---|
-| **Day 1** | 半页胡同调研摘要、核心功能优先级、系统架构简图、5 个核心界面原型、详细任务分配 | [调研目录](01-research/README.md)、[计划目录](02-plan/project-plan.md)、[设计说明书](03-design/design-spec.md)、[Day 1 日报](04-process/daily-reports/day1.md) | 交付物草稿齐备（选题与技术栈已确认） |
+| **Day 1** | 半页胡同调研摘要、核心功能优先级、系统架构简图、5 个核心界面原型、详细任务分配 | [调研目录](01-research/README.md)、[计划目录](02-plan/project-plan.md)、[设计说明书](03-design/design-spec.md)、[五屏 HTML 草图](03-design/day1-prototype.html)、[Day 1 日报](04-process/daily-reports/day1.md) | 交付物草稿齐备（选题与技术栈已确认） |
 | **Day 2** | 可运行前后端框架、SQLite `schema.sql`/`seed.sql` + API 数据访问层、基础概览、含初始提交的 Git 仓库 | `client/`、`server/`（待建）；Git 仓库已建立 | 未开始 |
 | **Day 3** | 完整 POI 详情、基础路线、简单搜索与导航、简要集成测试报告 | [集成测试模板](04-process/tests/integration-test-day3.md) | 未开始 |
 | **Day 4** | 完整系统（POI ≥10，规划 1–2 项扩展）、部署包与启动脚本、用户手册、系统测试报告 | `release/`、`DOC-03`、[系统测试模板](04-process/tests/system-test-day4.md) | 未开始 |
