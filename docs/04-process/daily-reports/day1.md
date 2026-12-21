@@ -21,5 +21,5 @@
 
 ## 3. 风险、冲突与下一步
 
-- 详见 [H01 史家胡同记录](../../01-research/candidates/H01-shijia.md) 与 [风险预案](../risk-and-contingency.md)：47 号归属冲突、24 号午休与预约口径冲突、7 处门牌坐标待拾取、Commons 单图许可待核、Windows SQLite 驱动免编译选型（Day 2 重点验证）。
+- **风险与二轮核验**：已完成 3 路冲突专项核验 + Wikimedia Commons/OSM API 直查（**9 份 Commons 文件全部核实真实存在及 `CC BY-SA 4.0` / `Public domain` 协议**；`200+` 厘清为捐赠居民/合作方、声音为 `70+/约74种`；2022-03-01 保护名录元代仅 2 处；2017 中国人居环境范例奖；47/32 号傅作义与荣毅仁冲突及 24 号午休/个人预约冲突保留待官方档案/公众号确认）。详见 [H01 史家胡同记录](../../01-research/candidates/H01-shijia.md) 与 [风险预案](../risk-and-contingency.md)。
 - **下一步**：待用户授权启动 Day 2 开发后，搭建 `client/` 与 `server/` 骨架并实现 `schema.sql`/`seed.sql`。
