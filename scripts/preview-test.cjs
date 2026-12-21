@@ -31,7 +31,7 @@ try{
  await p.selectOption('#jump','yard-'+n)
  await shot('gate-'+n)
  }
- for(const key of ['plan','courts','junction','schoolwest','palace','link','shops','lights','notices']){
+ for(const key of ['plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
   await p.selectOption('#jump',key)
   await p.waitForFunction(()=>document.getElementById('info').textContent.includes('街景示意'))
   assert.equal(await p.inputValue('#jump'),key)

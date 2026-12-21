@@ -250,11 +250,13 @@ export function west(data,plate,kit,rand){
   return [z+(v-z)*(x-a)/(c-a),Math.atan2(z-v,c-a)*180/Math.PI]
  }
  scene.instances=scene.instances.filter(i=>{
+  if(i.assetId==='osm-41')return false // replaced below using the full footprint
   if(i.assetId==='osm-12')return false // superseded by the H-shaped mass
   if(i.instanceId==='yard-50')return false
   if(!i.position)return true
   if(i.assetId==='prop-locust'&&i.position[0]===35&&i.position[2]<0)i.position[0]=31.5
   const [x,,z]=i.position
+  if(x>=230&&x<292&&z>axis(x)[0]+3&&z<40&&/^(lane-|prop-(garden|lamp|locust|ginkgo))/.test(i.assetId))return false
   if(x<=0||x>270)return true
   const dz=z-axis(x)[0]
   if(x>74&&x<110&&dz<-10&&dz>-46&&i.assetId.startsWith('lane-'))return false
@@ -273,6 +275,9 @@ export function west(data,plate,kit,rand){
   model=models[id]=[[],[]]
   scene.instances.push({instanceId:id,assetId:id,position:[x,0,z+s*offset],scale:1,yawDeg:angle+(s>0?180:0)})
  }
+ const bend=x=>x<=162||x>=218?0:x<178?(x-162)*.052:x<198?.832-(x-178)*.094:(x-218)*.0524
+ scene.centerline=[...scene.centerline,...[162,178,198,218].map(x=>[x,axis(x)[0]])]
+  .sort((a,b)=>a[0]-b[0]).map(([x,z])=>[x,z+bend(x)])
  // Retain the street sign and distant context without the old sloping wall.
  model=models['landmark-west-entrance']
  model[0]=model[0].filter(v=>v[0]<-10)
@@ -295,7 +300,7 @@ export function west(data,plate,kit,rand){
  b(0,1.52,-.36,3.5,3.04,.22,iron)
  for(let t of both)b(1.58*t,1.6,0,.21,3.2,.31,red)
  roof(-1.73,1.82,3.31,true)
- group('shops',192.45)
+ group('shops',192.45,-1,6.45)
  masonry(-12,1.6,3.21);roof(-12,1.6,3.29)
  for(let [x,name] of [[-8.91,'驴肉火烧'],[-5.72,'烟酒茶行']]){
   b(x,1.22,.13,2.98,2.44,.19,wood)
@@ -361,37 +366,86 @@ export function west(data,plate,kit,rand){
 
  // Continue the low stone planter to the side street. No verified gate
  // location exists here for yard-50, so keep its record without a 3D proxy.
- group('east-hedge',164.25,1)
- b(0,.47,-.68,36.54,.94,1.26,cream)
- b(0,.99,-.68,36.54,.14,1.39,chalk)
- run(-18.2,18.2,.45,(u,j)=>b(u,1.25,-.69,.47,.57+.071*Math.cos(j),.83,green))
- b(-17.73,.47,-9,.91,.94,15.7,cream)
- b(-17.73,.99,-9,1,.14,15.7,chalk)
- // Cut only the south curb where the existing branch meets the main road.
+ group('east-hedge',164.25,1,6.65)
+ b(3.2,.47,-.68,30.14,.94,1.26,cream)
+ b(3.2,.99,-.68,30.14,.14,1.39,chalk)
+ run(-11.86,18.2,.45,(u,j)=>b(u,1.25,-.69,.47,.57+.071*Math.cos(j),.83,green))
+ for(let j=0;j<=28;j++){
+  const a=j*Math.PI/56,u=-11.86-3.85*Math.sin(a),v=-4.53+3.85*Math.cos(a)
+  b(u,.52,v,1.26,1.04,1.26,cream)
+  b(u,1.27,v,.84,.51,.84,green)
+ }
+ b(-15.71,.52,-12,1.26,1.04,15,cream)
+ b(-15.71,1.27,-12,.84,.51,15,green)
+ // Replace the two straight road ends with a flared T. World X east, Z south.
+ const westCut=162,eastCut=218
  for(const i of scene.instances){
   if(!['road-1','road-2'].includes(i.assetId))continue
   const side=i.assetId==='road-1'?-1:1
-  const limit=186+side*2.48-i.position[0]
+  const limit=((side<0?westCut:eastCut)-i.position[0])/Math.cos(i.yawDeg*Math.PI/180)
   for(const v of models[i.assetId][0]){
-   if(v[2]<3)continue
    const far=v[0]+side*v[3]/2
    v[0]=(limit+far)/2;v[3]=Math.abs(far-limit)
   }
  }
- group('east-junction',186,1,0)
- b(0,-.012,-5.23,4.91,.012,3.15,9)
+ function worldGroup(id,x,z,yawDeg=0){
+  group(id,x,1)
+  Object.assign(scene.instances.at(-1),{position:[x,0,z],yawDeg})
+ }
+ worldGroup('east-junction',186,0)
+ run(westCut,eastCut,.105,(x,j,d)=>{
+  const u=x-186,side=Math.sign(u),r=side<0?7.2:4.6
+  const gap=Math.abs(u)-4
+  const center=axis(x)[0]
+  const north=center-3.7
+  const turn=gap<r
+  const south=center+3.7+(turn?r-Math.sqrt(r*r-(r-Math.max(0,gap))**2):0)
+  const end=gap<0?9:south
+  b(u,-.084,(north+end)/2,d+.002,.15,end-north,9)
+  for(const t of both){
+   if(t>0&&gap<0)continue
+   const edge=t<0?north:south
+   b(u,.003,edge+t*1.17,d+.002,.066,2.34,10)
+   b(u,.035,edge+t*.075,d+.002,.074,.16,1)
+   if(t<0||!turn)b(u,-.01,edge-t*.28,d+.002,.018,.047,7)
+  }
+ })
+ b(0,-.085,31,8,.15,44.1,9)
+ run(53,64,.15,(z,j,d)=>{
+  const half=4-1.55*(z-53)/11
+  b(0,-.085,z,2*half,.15,d+.01,9)
+  for(const t of both)b(t*(half+.08),.035,z,.16,.074,d+.01,1)
+ })
  for(const t of both){
-  b(t*2.57,.018,-13.8,.15,.09,20.2,1)
-  b(t*3.13,.002,-13.8,.95,.066,20.2,10)
+  const start=t<0?5.92:2.1
+  for(const [offset,width,y,h,m] of [[4.08,.16,.035,.074,1],[4.98,1.77,.002,.066,10]])
+   b(t*offset,y,(53+start)/2,width,h,53-start,m)
  }
  // The single-storey wall returns at the corner, ahead of the apartments.
- group('residential-corner',192,1,5.04)
- masonry(-3.5,3.49,3.53,0,0,3.59)
+ group('residential-corner',196.5,1,5.94)
+ b(0,1.76,-1.79,7,3.52,3.58,wall,.78)
+ b(0,.31,0,7,.62,.09,2)
  roof(-3.5,3.49,3.61)
- b(.32,1.28,.12,1.46,2.56,.18,iron)
- b(.32,1.22,.21,1.25,2.4,.1,wood)
- b(.32,2.96,.13,1.96,.42,.09,wall)
+ b(.32,1.53,.08,1.12,2.39,.16,red,.68)
+ windowBay(.32,2.47,.17,.99,.37,wood,4)
+ for(let j=0;j<3;j++)b(.32,.08+j*.13,.47-j*.12,1.54,.15,.94-j*.24,1)
+ b(.32,2.81,.21,1.49,.13,.52,4)
+ windowBay(-2.78,2.16,.07,.77,.91,wall,2)
  cage(-1.84,2.44)
+ planter(2.8,.57)
+ // Timber shelter on the east edge of the parking strip, along the gable.
+ worldGroup('corner-arbour',191.65,5.64,180)
+ for(let z of [-2.45,2.45]){
+  for(let t of both)b(t*.94,1.19,z,.13,2.38,.13,wood)
+  for(let j=-8;j<=8;j++)b(j*.13,2.69-.006*j*j,z,.15,.16,.17,wood)
+ }
+ for(let j=-4;j<=4;j++){
+  b(j*.26,2.79-.024*j*j,0,.096,.1,5.32,wood)
+  for(let k=0;k<4;k++)b(j*.26,2.51-.024*j*j-k*.17,2.46,.13,.14,.13,red)
+ }
+ b(-.74,.32,0,.44,.57,4.72,wood)
+ for(let j=0;j<19;j++)b(-.74,.74+j%3*.08,j*.24-2.16,.21,.28,.19,pink)
+ b(1.34,.47,0,.56,.91,5.3,green)
  // Local +X looks west. North faces at 23, crossbar at 39–56, rear at 71.
  group('palace',121,1,36)
  const dark=iron
@@ -509,13 +563,18 @@ export function west(data,plate,kit,rand){
  b(0,1.25,.13,1.61,2.5,.18,red)
  for(let t of both)part('lantern',t*.91,2.5,.52,.66)
  group('south-row',226.5,1,5.04)
- b(13,1.84,-1.8,36,3.68,3.61,wall)
- b(13,.33,.01,36,.65,.13,2);roof(-5,31,3.74)
- for(let x of [1,6,12,23,28])cage(x,2.51)
+ b(10.75,1.84,-1.8,31.5,3.68,3.61,wall)
+ b(10.75,.33,.01,31.5,.65,.13,2);roof(-5,26.5,3.74)
+ for(let x of [1,6,12,23,25])cage(x,2.51)
  windowBay(16,1.38,.097,4.2,2.76,2,22)
- for(let x of [21,24,27])planter(x,.6)
- masonry(-19,-5,2.78);roof(-19,-5,2.89)
- run(-19,-5,1.77,(x,j,d)=>{
+ for(let x of [21,24,25.7])planter(x,.6)
+ // Locate the notice wall immediately west of the residential north gate.
+ b(-12.5,1.71,-1.8,15,3.42,3.61,wall)
+ roof(-20,-5,3.48)
+ for(let x of [-16,-10])cage(x,2.38)
+ group('notice-wall',254.5,1,5.04)
+ masonry(-19,8,2.78);roof(-19,8,2.89)
+ run(-19,8,2.8,(x,j,d)=>{
   b(x,1.66,.14,d-.014,1.73,.21,wood)
   b(x,1.66,.27,d-.13,1.56,.06,j<2?sky:j<6?pink:cream)
   for(let k=0;k<9;k++)b(x,2.22-k*.137,.311,1.19-rand()*.32,.044,.026,j<2?chalk:wood,1.39)
@@ -527,11 +586,22 @@ export function west(data,plate,kit,rand){
   part('lantern',x-t*.37,2.99,.65,.93)
   b(x-t*.45,1,-.35,.95,2,.17,red)
  }
- masonry(-31,-24,3.2);roof(-31,-24,3.25)
- for(let s of both){
-  group('flats'+s,s>0?226:237,s,12)
-  const width=s>0?66:25
-  b(0,7.52,-3.61,width,15,7.22,s>0?wood:brick)
+ masonry(-37,-24,3.2);roof(-37,-24,3.25)
+ // OSM way 636389240 has no number. Its long axis agrees with the marked block.
+ // Use the midpoint of its north edge, not the label or vertex mean.
+ for(const [id,s,x,width,depth] of [['flats-north',-1,237,25,7.22],
+   ['flats-west',1,213,29,7.22],['residential-east',1,262.865,48.57,12.28]]){
+  group(id,x,s,12)
+  if(id==='flats-west'){
+   Object.assign(scene.instances.at(-1),{position:[213,0,6.72],yawDeg:180})
+  }
+  if(id==='residential-east'){
+   const block=scene.instances.at(-1)
+   block.position[2]=10.355
+   block.yawDeg=180-Math.atan2(1.37,48.55)*180/Math.PI
+  }
+  b(0,7.52,-depth/2,width,15,depth,s>0?wood:brick)
+  b(0,15.09,-depth/2,width+.24,.22,depth+.19,wall)
   run(-width/2,width/2,5,(u,j,d)=>{
    b(u,7.45,0,d*.64,14.9,1.69,s>0?cream:brick,.91+j%3*.044)
    b(u,15.12,0,d+.01,.29,2,wall)
@@ -542,8 +612,19 @@ export function west(data,plate,kit,rand){
    }
   })
  }
- function car(x,c,covered=false){
-  group('auto'+x,x,1,x<180?3.04:2.32)
+ // North gate leads to the long side, then bends around the east end.
+ worldGroup('residential-path',263,0)
+ b(13,.032,2.1,3.43,.054,9.1,2,.93)
+ b(0,.031,6.65,49,.047,2.62,2,.93)
+ b(26,.032,16.13,2.65,.053,15.1,2,.93)
+ b(4,.031,25.64,40.84,.047,2.62,2,.93)
+ for(let t of both)for(let j=0;j<=20;j++){
+  const a=j*Math.PI/40
+  b(23.75+2.25*Math.cos(a),.031,16.145+t*(7.245+2.25*Math.sin(a)),2.61,.047,2.61,2,.93)
+ }
+ function car(x,c,covered=false,parkingZ=null){
+  if(parkingZ===null)group('auto'+x,x,1,x<180?3.04:2.32)
+  else worldGroup('park-'+parkingZ,x,parkingZ,90)
   for(let t of both)for(let u of both){
    b(t*1.29,.34,u*.761,.61,.61,.226,tar)
    b(t*1.29,.34,u*.885,.35,.35,.05,2)
@@ -568,6 +649,7 @@ export function west(data,plate,kit,rand){
  }
  for(let [j,x] of [72,79,86,93,106,126,133,201,220,225,230,235,240,256].entries())
   car(x,x===201?blue:[iron,chalk,red,wall,tar][j%5],x===201||x===230)
+ for(let j=0;j<7;j++)car(188.55,[iron,wall,chalk][j%3],false,6+j*5.33)
  group('festoon',214,1,0)
  b(0,5.68,0,.048,.05,11.22,iron)
  for(let z of [-5.35,5.35])b(0,2.84,z,.11,5.68,.11,iron)
