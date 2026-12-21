@@ -1,16 +1,23 @@
-# 工程实施约定
+# 工程实施约定（RN Android）
 
-适用于 Day 2 起的开发。按 [ADR-002](../01-research/adr-002-react-ts-node-sqlite.md) 与[设计稿](design-spec.md)实施，以下为开发约定，实际结果见测试记录。
+适用于 Day 2 起的开发。按 [ADR-003](../01-research/adr-003-react-native-android.md) 与 [设计稿](design-spec.md) 实施；以下为开发约定，实际结果见测试记录。
 
-## 契约与数据
+## 1. 环境与构建约定
 
-- `FUNC-CORE-01/02/04`：前后端对齐 DTO、必填项、空值、枚举、搜索字段、错误响应和兼容性。TypeScript 开启严格检查。API 输入先校验，再参数化查询。区分无结果、无效参数、资源不存在和服务错误。
-- 按[数据规范](../01-research/data-quality.md)保留 POI 核验日期和来源映射。地点日期不可借用全街日期。若设计稿缺字段，先同步设计、接口与测试，再实现。
-- `FUNC-CORE-03`：每个数据库连接启用 SQLite 外键，导入后检查外键、重复站序及孤立引用。按路线 ID 和站序导航，覆盖首尾站、同一地点加入多条路线及无坐标站点。
-- `EXT-01`：区分四张核心表与扩展表。重复初始化和更新种子不得清空用户标记，尤其注意替换父记录触发级联删除。用已有收藏、笔记验证重启和重复导入。
+- **Android 本机环境**：Day 2 开工先确认 `ANDROID_HOME`（`%LOCALAPPDATA%\Android\Sdk`）、`PATH`（`platform-tools`/`emulator`）与 `JAVA_HOME`（OpenJDK 17）；显式锁定 `ndkVersion = "27.1.12297006"`，避开异常残留目录 `27.1.12297006.broken-codex`。
+- **国内镜像与重试上限**：npm、Gradle/Maven 优先配置可信国内镜像并提交锁文件（`package-lock.json`）。单条下载或编译命令重试不超过 3 次，阻塞超 30 分钟升级记录至 [问题台账](../04-process/bugs.md)。
+- **干净仓库规则**：禁止提交 `node_modules/`、`android/app/build/`、`.gradle/`、`*.apk`/`*.aab`、签名 `*.keystore`/`*.jks`（严禁密钥入库！）、运行时 `*.db` 与用户拍摄照片样本。
 
-## 界面与交付
+## 2. 契约、SQLite 与数据安全
 
-- `FUNC-UX-01/02/03/04`：五个视图共用排版、颜色、间距、状态标签和导航。核验状态同时用文字表达。检查手机与桌面、键盘焦点、返回、加载、空态、错误重试及图片替代文本。
-- 无外部 CDN 和地图密钥依赖。新增依赖先核对 Windows 安装、离线演示与维护成本。仓库只提交可复建的源码、锁文件和合规资源，排除密钥、本机路径、依赖目录、构建产物与运行数据库。
-- 按[验收清单](../04-process/quality-gates.md)复查。未实施的扩展单独标明，不以降级页面代替核心功能测试。
+- `FUNC-CORE-01~04`：TypeScript 开启 `strict: true`；统一 `DataRepository` 接口与 DTO，隔离 SQLite 实现以便 V1.x 接入云端同步 API。所有 SQL 查询采用参数化绑定并转义通配符。
+- **8 表一致性与非破坏式导入**：每次打开 SQLite 连接强制执行 `PRAGMA foreign_keys = ON`。`user_marks` 与 `stamp_records` 外键使用 `ON DELETE RESTRICT`；`seed.sql` 重复执行或 App 版本升级时采用**事务内非破坏式 upsert（仅更新字典字段，绝不 `DROP/REPLACE` 被用户表引用的 `pois`）**，并用已有收藏、打卡照与手记验证升级/重启后数据完整。
+- **数据诚实字段**：保留 `fact_status` / `access_status` / `coord_status`、`last_verified_date`、`source_ids_json`、`audio_kind`、`image_kind`。`range_pending` 点位经纬度严格保持 `NULL`，不可用全街日期冒充单点日期。
+
+## 3. 原生能力、隐私与降级规范
+
+- **语音讲解（`FUNC-AUDIO-01`）**：启动前探测中文 TTS 可用性，无语音包或权限受限时降级为分段文字讲稿卡片；明确区分 `tts_script` 与 `recorded_audio`。
+- **体素 3D Spike（`FUNC-VOXEL-01`）**：Day 2 严格限 **30 分钟**验证离线 WebView + Three.js 方案（帧率、触控、内存、无白屏）。不达标或 WebGL 报错时自动启用 **2.5D 等距体素矢量降级视图**，不得拖慢 P0 交付。
+- **拍照、相册与导出（`FUNC-STAMP-01` / `FUNC-JOURNAL-01`）**：按需动态申请 Android 相机与媒体权限（适配 Android 13+ 分区媒体权限），拒绝权限时引导至设置或相册兜底；拍照前展示活态社区与未成年人隐私提醒；照片复制入 App 私有沙盒，不自动联网上传。
+- **UI 与无障碍**：5 个 Tab 共用宣纸米白/青灰砖瓦/朱漆门红主题变量，状态同时用文字表达；检查常见竖屏（360×800~412×915）、空态、加载、错误重试与图片单次兜底。
+- **阶段检查**：未实施的扩展明确标明，按 [验收清单](../04-process/quality-gates.md) 留证，不以静态草图或降级演示代替运行态验收。
