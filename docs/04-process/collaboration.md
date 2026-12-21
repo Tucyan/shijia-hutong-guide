@@ -9,6 +9,7 @@
 | 课程要求与评分 | [指导书](../00-source/course-guide-5day-pm.md)、[评分标准](../00-source/grading-criteria.md) | 矩阵、排期、交付清单。两套评分分别核算 |
 | 定位与架构 | [ADR-001](../01-research/adr-001-topic-and-stack.md)、[ADR-002（已替代）](../01-research/adr-002-react-ts-node-sqlite.md)、[ADR-003（现行）](../01-research/adr-003-react-native-android.md) 及后续有效决策 | 变更用新 ADR 说明替代范围，更新入口、计划与设计 |
 | 地点、讲稿与印章 | [来源登记](../01-research/source-register.md) → [采集表](../01-research/poi-data-sheet.md) | 候选档案、摘要、路线、种子、`audio_script`、印章铭文、手册与演示 |
+| 体素资产 | [ADR-004（推荐）](../01-research/adr-004-voxel-assets.md)、[资产契约](../03-design/voxel-assets.md)、采集表 | R3 按模型独立维护，R2 汇总场景与构建清单。变更模型键时同查种子、场景和 `IT-09` |
 | 设计与实现 | [设计契约](../03-design/design-spec.md)，工程建立后核对 RN 模块、`schema.sql` 和 `seed.sql` | 同步受影响的 DTO、界面、权限声明与测试 |
 | 进展与验证 | Git 历史、[审查](reviews/README.md)、实际测试记录 | [问题台账](bugs.md)、[风险预案](risk-and-contingency.md)、日报与矩阵 |
 

@@ -1,0 +1,70 @@
+# 体素资产契约 · FUNC-VOXEL-01
+
+[ADR-004 推荐方案](../01-research/adr-004-voxel-assets.md)的工程附录。适用于后续开发，以下目录、数据和校验流程均为规划。现有[胡同秋色](../../experiments/voxel-hutong/index.html)仍为独立实验，未拆模、未绑定 POI、未集成 Android。
+
+## 一次修改应落在哪里
+
+| 需要修改 | 权威输入（规划路径相对仓库根） | 边界 |
+|---|---|---|
+| 建筑尺寸、构件组合 | `assets/voxel/models/<assetId>/model.json` | 局部几何与材质键，禁止写相机、经纬度或页面逻辑 |
+| 来源与使用范围 | 同目录 `meta.json` | 记录参考编号、来源、使用权限状态、推断部分、版本和适用范围。未知项明示，未核准内容不进入发布清单 |
+| 多处共用的瓦、墙、树 | `assets/voxel/components/<id>.json` | 首次复用再抽取，构件只含几何，不递归引用 |
+| 全局配色 | `assets/voxel/palettes/<id>.json` | 材质键映射到 sRGB 色值。青灰墙、黛蓝瓦、朱门、青绿彩绘和暖金为实验风格参考 |
+| 物件摆放与镜头 | `assets/voxel/scenes/shijia-hutong.json` | 维护实例、相机和调色板引用。地点数据由 RN 注入 |
+| 地点身份、位置及关联 | [采集表](../01-research/poi-data-sheet.md) → `seed.sql` → `DataRepository` | 复用 [8 表契约](design-spec.md) 的 `pois.voxel_asset_id`，允许 NULL。SQLite 不存二进制模型、资源路径或场景副本 |
+| 加载、交互与资源释放 | RN 工程内 `src/web3d/` 与 `VoxelBridge` | 所有建筑共享一个渲染入口。Android 包内入口为 `assets/web3d/index.html` |
+
+## 标识与空间约定
+
+- `assetId` 是稳定的模型键，`instanceId` 是场景内唯一的摆放键，`poiId` 是现有 `pois.id`。多个实例可以引用同一模型。点击通过实例查地点，不能用模型键反查唯一地点。
+- `schemaVersion` 表示文件结构版本，`revision` 表示资产内容修订。改色或修形保留 ID，替换身份使用新 ID 并同批迁移所有引用。不得复用已退役 ID。
+- 推荐右手系，+X 向东、+Y 向上、+Z 向南，模型正面朝 +Z，原点取建筑底面中心。1 单位为 1 场景米，尺寸为示意估算。方块中心与尺寸按 XYZ 排列，先统一缩放，再绕 Y 轴按右手规则旋转（度），最后平移。导入实验时先去除原街景偏移。
+- 地标实例只存 `poiId`、朝向和缩放。RN 按该 POI 的 `voxel_asset_id` 解析模型，按地图同源投影生成位置，东向对应 X、北向对应负 Z。无模型用通用标记。装饰实例只用 `assetId` 和局部位姿，不可进入地点计数、路线或点击详情。
+- 依[坐标规范](../01-research/geospatial-guidelines.md)仅对有有效坐标的 `osm_node` 和 `osm_centroid` 显示相对位置。面中心不能当作入口。`range_pending` 留在区间条或列表，禁止补造坐标。当前 8 个有坐标的 POI 与 3–5 个计划定制地标分别统计。
+
+### 最小示例
+
+以下片段只演示一块墙的复用，无真实地点含义。场景引用的示例调色板需定义 `brick`。
+
+```json
+{
+  "schemaVersion": 1,
+  "assetId": "demo-wall",
+  "revision": 1,
+  "boxes": [
+    {"center": [0, 0.5, 0], "size": [2, 1, 0.3], "material": "brick"}
+  ]
+}
+```
+
+```json
+{
+  "schemaVersion": 1,
+  "paletteId": "demo-autumn",
+  "instances": [
+    {"instanceId": "wall-west", "assetId": "demo-wall", "position": [-2, 0, 0], "yawDeg": 0, "scale": 1},
+    {"instanceId": "wall-east", "assetId": "demo-wall", "position": [2, 0, 0], "yawDeg": 0, "scale": 1}
+  ]
+}
+```
+
+## 从源数据到离线包
+
+1. **校验输入。** 核对结构版本、ID 唯一性、三元数组及有限数值、正尺寸和缩放、材质与模型引用。地标和装饰字段互斥。拒绝未知 POI、未批准发布的资产、外部 URL、绝对路径及越界路径。程序化生成使用固定种子，审查导出的几何与参考图差异。
+2. **生成发布清单。** 从场景和可用 POI 解析依赖，仅打包可达资源。清单记录格式版本、场景、资产 ID、修订、运行格式、相对路径和内容摘要。摘要覆盖构件与调色板变化。每个资产只选一份运行表示，构建时核验文件和摘要。提交源数据及可复建配置，临时导出留在构建目录。原照片、编辑器、实验页和预览图默认不随包。
+3. **保持可追溯。** 运行时按清单加载本地资源，禁止网络回源。实例化绘制保留批次内实例索引到场景实例的映射。若采用 GLB，保留可点选节点或独立拾取区域，禁止合并后丢失地标边界。按资产共享几何与材质，退出时停止渲染、解绑事件并释放不再使用的资源。
+4. **原子更新。** 资产与场景改动一并复核，重新生成清单并检查差异。删除前检查场景、构件和种子引用。回退时从同一 Git 版本重建场景、清单和模型，保留用户数据。
+
+## 运行失败时如何处理
+
+| 情况 | 处理 |
+|---|---|
+| 单个模型丢失或损坏 | 该地标改用通用标记，保留地点联动。缺失装饰直接跳过，记录资产 ID |
+| 清单不兼容、入口加载失败、上下文丢失或性能不达标 | RN 切到独立 Canvas/SVG 等距视图，使用同一批 POI，不能依赖故障 WebView 回传成功 |
+| 无坐标、未知或失效 ID | 无坐标走列表。未知 ID 拒绝跳转并记录原因，禁止默认打开其他地点 |
+
+WebView → RN 使用 `selectPoi(poiId)`、`fallback2D(reason)`，RN → WebView 使用 `focusPoi(poiId)`、`resetCamera()`。按方向、消息类型和当前 POI 白名单验证。详情由 RN 打开，文字讲稿始终可用。两种视图均常驻「示意沙盘 · 非测绘复原」。
+
+## 交接顺序
+
+R3 交付独立模型、配色和来源说明，R2 汇总场景清单与桥接，按[三人分工](../02-plan/task-allocation.md)复核 POI。先以一处示例跑通离线加载、选取和降级，再扩展廊道。按[阶段检查](../04-process/quality-gates.md)和 [IT-09](../04-process/tests/integration-test-day3.md)留证。

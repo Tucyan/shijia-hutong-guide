@@ -7,7 +7,7 @@
 | `R-TECH-01` | 外部地图 API 需要密钥、配额或断网空白 | 高 | 不依赖高德/百度 JS API 与在线瓦片 | 自研 **`react-native-svg` 俯视简约矢量地图**（OSM `WGS-84` 投影，断网可用） |
 | `R-TECH-02` | 外链图片失效、版权不明或无实拍素材 | 高 | 逐页核验 CC/PD 协议后随 APK 本地打包 | 原创本地 SVG 门楼插画单次兜底（防死循环） |
 | `R-TECH-03` | `ANDROID_HOME` 未配置、Gradle 下载慢、残留 NDK `broken-codex` 冲突 | 高（卡住 Day 2） | Day 2 首步设环境变量/国内镜像，锁定 `ndkVersion = "27.1.12297006"`，重试 ≤3 次 | 若 Expo Prebuild 受阻则切 Bare RN CLI，或向教师求助；单命令绝不死磕超时 |
-| `R-TECH-04` | **体素胡同 3D** WebGL 在模拟器/低端机黑屏、掉帧或建模超时 | 高 | 采用离线 WebView + Three.js `InstancedMesh`；仅建廊道 + 3–5 关键地标；**Day 2 限 30min Spike** | 立即切换 **2.5D 等距体素矢量 Canvas/SVG 降级视图**，保留点击联动与讲解 |
+| `R-TECH-04` | **体素胡同 3D** 离线资产缺失、WebGL 黑屏、掉帧或建模超时 | 高 | 采用离线 WebView + Three.js `InstancedMesh`；按[资产契约](../03-design/voxel-assets.md)校验清单，仅建廊道 + 3–5 关键地标；**Day 2 限 30min Spike** | 单个地标缺模用通用标记，整体不可用由 RN 切换 **2.5D 等距体素矢量 Canvas/SVG 降级视图**，保留点击联动与讲解 |
 | `R-TECH-05` | **语音播放（额外功能）**：过往项目曾出现**模拟器正常播放但安卓真机无法播放**（缺失 `<queries>`、厂商 ROM 无中文 TTS 引擎、音频焦点或解码/URI 差异） | 中（不阻塞 P0） | 已归为额外功能（P1/P2）；验收**必须真机实测**，禁止仅凭模拟器标通过 | 自动降级为高亮可读文字讲稿卡片（`audio_script`），并注明 `audio_kind='tts_script'` |
 | `R-TECH-06` | 室内答辩/模拟器无物理摄像头、拒绝相机或存储权限 | 中 | 兼容 Android 13+ 分区媒体权限，拍照页提供**相册选图兜底** | 拒绝权限时弹出引导按钮，不崩溃；演示时提前放入合规样例风景图 |
 | `R-TECH-07` | 种子更新误删用户收藏/打卡/手记或 `.db` 污染 Git | 高 | 外键设 `ON DELETE RESTRICT`，种子用事务内非破坏式 upsert；`.db` 与照片不入库 | 演示前支持一键重置测试态 |

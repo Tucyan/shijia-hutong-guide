@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS pois (
   audio_kind TEXT NOT NULL DEFAULT 'tts_script' CHECK (audio_kind IN ('tts_script','recorded_audio','soundscape_clip','none')),
   audio_credit TEXT,
   audio_duration_sec INTEGER CHECK (audio_duration_sec IS NULL OR audio_duration_sec >= 0),
-  voxel_asset_id TEXT,
+  voxel_asset_id TEXT, -- 可空的稳定模型键，多个 POI 可共用
   stamp_design_id TEXT NOT NULL,
   stamp_tagline TEXT,
   last_verified_date TEXT NOT NULL CHECK (last_verified_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
@@ -246,6 +246,6 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 ## 4. 关键视觉与交互规范
 
 1. **俯视简约地图投影与避让**：在 `lat0 = 39.917°N` 处按 `1°经度 ≈ 85,200 m`、`1°纬度 ≈ 111,030 m` 投影仅 **8 个有坐标点位**（`osm_node`/`osm_centroid`）；`55/53/51` 与 `24/22/20` 密集簇错层引线避让；7 个 `range_pending` 点位落入底部「区间索引条」，**绝不伪造坐标**。
-2. **体素 3D 沙盘协议与降级**：WebView 加载本地 `assets/web3d/index.html`；使用 `InstancedMesh` 控制渲染批次；`onError` 或 WebGL 不可用时发送 `fallback2D` 切换 **2.5D 等距矢量切片**。仅 8 个坐标点按真实比例布设，并常驻角标「体素风格示意沙盘 · 非测绘复原模型」。
+2. **体素 3D 沙盘协议与降级**：WebView 加载本地 `assets/web3d/index.html`；使用 `InstancedMesh` 控制渲染批次；`onError` 或 WebGL 不可用时发送 `fallback2D` 切换 **2.5D 等距矢量切片**。按 8 个 OSM 节点或面中心相对布设，3D 与降级视图常驻「示意沙盘 · 非测绘复原」。模型绑定、清单、桥接方向与 RN 独立兜底见[体素资产契约](voxel-assets.md)。
 3. **社交媒体传播模板规格**：输出宽度统一 `1080 px`（`3:4` = `1080×1440`、`1:1` = `1080×1080`、`9:16` = `1080×1920`），采用安全边距留白避免小红书/朋友圈裁切，预留底栏署名但不伪造网址/二维码。
 4. **电子印章与拍照合规**：印章以 `react-native-svg` 绘制（朱红/靛青/赭石/松墨四色），附时间戳与缩略图预览；点击拍照前弹窗提醒「勿对准住户正门与小学生拍摄」，所有照片仅存本地沙盒。
