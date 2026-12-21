@@ -1,24 +1,25 @@
-# Day 1 进度报告（2026-12-21 · 11:45 前提交基准）
+# Day 1 进度报告（2026-12-21 · `16:45` 前提交）
 
-- **阶段**：Day 1（需求分析与设计日）
+- **阶段**：Day 1（需求分析与设计日 · 下午 `13:00–16:45`）
 - **关联检查项**：`PROC-01`、`DAY1`
-- **当前状态**：调研、定题推荐、需求优先级、架构与原型设计、`AGENTS.md` 及全套过程文档已初始化完成；**等待用户确认 [ADR-001](../../01-research/adr-001-topic-and-stack.md) 后于 Day 2 启动正式编码**。
+- **当前状态**：**选题（史家胡同）与技术栈（方案 B：`React + TypeScript + Vite + Node.js API + SQLite`）已确认**；Day 1 五项交付物文档与过程体系全部落盘；尚未创建产品工程代码。
 
 ## 1. 当日 5 项交付物核对
 
 - [x] **1. 胡同调研摘要（半页纸）**：[hutong-summary-half-page.md](../../01-research/hutong-summary-half-page.md)
 - [x] **2. 核心功能列表（优先级排序）**：[requirements-and-priority.md](../../02-plan/requirements-and-priority.md)
-- [x] **3. 系统架构简图（含 4 张数据结构表）**：[design-spec.md](../../03-design/design-spec.md)
-- [x] **4. 界面原型草图（5 个核心界面）**：[design-spec.md](../../03-design/design-spec.md)
-- [x] **5. 详细任务分配表**：[task-allocation.md](../../02-plan/task-allocation.md)
+- [x] **3. 系统架构简图（含 SQLite 4 表 DDL & REST API 契约）**：[design-spec.md](../../03-design/design-spec.md)
+- [x] **4. 界面原型草图（5 个核心界面线框）**：[design-spec.md](../../03-design/design-spec.md)
+- [x] **5. 详细任务分配表（下午 `13:00–16:45` 排期）**：[task-allocation.md](../../02-plan/task-allocation.md)
 
-## 2. 调研与工程产出
+## 2. 当日重要决策与产出
 
-- 初始化 Git 仓库（`main` 分支）并分里程碑原子提交（`a8d40d0` 基线 → `3345f1f` 第一波调研 → 后续提交见 `git log`）。
-- 完成两波共 **14 路** 并行调研（第一波：7 条候选胡同 + 技术选型；第二波：史家胡同 GIS/OSM WGS-84、POI Batch A/B、历史与社区更新、Wikimedia 媒体审计、访客实用信息与画像）。
-- 量化推荐 **史家胡同（93/100）+ 纯静态 Web（HTML5 + CSS3 + JS + JSON + LocalStorage + 内联 SVG）**，已录入 15 个带核验状态与冲突说明的 POI。
+- **决策确认**：更新 [ADR-001](../../01-research/adr-001-topic-and-stack.md)（确认史家胡同，保留原纯静态推荐记录）并新增 [ADR-002](../../01-research/adr-002-react-ts-node-sqlite.md)（确认方案 B 全栈架构）。
+- **原始依据归档**：转录 9 页下午场版 [指导书](../../00-source/course-guide-5day-pm.md) 与 1 页 [成绩评定标准](../../00-source/grading-criteria.md)（平时 25 + 验收答辩 50 + 设计报告 25 = 100 分）。
+- **调研与数据**：完成两波 14 路并行调研，录入 15 个带核验状态与冲突说明的史家胡同 POI（其中 8 个含 OSM `WGS-84` 实测坐标）。
+- **Git 提交**：已按原子步骤完成多笔提交（`a8d40d0` → `d034625` 及本次同步更新提交，详见 `git log --oneline`），远超每日 ≥2 次要求。
 
-## 3. 风险、冲突与待确认
+## 3. 风险、冲突与下一步
 
-- 详见 [H01 史家胡同记录](../../01-research/candidates/H01-shijia.md) 与 [风险预案](../risk-and-contingency.md)：47 号归属冲突、24 号午休与预约口径冲突、单院落 Commons 实拍图稀缺（规划用 SVG 门楼插画兜底）、7 处门牌坐标待拾取。
-- **阻塞项**：无硬阻塞；按协作规则等待用户确认选题/技术栈及启动开发授权。
+- 详见 [H01 史家胡同记录](../../01-research/candidates/H01-shijia.md) 与 [风险预案](../risk-and-contingency.md)：47 号归属冲突、24 号午休与预约口径冲突、7 处门牌坐标待拾取、Commons 单图许可待核、Windows SQLite 驱动免编译选型（Day 2 重点验证）。
+- **下一步**：待用户明确小组人数及授权启动 Day 2 开发后，搭建 `client/` 与 `server/` 骨架并实现 `schema.sql`/`seed.sql`。
