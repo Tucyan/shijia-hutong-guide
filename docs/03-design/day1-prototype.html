@@ -1,1163 +1,862 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>史家胡同 · 漫游志（Day 1 RN 安卓五屏交互原型）</title>
-<style>
-:root{
-  --ink:#243c3c;--paper:#faf7ed;--card:#fffdf7;--red:#ac3926;--red-d:#84281b;
-  --gold:#b7863b;--indigo:#2e4a62;--pine:#35594c;--line:#c9cbbd;--muted:#5c6d66;
-  --soft:#f1ecde;--song:"STKaiti","KaiTi","FangSong","Songti SC","SimSun",serif;
-  --sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#e8e3d6;color:var(--ink);font:14px/1.55 var(--sans);min-height:100vh}
-button,input,textarea,select{font:inherit;color:inherit}
-button{background:none;border:0;padding:0;cursor:pointer}
-a{color:inherit;text-decoration:none}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>史家胡同 · 漫游志 — 五屏低保真线框原型（Day 1）</title>
+  <style>
+    :root {
+      --paper: #f7f7f5;
+      --white: #ffffff;
+      --ink: #1a1a1a;
+      --sub: #4a4a4a;
+      --muted: #666666;
+      --line: #222222;
+      --line-soft: #999999;
+      --tint: #f1f1ee;
+      --active-bg: #222222;
+      --active-fg: #ffffff;
+    }
 
-.desk-shell{max-width:1240px;margin:0 auto;padding:24px 20px 32px;display:grid;grid-template-columns:360px 1fr;gap:32px;align-items:start}
-.side-note{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 12px 30px #243c3c12;position:sticky;top:24px}
-.side-brand{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.seal-mini{display:inline-grid;place-items:center;width:30px;height:30px;background:var(--red);color:var(--paper);font:700 13px/1 var(--song);border-radius:4px;outline:1px solid var(--red);outline-offset:2px;transform:rotate(-4deg)}
-.side-note h1{font:700 22px/1.25 var(--song);margin:0;letter-spacing:1px}
-.side-note .sub{font-size:12px;color:var(--muted);margin:6px 0 14px}
-.side-badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:#ac392614;color:var(--red);border:1px solid #ac392644;margin-bottom:12px}
-.side-nav{display:grid;gap:8px;margin:14px 0}
-.side-nav button{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-align:left;transition:.16s}
-.side-nav button.on{border-color:var(--red);background:#ac39260f;color:var(--red);font-weight:600}
-.side-nav small{color:var(--muted);font-weight:400;font-size:11px}
-.side-meta{border-top:1px dashed var(--line);margin-top:14px;padding-top:12px;font-size:12px;color:var(--muted)}
-.side-meta ul{margin:6px 0 0;padding-left:18px}
-.btn-print{margin-top:14px;width:100%;padding:10px;border-radius:10px;background:var(--ink);color:var(--paper);font-weight:600}
-.btn-print:hover{background:#182b2b}
+    * {
+      box-sizing: border-box;
+    }
 
-/* Phone Frame */
-.stage{display:flex;flex-direction:column;align-items:center}
-.phone{width:392px;height:804px;background:#161d1c;border-radius:42px;padding:11px;box-shadow:0 24px 60px #16222238,0 0 0 2px #364543 inset;display:flex;flex-direction:column;position:relative}
-.screen{flex:1;background:var(--paper);border-radius:32px;overflow:hidden;display:flex;flex-direction:column;position:relative}
-.statusbar{height:30px;padding:6px 20px 0;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:600;color:var(--ink);background:var(--paper);flex-shrink:0}
-.status-pill{font-size:10px;padding:1px 6px;border-radius:99px;background:#243c3c14;color:var(--ink)}
-.app-body{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;-webkit-overflow-scrolling:touch}
-.app-body::-webkit-scrollbar{width:3px}
-.app-body::-webkit-scrollbar-thumb{background:#0002;border-radius:3px}
+    body {
+      margin: 0;
+      padding: 28px 32px 32px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+      font-size: 12px;
+      line-height: 1.48;
+    }
 
-/* Bottom mini player */
-.mini-player{display:none;align-items:center;gap:8px;padding:7px 12px;background:var(--ink);color:var(--paper);font-size:12px;flex-shrink:0;border-top:1px solid #ffffff1a}
-.mini-player.show{display:flex}
-.mini-player .mp-title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mini-player button{padding:3px 9px;border-radius:99px;background:#ffffff22;color:var(--paper);font-size:11px}
+    .board {
+      width: 1520px;
+      margin: 0 auto;
+    }
 
-/* Bottom 5 Tabs */
-.tabbar{display:grid;grid-template-columns:repeat(5,1fr);background:#fffdf6;border-top:1px solid var(--line);padding:6px 4px 10px;flex-shrink:0;gap:2px}
-.tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--muted);padding:4px 0;border-radius:8px;position:relative}
-.tabbar button .ico{font-size:18px;line-height:1.1}
-.tabbar button.on{color:var(--red);font-weight:700}
-.tabbar button.on::before{content:"";position:absolute;top:-6px;left:28%;right:28%;height:2.5px;background:var(--red);border-radius:2px}
-.gesture-bar{height:12px;background:#fffdf6;display:grid;place-items:center;flex-shrink:0}
-.gesture-bar span{width:110px;height:4px;border-radius:4px;background:#243c3c33}
+    .board-header {
+      border: 2px solid var(--line);
+      background: var(--white);
+      padding: 16px 22px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+    }
 
-/* Shared mobile components */
-.m-pad{padding:12px 14px 18px}
-.m-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 6px;border-bottom:1px solid #243c3c14;background:var(--paper);position:sticky;top:0;z-index:4}
-.m-head h2{font:700 18px/1.2 var(--song);margin:0;letter-spacing:1px}
-.m-head .sub-btn{font-size:11.5px;padding:4px 9px;border:1px solid var(--line);border-radius:99px;background:var(--card)}
-.chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.chip.ok{background:#35594c16;border-color:#35594c55;color:#27473c}
-.chip.warn{background:#ac392612;border-color:#ac392655;color:var(--red)}
-.chip.gold{background:#b7863b1c;border-color:#b7863b66;color:#7c561b}
-.chip.on,.pill-btn.on{background:var(--red);color:var(--paper);border-color:var(--red)}
-.pill-row{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
-.pill-row::-webkit-scrollbar{display:none}
-.pill-btn{white-space:nowrap;font-size:11.5px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 12px;border-radius:9px;border:1px solid var(--ink);background:var(--card);font-size:12.5px;font-weight:600}
-.btn.primary{background:var(--red);border-color:var(--red);color:var(--paper)}
-.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-.btn.sm{padding:4px 9px;font-size:11.5px;border-radius:7px}
-.search-box{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}
-.search-box input{flex:1;border:0;background:none;outline:none;font-size:12.5px;min-width:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
-.notice{background:#f5ebd9;border-left:3px solid var(--red);padding:8px 10px;border-radius:0 8px 8px 0;font-size:11.5px;margin:8px 0}
-.muted{color:var(--muted);font-size:11.5px}
+    .board-header h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
 
-/* Map screen */
-.map-wrap{background:linear-gradient(#243c3c09 1px,transparent 1px),linear-gradient(90deg,#243c3c09 1px,transparent 1px),#f6f2e4;background-size:20px 20px;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;margin-top:6px}
-.map-wrap svg{display:block;width:100%;height:auto}
-.map-badge{position:absolute;top:6px;left:8px;font-size:10px;padding:2px 6px;border-radius:4px;background:#faf7eddc;border:1px solid var(--line)}
-.range-strip{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
-.range-strip button{font-size:10.5px;padding:2px 7px;border-radius:6px;border:1px dashed var(--line);background:#fffdf6}
-.range-strip button.on{border-style:solid;border-color:var(--red);color:var(--red);background:#ac39260f}
-.stop-list{margin-top:8px;display:grid;gap:5px}
-.stop-item{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:9px;border:1px solid #243c3c18;background:var(--card);font-size:12px;text-align:left;width:100%}
-.stop-item.on{border-color:var(--red);background:#ac39260a}
-.stop-num{width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:10.5px;flex-shrink:0;margin-top:1px}
-.stop-item.on .stop-num{background:var(--red)}
+    .board-header .meta {
+      margin: 0;
+      color: var(--sub);
+      font-size: 12.5px;
+    }
 
-/* POI List & Detail */
-.poi-card{display:flex;gap:10px;align-items:center;padding:9px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;width:100%;text-align:left}
-.poi-thumb{width:68px;height:54px;border-radius:8px;background:#f0ead9;flex-shrink:0;overflow:hidden;border:1px solid #243c3c14;position:relative}
-.poi-thumb svg{width:100%;height:100%;display:block}
-.poi-info{flex:1;min-width:0}
-.poi-info h3{font:700 14.5px/1.25 var(--song);margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.audio-card{background:linear-gradient(135deg,#243c3c,#2f4d4a);color:var(--paper);border-radius:12px;padding:11px 12px;margin:10px 0}
-.audio-row{display:flex;align-items:center;gap:10px}
-.play-btn{width:38px;height:38px;border-radius:50%;background:var(--red);color:var(--paper);display:grid;place-items:center;font-size:15px;flex-shrink:0;border:2px solid #faf7ed55}
-.audio-bar{height:4px;background:#ffffff2e;border-radius:4px;overflow:hidden;margin-top:8px}
-.audio-bar i{display:block;height:100%;background:#f1c27d;width:0%;transition:width .25s linear}
-.detail-hero{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#efe9d7;margin:8px 0;cursor:zoom-in}
-.detail-hero svg{width:100%;height:165px;display:block}
-.detail-hero span{position:absolute;right:8px;bottom:8px;background:#243c3ccc;color:var(--paper);font-size:10px;padding:2px 7px;border-radius:99px}
-textarea.note-in{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--card);font-size:12px;resize:vertical;min-height:54px}
+    .board-header .right-meta {
+      text-align: right;
+      color: var(--sub);
+      font-size: 11.5px;
+      white-space: nowrap;
+      line-height: 1.55;
+    }
 
-/* Voxel 3D Canvas */
-.voxel-box{border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;background:#e8efe8;margin-top:6px}
-.voxel-box canvas{display:block;width:100%;height:330px;touch-action:none;cursor:grab}
-.voxel-box canvas:active{cursor:grabbing}
-.voxel-tag{position:absolute;top:8px;left:8px;font-size:10px;padding:3px 7px;border-radius:6px;background:#243c3cd9;color:var(--paper);pointer-events:none}
-.voxel-hud{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}
-.voxel-hud button{width:30px;height:30px;border-radius:8px;background:#faf7edeb;border:1px solid var(--line);font-size:13px;font-weight:700;display:grid;place-items:center}
-.voxel-ctrl{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11.5px}
-.voxel-ctrl input[type=range]{flex:1}
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
 
-/* Journal Templates */
-.tpl-preview-shell{display:grid;place-items:center;padding:10px;background:#e6e0d2;border-radius:14px;border:1px solid var(--line);margin:8px 0}
-.poster{width:100%;max-width:304px;position:relative;overflow:hidden;box-shadow:0 12px 26px #243c3c29;transition:.2s}
-.poster.ratio-34{aspect-ratio:3/4}
-.poster.ratio-11{aspect-ratio:1/1}
-.poster.ratio-916{aspect-ratio:9/16;max-width:236px}
+    .screen-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
 
-.tpl-editorial{background:#f8f3e6;color:#203434;padding:16px 15px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #d7cfbc}
-.tpl-editorial .ed-top{display:flex;justify-content:space-between;border-bottom:1.5px solid #203434;padding-bottom:5px;font-size:9.5px;letter-spacing:1.4px}
-.tpl-editorial .ed-title{font:700 22px/1.2 var(--song);margin:9px 0 4px;color:#1b2e2e}
-.tpl-editorial .ed-photo{flex:1;min-height:92px;border:1px solid #c6beab;background:#ebe5d5;position:relative;overflow:hidden;margin:6px 0;display:grid;place-items:center}
-.tpl-editorial .ed-photo img,.tpl-polaroid .pol-photo img,.tpl-cinema .cin-photo img{width:100%;height:100%;object-fit:cover;display:block}
-.tpl-editorial .ed-quote{font:11.5px/1.55 var(--song);border-left:2.5px solid var(--red);padding-left:8px;margin:5px 0;color:#2e4242}
-.tpl-editorial .ed-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #20343455;padding-top:5px;font-size:9.5px;color:#55635e}
+    .screen-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 0 2px;
+    }
 
-.tpl-polaroid{background:#efeae0;background-image:radial-gradient(#243c3c12 1px,transparent 1px);background-size:12px 12px;padding:16px 14px;display:flex;flex-direction:column;justify-content:space-between;color:#243c3c}
-.tape{position:absolute;top:-6px;left:50%;transform:translateX(-50%) rotate(-3deg);width:68px;height:17px;background:#e4cfa6c4;border:1px solid #c9b28566;z-index:2}
-.pol-card{background:#fff;padding:8px 8px 16px;box-shadow:0 8px 18px #243c3c1f;transform:rotate(-2deg);margin:8px 4px;position:relative;flex:1;display:flex;flex-direction:column;min-height:110px}
-.pol-photo{flex:1;background:#ebe7dc;overflow:hidden;display:grid;place-items:center;min-height:80px}
-.pol-cap{font:12px/1.4 var(--song);margin-top:7px;text-align:center;color:#394a46}
-.pol-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.pol-tags span{font-size:9.5px;padding:1px 6px;border-radius:99px;background:#fff;border:1px solid #d4cab4;color:var(--red)}
-.pol-stamp{position:absolute;right:8px;bottom:8px;width:36px;height:36px;border-radius:50%;border:2px solid #ac3926b8;color:#ac3926;display:grid;place-items:center;font:700 9px/1.1 var(--song);transform:rotate(12deg);background:#fffdf6cc;text-align:center}
+    .screen-title h2 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
 
-.tpl-cinema{background:linear-gradient(180deg,#203337 0%,#304547 52%,#9c6d48 100%);color:#f7f1e3;padding:16px 14px;display:flex;flex-direction:column;justify-content:space-between}
-.cin-meta{display:flex;justify-content:space-between;font-size:9px;letter-spacing:1.3px;opacity:.82}
-.cin-photo{flex:1;min-height:92px;border-block:2px solid #f7f1e333;background:#1b2c30;margin:10px 0;overflow:hidden;display:grid;place-items:center;position:relative}
-.cin-title{font:700 19px/1.3 var(--song);text-align:center;letter-spacing:1.5px;margin:2px 0}
-.cin-line{font:10.5px/1.5 var(--song);text-align:center;opacity:.92;margin:2px 0 4px}
-.cin-foot{display:flex;justify-content:space-between;font-size:9px;opacity:.76;border-top:1px solid #ffffff26;padding-top:5px}
+    .screen-title .req {
+      font-size: 11px;
+      color: var(--sub);
+      border: 1px solid var(--line-soft);
+      background: var(--white);
+      padding: 1px 6px;
+    }
 
-.form-grid{display:grid;gap:7px;margin-top:8px}
-.form-grid input[type=text],.form-grid textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--card);font-size:12px}
-.form-grid textarea{min-height:54px;resize:vertical}
+    .phone {
+      flex: 1;
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      background: var(--white);
+      padding: 12px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 760px;
+    }
 
-/* Stamp Book */
-.passport-cover{background:linear-gradient(135deg,#8f2c1f,#ac3926);color:var(--paper);border-radius:14px;padding:14px;border:1px solid #6b1d14;position:relative;overflow:hidden}
-.passport-cover::after{content:"";position:absolute;inset:6px;border:1px dashed #f5d8a866;border-radius:9px;pointer-events:none}
-.passport-cover h3{font:700 19px/1.2 var(--song);margin:0;letter-spacing:2px}
-.prog-track{height:6px;background:#ffffff30;border-radius:99px;overflow:hidden;margin-top:8px}
-.prog-track i{display:block;height:100%;background:#f1cb88;transition:width .35s}
-.badge-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
-.route-seal{border:1px dashed var(--line);border-radius:10px;padding:8px;background:var(--card);display:flex;align-items:center;gap:7px;font-size:11px}
-.route-seal.unlocked{border-style:solid;border-color:var(--gold);background:#fbf4e2}
-.stamp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
-.stamp-slot{aspect-ratio:1/1.16;background:var(--card);border:1px dashed #b9b9a8;border-radius:10px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;position:relative;overflow:hidden;text-align:center}
-.stamp-slot.done{border-style:solid;border-color:#ac392666;background:#fffaf0}
-.stamp-slot.pop{animation:stampThud .42s cubic-bezier(.22,1.5,.36,1)}
-@keyframes stampThud{0%{transform:scale(1.38) rotate(-8deg);opacity:.4}70%{transform:scale(.95) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0)}}
-.stamp-slot .s-no{font-size:10px;color:var(--muted);font-weight:700}
-.stamp-slot .s-name{font-size:10px;line-height:1.15;color:var(--ink)}
-.stamp-slot .s-bg{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;opacity:.22;pointer-events:none}
-.stamp-slot svg{width:54px;height:54px;position:relative;z-index:1}
+    .statusbar {
+      border-bottom: 1px solid var(--line-soft);
+      padding: 0 4px 5px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
 
-/* Modals / Dialog / Toast */
-.overlay{position:absolute;inset:0;background:#172629b0;z-index:20;display:none;align-items:flex-end;justify-content:center}
-.overlay.show{display:flex}
-.sheet-modal{width:100%;max-height:88%;background:var(--paper);border-radius:20px 20px 0 0;padding:14px 16px 20px;overflow-y:auto;border-top:2px solid var(--red)}
-.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.sheet-head h3{font:700 17px/1.2 var(--song);margin:0}
-.toast{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);background:#243c3cf2;color:var(--paper);font-size:11.5px;padding:7px 13px;border-radius:99px;z-index:30;max-width:88%;text-align:center;opacity:0;pointer-events:none;transition:.25s}
-.toast.show{opacity:1;bottom:84px}
-dialog{width:min(520px,92vw);border:0;border-radius:14px;background:var(--paper);color:var(--ink);padding:16px}
-dialog::backdrop{background:#162222c4}
+    .box {
+      border: 1.25px solid var(--line);
+      background: var(--white);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
 
-/* Print sheets */
-#print-sheets{display:none}
-@media(max-width:920px){
-  .desk-shell{grid-template-columns:1fr;padding:0}
-  .side-note{display:none}
-  .phone{width:100%;height:100vh;border-radius:0;padding:0;box-shadow:none;background:var(--paper)}
-  .screen{border-radius:0}
-}
-@page{size:A4 landscape;margin:10mm}
-@media print{
-  body{background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  .desk-shell,dialog{display:none!important}
-  #print-sheets{display:block}
-  .ps-page{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;break-after:page;align-items:start}
-  .ps-page:last-child{break-after:auto}
-  .ps-card{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:10px;font-size:11px;min-height:470px;display:flex;flex-direction:column;justify-content:space-between}
-  .ps-card h4{font:700 15px/1.2 var(--song);margin:0 0 6px;border-bottom:1px solid var(--red);padding-bottom:4px;color:var(--red)}
-  .ps-card .ps-tab{font-size:10px;color:var(--muted);border-top:1px solid var(--line);padding-top:4px;margin-top:8px;text-align:center}
-  .ps-cover{grid-column:1 / -1;font:700 18px/1.3 var(--song);margin:0 0 6px;display:flex;justify-content:space-between;align-items:baseline}
-  .ps-cover small{font:11px var(--sans);color:var(--muted)}
-}
-</style>
+    .box.dashed {
+      border-style: dashed;
+      border-color: var(--sub);
+      background: #fcfcfb;
+    }
+
+    .box.tint {
+      background: var(--tint);
+    }
+
+    .box.tall {
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .box.map-area {
+      min-height: 196px;
+      background: #fafafa;
+      justify-content: space-between;
+    }
+
+    .box.canvas-area {
+      min-height: 224px;
+      background: #fafafa;
+      justify-content: space-between;
+    }
+
+    .box.poster-area {
+      min-height: 198px;
+      background: #fafafa;
+      justify-content: space-between;
+    }
+
+    .box-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--sub);
+      border: 1px solid var(--line-soft);
+      padding: 0 5px;
+      background: var(--white);
+      white-space: nowrap;
+    }
+
+    .box p {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--sub);
+      line-height: 1.46;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .mini-box {
+      border: 1px solid var(--line);
+      background: var(--white);
+      padding: 5px 7px;
+      font-size: 11px;
+      text-align: center;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .mini-box.dashed {
+      border-style: dashed;
+      border-color: var(--sub);
+      color: var(--sub);
+      background: #fcfcfb;
+    }
+
+    .mini-box.selected {
+      background: var(--active-bg);
+      color: var(--active-fg);
+      font-weight: 700;
+    }
+
+    .mini-box.left {
+      text-align: left;
+    }
+
+    .map-nodes {
+      border: 1px dashed var(--line-soft);
+      background: var(--white);
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--sub);
+    }
+
+    .map-line {
+      border-top: 1.5px solid var(--line);
+      margin: 2px 6px;
+      position: relative;
+    }
+
+    .stamp-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .stamp-cell {
+      border: 1px solid var(--line);
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 10.5px;
+      line-height: 1.3;
+      background: var(--white);
+    }
+
+    .stamp-cell.empty {
+      border-style: dashed;
+      border-color: var(--line-soft);
+      color: var(--muted);
+      background: #fcfcfb;
+    }
+
+    .tabbar {
+      margin-top: auto;
+      border-top: 1.5px solid var(--line);
+      padding-top: 7px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+
+    .tab {
+      border: 1px solid var(--line-soft);
+      padding: 5px 2px;
+      text-align: center;
+      font-size: 10.5px;
+      color: var(--sub);
+      background: var(--white);
+    }
+
+    .tab.active {
+      border-color: var(--line);
+      background: var(--active-bg);
+      color: var(--active-fg);
+      font-weight: 700;
+    }
+
+    .legend-panel {
+      flex: 1;
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      background: var(--white);
+      padding: 16px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 760px;
+    }
+
+    .legend-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 11.5px;
+      color: var(--sub);
+      line-height: 1.55;
+    }
+
+    .legend-list li + li {
+      margin-top: 3px;
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .foot-note {
+      margin-top: 14px;
+      border-top: 1px solid var(--line-soft);
+      padding-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+
+      body {
+        padding: 0;
+        background: #ffffff;
+      }
+
+      .board {
+        width: 100%;
+      }
+
+      .screen-col,
+      .phone,
+      .legend-panel {
+        break-inside: avoid;
+      }
+
+      .phone,
+      .legend-panel {
+        min-height: 0;
+      }
+    }
+  </style>
 </head>
 <body>
-<div class="desk-shell">
-  <aside class="side-note">
-    <div class="side-brand">
-      <span class="seal-mini">史家</span>
-      <h1>史家胡同 · 漫游志</h1>
-    </div>
-    <span class="side-badge">Day 1 交互草图 · 非 RN 产品源码</span>
-    <p class="sub">对应 <b>ADR-003</b>（面向部署上线的 React Native 安卓移动 App），五屏串联俯视简约地图、历史语音讲解、体素 3D 示意沙盘、社交传播向漫游手记与拍照打卡盖章册。</p>
-    <div class="side-nav" id="side-nav"></div>
-    <div class="side-meta">
-      <b>诚实数据边界（2026-12-21）</b>
-      <ul>
-        <li>内置 15 个候选点位快照，8 个含 OSM 实测坐标，7 个 <code>range_pending</code> 绝不伪造坐标。</li>
-        <li>语音讲解优先调用浏览器 SpeechSynthesis，不可用时降级文字稿。</li>
-        <li>体素 3D 使用本地 Canvas 等距渲染示意，非测绘复原模型。</li>
-        <li>手记照片与打卡仅存当前会话内存，绝不上传。</li>
-      </ul>
-    </div>
-    <button class="btn-print" onclick="buildPrintAndPrint()">打印五屏 A4 横向草图（2 页） ↗</button>
-  </aside>
-
-  <main class="stage">
-    <div class="phone" aria-label="安卓手机原型预览框">
-      <div class="screen">
-        <div class="statusbar">
-          <span>15:40</span>
-          <span class="status-pill">● 离线本地 SQLite 示意</span>
-          <span>5G 92%</span>
-        </div>
-        <div class="app-body" id="app-body"></div>
-        <div class="mini-player" id="mini-player">
-          <span class="mp-title" id="mp-title">讲解中</span>
-          <button onclick="toggleSpeechPause()" id="mp-toggle">停止</button>
-          <button onclick="openPoiDetail(state.audioPoiId)">查看</button>
-        </div>
-        <nav class="tabbar" id="tabbar" aria-label="底部五导航"></nav>
-        <div class="gesture-bar"><span></span></div>
-
-        <!-- Slide-over modal sheet -->
-        <div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
-          <div class="sheet-modal" id="modal-content"></div>
-        </div>
-        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <main class="board">
+    <header class="board-header">
+      <div>
+        <h1>史家胡同 · 漫游志 — 五屏低保真线框原型（Day 1 交付物 4）</h1>
+        <p class="meta">仅以结构框与文字说明表达界面布局、交互关系与功能边界（无装饰配图、非最终视觉稿、非运行态界面）</p>
       </div>
-    </div>
+      <div class="right-meta">
+        <div>架构：React Native + TypeScript（Android 优先 · Offline-First）</div>
+        <div>依据：ADR-003（已确认） / ADR-004（推荐） · 日期：2026-12-21</div>
+      </div>
+    </header>
+
+    <section class="grid" aria-label="五屏移动界面线框与说明">
+      <!-- 屏 1：导览地图（首页） -->
+      <article class="screen-col">
+        <div class="screen-title">
+          <h2>1. 导览地图（首页）</h2>
+          <span class="req">P0 · FUNC-CORE-01/03/04</span>
+        </div>
+        <div class="phone">
+          <div class="statusbar">
+            <span>Android 竖屏</span>
+            <span>离线模式可用</span>
+          </div>
+
+          <div class="box tint">
+            <div class="box-label">
+              <span>顶部导航栏</span>
+              <span class="tag">P0</span>
+            </div>
+            <div class="row">
+              <div class="mini-box left"><strong>史家胡同 · 漫游志</strong>（标题）</div>
+              <div class="mini-box"><strong>胡同概览</strong>（进全页）</div>
+            </div>
+            <p>概览页读取 SQLite hutongs：区位、726m（OSM 745.5m）、交通、24 号馆规则与活态社区礼仪。</p>
+          </div>
+
+          <div class="box">
+            <div class="box-label">
+              <span>关键词搜索框</span>
+              <span class="tag">FUNC-CORE-04</span>
+            </div>
+            <p>输入门牌 / 名称 / 别名 / 人物；参数化 SQLite LIKE 查询，含空态提示、一键清空与结果计数。</p>
+          </div>
+
+          <div class="box">
+            <div class="box-label">
+              <span>推荐路线切换框（西 → 东单向）</span>
+              <span class="tag">FUNC-CORE-03</span>
+            </div>
+            <div class="row">
+              <div class="mini-box selected">R01 名人宅院与外交记忆线</div>
+              <div class="mini-box">R02 文学戏剧·声音与更新线</div>
+            </div>
+            <p>微花园不建伪 POI，作为沿途解说写入路线站点 route_stops.tip。</p>
+          </div>
+
+          <div class="box map-area">
+            <div class="box-label">
+              <span>俯视简约矢量地图框（react-native-svg）</span>
+              <span class="tag">北↑ · 比例尺</span>
+            </div>
+            <div class="map-nodes">
+              <div>路北单号：59（面中心） · 55 · 53（节点） · 51 · 东 →</div>
+              <div class="map-line"></div>
+              <div>路南双号：42（面中心） · 24（节点） · 22 · 20</div>
+            </div>
+            <p>按 OSM WGS-84 线性投影，仅落位 <strong>8 个节点或面中心坐标</strong>（2 个 osm_node + 6 个 osm_centroid，非实测测绘）。55/53/51 与 24/22/20 密集簇错层引线避让；零外部 API Key，断网不白屏。</p>
+          </div>
+
+          <div class="box dashed">
+            <div class="box-label">
+              <span>底部区间索引条（range_pending · 7 处）</span>
+              <span class="tag">库内 NULL</span>
+            </div>
+            <p>50 / 47 / 45 / 41 / 32 / 11 / 8 号无 OSM 节点，严禁伪造坐标；点击条目直接进入详情页。</p>
+          </div>
+
+          <div class="box tint">
+            <div class="box-label">
+              <span>选中点位摘要卡框</span>
+              <span class="tag">联动详情</span>
+            </div>
+            <p>展示门牌、名称、开放与核验标签；提供「查看详情」「路线上一站 / 下一站」。</p>
+          </div>
+
+          <nav class="tabbar" aria-label="底部五栏导航">
+            <div class="tab active">地图*</div>
+            <div class="tab">讲解</div>
+            <div class="tab">体素3D</div>
+            <div class="tab">手记</div>
+            <div class="tab">盖章册</div>
+          </nav>
+        </div>
+      </article>
+
+      <!-- 屏 2：景点讲解与历史考据 -->
+      <article class="screen-col">
+        <div class="screen-title">
+          <h2>2. 景点讲解与历史考据</h2>
+          <span class="req">P0 · CORE-02 / UX-02/03</span>
+        </div>
+        <div class="phone">
+          <div class="statusbar">
+            <span>Tab 2 列表 → 详情栈页</span>
+            <span>返回 · 栈页往返</span>
+          </div>
+
+          <div class="box tint">
+            <div class="box-label">
+              <span>顶部操作栏</span>
+              <span class="tag">EXT-01</span>
+            </div>
+            <div class="row-3">
+              <div class="mini-box">← 返回列表</div>
+              <div class="mini-box">收藏（星标）</div>
+              <div class="mini-box">已探访 / 短笔记</div>
+            </div>
+          </div>
+
+          <div class="box">
+            <div class="box-label">
+              <span>筛选与 POI 列表入口框</span>
+              <span class="tag">15 候选</span>
+            </div>
+            <p>按分类、开放状态筛选；候选 15 条，Day 3 验收 ≥8、Day 4 ≥10 完整 POI。点击列表项进入下方详情区。</p>
+          </div>
+
+          <div class="box">
+            <div class="box-label">
+              <span>图片查看与灯箱占位框</span>
+              <span class="tag">FUNC-UX-02</span>
+            </div>
+            <p>优先本地核验实拍图（已登记 P001、P011 共 2 处）；缺图用原创 SVG 门楼示意图（标「示意图 / 非实拍」）。点击全屏缩放灯箱，加载失败单次兜底防循环，展示作者与许可署名。</p>
+          </div>
+
+          <div class="box">
+            <div class="box-label">
+              <span>基础信息与三维度核验徽章框</span>
+              <span class="tag">FUNC-UX-03</span>
+            </div>
+            <div class="row-3">
+              <div class="mini-box">fact_status<br>10已核/4部分/1冲突</div>
+              <div class="mini-box">access_status<br>开放细则+核验日</div>
+              <div class="mini-box">coord_status<br>节点/面中心/待定</div>
+            </div>
+            <p>同步展示新旧门牌、保护级别、开放提示及小学避峰 / 勿拍住户礼仪提醒。</p>
+          </div>
+
+          <div class="box">
+            <div class="box-label">
+              <span>历史沿革与考据隔离区框</span>
+              <span class="tag">correction_note</span>
+            </div>
+            <p>正文展示历史故事、建筑亮点与声景线索。未解争议（如 47 与 32 号傅作义说法、59 号游美学务处考场争议）统一隔离在考据区，禁止写进标题或别名当作定论。</p>
+          </div>
+
+          <div class="box dashed">
+            <div class="box-label">
+              <span>文字讲解稿 &amp; 语音播放框</span>
+              <span class="tag">额外功能 · P1/P2</span>
+            </div>
+            <p><strong>默认可读文字讲解稿（audio_script）为 P0 保底。</strong></p>
+            <div class="row-3">
+              <div class="mini-box dashed">播放 / 停止</div>
+              <div class="mini-box dashed">语速 0.8x/1.0x/1.25x</div>
+              <div class="mini-box dashed">底栏迷你播放条</div>
+            </div>
+            <p>FUNC-AUDIO-01 非 P0 阻塞：须安卓真机实测（防范模拟器可播、真机不可播），失败友好降级为高亮文字稿。</p>
+          </div>
+
+          <div class="box tint">
+            <div class="box-label"><span>路线上下站导览框</span></div>
+            <div class="row">
+              <div class="mini-box">← 上一站</div>
+              <div class="mini-box">下一站 →</div>
+            </div>
+          </div>
+
+          <nav class="tabbar" aria-label="底部五栏导航">
+            <div class="tab">地图</div>
+            <div class="tab active">讲解*</div>
+            <div class="tab">体素3D</div>
+            <div class="tab">手记</div>
+            <div class="tab">盖章册</div>
+          </nav>
+        </div>
+      </article>
+
+      <!-- 屏 3：体素胡同 3D 沙盘 -->
+      <article class="screen-col">
+        <div class="screen-title">
+          <h2>3. 体素胡同 3D 沙盘</h2>
+          <span class="req">P1 · FUNC-VOXEL-01</span>
+        </div>
+        <div class="phone">
+          <div class="statusbar">
+            <span>离线 WebView / 降级视图</span>
+            <span>ADR-004 推荐</span>
+          </div>
+
+          <div class="box tint">
+            <div class="box-label">
+              <span>顶部常驻合规声明框</span>
+              <span class="tag">强制常驻</span>
+            </div>
+            <p><strong>体素风格示意沙盘 · 非测绘复原模型</strong>（3D 与 2.5D 降级视图均保留该标注）。</p>
+          </div>
+
+          <div class="box dashed canvas-area">
+            <div class="box-label">
+              <span>3D 渲染容器框（assets/web3d/index.html）</span>
+              <span class="tag">Day 2 Spike</span>
+            </div>
+            <div class="map-nodes">
+              <div>[ 廊道背景体素 + 3–5 个关键地标体素块 ]</div>
+              <div>仅 8 个 OSM 节点 / 面中心坐标参与相对落位</div>
+              <div>源模型 JSON 与场景 JSON 分离管理，复用 pois.voxel_asset_id</div>
+            </div>
+            <div class="row">
+              <div class="mini-box dashed">3D（Three.js InstancedMesh）</div>
+              <div class="mini-box dashed">切 2.5D 等距矢量降级</div>
+            </div>
+          </div>
+
+          <div class="box">
+            <div class="box-label">
+              <span>触控交互与桥接协议说明框</span>
+              <span class="tag">VoxelBridge</span>
+            </div>
+            <p>支持单指旋转、双指缩放、点击地标联动 RN 详情。双向消息白名单校验：WebView → RN（selectPoi / fallback2D），RN → WebView（focusPoi / resetCamera）。</p>
+            <p>加载失败、WebGL 上下文丢失或帧率不达标时，由 RN 主动切至独立 2.5D Canvas/SVG 视图。</p>
+          </div>
+
+          <div class="box dashed">
+            <div class="box-label">
+              <span>区间索引条框（7 处 range_pending）</span>
+              <span class="tag">不入假坐标</span>
+            </div>
+            <p>缺坐标门牌不放入 3D 沙盘假定位，点击直接跳转景点列表或详情页。</p>
+          </div>
+
+          <div class="box tint">
+            <div class="box-label">
+              <span>选中地标操作卡框</span>
+              <span class="tag">单向跳转</span>
+            </div>
+            <p>显示当前点位编号、名称与坐标类型（节点 / 面中心）。</p>
+            <div class="row">
+              <div class="mini-box">重置视角</div>
+              <div class="mini-box">进入详情与文字讲稿</div>
+            </div>
+          </div>
+
+          <nav class="tabbar" aria-label="底部五栏导航">
+            <div class="tab">地图</div>
+            <div class="tab">讲解</div>
+            <div class="tab active">体素3D*</div>
+            <div class="tab">手记</div>
+            <div class="tab">盖章册</div>
+          </nav>
+        </div>
+      </article>
+
+      <!-- 屏 4：漫游手记与潮流模板导出 -->
+      <article class="screen-col">
+        <div class="screen-title">
+          <h2>4. 漫游手记与模板导出</h2>
+          <span class="req">P1/P2 · FUNC-JOURNAL-01</span>
+        </div>
+        <div class="phone">
+          <div class="statusbar">
+            <span>本地 SQLite + ViewShot</span>
+            <span>小红书 / 朋友圈</span>
+          </div>
+
+          <div class="box tint">
+            <div class="box-label"><span>顶部视图切换栏</span></div>
+            <div class="row">
+              <div class="mini-box selected">新建 / 编辑手记</div>
+              <div class="mini-box">我的手记列表</div>
+            </div>
+            <p>数据落库至 journal_entries 与 journal_media 两张扩展表。</p>
+          </div>
+
+          <div class="box">
+            <div class="box-label">
+              <span>手记内容编辑表单框</span>
+              <span class="tag">本地私有存储</span>
+            </div>
+            <p>标题框 / 正文框 / 关联路线或点位 / 心情标签（如：松弛漫步、老城记忆）/ 本地照片选择（复制至 App 沙盒，不自动上传云端）。</p>
+          </div>
+
+          <div class="box">
+            <div class="box-label">
+              <span>传播模板与画幅选择框</span>
+              <span class="tag">EXT-05</span>
+            </div>
+            <div class="row-3">
+              <div class="mini-box selected">京城报刊特刊<br>MVP 必做</div>
+              <div class="mini-box">拍立得手账<br>MVP 必做</div>
+              <div class="mini-box dashed">青砖日落电影<br>P2 / 上线</div>
+            </div>
+            <div class="row-3">
+              <div class="mini-box selected">3:4 竖图<br>1080×1440</div>
+              <div class="mini-box">1:1 方图<br>1080×1080</div>
+              <div class="mini-box">9:16 快拍<br>1080×1920</div>
+            </div>
+          </div>
+
+          <div class="box dashed poster-area">
+            <div class="box-label">
+              <span>导出海报实时预览框</span>
+              <span class="tag">安全边距留白</span>
+            </div>
+            <div class="map-nodes">
+              <div>[ 刊号 / 标题 / 游览日期 ]</div>
+              <div>[ 本地照片拼贴区（无外链图片） ]</div>
+              <div>[ 摘要短句 + 心情标签 + 迷你路线轨迹 + 印章角标 ]</div>
+            </div>
+            <p>底栏仅标注「史家胡同漫游志 · 电子纪念卡」，<strong>禁止放置伪造官网域名或未上线二维码</strong>。</p>
+          </div>
+
+          <div class="box tint">
+            <div class="box-label">
+              <span>保存、复制与导出操作框</span>
+              <span class="tag">ViewShot PNG</span>
+            </div>
+            <div class="row-3">
+              <div class="mini-box">保存手记</div>
+              <div class="mini-box">一键复制文案</div>
+              <div class="mini-box selected">导出并分享</div>
+            </div>
+            <p>MVP 调用 ViewShot 保存相册 + Android 系统 Share Sheet；微信 / 小红书官方 SDK 留待 V1.1+ 上线期。</p>
+          </div>
+
+          <nav class="tabbar" aria-label="底部五栏导航">
+            <div class="tab">地图</div>
+            <div class="tab">讲解</div>
+            <div class="tab">体素3D</div>
+            <div class="tab active">手记*</div>
+            <div class="tab">盖章册</div>
+          </nav>
+        </div>
+      </article>
+
+      <!-- 屏 5：电子拍照打卡盖章册 -->
+      <article class="screen-col">
+        <div class="screen-title">
+          <h2>5. 电子拍照打卡盖章册</h2>
+          <span class="req">P1 · FUNC-STAMP-01</span>
+        </div>
+        <div class="phone">
+          <div class="statusbar">
+            <span>本地相册兜底</span>
+            <span>stamp_records</span>
+          </div>
+
+          <div class="box tint">
+            <div class="box-label">
+              <span>漫游护照进度与路线成就框</span>
+              <span class="tag">可持久化</span>
+            </div>
+            <p>显示「已集 X / 15 枚」进度条，以及 R01 / R02 两条路线成就章解锁状态（重导种子不清空）。</p>
+          </div>
+
+          <div class="box tint">
+            <div class="box-label">
+              <span>顶部常驻合规声明框</span>
+              <span class="tag">强制常驻</span>
+            </div>
+            <p><strong>App 原创 · 非官方实体章</strong>（不替代博物馆官方印章与预约渠道）。</p>
+          </div>
+
+          <div class="box">
+            <div class="box-label">
+              <span>15 格原创矢量印章网格框（react-native-svg）</span>
+              <span class="tag">4 色可选</span>
+            </div>
+            <div class="stamp-grid">
+              <div class="stamp-cell">59号 · 已盖<br>缩图+时间戳</div>
+              <div class="stamp-cell">24号 · 已盖<br>缩图+时间戳</div>
+              <div class="stamp-cell empty">55号 · 待打卡<br>虚线占位</div>
+              <div class="stamp-cell empty">53号 · 待打卡<br>虚线占位</div>
+              <div class="stamp-cell empty">51号 · 待打卡<br>虚线占位</div>
+              <div class="stamp-cell empty">…… 共 15 格<br>保留历史记录</div>
+            </div>
+            <p>朱红 / 靛青 / 赭石 / 松墨四色；同点重复打卡时默认显示最新一枚，保留历史记录。</p>
+          </div>
+
+          <div class="box">
+            <div class="box-label">
+              <span>拍照打卡与隐私弹窗说明框</span>
+              <span class="tag">权限最小化</span>
+            </div>
+            <div class="row">
+              <div class="mini-box selected">拍照打卡盖章</div>
+              <div class="mini-box">从相册选图（兜底）</div>
+            </div>
+            <p>调用相机前弹出隐私礼仪提醒：<strong>「请勿对准住户正门与小学生拍摄」</strong>。兼顾室内答辩 / 模拟器无摄像头及拒绝权限降级，照片仅存本地沙盒，盖章附震动与落章动效。</p>
+          </div>
+
+          <div class="box dashed">
+            <div class="box-label">
+              <span>集章长图导出与分享框</span>
+              <span class="tag">Day 4 闭环</span>
+            </div>
+            <div class="mini-box">导出集章海报长图（ViewShot → 相册 / 系统分享）</div>
+            <p>底栏标注「App 原创电子纪念章 · 非官方实体章」，不放伪造网址或未上线二维码。</p>
+          </div>
+
+          <nav class="tabbar" aria-label="底部五栏导航">
+            <div class="tab">地图</div>
+            <div class="tab">讲解</div>
+            <div class="tab">体素3D</div>
+            <div class="tab">手记</div>
+            <div class="tab active">盖章册*</div>
+          </nav>
+        </div>
+      </article>
+
+      <!-- 第 6 格：图例、数据底座与边界说明 -->
+      <article class="screen-col">
+        <div class="screen-title">
+          <h2>图例、数据底座与合规边界</h2>
+          <span class="req">全局约束 · ADR-003 / 004</span>
+        </div>
+        <div class="legend-panel">
+          <div class="box tint">
+            <div class="box-label"><span>线框符号图例</span></div>
+            <ul class="legend-list">
+              <li><strong>实线框</strong>：P0 课程必做核心功能或固定页面结构。</li>
+              <li><strong>虚线框</strong>：P1 / P2 扩展、额外功能、待测区间或占位容器。</li>
+              <li><strong>黑底反白</strong>：当前激活 Tab（带 *）、默认选项或主操作。</li>
+            </ul>
+          </div>
+
+          <div class="box">
+            <div class="box-label">
+              <span>8 张 SQLite 物理表（纯文本 schema/seed.sql）</span>
+              <span class="tag">Offline-First</span>
+            </div>
+            <div class="kv-grid">
+              <div class="mini-box left"><strong>核心 4 表</strong><br>hutongs / pois<br>routes / route_stops</div>
+              <div class="mini-box left"><strong>扩展 4 表</strong><br>user_marks / stamp_records<br>journal_entries / journal_media</div>
+            </div>
+            <p>用户表外键设 ON DELETE RESTRICT 防种子重导误删；运行 .db、APK/AAB、keystore 与拍照样本不入 Git。</p>
+          </div>
+
+          <div class="box">
+            <div class="box-label"><span>两阶段交付边界</span></div>
+            <ul class="legend-list">
+              <li><strong>阶段一（Day 5 课程 MVP APK）</strong>：100% 离线优先，零外部 CDN / 地图 API Key 依赖；先保 4 项课程核心与文字讲解稿，再推进盖章册、2 套手记模板与轻量化 3D。</li>
+              <li><strong>阶段二（V1.1+ 正式上线期）</strong>：只读云端内容与音频 CDN 同步 API、真人讲解、精细体素全街、微信 / 小红书官方 SDK、签名 AAB 与应用商店合规上架。</li>
+            </ul>
+          </div>
+
+          <div class="box">
+            <div class="box-label"><span>四类目标用户画像映射</span></div>
+            <ul class="legend-list">
+              <li><strong>文化深度游 / 研学</strong>：新旧门牌考据、来源链与争议隔离。</li>
+              <li><strong>Citywalk / 自由行</strong>：西→东双路线、24 号馆规则与离线地图。</li>
+              <li><strong>年轻社交 / 摄影打卡</strong>：体素 3D、3:4 手记模板与拍照集章。</li>
+              <li><strong>银发 / 亲子伴游</strong>：清晰大字、简洁导航、静音避峰提醒及可选语音。</li>
+            </ul>
+          </div>
+
+          <div class="box dashed">
+            <div class="box-label"><span>真实性与合规红线</span></div>
+            <ul class="legend-list">
+              <li><strong>坐标口径</strong>：仅 8 个 OSM 节点（2）或面中心（6），非实地测绘；7 个 range_pending 在库内严格保持 NULL。</li>
+              <li><strong>体素 3D</strong>：常驻「体素风格示意沙盘 · 非测绘复原模型」。</li>
+              <li><strong>电子印章</strong>：常驻「App 原创 · 非官方实体章」。</li>
+              <li><strong>语音播放</strong>：FUNC-AUDIO-01 属额外功能（P1/P2），须真机实测通过方可标验证，模拟器不作验收依据。</li>
+              <li><strong>社区隐私</strong>：提示勿拍摄住户私人空间与小学生正脸；无伪造网址 / 未上线二维码。</li>
+            </ul>
+          </div>
+
+          <div class="box tint">
+            <div class="box-label"><span>项目信息与数据冻结口径</span></div>
+            <p>选题：北京市东城区 · 史家胡同（H01） · 候选 POI 15 条（fact_status 已核 10 / 部分 4 / 冲突 1）· 冻结来源 S001–S038（37 条含可定位直链，S029 待补原页）。</p>
+            <p>小组：机器人学院 软件2401B（冯子轩[组长] / 王瑔涛 / 王子熙）。</p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="foot-note">
+      <span>史家胡同 · 漫游志（Day 1 低保真线框原型 · 导出文件：docs/03-design/day1-prototype-wireframe.png）</span>
+      <span>文档边界：本图仅表达信息架构与功能说明，不代替 Day 2–4 Android 运行态与真机验收记录</span>
+    </footer>
   </main>
-</div>
-
-<dialog id="lightbox">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-    <b id="lb-title">门楼示意图 · 非建筑实拍</b>
-    <button class="btn sm" onclick="this.closest('dialog').close()">关闭 ×</button>
-  </div>
-  <div id="lb-body"></div>
-</dialog>
-
-<div id="print-sheets"></div>
-
-<script>
-// Snapshot from docs/01-research/poi-data-sheet.md (2026-12-21). No fabricated coordinates.
-const POIS = [
-  {id:'H01-P001',no:'59',oldNo:'',side:'north',name:'史家胡同小学二年级部',cat:'教育史迹',lat:39.9173431,lng:116.4123442,coord:'osm_centroid',access:'exterior_only',accessLabel:'在用小学·仅外观',fact:'verified',tier:'学校',open:'请避开工作日上下学高峰，勿拍摄学生。',summary:'1939 年 9 月创办，市教委 2025-06-12 确认 59 号为二年级部。',story:'多位文献记载此处为史可法祠堂旧址。如今仍是充满书声的活态校园，建议站在公共道路对面静赏门楼与砖墙。',note:'硬冲突隔离：传统说法称 1909–1911 游美学务处考场在此；清华校友总会 2014 考据称前三批考场在学部考棚、京师法政学堂与清华学堂，游美学务处旧门牌仍未查到。',sound:'下课铃与书声',tag:'青砖书声',color:'indigo',shape:'square',arch:'school',audio:'史家胡同 59 号现为史家胡同小学二年级部，创办于 1939 年 9 月。关于百年前游美学务处考场是否在此，学界仍有不同考据。请您在公共道路上安静参观，避开上下学高峰，不要对校内师生拍照。'},
-  {id:'H01-P002',no:'55',oldNo:'',side:'north',name:'史家胡同 55 号院',cat:'市保宅院',lat:39.9173145,lng:116.4128729,coord:'osm_centroid',access:'exterior_only',accessLabel:'宿舍·不开放',fact:'verified',tier:'市保 8-1',open:'外交部宿舍，不对外开放。',summary:'第八批市保三号合列之一，南半部为今 55 号，北半部为内务部街 44 号。',story:'三进四合院布局，保留广亮大门规制。主流资料载李维汉曾居住于此，现为外交部宿舍，仅可自街外欣赏灰砖门楼。',note:'李维汉入住年份缺原始档案；另说 1980 年代迁入 53 号。“刘文辉、傅作义住 55 号”已被 A 级证据否定。',sound:'檐下鸽哨',tag:'广亮旧影',color:'vermilion',shape:'rect',arch:'siheyuan',audio:'您现在看到的是史家胡同 55 号院，它与 53 号、51 号共同列为第八批北京市文物保护单位。三进院落搭配广亮大门，格局完整。该院现为宿舍，不对外开放。'},
-  {id:'H01-P003',no:'53',oldNo:'旧25',side:'north',name:'好园宾馆 / 53 号宅院',cat:'市保宅院',lat:39.9170561,lng:116.4132096,coord:'osm_node',access:'open_commercial',accessLabel:'宾馆·非住客待核',fact:'verified',tier:'市保 8-1',open:'宾馆经营中，非住客入内规则待核。',summary:'第八批市保 8-1；全国妇联早期办公地，1984 年改建好园宾馆。',story:'帅孟奇、邓颖超、康克清等曾在此工作。1984 年改建为好园宾馆，门匾由邓颖超题写。',note:'李莲英外宅、洪钧、张自忠等说法均属民间传说，缺乏权威档案支撑，不写入确定史实。',sound:'院内槐风',tag:'好园芳华',color:'ochre',shape:'oval',arch:'hotel',audio:'史家胡同 53 号又称好园宾馆，曾是全国妇联早期办公地，1984 年改建为宾馆，由邓颖超题写匾额。有关李莲英外宅等民间传闻均缺乏档案依据，本导览予以剥离。'},
-  {id:'H01-P004',no:'51',oldNo:'旧24',side:'north',name:'史家胡同 51 号院',cat:'市保宅院',lat:39.9174111,lng:116.4134610,coord:'osm_centroid',access:'exterior_only',accessLabel:'私邸旧居·不开放',fact:'verified',tier:'市保 8-1',open:'现不对外开放，仅可外观。',summary:'第八批市保 8-1；原李树春私邸，1960 年章士钊迁入，章含之、乔冠华、洪晃曾居。',story:'《跨过厚厚的大红门》以此院为背景，记录了跨越半个多世纪的近代政治与外交家庭记忆。',note:'“三进”测绘细节与乔冠华履历表述待进一步核对。',sound:'朱门轻响',tag:'红门往事',color:'vermilion',shape:'square',arch:'siheyuan',audio:'史家胡同 51 号院与 53、55 号合为第八批市级文物保护单位。1960 年章士钊迁入于此，章含之、乔冠华、洪晃也曾居住。章含之的散文集跨过厚厚的大红门，正是讲述这座院落的故事。'},
-  {id:'H01-P005',no:'50',oldNo:'',side:'south',name:'史家胡同 50 号',cat:'名人旧居',lat:null,lng:null,coord:'range_pending',access:'exterior_only',accessLabel:'推测仅外观',fact:'partial',tier:'民居',open:'不开放，坐标待测。',summary:'据维基载原晚清外务部大臣梁敦彦后人房产，后转予徐向前夫妇居住。',story:'位于路南 42 号西侧至西口区间。因目前仅有单一维基来源，档案年份与独立第二来源仍待补齐。',note:'区间待核：lat/lng 在 SQLite 中强制保持 NULL，绝不伪造坐标。',sound:'街巷单车',tag:'将帅静宅',color:'pine',shape:'round',arch:'siheyuan',audio:'史家胡同 50 号位于路南西段，现有资料载原为梁敦彦后人房产，后由徐向前夫妇居住。目前该点位尚缺独立第二来源与实测坐标，请在行程中作为区间索引参考。'},
-  {id:'H01-P006',no:'47',oldNo:'旧23',side:'north',name:'史家胡同 47 号（荣毅仁故居）',cat:'名人旧居',lat:null,lng:null,coord:'range_pending',access:'exterior_only',accessLabel:'故居·不开放',fact:'verified',tier:'旧居',open:'不开放，坐标待测。',summary:'统战部确认荣毅仁 1978 年迁入 47 号居 20 余年，1988 年邓小平题“戒欺室”匾。',story:'本点位核验推翻了网上孤例“1995 年入住”的说法，锁定 1978 年迁入节点。',note:'历史关联争议隔离：旧 23→今 47 主链载傅作义 1946–1958、刘文辉 1959–1976 居此，与央广“32 号说”冲突，待查《东城区地名志》。',sound:'静巷鸟鸣',tag:'戒欺室韵',color:'indigo',shape:'rect',arch:'siheyuan',audio:'史家胡同 47 号是荣毅仁故居。权威资料确认他于 1978 年迁入，居住二十余年，1988 年邓小平题写戒欺室匾额。关于旧 23 号是否曾为傅作义与刘文辉住所，仍与 32 号说法并存待考。'},
-  {id:'H01-P007',no:'45',oldNo:'',side:'north',name:'史家胡同 45 号',cat:'社区更新',lat:null,lng:null,coord:'range_pending',access:'exterior_only',accessLabel:'居民自治·仅外观',fact:'verified',tier:'更新点',open:'居民院落，不列为开放景点。',summary:'三进四合院微更新试点院落，原址复建垂花门。',story:'史家胡同社区营造的典型样本，兼顾老北京院落风貌修缮与现代居民生活需求。',note:'风貌保护协会 2014-09-23 挂牌；聚合页载登记地址在 24 号而非 45 号。',sound:'修缮木声',tag:'垂花微更',color:'pine',shape:'square',arch:'renewal',audio:'史家胡同 45 号是社区微更新试点院落，原址复建了垂花门。它仍是居民日常生活的院落，请勿擅自入内，在街边驻足感受更新后的风貌即可。'},
-  {id:'H01-P008',no:'41',oldNo:'旧22片区',side:'north',name:'北京红墙花园酒店',cat:'精品酒店',lat:null,lng:null,coord:'range_pending',access:'open_commercial',accessLabel:'酒店·非住客待核',fact:'partial',tier:'酒店',open:'商业住宿，非住客访问规则待核。',summary:'青砖灰瓦朱漆门精品酒店，位于 1912 丹麦公使馆旧址大致片区。',story:'融合京味四合院空间与当代旅居体验，适合作为文学戏剧更新线的步行节点。',note:'1915 警方档案“旧路北 22 号（12 院落）”与今 41–47 精确切分未查到；已排除傅作义/洪承畴误传。',sound:'风铃轻音',tag:'红墙旅居',color:'ochre',shape:'oval',arch:'hotel',audio:'史家胡同 41 号现为北京红墙花园酒店，位于 1912 年丹麦公使馆旧址的大致片区。具体旧 22 号与今 41 到 47 号的切分边界仍待查证。'},
-  {id:'H01-P009',no:'42',oldNo:'旧42-43',side:'south',name:'基督徒会堂旧址（幼儿园）',cat:'近代史迹',lat:39.9168894,lng:116.4149899,coord:'osm_centroid',access:'exterior_only',accessLabel:'在用幼儿园·仅外观',fact:'partial',tier:'近代史迹',open:'请保持安静，勿拍摄儿童。',summary:'1936 年购地、1937-08-01 献堂、1955 年后充公；今为精诚实验幼儿园。',story:'见证了近代北京宗教建筑与战后城市空间功能更迭的复合历史。',note:'1965 年改号前后旧 42–43 与今 42 地块边界是否完全重合尚未查到。',sound:'童声轻语',tag:'旧堂新声',color:'indigo',shape:'round',arch:'school',audio:'您对面是史家胡同 42 号，1937 年这里曾建成基督徒会堂，如今是精诚实验幼儿园。请同样保持安静，不要对园内儿童拍摄。'},
-  {id:'H01-P010',no:'32',oldNo:'',side:'south',name:'史家胡同 32 号（待考）',cat:'冲突待考',lat:null,lng:null,coord:'range_pending',access:'conflict_pending',accessLabel:'归属冲突·待考',fact:'conflict',tier:'待考',open:'推测仅外观，不作定论标题。',summary:'存在“傅作义故居在 32 号”说法，但与 47 号主链存在矛盾。',story:'本应用坚持“争议隔离”原则：在查获《东城区地名志》原页前，仅以院号 32 号呈示，不传播确定人物归属。',note:'硬冲突：央广报道称傅作义解放初期住 32 号，但与旧 23 号（今 47 号路北）主链及 1958 年前时间线冲突。',sound:'巷口风声',tag:'待考留白',color:'ochre',shape:'rect',arch:'siheyuan',audio:'史家胡同 32 号在我们的档案中被标为冲突待考院落。有报道称傅作义曾居 32 号，但也存在指向旧 23 号即今 47 号的主流记载。在核实东城区地名志原件前，我们只以院号呈现。'},
-  {id:'H01-P011',no:'24',oldNo:'旧甲54',side:'south',name:'史家胡同博物馆',cat:'博物馆',lat:39.9166059,lng:116.4162478,coord:'osm_node',access:'open_free',accessLabel:'免费开放·免预约',fact:'verified',tier:'核心锚点',open:'最近可查规则(核验2026-12-21)：周二–日 09:30–16:30（无午休，16:20止入，周一闭馆），个人免预约，8+团队预约；行前复核官微。',summary:'北京首家胡同博物馆，凌叔华故居；2013-10-18 开馆，2023 年底起朝阳门街道+住总运营。',story:'设 8 大展厅，核心亮点是 1957 测绘+1959 航拍复原的 130 院落沙盘，以及收录 70 余种老北京声景的“声音博物馆”。',note:'馆方声明未授权任何第三方有偿讲解；旧版“12:00–14:00 午休”规则已停用。沿途微花园解说挂接路线 B 本站 tip。',sound:'70+老城声音',tag:'声藏院落',color:'vermilion',shape:'round',arch:'museum',audio:'欢迎来到史家胡同 24 号，这里是北京首家胡同博物馆，原为凌叔华故居。馆内共有 8 个展厅，最值得细看的是还原 130 座院落的微缩沙盘，以及收藏了 70 多种老北京声音的声音博物馆。温馨提示，馆方声明未授权任何第三方有偿讲解。'},
-  {id:'H01-P012',no:'22',oldNo:'',side:'south',name:'史家胡同文创社',cat:'社区更新',lat:39.9169261,lng:116.4163949,coord:'osm_centroid',access:'open_commercial',accessLabel:'文创空间·工时待核',fact:'verified',tier:'更新点',open:'2024–2026 官方营业时间未检出，以现场为准。',summary:'废旧储物间与水站改造而成的社区文创空间，2025-12 仍在运营。',story:'展示“史家礼物”与邻里营造小物，是连接 24 号博物馆与 20 号人艺大院的年轻化停靠站。',note:'缺乏最新官方营业公告，建议顺路参观不专程跑空。',sound:'器物轻碰',tag:'史家礼物',color:'pine',shape:'oval',arch:'renewal',audio:'史家胡同 22 号文创社由废旧储物间和水站改造而来，展示社区文创与史家礼物。目前暂无公开的固定营业时间公告，建议沿途顺道探访。'},
-  {id:'H01-P013',no:'20',oldNo:'旧56',side:'south',name:'北京人艺发祥地大院',cat:'戏剧文化',lat:39.9167185,lng:116.4168021,coord:'osm_centroid',access:'exterior_only',accessLabel:'大院·不开放',fact:'verified',tier:'戏剧旧址',open:'现为居民大院，不对外开放。',summary:'1952-06-12 北京人艺成立地与早期宿舍，别名“海棠院儿”。',story:'曹禺、焦菊隐、于是之、蓝天野等戏剧大家曾在此生活与排练，《茶馆》《龙须沟》的排演记忆与院内海棠花影交织。',note:'已纠偏：非老舍故居（老舍故居在丰富胡同 19 号）；曹汝霖传闻无档案依据。',sound:'台词与海棠风',tag:'海棠戏韵',color:'vermilion',shape:'square',arch:'theatre',audio:'史家胡同 20 号，旧门牌 56 号，被称为海棠院儿，是 1952 年北京人民艺术剧院的发祥地与早期宿舍。曹禺、焦菊隐、于是之、蓝天野等前辈曾在此栖居。请注意，老舍故居位于丰富胡同 19 号，并非此处。'},
-  {id:'H01-P014',no:'11',oldNo:'',side:'north',name:'史家胡同 11 号住宅',cat:'历史建筑',lat:null,lng:null,coord:'range_pending',access:'exterior_only',accessLabel:'历史建筑·推测外观',fact:'verified',tier:'第一批历史建筑',open:'推测不开放，坐标待测。',summary:'北京市第一批历史建筑（429 处第 22 处，2019-11-25 公告）：“西式楼房；倒座房”。',story:'二、三批名录均无史家胡同其他门牌，体现了中西合璧的胡同住宅风貌。',note:'市政府批复文号、表内编号、历史业主与建年未公开。',sound:'东口车声',tag:'西洋楼韵',color:'indigo',shape:'rect',arch:'western',audio:'史家胡同 11 号于 2019 年入选北京市第一批历史建筑，名录记载建筑特征为西式楼房与倒座房，是胡同东段少见的中西合璧宅院。'},
-  {id:'H01-P015',no:'8',oldNo:'旧61',side:'south',name:'史家胡同 8 号',cat:'名人旧居',lat:null,lng:null,coord:'range_pending',access:'exterior_only',accessLabel:'推测仅外观',fact:'partial',tier:'民居',open:'不开放，坐标待测。',summary:'据维基载曾为同仁堂经理乐松生房产，于光远、黄敬曾居。',story:'位于胡同东段路南 20 号以东至东口区间，尚待补充权威第二来源与坐标。',note:'单一维基来源，入住年份未核。',sound:'东口烟火',tag:'东巷遗墨',color:'pine',shape:'round',arch:'siheyuan',audio:'史家胡同 8 号位于路南东段，资料载曾为乐松生房产，于光远、黄敬曾居住于此。因尚缺独立第二来源与坐标，建议作区间阅读。'}
-];
-
-const ROUTES = {
-  R01:{id:'R01',title:'名人宅院线',full:'半部近代史 · 名人宅院线（西→东）',badge:'名人宅院行者',stops:['H01-P001','H01-P002','H01-P003','H01-P004','H01-P006','H01-P009'],tips:{}},
-  R02:{id:'R02',title:'声音更新线',full:'文学戏剧 · 老城声音更新线（西→东）',badge:'老城声音收藏家',stops:['H01-P007','H01-P008','H01-P011','H01-P012','H01-P013','H01-P014'],tips:{'H01-P011':'沿途解说：胡同微花园（2019 年 6 座示范，报道获 IFLA AAPME 2020 卓越奖；不单建伪 POI）。'}}
-};
-
-const TABS = [
-  {id:'map',ico:'🗺',label:'导览地图',desc:'俯视简约平面图 + 路线 + 搜索'},
-  {id:'pois',ico:'🏛',label:'景点讲解',desc:'列表/详情 + 考据 + TTS 语音'},
-  {id:'voxel',ico:'🧊',label:'体素 3D',desc:'离线体素廊道示意沙盘'},
-  {id:'journal',ico:'📓',label:'漫游手记',desc:'小红书/朋友圈潮流海报模板'},
-  {id:'stamps',ico:'印',label:'盖章册',desc:'拍照打卡电子护照与导出'}
-];
-
-const MOOD_LIST = ['#北京Citywalk','#松弛感漫步','#砖瓦听风','#胡同光影','#历史侦探'];
-const INK_HEX = {vermilion:'#ac3926',indigo:'#2e4a62',ochre:'#9e6d28',pine:'#35594c'};
-
-const state = {
-  tab:'map',
-  route:'R02',
-  selectedPoi:'H01-P011',
-  detailPoi:null,
-  filter:'all',
-  query:'',
-  favs:new Set(['H01-P011','H01-P013']),
-  notes:{'H01-P011':'声音博物馆里的鸽哨声太治愈了。'},
-  stamps:{
-    'H01-P011':{at:'2026-12-21 14:32',color:'vermilion',cap:'听到了老北京鸽哨与叫卖声',photo:null},
-    'H01-P013':{at:'2026-12-21 14:58',color:'indigo',cap:'路过海棠院儿想象当年排戏',photo:null}
-  },
-  justStamped:null,
-  audioPoiId:null,
-  audioPlaying:false,
-  audioRate:1.0,
-  audioProg:0,
-  audioTimer:null,
-  voxelYaw:0.52,
-  voxelPitch:0.62,
-  voxelZoom:1.0,
-  voxelDusk:false,
-  voxelHits:[],
-  journalMode:'editor',
-  tpl:'editorial_paper',
-  ratio:'3:4',
-  jTitle:'在史家胡同，收集一下午青砖与风声',
-  jBody:'从 24 号声音博物馆走到 20 号海棠院儿，安静得能听见槐树叶落地的声音。闭门故居门楣上藏着半部近代史，不喧闹、很耐看。',
-  jMoods:['#北京Citywalk','#砖瓦听风'],
-  jPhoto:null,
-  savedJournals:[
-    {id:'J1',title:'在史家胡同，收集一下午青砖与风声',tpl:'editorial_paper',ratio:'3:4',date:'2026-12-21',moods:['#北京Citywalk','#砖瓦听风'],body:'从 24 号声音博物馆走到 20 号海棠院儿，安静得能听见风声。'}
-  ]
-};
-
-const byId = id => POIS.find(p => p.id === id);
-const esc = s => String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let toastTimer;
-function toast(msg){
-  const el=document.getElementById('toast');
-  el.textContent=msg;el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>el.classList.remove('show'),2600);
-}
-
-// Reusable original SVG gatehouse schematic (not a real photo)
-function gateSvg(poi, compact){
-  const roof = poi.arch==='western' ? '#607078' : '#354848';
-  const door = poi.arch==='school' || poi.arch==='western' ? '#496170' : '#ac3926';
-  const accent = poi.arch==='theatre' ? '#d99a9e' : poi.arch==='museum' ? '#d7b06d' : '#c9cbbd';
-  return `<svg viewBox="0 0 240 150" role="img" aria-label="${esc(poi.name)}门楼示意图">
-    <rect width="240" height="150" fill="${compact?'#f2ece0':'#eee8d8'}"/>
-    <circle cx="195" cy="36" r="18" fill="#ac392616"/>
-    <path d="M0 120 H240 V150 H0Z" fill="#ded7c4"/>
-    <path d="M22 66 H218 V120 H22Z" fill="#d5d3c8" stroke="#243c3c" stroke-width="1.5"/>
-    <path d="M12 68 L38 44 H202 L228 68 Z" fill="${roof}" stroke="#1c2f2f" stroke-width="1.5"/>
-    ${Array.from({length:11},(_,i)=>`<line x1="${44+i*15}" y1="45" x2="${32+i*17}" y2="67" stroke="#faf7ed38" stroke-width="1"/>`).join('')}
-    <rect x="88" y="72" width="64" height="48" fill="${door}" stroke="#1e2f2f" stroke-width="1.5"/>
-    <line x1="120" y1="72" x2="120" y2="120" stroke="#1e2f2f" stroke-width="1.4"/>
-    <circle cx="111" cy="96" r="3" fill="${accent}"/><circle cx="129" cy="96" r="3" fill="${accent}"/>
-    <rect x="96" y="54" width="48" height="14" rx="2" fill="#243c3c"/>
-    <text x="120" y="64" text-anchor="middle" fill="#faf7ed" font-size="9" font-family="serif">${esc(poi.no)}号</text>
-    <rect x="78" y="110" width="9" height="10" rx="2" fill="#9ea399"/><rect x="153" y="110" width="9" height="10" rx="2" fill="#9ea399"/>
-    ${poi.arch==='theatre'?`<circle cx="48" cy="54" r="14" fill="#e6a8aa77"/><circle cx="60" cy="46" r="11" fill="#f0c3c488"/>`:''}
-    ${poi.arch==='museum'?`<text x="48" y="96" font-size="9" fill="#243c3c99" font-family="serif">声·院</text>`:''}
-    <text x="10" y="140" font-size="8.5" fill="#5c6d66">原创 SVG 门楼示意图 · 非建筑实拍</text>
-  </svg>`;
-}
-
-// Unique custom vector electronic stamp (clearly non-official)
-function stampSvg(poi, colorKey, collected){
-  const col = collected ? (INK_HEX[colorKey]||INK_HEX.vermilion) : '#a8ab9e';
-  const op = collected ? '1' : '0.45';
-  if(poi.shape==='round'){
-    return `<svg viewBox="0 0 80 80" opacity="${op}">
-      <circle cx="40" cy="40" r="34" fill="none" stroke="${col}" stroke-width="3.2"/>
-      <circle cx="40" cy="40" r="28" fill="none" stroke="${col}" stroke-width="1.2" stroke-dasharray="3 2"/>
-      <text x="40" y="34" text-anchor="middle" fill="${col}" font-size="14" font-weight="700" font-family="serif">${esc(poi.no)}号</text>
-      <text x="40" y="53" text-anchor="middle" fill="${col}" font-size="10.5" font-weight="700" font-family="serif">${esc(poi.tag)}</text>
-    </svg>`;
-  }
-  if(poi.shape==='oval'){
-    return `<svg viewBox="0 0 80 80" opacity="${op}">
-      <ellipse cx="40" cy="40" rx="35" ry="26" fill="none" stroke="${col}" stroke-width="3"/>
-      <ellipse cx="40" cy="40" rx="29" ry="20" fill="none" stroke="${col}" stroke-width="1.2"/>
-      <text x="40" y="36" text-anchor="middle" fill="${col}" font-size="12" font-weight="700" font-family="serif">史家·${esc(poi.no)}</text>
-      <text x="40" y="51" text-anchor="middle" fill="${col}" font-size="10" font-weight="700" font-family="serif">${esc(poi.tag)}</text>
-    </svg>`;
-  }
-  if(poi.shape==='rect'){
-    return `<svg viewBox="0 0 80 80" opacity="${op}">
-      <rect x="8" y="16" width="64" height="48" rx="4" fill="none" stroke="${col}" stroke-width="3.2"/>
-      <rect x="13" y="21" width="54" height="38" rx="2" fill="none" stroke="${col}" stroke-width="1"/>
-      <text x="40" y="38" text-anchor="middle" fill="${col}" font-size="13" font-weight="700" font-family="serif">${esc(poi.no)}号</text>
-      <text x="40" y="52" text-anchor="middle" fill="${col}" font-size="10.5" font-weight="700" font-family="serif">${esc(poi.tag)}</text>
-    </svg>`;
-  }
-  return `<svg viewBox="0 0 80 80" opacity="${op}">
-    <rect x="10" y="10" width="60" height="60" rx="5" fill="${collected?col:'none'}" stroke="${col}" stroke-width="3"/>
-    <text x="40" y="36" text-anchor="middle" fill="${collected?'#faf7ed':col}" font-size="15" font-weight="700" font-family="serif">${esc(poi.no)}号</text>
-    <text x="40" y="54" text-anchor="middle" fill="${collected?'#faf7ed':col}" font-size="10.5" font-weight="700" font-family="serif">${esc(poi.tag)}</text>
-  </svg>`;
-}
-
-// WGS-84 projection at 39.917N for the 8 OSM coordinate POIs ONLY
-function project(p){
-  const lng0=116.41145, lat0=39.91748;
-  const x = 36 + (p.lng - lng0) / (116.4202 - lng0) * 320;
-  const y = 44 + (lat0 - p.lat) / 0.0012 * 130;
-  return {x, y};
-}
-
-function renderNav(){
-  document.getElementById('tabbar').innerHTML = TABS.map(t=>`
-    <button class="${state.tab===t.id?'on':''}" onclick="switchTab('${t.id}')" aria-label="${t.label}">
-      <span class="ico">${t.id==='stamps'?'<span style="display:inline-grid;place-items:center;width:19px;height:19px;border:1.5px solid currentColor;border-radius:3px;font:700 11px serif">印</span>':t.ico}</span>
-      <span>${t.label}</span>
-    </button>`).join('');
-  document.getElementById('side-nav').innerHTML = TABS.map((t,i)=>`
-    <button class="${state.tab===t.id?'on':''}" onclick="switchTab('${t.id}')">
-      <span>${i+1}. ${t.label}<br><small>${t.desc}</small></span>
-      <span>→</span>
-    </button>`).join('');
-}
-
-function switchTab(id){
-  state.tab=id;
-  if(id!=='pois') state.detailPoi=null;
-  render();
-  document.getElementById('app-body').scrollTop=0;
-}
-
-function openPoiDetail(id){
-  state.tab='pois';state.detailPoi=id;state.selectedPoi=id;
-  render();
-  document.getElementById('app-body').scrollTop=0;
-}
-
-function render(){
-  renderNav();
-  const body=document.getElementById('app-body');
-  if(state.tab==='map') body.innerHTML=renderMapScreen();
-  else if(state.tab==='pois') body.innerHTML=state.detailPoi ? renderDetailScreen(state.detailPoi) : renderPoisScreen();
-  else if(state.tab==='voxel'){ body.innerHTML=renderVoxelScreen(); initVoxelCanvas(); }
-  else if(state.tab==='journal') body.innerHTML=renderJournalScreen();
-  else if(state.tab==='stamps') body.innerHTML=renderStampsScreen();
-  updateMiniPlayer();
-}
-
-function renderMapSearchHits(q){
-  if(!q) return '';
-  const hits=POIS.filter(p=>(p.name+p.no+p.oldNo+p.story+p.summary).toLowerCase().includes(q));
-  return `<div class="card" style="margin-bottom:8px;padding:8px">
-    <div class="muted" style="margin-bottom:4px">SQLite 参数化搜索示意：找到 ${hits.length} 处</div>
-    ${hits.length ? hits.map(p=>`<button class="stop-item" style="margin-bottom:4px" onclick="openPoiDetail('${p.id}')">
-      <span class="stop-num">${p.no}</span><span><b>${esc(p.name)}</b><br><small class="muted">${esc(p.accessLabel)}</small></span>
-    </button>`).join('') : `<div class="muted">未找到匹配院落，试试「24」「人艺」「荣毅仁」。</div>`}
-  </div>`;
-}
-function updateMapSearch(val){
-  state.query=val;
-  const el=document.getElementById('map-search-res');
-  if(el) el.innerHTML=renderMapSearchHits(val.trim().toLowerCase());
-}
-
-// === SCREEN 1: TOP-DOWN MINIMALIST MAP + ROUTES + SEARCH ===
-function renderMapScreen(){
-  const route = ROUTES[state.route];
-  const coordPois = POIS.filter(p=>p.lat!==null);
-  const pendingPois = POIS.filter(p=>p.lat===null);
-  const q = state.query.trim().toLowerCase();
-  const active = byId(state.selectedPoi) || POIS[10];
-  const labelOffsets = {
-    'H01-P001':[0,-16],'H01-P002':[-8,-24],'H01-P003':[0,-16],'H01-P004':[12,-24],
-    'H01-P009':[0,22],'H01-P011':[-12,24],'H01-P012':[0,-16],'H01-P013':[16,22]
-  };
-  const routeCoords = route.stops.map(id=>byId(id)).filter(p=>p&&p.lat!==null).map(project);
-  const poly = routeCoords.map(c=>`${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
-
-  return `<div class="m-head">
-    <h2>史家胡同 · 漫游志</h2>
-    <button class="sub-btn" onclick="openOverviewModal()">胡同概览</button>
-  </div>
-  <div class="m-pad">
-    <div class="search-box">
-      <span>🔍</span>
-      <input id="map-search-in" type="text" placeholder="搜门牌 / 人物 / 院落（如 人艺、24、51）" value="${esc(state.query)}" oninput="updateMapSearch(this.value)">
-      ${q?`<button class="muted" onclick="state.query='';render()">清空</button>`:''}
-    </div>
-    <div id="map-search-res">${renderMapSearchHits(q)}</div>
-
-    <div class="pill-row">
-      <button class="pill-btn ${state.route==='R01'?'on':''}" onclick="state.route='R01';render()">路线 A · 名人宅院</button>
-      <button class="pill-btn ${state.route==='R02'?'on':''}" onclick="state.route='R02';render()">路线 B · 声音更新</button>
-    </div>
-
-    <div class="map-wrap">
-      <span class="map-badge">WGS-84 投影 · 仅 8 个实测坐标 · 北↑</span>
-      <svg viewBox="0 0 388 184" role="img" aria-label="史家胡同俯视简约矢量地图">
-        <!-- Minimalist courtyard blocks -->
-        <g fill="#e5e0cf" stroke="#c8c3b0" stroke-width=".8">
-          <rect x="26" y="18" width="52" height="46" rx="2"/><rect x="86" y="18" width="38" height="46" rx="2"/>
-          <rect x="132" y="18" width="42" height="46" rx="2"/><rect x="182" y="18" width="52" height="46" rx="2"/>
-          <rect x="242" y="18" width="60" height="46" rx="2"/><rect x="310" y="18" width="50" height="46" rx="2"/>
-          <rect x="26" y="108" width="76" height="46" rx="2"/><rect x="112" y="108" width="56" height="46" rx="2"/>
-          <rect x="178" y="108" width="42" height="46" rx="2"/><rect x="228" y="108" width="54" height="46" rx="2"/>
-          <rect x="290" y="108" width="70" height="46" rx="2"/>
-        </g>
-        <!-- Main hutong axis -->
-        <rect x="18" y="75" width="352" height="22" rx="4" fill="#d9d5c5" stroke="#9aa195" stroke-width="1"/>
-        <text x="20" y="90" font-size="8.5" fill="#50605a">西口·东四南</text>
-        <text x="328" y="90" font-size="8.5" fill="#50605a">东口·朝内</text>
-        ${routeCoords.length>1?`<polyline points="${poly}" fill="none" stroke="#ac3926" stroke-width="2.6" stroke-dasharray="5 3" stroke-linecap="round"/>`:''}
-        <!-- Scale bar -->
-        <line x1="20" y1="168" x2="64" y2="168" stroke="#243c3c" stroke-width="2"/>
-        <text x="69" y="171" font-size="8.5" fill="#243c3c">≈100m</text>
-        ${coordPois.map(p=>{
-          const c=project(p);
-          const [ox,oy]=labelOffsets[p.id]||[0,-15];
-          const inR=route.stops.includes(p.id);
-          const sel=state.selectedPoi===p.id;
-          const st=state.stamps[p.id];
-          return `<g style="cursor:pointer" onclick="state.selectedPoi='${p.id}';render()">
-            <line x1="${c.x}" y1="${c.y}" x2="${c.x+ox}" y2="${c.y+oy}" stroke="${sel?'#ac3926':'#5c6d66'}" stroke-width=".9"/>
-            <circle cx="${c.x}" cy="${c.y}" r="${sel?8.5:6}" fill="${sel?'#ac3926':inR?'#243c3c':'#7f8c86'}" stroke="#faf7ed" stroke-width="2"/>
-            ${st?`<circle cx="${c.x+5}" cy="${c.y-5}" r="3" fill="#b7863b"/>`:''}
-            <rect x="${c.x+ox-11}" y="${c.y+oy-8}" width="22" height="13" rx="4" fill="${sel?'#ac3926':'#faf7ed'}" stroke="${sel?'#ac3926':'#243c3c55'}" stroke-width=".8"/>
-            <text x="${c.x+ox}" y="${c.y+oy+1.5}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${sel?'#faf7ed':'#243c3c'}">${p.no}</text>
-          </g>`;
-        }).join('')}
-      </svg>
-    </div>
-
-    <div class="muted" style="margin-top:8px">待测坐标区间索引（库内 <code>lat/lng = NULL</code>，绝不伪造落点）：</div>
-    <div class="range-strip">
-      ${pendingPois.map(p=>`<button class="${state.selectedPoi===p.id?'on':''}" onclick="state.selectedPoi='${p.id}';render()">${p.no}号${p.fact==='conflict'?'*':''}</button>`).join('')}
-    </div>
-
-    <div class="card" style="margin-top:10px;border-color:#ac392655">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-        <div>
-          <b style="font:700 15.5px var(--song)">${esc(active.no)}号 · ${esc(active.name)}</b>
-          <div style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0">
-            <span class="chip ${active.fact==='verified'?'ok':'warn'}">${active.fact==='verified'?'事实已核':active.fact==='partial'?'部分核验':'冲突待考'}</span>
-            <span class="chip">${esc(active.accessLabel)}</span>
-            ${state.stamps[active.id]?`<span class="chip gold">已盖章</span>`:''}
-          </div>
-        </div>
-        <button class="btn sm primary" onclick="openPoiDetail('${active.id}')">详情/讲解</button>
-      </div>
-      <div class="muted">${esc(active.summary)}</div>
-      <div style="display:flex;gap:6px;margin-top:8px">
-        <button class="btn sm" onclick="playPoiAudio('${active.id}')">▷ 听讲解</button>
-        <button class="btn sm" onclick="openStampModal('${active.id}')">📷 拍照打卡</button>
-        <button class="btn sm" onclick="switchTab('voxel')">看 3D</button>
-      </div>
-    </div>
-
-    <div class="muted" style="margin-top:10px;font-weight:700;color:var(--ink)">${esc(route.full)}</div>
-    <div class="stop-list">
-      ${route.stops.map((id,i)=>{
-        const p=byId(id);
-        const tip=route.tips[id];
-        return `<button class="stop-item ${state.selectedPoi===id?'on':''}" onclick="state.selectedPoi='${id}';render()">
-          <span class="stop-num">${i+1}</span>
-          <span><b>${esc(p.no)}号 ${esc(p.name)}</b>${p.lat===null?' <small class="muted">(区间)</small>':''}${tip?`<br><small style="color:var(--red)">${esc(tip)}</small>`:''}</span>
-        </button>`;
-      }).join('')}
-    </div>
-  </div>`;
-}
-
-function openOverviewModal(){
-  showModal(`<div class="sheet-head"><h3>史家胡同 · 概览（FUNC-CORE-01）</h3><button class="btn sm" onclick="closeModal()">关闭</button></div>
-    <p style="margin:6px 0"><b>区位与长度</b>：北京市东城区朝阳门街道，西起东四南大街、东至朝阳门南小街，官方约 726m（OSM 中心线 745.5m），现行门牌东起西止、路北单号、路南双号。</p>
-    <p style="margin:6px 0"><b>历史脉络</b>：2022 传统地名保护名录元代 2 处之一；1560 年《京师五城坊巷胡同集》见最早明确文字记载；东四南为 2005 第三批历史文化街区、获 2017 中国人居环境范例奖。</p>
-    <p style="margin:6px 0"><b>交通接驳</b>：灯市口站 A 口直线约 93m（另有来源记至西口约 180m）；东四站 C 口约 662m；胡同南侧支巷口标有 OSM 公厕（免费/无障碍待核）。</p>
-    <div class="notice"><b>活态社区礼仪</b>：除 24 号史家胡同博物馆等开放空间外，多数院落为现役民居、单位或学校，请勿擅入、勿对住户正门与小学生拍照、压低交谈音量。24 号馆声明未授权任何第三方有偿讲解。</div>
-    <div class="muted">数据基线：Day 1 采集表 15 处候选（10 已核、4 部分核验、1 冲突待考）；产品完整验收待运行态逐条核验。</div>`);
-}
-
-// === SCREEN 2: POI LIST + DETAIL + VOICE GUIDE ===
-function renderPoisScreen(){
-  const filters = [['all','全部(15)'],['open','可入内'],['exterior','仅外观'],['heritage','市保/历史建筑'],['conflict','冲突待考'],['fav','已收藏']];
-  const list = POIS.filter(p=>{
-    if(state.filter==='open') return p.access.startsWith('open');
-    if(state.filter==='exterior') return p.access==='exterior_only';
-    if(state.filter==='heritage') return p.tier.includes('市保')||p.tier.includes('历史建筑');
-    if(state.filter==='conflict') return p.fact==='conflict';
-    if(state.filter==='fav') return state.favs.has(p.id);
-    return true;
-  });
-  return `<div class="m-head">
-    <h2>景点与语音讲解</h2>
-    <span class="muted">${list.length} 处</span>
-  </div>
-  <div class="m-pad">
-    <div class="pill-row">
-      ${filters.map(([k,l])=>`<button class="pill-btn ${state.filter===k?'on':''}" onclick="state.filter='${k}';render()">${l}</button>`).join('')}
-    </div>
-    ${list.length ? list.map(p=>`
-      <button class="poi-card" onclick="openPoiDetail('${p.id}')">
-        <div class="poi-thumb">${gateSvg(p,true)}</div>
-        <div class="poi-info">
-          <h3>${esc(p.no)}号 · ${esc(p.name)}</h3>
-          <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.summary)}</div>
-          <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap">
-            <span class="chip ${p.fact==='verified'?'ok':'warn'}">${p.fact==='verified'?'已核':p.fact==='partial'?'部分':'冲突'}</span>
-            <span class="chip">${p.audio?'▷ 语音':''}${state.favs.has(p.id)?' ★':''}${state.stamps[p.id]?' · 已印':''}</span>
-          </div>
-        </div>
-      </button>`).join('') : `<div class="card muted" style="text-align:center;padding:24px">当前筛选暂无点位，去收藏几个院落吧。</div>`}
-  </div>`;
-}
-
-function renderDetailScreen(id){
-  const p=byId(id);
-  const idx=POIS.findIndex(x=>x.id===id);
-  const prev=POIS[(idx-1+POIS.length)%POIS.length];
-  const next=POIS[(idx+1)%POIS.length];
-  const isPlaying = state.audioPoiId===id && state.audioPlaying;
-  return `<div class="m-head">
-    <button class="sub-btn" onclick="state.detailPoi=null;render()">← 列表</button>
-    <div style="display:flex;gap:6px">
-      <button class="sub-btn" onclick="toggleFav('${id}')">${state.favs.has(id)?'★ 已藏':'☆ 收藏'}</button>
-      <button class="sub-btn" onclick="openStampModal('${id}')">${state.stamps[id]?'✓ 已印':'📷 打卡'}</button>
-    </div>
-  </div>
-  <div class="m-pad">
-    <div class="detail-hero" onclick="openLightbox('${id}')">
-      ${gateSvg(p,false)}
-      <span>🔍 点击放大（示意图）</span>
-    </div>
-    <h2 style="font:700 19px/1.25 var(--song);margin:4px 0">${esc(p.name)}</h2>
-    <div class="muted">${esc(p.no)}号${p.oldNo?`（${esc(p.oldNo)}）`:''} · ${p.side==='north'?'路北单号':'路南双号'} · ${esc(p.cat)} · 核验 2026-12-21</div>
-    <div style="display:flex;gap:5px;flex-wrap:wrap;margin:7px 0">
-      <span class="chip ${p.fact==='verified'?'ok':'warn'}">事实:${p.fact==='verified'?'已核':p.fact==='partial'?'部分':'冲突'}</span>
-      <span class="chip">${esc(p.accessLabel)}</span>
-      <span class="chip">${p.coord==='range_pending'?'坐标:区间待测':p.coord==='osm_node'?'坐标:门牌节点':'坐标:面中心'}</span>
-    </div>
-
-    <div class="audio-card">
-      <div class="audio-row">
-        <button class="play-btn" onclick="playPoiAudio('${id}')" aria-label="播放或停止语音讲解">${isPlaying?'■':'▷'}</button>
-        <div style="flex:1;min-width:0">
-          <div style="font-weight:700;font-size:13px">语音播放 · 额外功能（真机必测）</div>
-          <div style="font-size:11px;opacity:.8">声景标签：${esc(p.sound)} · 倍速 ${state.audioRate}×</div>
-        </div>
-        <button class="btn sm" style="background:#ffffff22;border-color:#ffffff44;color:#faf7ed" onclick="cycleAudioRate()">${state.audioRate}×</button>
-      </div>
-      <div class="audio-bar"><i id="audio-prog-bar" style="width:${state.audioPoiId===id?state.audioProg:0}%"></i></div>
-      <div style="font-size:11px;opacity:.82;margin-top:6px;line-height:1.45">${esc(p.audio)}</div>
-    </div>
-
-    <div class="card" style="margin-top:8px">
-      <b style="font:700 14px var(--song)">历史故事与开放提示</b>
-      <p style="margin:5px 0;font-size:12.5px;line-height:1.65">${esc(p.story)}</p>
-      <p class="muted" style="margin:4px 0 0">开放规则：${esc(p.open)}</p>
-    </div>
-
-    <div class="notice"><b>考据隔离区（correction_note）</b><br>${esc(p.note)}</div>
-
-    <div class="card" style="margin-top:8px">
-      <b style="font:700 13px var(--song)">我的随手笔记（仅本次草图会话）</b>
-      <textarea class="note-in" style="margin-top:5px" placeholder="记一句此处的声音、光影或感想…" oninput="state.notes['${id}']=this.value">${esc(state.notes[id]||'')}</textarea>
-      <div style="display:flex;gap:6px;margin-top:7px">
-        <button class="btn sm primary" onclick="sendPoiToJournal('${id}')">写入漫游手记</button>
-        <button class="btn sm" onclick="openStampModal('${id}')">拍照打卡盖章</button>
-      </div>
-    </div>
-
-    <div style="display:flex;justify-content:space-between;margin-top:10px;gap:8px">
-      <button class="btn sm" onclick="openPoiDetail('${prev.id}')">← ${prev.no}号</button>
-      <button class="btn sm" onclick="switchTab('map')">在地图定位</button>
-      <button class="btn sm" onclick="openPoiDetail('${next.id}')">${next.no}号 →</button>
-    </div>
-  </div>`;
-}
-
-function openLightbox(id){
-  const p=byId(id);
-  document.getElementById('lb-title').textContent=`${p.no}号 · 门楼示意图（非建筑实拍）`;
-  document.getElementById('lb-body').innerHTML=gateSvg(p,false)+`<p class="muted" style="margin:8px 0 0">说明：Day 1 草图统一以原创 SVG 门楼示意图占位，正式 RN 产品将结合核验后的 CC/PD 实拍图与单次 SVG 兜底。</p>`;
-  document.getElementById('lightbox').showModal();
-}
-
-function toggleFav(id){
-  if(state.favs.has(id)){state.favs.delete(id);toast('已取消收藏');}
-  else{state.favs.add(id);toast('已收藏至本地心愿单');}
-  render();
-}
-
-function cycleAudioRate(){
-  const rates=[0.8,1.0,1.25];
-  state.audioRate=rates[(rates.indexOf(state.audioRate)+1)%rates.length];
-  if(state.audioPlaying && state.audioPoiId) playPoiAudio(state.audioPoiId,true);
-  else render();
-}
-
-function stopAudio(){
-  clearInterval(state.audioTimer);
-  state.audioPlaying=false;
-  state.audioProg=0;
-  try{if(window.speechSynthesis) speechSynthesis.cancel();}catch(e){}
-  updateMiniPlayer();
-}
-
-function playPoiAudio(id, restart){
-  const p=byId(id);
-  if(!restart && state.audioPoiId===id && state.audioPlaying){
-    stopAudio(); render(); return;
-  }
-  stopAudio();
-  state.audioPoiId=id; state.audioPlaying=true; state.audioProg=5;
-  let usedSpeech=false;
-  try{
-    if('speechSynthesis' in window){
-      const u=new SpeechSynthesisUtterance(p.audio);
-      u.lang='zh-CN'; u.rate=state.audioRate;
-      u.onend=()=>{if(state.audioPoiId===id){stopAudio();render();}};
-      u.onerror=()=>{};
-      speechSynthesis.speak(u);
-      usedSpeech=true;
-    }
-  }catch(e){}
-  toast(usedSpeech ? `开始朗读：${p.no}号 ${p.name}` : '浏览器无语音包，已进入文字模拟播放');
-  state.audioTimer=setInterval(()=>{
-    state.audioProg=Math.min(100,state.audioProg+2.2*state.audioRate);
-    const bar=document.getElementById('audio-prog-bar');
-    if(bar) bar.style.width=state.audioProg+'%';
-    if(state.audioProg>=100){stopAudio();render();}
-  },320);
-  render();
-}
-
-function toggleSpeechPause(){ stopAudio(); render(); }
-function updateMiniPlayer(){
-  const mp=document.getElementById('mini-player');
-  if(state.audioPlaying && state.audioPoiId){
-    const p=byId(state.audioPoiId);
-    mp.classList.add('show');
-    document.getElementById('mp-title').textContent=`🔊 正在讲解：${p.no}号 ${p.name}`;
-  } else {
-    mp.classList.remove('show');
-  }
-}
-
-// === SCREEN 3: VOXEL 3D HUTONG ISOMETRIC CANVAS ===
-function renderVoxelScreen(){
-  const active=byId(state.selectedPoi)||POIS[10];
-  const pending=POIS.filter(p=>p.lat===null);
-  return `<div class="m-head">
-    <h2>体素胡同 · 3D 沙盘</h2>
-    <button class="sub-btn" onclick="state.voxelDusk=!state.voxelDusk;drawVoxel()">${state.voxelDusk?'☀ 日间':'☾ 暮色'}</button>
-  </div>
-  <div class="m-pad">
-    <div class="voxel-box">
-      <canvas id="voxel-canvas" width="364" height="330" aria-label="史家胡同体素风格示意沙盘"></canvas>
-      <span class="voxel-tag">体素风格示意沙盘 · 非测绘复原模型</span>
-      <div class="voxel-hud">
-        <button onclick="state.voxelZoom=Math.min(1.5,state.voxelZoom+.15);drawVoxel()" title="放大">+</button>
-        <button onclick="state.voxelZoom=Math.max(.7,state.voxelZoom-.15);drawVoxel()" title="缩小">−</button>
-        <button onclick="state.voxelYaw=0.52;state.voxelPitch=0.62;state.voxelZoom=1.0;drawVoxel()" title="重置">↺</button>
-      </div>
-    </div>
-    <div class="voxel-ctrl">
-      <span class="muted">拖拽旋转 · 点击楼体</span>
-      <input type="range" min="0" max="6.28" step="0.04" value="${state.voxelYaw.toFixed(2)}" oninput="state.voxelYaw=parseFloat(this.value);drawVoxel()" aria-label="旋转视角">
-    </div>
-    <div class="card" style="margin-top:8px">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <b style="font:700 15px var(--song)">${esc(active.no)}号 · ${esc(active.name)}</b>
-        <span class="chip">${active.lat!==null?'已落位':'区间点'}</span>
-      </div>
-      <div class="muted" style="margin:4px 0 8px">${esc(active.summary)}</div>
-      <div style="display:flex;gap:6px">
-        <button class="btn sm primary" onclick="openPoiDetail('${active.id}')">详情与考据</button>
-        <button class="btn sm" onclick="playPoiAudio('${active.id}')">▷ 语音讲解</button>
-      </div>
-    </div>
-    <div class="muted" style="margin-top:8px">7 处 <code>range_pending</code> 门牌（不伪造 3D 坐标）：</div>
-    <div class="range-strip">
-      ${pending.map(p=>`<button class="${state.selectedPoi===p.id?'on':''}" onclick="state.selectedPoi='${p.id}';render()">${p.no}号</button>`).join('')}
-    </div>
-    <div class="notice" style="margin-top:8px">RN 端规划使用离线 WebView + Three.js <code>InstancedMesh</code> 渲染；若目标机 WebGL 不兼容，自动切换此类 2.5D 等距体素矢量降级视图。</div>
-  </div>`;
-}
-
-function initVoxelCanvas(){
-  const cv=document.getElementById('voxel-canvas');
-  if(!cv) return;
-  let dragging=false,lastX=0,moved=false;
-  cv.onpointerdown=e=>{dragging=true;moved=false;lastX=e.clientX;cv.setPointerCapture(e.pointerId);};
-  cv.onpointermove=e=>{
-    if(!dragging) return;
-    const dx=e.clientX-lastX; if(Math.abs(dx)>2) moved=true;
-    lastX=e.clientX; state.voxelYaw+=dx*0.012; drawVoxel();
-  };
-  cv.onpointerup=e=>{
-    dragging=false;
-    if(!moved){
-      const r=cv.getBoundingClientRect();
-      const x=(e.clientX-r.left)*(cv.width/r.width);
-      const y=(e.clientY-r.top)*(cv.height/r.height);
-      const hit=state.voxelHits.find(h=>Math.hypot(h.x-x,h.y-y)<26);
-      if(hit){state.selectedPoi=hit.id;render();toast(`聚焦：${hit.no}号体素示意`);}
-    }
-  };
-  drawVoxel();
-}
-
-function drawVoxel(){
-  const cv=document.getElementById('voxel-canvas');
-  if(!cv) return;
-  const ctx=cv.getContext('2d');
-  const W=cv.width,H=cv.height,dusk=state.voxelDusk;
-  const grad=ctx.createLinearGradient(0,0,0,H);
-  grad.addColorStop(0,dusk?'#1f2f38':'#e7efe9');
-  grad.addColorStop(1,dusk?'#69504a':'#f3ece0');
-  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
-
-  const yaw=state.voxelYaw, pitch=state.voxelPitch, sc=26*state.voxelZoom;
-  const cy=Math.cos(yaw), sy=Math.sin(yaw);
-  const proj=(x,y,z)=>{
-    const rx=x*cy - z*sy, rz=x*sy + z*cy;
-    return [W/2 + rx*sc, H*0.58 + rz*sc*pitch - y*sc*0.95, rz];
-  };
-  const drawBox=(x,y,z,w,h,d,cTop,cL,cR)=>{
-    const pts=[
-      proj(x,y,z),proj(x+w,y,z),proj(x+w,y,z+d),proj(x,y,z+d),
-      proj(x,y+h,z),proj(x+w,y+h,z),proj(x+w,y+h,z+d),proj(x,y+h,z+d)
-    ];
-    const face=(idxs,col)=>{
-      ctx.beginPath();ctx.moveTo(pts[idxs[0]][0],pts[idxs[0]][1]);
-      for(let i=1;i<idxs.length;i++) ctx.lineTo(pts[idxs[i]][0],pts[idxs[i]][1]);
-      ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='#1d2d2d22';ctx.lineWidth=.6;ctx.stroke();
-    };
-    const fFront=[3,2,6,7], fBack=[0,1,5,4], fRight=[1,2,6,5], fLeft=[0,3,7,4];
-    const avg=f=>f.reduce((s,i)=>s+pts[i][2],0)/4;
-    const sides=[[fFront,cL],[fBack,cL],[fRight,cR],[fLeft,cR]].sort((a,b)=>avg(a[0])-avg(b[0]));
-    sides.forEach(([f,c])=>face(f,c));
-    face([4,5,6,7],cTop);
-  };
-
-  const blocks=[];
-  // Ground lane slab
-  blocks.push({z:-99,fn:()=>drawBox(-5.6,-0.25,-2.6,11.2,0.25,5.2,dusk?'#4f554f':'#d8d2bf',dusk?'#383f3d':'#b7b2a0',dusk?'#2d3332':'#9e9a89')});
-  blocks.push({z:-98,fn:()=>drawBox(-5.4,-0.02,-0.55,10.8,0.06,1.1,dusk?'#69665e':'#c7c3b2','#aaa','#999')});
-
-  // 8 coordinate-verified POIs placed proportionally along X
-  const coordPois=POIS.filter(p=>p.lat!==null);
-  state.voxelHits=[];
-  coordPois.forEach(p=>{
-    const nx = ((p.lng - 116.41145)/(116.4202-116.41145))*9.2 - 4.6;
-    const nz = p.side==='north' ? -1.85 : 0.75;
-    const isHero = ['H01-P011','H01-P013','H01-P001'].includes(p.id);
-    const bh = isHero ? 1.15 : 0.72;
-    const sel = state.selectedPoi===p.id;
-    const roof = sel ? '#ac3926' : (dusk?'#38484b':'#495c5b');
-    const wall = sel ? '#f7d8b5' : (dusk?'#808682':'#d4d2c6');
-    const sideW = sel ? '#e3b98e' : (dusk?'#626865':'#bab9ad');
-    const center = proj(nx+0.42, bh+0.4, nz+0.55);
-    blocks.push({
-      z: center[2],
-      fn:()=>{
-        drawBox(nx,0,nz,0.88,bh,1.08,wall,wall,sideW);
-        drawBox(nx-0.06,bh,nz-0.06,1.0,0.22,1.2,roof,dusk?'#293638':'#334444','#283737');
-        if(p.id==='H01-P011'||p.id==='H01-P013'||p.id==='H01-P004'){
-          drawBox(nx+0.3,0,p.side==='north'?nz+1.06:nz-0.06,0.28,0.52,0.08,'#ac3926','#942e1f','#7a2417');
-        }
-        // Voxel tree next to 20号 begonia or 24号
-        if(p.id==='H01-P013'||p.id==='H01-P003'){
-          const leaf=p.id==='H01-P013'?'#d98d96':'#5f815d';
-          drawBox(nx+0.96,0,nz+0.4,0.12,0.5,0.12,'#6e5038','#5a402b','#473221');
-          drawBox(nx+0.78,0.48,nz+0.22,0.48,0.46,0.48,leaf,'#557054','#405940');
-        }
-        const pin=proj(nx+0.44, bh+0.88, nz+0.54);
-        ctx.fillStyle=sel?'#ac3926':'#243c3ce6';
-        ctx.beginPath();ctx.roundRect(pin[0]-15,pin[1]-9,30,17,5);ctx.fill();
-        ctx.fillStyle='#faf7ed';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
-        ctx.fillText(p.no+'号',pin[0],pin[1]+3);
-        state.voxelHits.push({id:p.id,no:p.no,x:pin[0],y:pin[1]+10});
-      }
-    });
-  });
-  blocks.sort((a,b)=>a.z-b.z).forEach(b=>b.fn());
-}
-
-// === SCREEN 4: ROAMING JOURNAL & TRENDY SOCIAL TEMPLATES ===
-function renderJournalScreen(){
-  const route=ROUTES[state.route];
-  const stampCount=Object.keys(state.stamps).length;
-  const photoHtml = state.jPhoto
-    ? `<img src="${state.jPhoto}" alt="手记照片">`
-    : `<div style="text-align:center;color:${state.tpl==='minimal_cinema'?'#f7f1e3aa':'#5c6d66'};padding:8px">${gateSvg(byId('H01-P011'),true)}<small style="font-size:9px">可下方上传本地照片</small></div>`;
-
-  let posterInner='';
-  if(state.tpl==='editorial_paper'){
-    posterInner=`<div class="poster ratio-${state.ratio.replace(':','')} tpl-editorial">
-      <div>
-        <div class="ed-top"><span>ISSUE 01 · 东城卷</span><span>2026.12.21</span></div>
-        <div class="ed-title">${esc(state.jTitle)}</div>
-        <div style="font-size:9.5px;color:#ac3926;letter-spacing:.6px">${esc(state.jMoods.join('  '))}</div>
-      </div>
-      <div class="ed-photo">${photoHtml}</div>
-      <div>
-        <div class="ed-quote">“${esc(state.jBody.slice(0,56))}${state.jBody.length>56?'…':''}”</div>
-        <div class="ed-foot"><span>史家胡同漫游志 · 电子纪念卡</span><span>${route.title} · 已印 ${stampCount}/15</span></div>
-      </div>
-    </div>`;
-  } else if(state.tpl==='polaroid_collage'){
-    posterInner=`<div class="poster ratio-${state.ratio.replace(':','')} tpl-polaroid">
-      <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#5c6d66"><span>SHIJIA HUTONG</span><span>2026.12.21</span></div>
-      <div class="pol-card">
-        <div class="tape"></div>
-        <div class="pol-photo">${photoHtml}</div>
-        <div class="pol-cap">${esc(state.jTitle)}</div>
-        <div class="pol-stamp">史家<br>漫游</div>
-      </div>
-      <div>
-        <div style="font-size:10.5px;line-height:1.45;color:#2e3f3b">${esc(state.jBody.slice(0,52))}</div>
-        <div class="pol-tags">${state.jMoods.map(m=>`<span>${esc(m)}</span>`).join('')}</div>
-      </div>
-    </div>`;
-  } else {
-    posterInner=`<div class="poster ratio-${state.ratio.replace(':','')} tpl-cinema">
-      <div class="cin-meta"><span>39.9166°N · 116.4162°E</span><span>DUSK WALK</span></div>
-      <div class="cin-photo">${photoHtml}</div>
-      <div>
-        <div class="cin-title">${esc(state.jTitle.slice(0,18))}</div>
-        <div class="cin-line">“${esc(state.jBody.slice(0,38))}”</div>
-        <div class="cin-foot"><span>史家胡同漫游志 · 非官方纪念卡</span><span>已打卡 ${stampCount} 处</span></div>
-      </div>
-    </div>`;
-  }
-
-  return `<div class="m-head">
-    <h2>漫游手记与模板</h2>
-    <div style="display:flex;gap:4px">
-      <button class="sub-btn ${state.journalMode==='editor'?'on':''}" style="${state.journalMode==='editor'?'background:var(--red);color:#faf7ed;border-color:var(--red)':''}" onclick="state.journalMode='editor';render()">编辑导出</button>
-      <button class="sub-btn" style="${state.journalMode==='list'?'background:var(--red);color:#faf7ed;border-color:var(--red)':''}" onclick="state.journalMode='list';render()">已存(${state.savedJournals.length})</button>
-    </div>
-  </div>
-  <div class="m-pad">
-    ${state.journalMode==='list' ? state.savedJournals.map(j=>`
-      <div class="card" style="margin-bottom:8px">
-        <div style="display:flex;justify-content:space-between"><b>${esc(j.title)}</b><small class="muted">${esc(j.date)}</small></div>
-        <div class="muted" style="margin:4px 0">${esc(j.body)}</div>
-        <div style="display:flex;gap:4px;flex-wrap:wrap">${j.moods.map(m=>`<span class="chip">${esc(m)}</span>`).join('')}<span class="chip gold">${j.ratio}</span></div>
-      </div>`).join('')
-    : `
-    <div class="pill-row">
-      <button class="pill-btn ${state.tpl==='editorial_paper'?'on':''}" onclick="state.tpl='editorial_paper';render()">京城报刊特刊</button>
-      <button class="pill-btn ${state.tpl==='polaroid_collage'?'on':''}" onclick="state.tpl='polaroid_collage';render()">拍立得手账</button>
-      <button class="pill-btn ${state.tpl==='minimal_cinema'?'on':''}" onclick="state.tpl='minimal_cinema';render()">青砖日落电影感</button>
-    </div>
-    <div class="pill-row">
-      <button class="pill-btn ${state.ratio==='3:4'?'on':''}" onclick="state.ratio='3:4';render()">3:4 小红书</button>
-      <button class="pill-btn ${state.ratio==='1:1'?'on':''}" onclick="state.ratio='1:1';render()">1:1 朋友圈</button>
-      <button class="pill-btn ${state.ratio==='9:16'?'on':''}" onclick="state.ratio='9:16';render()">9:16 快拍</button>
-    </div>
-    <div class="tpl-preview-shell">${posterInner}</div>
-    <div class="form-grid">
-      <input type="text" value="${esc(state.jTitle)}" placeholder="标题（适合报刊封面或拍立得手写）" oninput="state.jTitle=this.value;syncPosterText()">
-      <textarea placeholder="记录这段漫步的感受…" oninput="state.jBody=this.value;syncPosterText()">${esc(state.jBody)}</textarea>
-      <div class="pill-row">
-        ${MOOD_LIST.map(m=>`<button class="pill-btn ${state.jMoods.includes(m)?'on':''}" onclick="toggleMood('${m}')">${m}</button>`).join('')}
-      </div>
-      <label class="btn sm" style="width:fit-content">
-        📷 选择本地照片（仅浏览器预览不上传）
-        <input type="file" accept="image/*" hidden onchange="pickJournalPhoto(this)">
-      </label>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:2px">
-        <button class="btn sm" onclick="saveJournal()">保存手记</button>
-        <button class="btn sm dark" onclick="copyXhsCaption()">复制文案</button>
-        <button class="btn sm primary" onclick="toast('草图预览 · RN 端通过 ViewShot 导出 1080px PNG 并调系统分享')">导出海报</button>
-      </div>
-      <div class="muted">合规说明：模板底部不伪造真实网址或未上线二维码；MVP 通过系统分享面板转发至小红书 / 微信朋友圈。</div>
-    </div>`}
-  </div>`;
-}
-
-function syncPosterText(){
-  const t=document.querySelector('.ed-title,.pol-cap,.cin-title');
-  if(t) t.textContent=state.tpl==='minimal_cinema'?state.jTitle.slice(0,18):state.jTitle;
-  const q=document.querySelector('.ed-quote');
-  if(q) q.textContent='“'+state.jBody.slice(0,56)+(state.jBody.length>56?'…':'')+'”';
-  const c=document.querySelector('.cin-line');
-  if(c) c.textContent='“'+state.jBody.slice(0,38)+'”';
-  const pb=document.querySelector('.tpl-polaroid .pol-card + div > div');
-  if(pb) pb.textContent=state.jBody.slice(0,52);
-}
-function toggleMood(m){
-  if(state.jMoods.includes(m)) state.jMoods=state.jMoods.filter(x=>x!==m);
-  else if(state.jMoods.length<4) state.jMoods.push(m);
-  render();
-}
-function pickJournalPhoto(input){
-  const f=input.files && input.files[0]; if(!f) return;
-  const r=new FileReader(); r.onload=()=>{state.jPhoto=r.result;render();toast('已载入本地照片预览');};
-  r.readAsDataURL(f);
-}
-function saveJournal(){
-  state.savedJournals.unshift({id:'J'+Date.now(),title:state.jTitle||'史家胡同漫步',tpl:state.tpl,ratio:state.ratio,date:'2026-12-21',moods:[...state.jMoods],body:state.jBody});
-  toast('已保存至本次会话手记列表');
-}
-function sendPoiToJournal(id){
-  const p=byId(id);
-  state.jTitle=`遇见 ${p.no}号 · ${p.name}`;
-  state.jBody=state.notes[id]||p.summary;
-  state.tab='journal';state.journalMode='editor';render();
-  toast('已带入该院落至手记编辑器');
-}
-function copyXhsCaption(){
-  const text=`${state.jTitle}\n\n${state.jBody}\n\n路线：${ROUTES[state.route].full}\n${state.jMoods.join(' ')} #史家胡同 #北京胡同`;
-  if(navigator.clipboard) navigator.clipboard.writeText(text).then(()=>toast('已复制小红书风格文案')).catch(()=>toast('已生成文案（浏览器限制剪贴板）'));
-  else toast('已生成文案（当前环境不支持剪贴板 API）');
-}
-
-// === SCREEN 5: ELECTRONIC STAMP BOOK ===
-function renderStampsScreen(){
-  const count=Object.keys(state.stamps).length;
-  const r1Done=ROUTES.R01.stops.every(id=>state.stamps[id]);
-  const r2Done=ROUTES.R02.stops.every(id=>state.stamps[id]);
-  return `<div class="m-head">
-    <h2>电子打卡盖章册</h2>
-    <button class="sub-btn" onclick="openStampExportModal()">导出长图</button>
-  </div>
-  <div class="m-pad">
-    <div class="passport-cover">
-      <div style="display:flex;justify-content:space-between;align-items:baseline">
-        <h3>史家胡同 · 集章折页</h3>
-        <b style="font:700 18px Georgia">${count} / 15</b>
-      </div>
-      <div style="font-size:10.5px;opacity:.88;margin-top:3px">App 原创电子纪念章 · 非馆方官方实体印章</div>
-      <div class="prog-track"><i style="width:${(count/15*100).toFixed(0)}%"></i></div>
-    </div>
-
-    <div class="badge-row">
-      <div class="route-seal ${r1Done?'unlocked':''}">
-        <span style="font-size:18px">${r1Done?'🏅':'○'}</span>
-        <span><b>名人宅院行者</b><br><small class="muted">${ROUTES.R01.stops.filter(id=>state.stamps[id]).length}/6 站</small></span>
-      </div>
-      <div class="route-seal ${r2Done?'unlocked':''}">
-        <span style="font-size:18px">${r2Done?'🏅':'○'}</span>
-        <span><b>老城声音收藏家</b><br><small class="muted">${ROUTES.R02.stops.filter(id=>state.stamps[id]).length}/6 站</small></span>
-      </div>
-    </div>
-
-    <button class="btn primary" style="width:100%" onclick="openStampModal(state.selectedPoi)">📷 拍照即可打卡盖章</button>
-
-    <div class="stamp-grid">
-      ${POIS.map(p=>{
-        const rec=state.stamps[p.id];
-        return `<button class="stamp-slot ${rec?'done':''} ${state.justStamped===p.id?'pop':''}" onclick="openStampModal('${p.id}')">
-          ${rec && rec.photo ? `<img class="s-bg" src="${rec.photo}" alt="打卡底图">` : ''}
-          <span class="s-no">${p.no}号${p.fact==='conflict'?'*':''}</span>
-          ${stampSvg(p, rec?rec.color:p.color, !!rec)}
-          <span class="s-name">${rec?esc(rec.at.slice(5,16)):'点击打卡'}</span>
-        </button>`;
-      }).join('')}
-    </div>
-  </div>`;
-}
-
-let tempStamp={poiId:'H01-P011',color:'vermilion',photo:null,cap:''};
-function openStampModal(id){
-  const p=byId(id)||POIS[10];
-  const existing=state.stamps[p.id];
-  tempStamp={poiId:p.id,color:existing?existing.color:p.color,photo:existing?existing.photo:null,cap:existing?existing.cap:''};
-  renderStampModalInner();
-}
-function renderStampModalInner(){
-  const p=byId(tempStamp.poiId);
-  const existing=state.stamps[p.id];
-  showModal(`<div class="sheet-head"><h3>${esc(p.no)}号 · 拍照打卡盖章</h3><button class="btn sm" onclick="closeModal()">关闭</button></div>
-    <div class="notice">⚠ 活态社区隐私提醒：请勿拍摄住户正门私密空间、车牌或小学生正脸；照片仅存本地不上传。</div>
-    <div style="display:flex;align-items:center;gap:12px;margin:10px 0">
-      <div style="width:76px;height:76px;flex-shrink:0">${stampSvg(p,tempStamp.color,true)}</div>
-      <div style="flex:1;min-width:0">
-        <b>${esc(p.name)}</b>
-        <div class="muted" style="margin:3px 0">${existing?`上次盖章：${esc(existing.at)}`:'尚未集齐此章'}</div>
-        <select style="border:1px solid var(--line);border-radius:6px;padding:3px 6px;font-size:11.5px;background:var(--card)" onchange="tempStamp.poiId=this.value;renderStampModalInner()">
-          ${POIS.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${x.no}号 · ${esc(x.name)}</option>`).join('')}
-        </select>
-      </div>
-    </div>
-    <div class="pill-row">
-      ${[['vermilion','朱红'],['indigo','靛青'],['ochre','赭石'],['pine','松墨']].map(([k,l])=>`<button class="pill-btn ${tempStamp.color===k?'on':''}" onclick="tempStamp.color='${k}';renderStampModalInner()">${l}印泥</button>`).join('')}
-    </div>
-    <div style="display:flex;align-items:center;gap:8px;margin:8px 0">
-      <label class="btn sm">📷 拍照 / 选图<input type="file" accept="image/*" capture="environment" hidden onchange="pickStampPhoto(this)"></label>
-      <span class="muted">${tempStamp.photo?'已附照片预览':'未选照片（草图支持体验盖章）'}</span>
-    </div>
-    <input type="text" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--card);font-size:12px;margin-bottom:10px" placeholder="写一句打卡纪念（选填）" value="${esc(tempStamp.cap)}" oninput="tempStamp.cap=this.value">
-    <button class="btn primary" style="width:100%" onclick="confirmStamp()">砰 · 落下电子印章</button>`);
-}
-function pickStampPhoto(input){
-  const f=input.files && input.files[0]; if(!f) return;
-  const r=new FileReader(); r.onload=()=>{tempStamp.photo=r.result;renderStampModalInner();};
-  r.readAsDataURL(f);
-}
-function confirmStamp(){
-  const now=new Date();
-  const stampAt=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-  state.stamps[tempStamp.poiId]={at:stampAt,color:tempStamp.color,cap:tempStamp.cap,photo:tempStamp.photo};
-  state.justStamped=tempStamp.poiId;
-  state.selectedPoi=tempStamp.poiId;
-  closeModal();
-  state.tab='stamps';
-  render();
-  toast(`盖章成功：${byId(tempStamp.poiId).no}号院落（已同步护照）`);
-  setTimeout(()=>{state.justStamped=null;},700);
-}
-
-function openStampExportModal(){
-  const recs=Object.entries(state.stamps);
-  showModal(`<div class="sheet-head"><h3>集章折页导出预览</h3><button class="btn sm" onclick="closeModal()">关闭</button></div>
-    <div style="background:#f8f3e6;border:1px solid #d5ccb7;border-radius:12px;padding:14px;text-align:center">
-      <div style="font:700 18px var(--song);color:var(--red);letter-spacing:2px">史家胡同 · 漫游印谱</div>
-      <div class="muted" style="margin:3px 0 10px">2026.12.21 · 已集 ${recs.length} / 15 枚 · App 原创电子纪念章</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-        ${recs.map(([id,r])=>{const p=byId(id);return `<div style="background:#fff;border:1px solid #d9d1be;border-radius:8px;padding:5px">${stampSvg(p,r.color,true)}<div style="font-size:9px;color:var(--muted)">${esc(p.no)}号 · ${esc(r.at.slice(5,10))}</div></div>`;}).join('')||'<div style="grid-column:1/-1" class="muted">先打卡一枚印章再导出吧</div>'}
-      </div>
-    </div>
-    <button class="btn primary" style="width:100%;margin-top:10px" onclick="toast('草图预览 · RN 端通过 ViewShot 导出高清集章长图保存相册')">保存高清长图（RN 端实现）</button>`);
-}
-
-function showModal(html){
-  document.getElementById('modal-content').innerHTML=html;
-  document.getElementById('overlay').classList.add('show');
-}
-function closeModal(){ document.getElementById('overlay').classList.remove('show'); }
-
-// Print 5 A4 landscape cards (summary sheet for classroom review)
-function buildPrintAndPrint(){
-  const ps=document.getElementById('print-sheets');
-  ps.innerHTML=`<div class="ps-page">
-    <div class="ps-cover"><span>史家胡同 · 漫游志（Day 1 · RN 安卓五屏原型草图 1/2）</span><small>ADR-003 · 2026-12-21 · 非测绘复原/非官方印章</small></div>
-    <div class="ps-card"><div><h4>1. 俯视简约地图与路线</h4><p>WGS-84 投影仅落位 8 个实测坐标（59/55/53/51/42/24/22/20），其余 7 处待测门牌放入区间索引条绝不伪造坐标。支持路线 A/B（西→东）切换、胡同概览弹层与 SQLite 关键词搜索。</p>${gateSvg(byId('H01-P011'),true)}</div><div class="ps-tab">Tab 1 · 导览地图（FUNC-CORE-01/03/04）</div></div>
-    <div class="ps-card"><div><h4>2. 景点介绍与 TTS 语音讲解</h4><p>15 处候选院落列表/筛选/详情、新旧门牌与三维度核验徽章、<code>correction_note</code> 考据隔离区、原创 SVG 门楼示意图灯箱。内置离线 TTS 语音讲解（0.8×/1.0×/1.25×）与底栏迷你播放条。</p>${gateSvg(byId('H01-P013'),true)}</div><div class="ps-tab">Tab 2 · 景点讲解（FUNC-CORE-02 / AUDIO-01）</div></div>
-    <div class="ps-card"><div><h4>3. 体素胡同 3D 示意沙盘</h4><p>RN 端规划离线 WebView + 本地 Three.js <code>InstancedMesh</code> 廊道与 3–5 个关键地标体素块；不兼容则切换 2.5D 等距矢量降级视图。常驻标注「体素风格示意沙盘 · 非测绘复原模型」。</p>${gateSvg(byId('H01-P001'),true)}</div><div class="ps-tab">Tab 3 · 体素 3D（FUNC-VOXEL-01）</div></div>
-  </div>
-  <div class="ps-page">
-    <div class="ps-cover"><span>史家胡同 · 漫游志（Day 1 · RN 安卓五屏原型草图 2/2）</span><small>机器人学院 软件2401B · 冯子轩 / 王瑔涛 / 王子熙</small></div>
-    <div class="ps-card"><div><h4>4. 漫游手记与潮流社交模板</h4><p>支持标题、正文、心情标签与本地照片，内置三套高审美传播模板：<b>京城报刊特刊</b>、<b>拍立得手账</b>、<b>青砖日落电影感</b>，适配 <code>3:4</code>（小红书）/ <code>1:1</code>（朋友圈）/ <code>9:16</code>（快拍）。一键复制文案 + ViewShot 高清 PNG 导出分享。</p></div><div class="ps-tab">Tab 4 · 漫游手记（FUNC-JOURNAL-01）</div></div>
-    <div class="ps-card"><div><h4>5. 电子打卡盖章册（拍照即打卡）</h4><p>折页护照网格与 2 枚路线成就章。点击拍照/选图先展示活态社区与未成年人隐私提醒，盖章触发朱红印泥落章动效与时间戳，写入 SQLite <code>stamp_records</code> 并支持导出高清长图。</p><div style="display:flex;justify-content:center;gap:12px;margin-top:16px">${stampSvg(byId('H01-P011'),'vermilion',true)}${stampSvg(byId('H01-P013'),'indigo',true)}</div></div><div class="ps-tab">Tab 5 · 盖章册（FUNC-STAMP-01）</div></div>
-    <div class="ps-card"><div><h4>数据与上线路线图说明</h4><p><b>阶段一（Day 5 MVP APK）</b>：100% 离线优先，8 张 SQLite 表（4 核心 + 4 扩展），纯文本 <code>schema.sql</code> + <code>seed.sql</code> 非破坏升级。<br><br><b>阶段二（正式部署上线 V1.1+）</b>：只读云端内容/音频同步 API、真人讲解与授权声景、精细体素全街、微信 OpenSDK/二维码、合规隐私与商店上架。</p></div><div class="ps-tab">架构边界（ADR-003）</div></div>
-  </div>`;
-  window.print();
-}
-
-render();
-</script>
 </body>
 </html>
