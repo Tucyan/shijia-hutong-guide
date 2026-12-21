@@ -1,0 +1,28 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/settings.json
+.idea/
+
+# Logs & Temp
+*.log
+npm-debug.log*
+tmp/
+temp/
+*.tmp
+
+# Dependencies & Build (future-proofing)
+node_modules/
+dist/
+coverage/
+
+# Local secrets (never commit credentials/keys)
+.env
+.env.*
+!.env.example
+
+# Generated binary archives (keep release zips out of git history unless tagged)
+release/*.zip
