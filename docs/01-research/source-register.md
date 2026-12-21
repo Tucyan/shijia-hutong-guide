@@ -89,6 +89,6 @@
 | `H01-M008` | 人物卡：曹禺（青年） | [File:Young_Cao_Yu.jpg](https://commons.wikimedia.org/wiki/File:Young_Cao_Yu.jpg) | `350×480` | Unknown（1930s） | **Public domain** | **已登记可用** |
 | `H01-M009` | 人物卡：胡适 | [File:Hu_Shih.jpg](https://commons.wikimedia.org/wiki/File:Hu_Shih.jpg) | `268×416` | 天竺鼠扫描（≤1941） | **Public domain** | **已登记可用** |
 | `H01-M010` | 其余单门牌院落 & 焦菊隐 | Commons 实查 **0 张** | — | — | 不涉及 | **Day 2 并行绘制原创 SVG 示意图**（标「示意图/非实拍」） |
-| `H01-M011` | 调研与版式参考（全景导览铭牌风格，关联 11 处图面标注排查） | [shijia-hutong-plaque-map-restored.jpg](assets/shijia-hutong-plaque-map-restored.jpg) · [资产卡片与核对](assets/README.md) | `2000×611` | 用户提供修复图（原出处/作者/修复方式待补） | **待核验（授权不明）** | **仅作调研与版式参考，暂不随 App 发布**（亦暂不推送公开远端）；含非测绘示意与 5 项待核线索（33/23/17/5 号、清左翼宗学旧址、王子野），47 号仅标傅作义涉 `CF-01` |
+| `H01-M011` | 调研与版式参考（全景导览铭牌风格，关联 11 处图面标注排查） | [shijia-hutong-plaque-map-restored.jpg](assets/shijia-hutong-plaque-map-restored.jpg) · [资产卡片与核对](assets/README.md) | `2000×611` | 实拍导览铭牌照片经 AI 修复（用户 `2026-12-21` 提供；原拍摄细节未单独标注） | **用户确认可公开至仓库参考**（正式上线随包许可待复核） | **仅作调研与版式参考，不作坐标或争议裁决依据**；含非测绘示意与 5 项待核线索（33/23/17/5 号、清左翼宗学旧址、王子野），47 号仅标傅作义涉 `CF-01` |
 
 返回 [POI 采集表](poi-data-sheet.md) · [核验规范](research-guidelines.md)
