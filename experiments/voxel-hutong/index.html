@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>胡同秋色 · 体素漫游</title>
+<style>
+*{box-sizing:border-box}body{min-height:100vh;margin:0;color:#283938;background:radial-gradient(ellipse at 48% 38%,#fffcf2,#f3f0e5 68%,#e6e4d9);font:14px "Microsoft YaHei",sans-serif;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;filter:drop-shadow(0 15px 12px #45352330);cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+header,footer,nav,aside{position:fixed;display:flex;align-items:center}header,footer{left:4%;pointer-events:none}header{top:5%;gap:15px}
+h1{font: bold clamp(24px,2.5vw,42px) SimSun,serif;letter-spacing:.14em;margin:0 0 5px}
+small{letter-spacing:.21em;color:#66736b}footer,nav,aside{bottom:5%}body.detail footer,body.detail #hint,body.detail header{background:#faf7eddd;box-shadow:0 0 12px 8px #faf7eddd;border-radius:6px}footer{font-size:12px;color:#5b6964;letter-spacing:.08em}
+nav,aside{padding:5px;background:#fffdf6eb;border:1px solid #4033181a;border-radius:30px;box-shadow:0 5px 18px #49372310}
+nav{left:50%;transform:translateX(-50%)}aside{right:4%}button{white-space:nowrap;background:none;color:inherit;border:0;border-radius:24px;font:inherit;cursor:pointer;height:38px;padding:0 20px}button:hover{background:#e9e6d9}button[aria-pressed=true]{background:#254642;color:white}aside button{padding:0;width:38px;font-size:20px}
+#hint{position:fixed;right:4%;top:6%;color:#627169;font-size:12px;letter-spacing:.08em;pointer-events:none}
+@media(max-width:780px){footer{bottom:2%;left:50%;transform:translateX(-50%);white-space:nowrap}nav{bottom:7%}aside{bottom:17%;flex-direction:column}#hint{top:15%;left:4%}header{top:4%}button{padding:0 15px}}
+</style>
+<canvas aria-label="胡同门楼三维模型"></canvas>
+<header><svg width="44" height="54" viewBox="0 0 44 54"><rect width="44" height="54" rx="5" fill="#bc432c"/><path stroke="#fff5d9" stroke-width="3" fill="none" d="M7 9v4h30V9M5 21h34M10 21v23m24 0V21M17 44V29h10v15M15 14v6m14 0v-6"/></svg><div><h1>胡同秋色</h1><small>北京 · 体素漫游</small></div></header>
+<div id="hint">拖动旋转　·　滚轮或双指缩放</div>
+<footer>示意沙盘 · 非测绘复原</footer>
+<nav><button aria-pressed="true">全景</button><button>门楼</button><button>街巷</button></nav>
+<aside><button title="缩小">−</button><button title="放大">+</button><button title="复位">↺</button></aside>
+<script>
+// FUNC-VOXEL-01 · independent study. X along street, Y up, Z toward road.
+const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:true});
+if(!gl){document.querySelector('#hint').textContent='请使用支持 WebGL 2 的浏览器并开启硬件加速';throw Error('WebGL 2')}
+let seed=721,data=[];
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+const pick=a=>a[Math.floor(rand()*a.length)], sides=[-1,1];
+function box(x,y,z,w,h,d,c,k=1){
+ if(Array.isArray(c))c=pick(c);
+ data.push(x,y,z,w,h,d,(c>>16)*k/255,((c>>8)&255)*k/255,(c&255)*k/255)
+}
+const ink=0x23313c,tile=[0x394859,0x364455,0x415064,0x455364],stone=0xe2d7bf,
+brick=[0x92999b,0x9fa5a3,0xa9acab,0x949ea2,0xabb0ac,0x93999a,0x999e9b],
+wood=0x67281d,red=0xb73924,gold=0xffc45b,teal=0x16817c;
+// Cutaway plinth and flagstones
+box(0,-.48,1.5,19.94,.4,6.94,0x4c4842)
+box(0,-.295,1.5,20,.09,7,0xb18c56)
+box(0,-.16,1.5,20,.19,7,0x66635e)
+function course(l,r,y,z,len,h,d,c,offset=0){
+ for(let p=l-offset;p<r-.001;p+=len){
+ let a=Math.max(l,p),b=Math.min(r,p+len);
+ if(b-a>.02)box((a+b)/2,y,z,b-a-.012,h,d,c,.95+rand()*.09)
+ }}
+for(let i=0;i<10;i++)course(-10,10,-.068,-1.65+i*.7,1.25,.135,.691,[0xb5b4ac,0xbcbcb3,0xbab8ae],i%2*.625)
+course(-10,10,.07,.76,1.25,.14,1.52,stone)
+course(-10,10,.08,1.66,1,.16,.28,0xd8ceba,.5)
+function wall(l,r,h,z,d){
+ box((l+r)/2,h/2,z,r-l,h,d-.04,0x656d72)
+ for(let i=0;i<h/.2-.01;i++)course(l,r,i*.2+.1,z,.58,.188,d,i<4?[0x737d81,0x858b8c]:brick,i%2*.29)
+ for(let a of sides)for(let i=0;i<h/.2-.01;i++){
+ let p=z-d/2,end=z+d/2
+ while(p<end-.01){
+ let q=Math.min(end,p+(p===z-d/2&&i%2?.29:.58))
+ box((a<0?l:r)+a*.009,i*.2+.1,(p+q)/2,.026,.187,q-p-.012,i<4?0x748086:brick,.96+.076*Math.sin(i*33+p*21))
+ p=q
+ }}
+ box((l+r)/2,.23,z,r-l,.18,d+.1,stone)
+}
+wall(-10,0,4.4,-.52,1.08);wall(6,10,4.4,-.52,1.08)
+// Stepped curved tile courses and raised ridges
+function roof(l,r,z,y,n,count,gate){
+ const dx=(r-l)/count,m=(r+l)/2;
+ for(let i=0;i<count;i++){
+ const x=l+(i+.5)*dx,u=Math.abs(2*(x-m)/(r-l)),lift=gate?Math.floor(u**6*8)*.085:0;
+ for(let s of sides)for(let j=0;j<n;j++){
+ let Y=y+lift+Math.round((j*.035+j*j*(gate?.009:.013))*16)/16,Z=z+s*(n-j-.5)*.21;
+ box(x,Y-.065,Z,dx+.002,.34,.218,tile)
+ if(gate&&(i===0||i===count-1))box(x,Y-.36,Z,dx,.62,.216,ink)
+ box(x,Y+.128,Z,dx*.48,.115,.225,tile,1.15)
+ if(!j){
+ box(x,Y-.1,Z+s*.11,dx*.78,.19,.12,ink)
+ box(x,Y-.072,Z+s*.175,dx*.5,.115,.02,0x71808a)
+ box(x,Y-.24,Z-s*.09,dx*.64,.13,.29,gate?red:ink)
+ box(x,Y-.24,Z+s*.06,dx*.45,.09,.025,gate?gold:0xa7a598)
+ }}
+ let top=y+lift+(gate?1.04:.36)
+ box(x,top-.06,z,dx+.004,.48,.38,ink)
+ box(x,top+.21,z,dx+.008,.13,.44,tile,1.25)
+ if(gate&&(i<2||i>=count-2)){
+ box(x,top+.36,z,dx,.22,.34,tile)
+ box(x,top+.51,z,dx+.08,.12,.45,ink)}
+ }}
+for(let [l,r] of [[-10,0],[6,10]]){
+ for(let [y,d,c] of [[4.24,1.22,ink],[4.38,1.35,brick],[4.51,1.43,ink]])box((l+r)/2,y,-.52,r-l,.13,d,c)
+ roof(l,r,-.52,4.78,4,(r-l)*4,false)
+}
+for(let x of [-7.85,-5.04,-2.23]){
+ box(x,2.62,.046,1.51,1.68,.14,stone)
+ box(x,2.62,.122,1.35,1.52,.08,wood)
+ box(x,2.62,.17,1.17,1.32,.04,0x81b6ba)
+ for(let a of sides){
+ box(x+a*.43,2.62,.21,.054,1.36,.06,wood)
+ box(x,2.62+a*.48,.21,1.18,.055,.06,wood)
+ for(let b of sides)box(x+a*.49,2.62+b*.54,.225,.13,.13,.05,gold)}
+ box(x,2.62,.21,.062,1.33,.05,wood)
+ box(x,1.82,.14,1.64,.13,.38,0xdad4bf)
+}
+// Recessed entrance
+box(3,.35,.5,6, .7,3.65,stone)
+for(let i=0;i<3;i++)course(.84,5.16,.26-i*.09,2.52+i*.38,1.44,.51-i*.18,.38,stone)
+box(3,2.88,-.57,4.6,4.5,.64,wood)
+for(let s of sides){
+ let x=3+s*2.55;
+ wall(x-.45,x+.45,5.2,.35,2.94)
+ box(x,.41,1.95,1.09,.82,.7,stone)
+ box(x,1.45,1.8,.92,1.45,.39,stone)
+ for(let y of [.8,2.12,4.91,5.22,5.5])box(x,y,1.77,1.02,.14,.59,y<3?stone:0x858787)
+ for(let y of [1.46,5.22]){
+ box(x,y,2,.67,.71,.08,0xbeb5a1)
+ for(let a of sides)for(let b of sides)for(let j=0;j<4;j++)
+ box(x+a*j*.08,y+b*(3-j)*.08,2.07,.09,.09,.08,stone)
+ box(x,y,2.08,.14,.14,.1,stone)}
+ let p=3+s*1.88
+ box(p,2.76,1.46,.32,4,.34,red)
+ for(let y of [.88,4.57,4.8])box(p,y,1.46,.41,.18,.44,y<1?stone:teal)
+ box(3+s*1.46,2.57,-.04,.21,3.8,.39,red)
+ for(let j=0;j<6;j++)box(3+s*(.119+j*.225),2.55,-.108,.221,3.49,.28,[0xd63a20,0xd94022,0xc93119])
+ let a=3+s*.27
+ box(a,2.58,.066,.24,.23,.08,0x41291e)
+ box(a,2.61,.13,.105,.11,.12,gold)
+ for(let t of sides){
+ box(a+t*.091,2.47,.19,.046,.17,.05,0xd79941)
+ box(a,2.47+t*.093,.19,.17,.045,.05,gold)}
+ for(let y of [1.1,3.92])for(let j=0;j<5;j++)box(3+s*(.16+j*.25),y,.057,.063,.063,.055,gold)
+ // Door drum stones
+ for(let [y,w,h] of [[.79,.55,.18],[.98,.43,.21],[1.13,.51,.1],[1.24,.37,.13],[1.42,.52,.28],[1.61,.38,.12]])
+ box(3+s*1.5,y,.47,w,h,.49,stone)
+ box(3+s*1.5,1.41,.74,.22,.22,.08,0xb6aa92)
+ box(3+s*1.5,1.41,.79,.115,.115,.05,stone)
+}
+box(3,2.55,.04,.038,3.48,.038,wood)
+box(3,.78,.045,2.8,.17,.37,wood)
+for(let [y,h,d,c] of [[4.45,.24,2.2,wood],[4.68,.29,2.86,red],[4.86,.07,2.9,gold],[5.04,.31,3,ink],[5.28,.18,3.12,teal],[5.47,.2,3.31,wood],[5.63,.13,3.45,red]])box(3,y,.48,5.96,h,d,c)
+for(let i=-10;i<=10;i++){
+ let x=3+i*.264
+ box(x,5.07,2.035,.163,.25,.24,teal)
+ box(x,5.09,2.168,.088,.093,.04,gold)
+ box(x,5.355,2.17,.21,.16,.27,ink)
+ box(x,5.36,2.31,.13,.105,.025,stone)
+}
+for(let s of sides)for(let j=0;j<6;j++){
+ let x=3+s*(1.95-j*.159)
+ box(x,4.47+j*.021,1.8,.16,.38-j*.042,.32,teal)
+ box(x,4.28+j*.042,1.98,.16,.052,.045,gold)
+}
+roof(-.375,6.375,.48,5.86,9,27,true)
+// Planters, street lamp and autumn canopy
+for(let [x,w] of [[-4.7,5.7],[8.24,2.64]]){
+ box(x,.43,.66,w,.57,.85,0x492f26)
+ for(let i=0;i<w/.18-1;i++)box(x-w/2+.12+i*.18,.44,1.1,.166,.57,.09,[wood,0x85462a,0x794129])
+ box(x,.72,.66,w+.07,.095,1.02,0x5d3626)
+ for(let i=0;i<w*36;i++)box(x+(rand()-.5)*(w-.12),.83+rand()*.25,.36+rand()*.68,.24,.25,.24,[0x546d37,0x79913e,0x395838,0x9eaf49])
+}
+for(let [y,w,h,c] of [[.32,.33,.38,ink],[1.86,.115,3,ink],[3.32,.48,.13,ink],[3.69,.39,.65,0xffce70],[4,.57,.12,ink],[4.13,.36,.14,ink],[4.29,.11,.2,ink]])
+ box(-8,y,1.41,w,h,w,c)
+for(let a of sides)for(let b of sides)box(-8+.19*a,3.68,1.41+.19*b,.047,.65,.047,ink)
+function branch(x,y,z,X,Y,Z,w){
+ let n=Math.ceil(Math.hypot(X-x,Y-y,Z-z)/w*1.45)
+ for(let i=0;i<=n;i++)box(x+(X-x)*i/n,y+(Y-y)*i/n,z+(Z-z)*i/n,w,w,w,0x523727)
+}
+branch(-9.38,.24,1,-9.16,3.65,.9,.38)
+for(let [x,y,z,r] of [[-9.3,5.4,.8,1.4],[-8,5.84,.25,1.3],[-9,6.7,.3,1.28],[-9.3,5,2.2,.93],[-7.14,5.31,.64,.73]]){
+ branch(-9.2,3.16,1,x,y,z,.21)
+ for(let i=0;i<200;i++){
+ let u=rand()*2-1,v=rand()*2-1,t=rand()*2-1
+ if(u*u+v*v+t*t>1)continue
+ let w=.2+rand()*.38
+ box(x+u*r,y+v*r*.72,z+t*r,w,w,w,v<-.22?[0xdd7217,0xf69217]:[0xffbd17,0xffd236,0xf7a616,0xffcf28])
+ }}
+for(let i=0;i<174;i++){
+ let x=rand()*19.7-9.85,z=1.85+3*rand()**2
+ if(x>-.3&&x<6.3&&z<3.6)continue
+ box(x,.015,z,.055+.1*rand(),.029,.082,[0xd98018,0xf5b32e,0xe7a127,0xfadc66])
+}
+// Instanced cubes, one depth pass and filtered sunlight
+let program=gl.createProgram()
+function shader(type,src){
+ let sh=gl.createShader(type);gl.shaderSource(sh,'#version 300 es\nprecision highp float;\n'+src);gl.compileShader(sh)
+ if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh))
+ gl.attachShader(program,sh)
+}
+shader(gl.VERTEX_SHADER,`
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 size;
+layout(location=2) in vec3 color;
+uniform mat3 view,light;
+uniform vec3 target,scale;
+uniform bool depthOnly;
+out vec3 rgb,shadowCoord,normal,world;
+void main(){
+ int f=gl_VertexID/6,i=gl_VertexID%6;
+ vec3 n=vec3(0);n[f/2]=f%2==0?1.:-1.;
+ vec3 a=n.yzx,b=cross(n,a);
+ world=pos+.5*size*(n+a*((i==1||i==2||i==4)?1.:-1.)+b*((i==2||i==4||i==5)?1.:-1.));
+ normal=n;rgb=color;
+ vec3 p=light*(world-vec3(0,3,1))*vec3(.083,.083,-.065);
+ shadowCoord=p*.5+.5;
+ gl_Position=vec4(depthOnly?p:(view*(world-target))*scale,1.);
+}`)
+shader(gl.FRAGMENT_SHADER,`
+in vec3 rgb,shadowCoord,normal,world;
+uniform highp sampler2DShadow map;
+uniform bool depthOnly;
+uniform vec3 sun;
+out vec4 frag;
+void main(){
+ if(depthOnly){frag=vec4(1);return;}
+ float lit=0.;
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
+ lit+=texture(map,shadowCoord+vec3(vec2(i,j)*.00059,-.00064))/9.;
+ float diffuse=max(0.,dot(normal,sun));
+ vec3 ambient=vec3(.68,.73,.81)+normal.y*.112+normal.z*.058;
+ vec3 c=rgb*(ambient+vec3(.48,.399,.27)*lit*diffuse);
+ c*=.88+.12*smoothstep(0.,1.1,world.y+normal.y);
+ float jamb=abs(world.x-3.);
+ float floorAO=smoothstep(.0,.55,world.y-(jamb<2.1?.7:.15));
+ float recess=(1.-smoothstep(.0,1.85,world.z))*(1.-smoothstep(2.,2.2,jamb));
+ c*=1.-.24*recess*(1.-smoothstep(.0,.65,2.16-jamb))-.16*(1.-floorAO)*(1.-normal.y);
+ if(normal.y>.9 && world.y<.8){
+ float dz=world.z-(jamb<3.06?2.32:.02);
+ if(jamb<2.1 && world.y>.6)dz=min(world.z,2.1-jamb);
+ c*=.76+.24*smoothstep(-.04,.46,dz);
+ }
+ if(world.y>3.6&&world.y<4.46&&jamb>3.1)c*=1.-.25*smoothstep(3.6,4.46,world.y);
+ frag=vec4(c,1.);
+}`)
+gl.linkProgram(program)
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+gl.useProgram(program)
+const loc=n=>gl.getUniformLocation(program,n)
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW)
+for(let i=0;i<3;i++){
+ gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);gl.vertexAttribDivisor(i,1)
+}
+function basis(name,a,b){
+ let x=Math.sin(a),z=Math.cos(a),y=Math.sin(b),c=Math.cos(b)
+ gl.uniformMatrix3fv(loc(name),false,[z,-x*y,x*c,0,c,y,-x,-y*z,z*c])
+ if(name=='light')gl.uniform3f(loc('sun'),x*c,y,z*c)
+}
+gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE)
+const draw=()=>gl.drawArraysInstanced(gl.TRIANGLES,0,36,data.length/9)
+let tex=gl.createTexture(),fb=gl.createFramebuffer()
+gl.bindTexture(gl.TEXTURE_2D,tex)
+gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,2048,2048)
+for(let [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,p,v)
+gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex,0)
+gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
+gl.bindTexture(gl.TEXTURE_2D,null)
+basis('light',-.69,.92)
+gl.viewport(0,0,2048,2048);gl.clear(gl.DEPTH_BUFFER_BIT)
+gl.uniform1i(loc('depthOnly'),1);draw()
+gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,tex)
+gl.uniform1i(loc('depthOnly'),0)
+const views=[[.55,.32,0,3.26,1.45,24,15.8],[.22,.22,3,3.46,1,9.3,12.6], [1.01,.24,-2,2.56,1,18,14.7]]
+let state=views[0].slice(),zoom=1,frame;
+function render(){
+ let [a,b,x,y,z,w,h]=state,W=canvas.width,H=canvas.height,k=2*zoom*Math.min(W/w,H/h)
+ basis('view',a,b);gl.uniform3f(loc('target'),x,y,z);gl.uniform3f(loc('scale'),k/W,k/H,-.045)
+ gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);draw()
+}
+function resize(){
+ let r=Math.min(devicePixelRatio,2)
+ canvas.width=innerWidth*r;canvas.height=innerHeight*r;render()
+}
+onresize=resize;resize()
+const buttons=[...document.querySelectorAll('button')]
+function go(i){
+ cancelAnimationFrame(frame)
+ document.body.classList.toggle("detail",i!==0);buttons.slice(0,3).forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ let from=state.slice(),start=performance.now(),s=zoom
+ from[0]=views[i][0]+Math.atan2(Math.sin(from[0]-views[i][0]),Math.cos(from[0]-views[i][0]))
+ function tick(t){
+ let u=Math.min(1,Math.max(0,(t-start)/520));u=u*u*(3-2*u)
+ state=from.map((v,j)=>v+(views[i][j]-v)*u);zoom=s+(1-s)*u;render()
+ if(u<1)frame=requestAnimationFrame(tick)}
+ frame=requestAnimationFrame(tick)
+}
+function magnify(f){cancelAnimationFrame(frame);zoom=Math.max(.55,Math.min(5,zoom*f));render()}
+buttons.forEach((b,i)=>b.onclick=()=>i===3?magnify(.8):i===4?magnify(1.25):go(i%5))
+canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.001))}
+const pointers=new Map(),distance=()=>{let [a,b]=pointers.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+canvas.onpointerdown=e=>{cancelAnimationFrame(frame);canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)}
+canvas.onlostpointercapture=e=>pointers.delete(e.pointerId)
+canvas.onpointermove=e=>{
+ let p=pointers.get(e.pointerId);if(!p)return
+ let d=pointers.size===2?distance():0;pointers.set(e.pointerId,e)
+ if(d)return magnify(distance()/d)
+ state[0]-=(e.clientX-p.clientX)*.008
+ state[1]=Math.max(.015,Math.min(1.5,state[1]+(e.clientY-p.clientY)*.008));render()
+}
+</script></html>
