@@ -44,5 +44,9 @@ local.properties
 *.sqlite3
 user-photos/
 
+# Third-party reference photos & contact sheets for voxel modeling (keep local, do not commit/push)
+docs/01-research/voxel-refs/downloads/
+docs/01-research/voxel-refs/boards/
+
 # Local course submission bundles (keep out of git)
 作业交付/

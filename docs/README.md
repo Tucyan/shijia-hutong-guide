@@ -17,7 +17,7 @@
 | 查阅各候选独立档案 | [H01 史家](01-research/candidates/H01-shijia.md) · [H02 杨梅竹](01-research/candidates/H02-yangmeizhuxiejie.md) · [H03 南锣](01-research/candidates/H03-nanluoguxiang.md) · [H04 砖塔](01-research/candidates/H04-zhuanta.md) · [H05 什刹海](01-research/candidates/H05-shichahai.md) · [H06 五道营](01-research/candidates/H06-wudaoying.md) · [H07 烟袋斜街](01-research/candidates/H07-yandaixiejie.md) |
 | 查阅史家胡同摘要、POI 与来源表 | [半页摘要](01-research/hutong-summary-half-page.md) · [POI 采集表](01-research/poi-data-sheet.md) · [来源登记](01-research/source-register.md) |
 | 查阅计划书、需求优先级与任务分工 | [项目计划书 (DOC-01)](02-plan/project-plan.md) · [功能优先级](02-plan/requirements-and-priority.md) · [任务分配表](02-plan/task-allocation.md) |
-| 管理体素模型与场景 | [ADR-004（推荐）](01-research/adr-004-voxel-assets.md) · [体素资产契约](03-design/voxel-assets.md) · [胡同秋色实验](../experiments/voxel-hutong/index.html)（独立 WebGL 2，未接入 App） |
+| 管理体素模型与场景 | [ADR-004（推荐）](01-research/adr-004-voxel-assets.md) · [体素资产契约](03-design/voxel-assets.md) · [实拍参考图包](01-research/voxel-refs/README.md) · [胡同秋色实验](../experiments/voxel-hutong/index.html)（独立 WebGL 2，未接入 App） |
 | 查阅移动架构、8 表 SQLite 设计与原型 | [设计说明书 (DOC-02)](03-design/design-spec.md) · [五屏低保真线框 HTML](03-design/day1-prototype.html) · [导出总览图 PNG](03-design/day1-prototype-wireframe.png) |
 | 实施与验收（内部规范） | [工程约定](03-design/engineering-guidelines.md) · [协作与变更追溯](04-process/collaboration.md) · [阶段检查](04-process/quality-gates.md) |
 | 查阅每日站会记录（`13:00`） | [Day 1](04-process/standups/day1.md) · [Day 2](04-process/standups/day2.md) · [Day 3](04-process/standups/day3.md) · [Day 4](04-process/standups/day4.md) · [Day 5](04-process/standups/day5.md) |
