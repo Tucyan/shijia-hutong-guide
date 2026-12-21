@@ -1,3 +1,4 @@
+import {west} from './west.js'
 import {streetKit} from './street.js'
 import {facades} from './facades.js'
 // Autumn display geometry, local +Z faces the visitor. Original model boxes stay editable.
@@ -216,15 +217,16 @@ export function autumn(data,plate){
    for(let box of boxes)if(Math.abs(box[0])<=1.49&&box[2]<-.1&&box[2]>-.62&&box[1]<3.31)box[2]-=.86
   }
   if(n===53){
+   remove((x,y,z,w,h,d,m)=>x===-2.8&&z===1.18)
    b(0,3.35,.47,4.16,.31,.54,8)
    for(let t of sides){
     b(t*1.75,1.73,.55,.53,2.91,.147,13)
     for(let dx of [-.19,.19])b(t*1.75+dx,1.73,.64,.022,2.66,.029,gold)
     for(let y of [.4,1.14,1.26,3.06])b(t*1.75,y,.64,.39,.024,.028,gold)
    }
-   b(-2.88,.73,1.36,.96,1.43,.29,6)
-   b(-2.88,.74,1.519,.78,1.13,.05,8)
-   b(-2.88,.07,1.36,1.13,.14,.45,2)
+   b(3.05,.73,1.36,.96,1.43,.29,6)
+   b(3.05,.74,1.519,.78,1.13,.05,8)
+   b(3.05,.07,1.36,1.13,.14,.45,2)
   }
   if(n===24){
    remove((x,y,z,w,h,d,m)=>Math.abs(x)>1.44&&Math.abs(x)<1.93&&z>.4&&z<.48)
@@ -442,6 +444,7 @@ export function autumn(data,plate){
    }
   }
  }
+ west(data,plate,kit,rand)
  if(!plate){
   for(let i=0;i<5;i++){
    const model=models['lane-'+i]

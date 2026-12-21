@@ -1,4 +1,4 @@
-const {chromium}=require('../tmp/node_modules/playwright')
+const {chromium}=require(require.resolve('playwright',{paths:[__dirname+'/../tmp']}))
 const assert=require('node:assert')
 ;(async()=>{
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -30,6 +30,12 @@ try{
  for(let n of [59,45,24,22,20,11]){
  await p.selectOption('#jump','yard-'+n)
  await shot('gate-'+n)
+ }
+ for(const key of ['palace','link','shops','lights','notices']){
+  await p.selectOption('#jump',key)
+  await p.waitForFunction(()=>document.getElementById('info').textContent.includes('街景示意'))
+  assert.equal(await p.inputValue('#jump'),key)
+  await shot(key)
  }
  for(const n of [11,24,41,55]){
   await p.selectOption('#jump','court-'+n)

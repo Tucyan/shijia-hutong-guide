@@ -2,6 +2,7 @@ const {chromium}=require('playwright')
 const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const fs=require('node:fs')
+const scenes={palace:'国赫宫外观',link:'校墙与灰瓦',shops:'好园以东',lights:'灯笼街段',notices:'宣传栏与院门'}
 const names={59:'史家小学',55:'广亮大门',53:'好园宾馆',51:'朱门院落',45:'黑红净垂花门',41:'红墙花园',24:'史家胡同博物馆',22:'文创社',20:'人艺大院',11:'西式小楼'}
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -14,12 +15,12 @@ const names={59:'史家小学',55:'广亮大门',53:'好园宾馆',51:'朱门院
  p.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,350))})
  const file=pathToFileURL(path.resolve('dist-web3d/index.html')).href
  for(const id of process.argv.slice(2)){
-  const scenic=/^(inside|street)-/.test(id)
+  const scenic=scenes[id]||/^(inside|street)-/.test(id)
   const [n,kind]=scenic?id.split('-').reverse():id.split('-')
   const suffix=scenic?(kind==='street'?'街景':'院内') :kind==='court'?'院景':kind==='detail'?'砖墙特写':''
   await p.goto(file+'?render='+id+(scenic?'#view=':'#plate=')+id)
   await p.waitForSelector('body[data-ready=true]',{timeout:10000})
-  await p.screenshot({path:path.join(out,n+'号·'+names[n]+suffix+'.png')})
+  await p.screenshot({path:path.join(out,(scenes[id]?'街景·'+scenes[id]:n+'号·'+names[n]+suffix)+'.png')})
   console.log(id)
  }
  }finally{await b.close()}

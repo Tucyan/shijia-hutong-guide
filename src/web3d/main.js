@@ -21,6 +21,14 @@ for(let id of entries){
  jump.add(new Option(n+' · '+title+(p?'':'（区间示意）'),id))
 }
 for(let [id,name] of [['west','西口'],['east','东口']])jump.add(new Option(name,id))
+const walks={
+ palace:['国赫宫外观',91,4.68,-4.5,102.5,6.84,6],
+ link:['校墙与灰瓦',92,2.1,1,102,1.9,-6],
+ shops:['好园以东',186.25,1.86,2.88,189.8,1.93,-6],
+ lights:['灯笼街段',204,1.85,-.75,223,2.45,-.63],
+ notices:['宣传栏与院门',238,2.35,-2.4,246,2.15,5]
+}
+for(const [key,[title]] of Object.entries(walks))jump.add(new Option('街景 · '+title,key))
 const interiors={24:'博物馆藤架',41:'红墙花园露台',55:'广亮门内影壁',11:'西式小楼外廊'}
 for(const [n,name] of Object.entries(interiors))jump.add(new Option(n+'号 · '+name+'（院景）','court-'+n))
 let renderer,mode='',selected='yard-53',yaw=0,pitch=0,dirty=true,broken=false
@@ -89,7 +97,7 @@ function populate(){
  }
  // Sparse, stepped overhead service lines only over the outer pavement.
  if(!plate){
-  for(const [start,end,side] of [[24,61,1],[118,184,-1],[235,306,-1],[355,397,1],[478,540,-1],[592,657,1],[681,722,-1]]){
+  for(const [start,end,side] of [[24,61,1],[118,181,-1],[193,258,-1],[235,306,-1],[355,397,1],[478,540,-1],[592,657,1],[681,722,-1]]){
    const batch=[]
    const spans=Math.ceil((end-start)/24)
    const span=(end-start)/spans
@@ -179,6 +187,13 @@ function aim(x,y,z){
  yaw=Math.atan2(-v.x,-v.z);pitch=Math.atan2(v.y,Math.hypot(v.x,v.z))
 }
 function focus(id,notify=false){
+ if(Object.hasOwn(walks,id)){
+  if(broken){jump.value=selected;return}
+  const [,x,y,z,a,h,d]=walks[id]
+  selected=jump.value=id;setMode('fly')
+  pos.set(x,y,street(x)+z);aim(a,h,street(a)+d);dirty=true
+  return
+ }
  if(id?.startsWith('court-')&&interiors[id.slice(6)]){
   const n=Number(id.slice(6)),uid='yard-'+n
   if(broken){focus(uid,notify);return}
@@ -219,6 +234,7 @@ function focus(id,notify=false){
  dirty=true
 }
 function label(id){
+ if(walks[id]){$('info').textContent=walks[id][0]+' · 街景示意';return}
  let p=places[id]
  const far=mode!=='map'&&p&&Math.abs(pos.x-site[id][0])>18
  if(far){$('info').textContent='距西口约 '+Math.round(pos.x)+' 米';return}
@@ -356,7 +372,7 @@ function frame(time){
   let near=entries.reduce((a,b)=>Math.abs(site[a][0]-pos.x)<Math.abs(site[b][0]-pos.x)?a:b)
   if(pos.x<18)near='west'
   if(pos.x>730)near='east'
-  if(Math.abs(pos.x-(site[selected]?.[0]??(selected==='west'?13:737)))>8){
+  if(Math.abs(pos.x-(walks[selected]?.[1]??site[selected]?.[0]??(selected==='west'?13:737)))>8){
    selected=jump.value=near
   }
   label(selected)
@@ -383,6 +399,7 @@ function frame(time){
  if(location.hash.startsWith('#view='))document.body.dataset.ready='true'
 }
 function scenicView(name){
+ if(walks[name]){document.body.className='plate';focus(name);return}
  const [kind,n]=name.split('-')
  const uid='yard-'+n
  if(!places[uid])return
