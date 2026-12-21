@@ -93,3 +93,20 @@
 1. 按 [task-allocation.md](../../02-plan/task-allocation.md) 与 [engineering-guidelines.md](../../03-design/engineering-guidelines.md) 搭建 `client/`（React + TS + Vite）与 `server/`（Node + TS）骨架，npm 依赖走国内镜像并提交 `package-lock.json`。
 2. 优先验证免 C++ 编译的 SQLite 驱动，落地 `schema.sql` + `seed.sql`（15 个 POI、两条西→东路线、`route_stops.tip` 微花园解说）并运行自动化外键与搜索测试。
 3. **并行绘制首批原创 SVG 门楼示意图**（显式标「示意图 · 非建筑实拍」），尽快补足 `≥8` 个完整 POI。
+
+---
+
+## 六、追加勘误与续记（`2026-12-21 14:51–14:56` · 第二轮 Review 整改）
+
+> 遵循会话日志**历史快照不可静默改写**原则，上方第 1–5 节保留 `14:41` 当时快照；以下记录同会话内完成的第二轮只读 Review（`6135fba → ab1bde7`）整改结果。
+
+1. **勘误与修复清单**：
+   - **`P0-05`（旧来源 ID 重排问题）**：在 [source-register.md](../../01-research/source-register.md) 补充 `b88259b → 8445f73+` 全量 21 项历史迁移映射，并永久冻结 `H01-S001`~`H01-S038`。
+   - **`P0-06`（完整 POI 误算）**：修正原快照中“当前完整 POI = 2”的错误表述——工程尚未创建，**产品完整验收 POI = `未验收`**（已登记实拍素材 `2` 个 POI、已完成 SVG 示意图 `0` 个）；同时将 `fact_status=verified` 理顺为 **`10`**、`partial` **`4`**、`conflict` **`1`**（`P010` 32号）。
+   - **`P0-07`（双状态歧义）**：明确“必要事实决定单一 `fact_status`，非必要历史关联争议隔离至 `correction_note`”；`P001` 标题移除争议项“游美学务处考场”，`P006` 单一标 `verified`（荣毅仁 1978 迁入，傅作义争议隔离至 `correction_note`）。
+   - **`P0-08`（复合来源拆分）**：新增冻结 ID `S031`–`S038` 拆解 `S017`/`S025`/`S026`/`S028`/`S030`，补齐 `P005 → S037` 双向关联；并将 24 号馆“2025–2026 现行规则”收紧为“最近可查公开规则（发布日未标，核验日 `2026-12-21`）”，同时在登记表中区分**原始机构权威度**与**访问载体属性**。
+   - **`P1-01`（旧字段残留）**：[data-quality.md](../../01-research/data-quality.md) 与 [requirements-and-priority.md](../../02-plan/requirements-and-priority.md) 同步替换为 `fact_status` / `access_status` / `coord_status` + `last_verified_date`。
+   - **`P1-02`（SQLite 联合约束）**：[design-spec.md](../../03-design/design-spec.md) 新增 `coord_status` 与 `lat/lng/x/y` 联合空值与范围约束、`stop_order > 0`、路线距离/时长非负、`json_valid(...) = 1` 及 `GLOB` 日期格式约束，并通过正反例内存 SQLite 测试。
+   - **`P1-03` & `P1-04`（测试覆盖与矛盾）**：[integration-test-day3.md](../tests/integration-test-day3.md) 恢复 `IT-02` 逐条检查至少 8 个完整 POI；`IT-05b` 限定为本地图片文件缺失/路径错误/加载失败（不再写“断网”，消除与 `ST-04a` 矛盾）。
+   - **日志职责边界**：更新 [session-logs/README.md](README.md) 补充 7 类文档职责表与快照原则。
+2. **本轮续记关联提交**：以本节落库后 `git log -n 4 --oneline` 为准（接续 `ab1bde7` 之后）。

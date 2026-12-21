@@ -9,7 +9,7 @@
 3. **调研与选题依据**：7 条候选胡同横向评分（史家胡同 93/100）+ 史料纠偏亮点
 4. **需求与优先级**：4 类用户画像、P0 核心功能（100%）+ P1 扩展（收藏入库 + 离线容错）+ 主动裁剪项
 5. **系统架构与技术选型**：前后端分离 `React + TS + Vite + Node API + SQLite`（[ADR-002](../01-research/adr-002-react-ts-node-sqlite.md)），从纯静态方案升级的理由与风险控制
-6. **SQLite 数据库设计与数据可信**：4 张核心表（`hutongs`、`pois`、`routes`、`route_stops`）和 1 张扩展表（`user_marks`）、`schema.sql`+`seed.sql` 文本追溯、三维度核验状态与 30 条单源直链证据链
+6. **SQLite 数据库设计与数据可信**：4 张核心表（`hutongs`、`pois`、`routes`、`route_stops`）和 1 张扩展表（`user_marks`）、`schema.sql`+`seed.sql` 文本追溯、三维度核验状态与联合 `CHECK` 约束、38 条冻结编号来源登记（37 条含直链）
 7. **功能演示导览（现场 Live）**：概览 → POI 列表/详情/灯箱 → 双路线 SVG 地图 → SQL 搜索 → 收藏/笔记写入 SQLite（刷新验证）→ 断网运行说明
 8. **软件工程过程与测试**：5 天敏捷迭代、高频 Git 提交、API/前端自动化校验、Day 3/4 测试与 Bug 闭环
 9. **总结、不足与致谢**：未核实项透明声明、未来迭代方向、Q&A
