@@ -104,7 +104,63 @@ export function west(data,plate,kit,rand){
    b((a+c)/2,tall?6.56:3.69,-2.45,c-a,.1,5.12,cream)
   }
   const end=plate?11.74:24.86
-  if(!plate)wing(-27.66,-18,4,true)
+  if(!plate){
+   // Looking north, shutter bays meet the taller west classroom block.
+   const start=-42
+   masonry(start,-18,6.55,brick,0,8)
+   b(-30,6.58,-4,24.12,.14,8.15,cream)
+   for(const upper of [false,true]){
+    const y=upper?4.86:1.94,h=upper?1.64:1.12
+    const a=upper?-40.9:-37.5,c=-20.9
+    b((a+c)/2,y,.08,c-a,h+.29,.1,chalk)
+    b((a+c)/2,y,.115,c-a,h,.119,lemon)
+    for(let i=upper?0:1;i<5;i++){
+     const x=-39.6+4.31*i
+     windowBay(x,y,.22,2.18,h,blue,2)
+     for(let j=-6;j<=6;j++)b(x+j*.164,y,.34,.033,h,.043,wall)
+     if(upper)b(x,y,.35,2.18,.046,.043,wall)
+    }
+   }
+   for(const x of [-39.6,-19.4]){
+    b(x,1.29,.12,1.81,2.56,.12,iron)
+    for(const t of both){
+     const u=x+t*.43
+     b(u,1.31,.21,.848,2.44,.12,wall)
+     if(x< -30){
+      windowBay(u,1.8,.32,.68,.87,2,8)
+      for(let j=0;j<6;j++)b(u,1.49+j*.125,.434,.65,.023,.026,wall)
+     }
+     for(const y of [.6,1.02])b(u,y,.29,.6,.31,.052,1)
+    }
+    b(x+.079,1.18,.36,.052,.26,.07,iron)
+    b(x,.11,.56,2.11,.2,.91,1)
+   }
+   windowBay(-19.3,4.52,.32,1.76,2.62,wall,4)
+   for(const x of [-37.43,-24.51]){
+    b(x,3.28,.29,.11,6.56,.119,chalk)
+    for(let j=0;j<5;j++)b(x,.7+j*1.3,.29,.14,.055,.145,2)
+   }
+   masonry(-64,-42,4.77,cream,0,6)
+   b(-53,4.81,-3,22.13,.13,6.14,wall)
+   b(-53,2.95,.12,22,.26,.36,chalk)
+   run(-64,-42,4.4,(x,i,w)=>{
+    b(x,1.5,.12,w,3,.21,2)
+    if(i<2){
+     for(let j=-2;j<=2;j++)b(x+j*.8,1.52,.24,.792,2.57,.1,chalk)
+    }else{
+     b(x,1.48,.231,4,2.64,.08,wood)
+     for(let j=0;j<28;j++)b(x,.209+j*.095,.3,3.94,.078,.085,butter,.83)
+    }
+   })
+   b(-59.6,.69,.71,.93,1.38,.78,iron)
+   for(let j=0;j<19;j++)b(-59.6,.11+j*.066,1.12,.92,.03,.041,2)
+   rail(-63,-42.5);rail(-38,-20.8)
+   for(let x=-62;x< -21;x+=2.2){
+    if(x> -43&&x< -38)continue
+    for(let j=0;j<6;j++)b(x+j*.142,.826+.04*Math.sin(j),1.53,.11,.11,.12,[pink,chalk,red,butter][j%4])
+   }
+  }
+
   wing(-Math.min(end,18),-5.6,plate?3:5)
   if(plate)wing(5.6,end,3)
   else{
@@ -138,7 +194,7 @@ export function west(data,plate,kit,rand){
    windowBay(t*4.7,2,.54,1.34,t>0?1.48:.82,blue,2)
    for(let j=0;j<9;j++)b(t*(1.31+j*.126),1.11,-1.67,.046,2.14,.07,wall)
    for(const y of [.18,2.1])b(t*1.82,y,-1.67,1.11,.085,.1,iron)
-   if(!plate)rail(t<0?-27:5,t<0?-5:14)
+   if(!plate)rail(t<0?-18:5,t<0?-5:14)
    else rail(t<0?-11:5,t<0?-5:11)
   }
   if(!plate)rail(17.6,43)
@@ -190,10 +246,17 @@ export function west(data,plate,kit,rand){
   return [z+(v-z)*(x-a)/(c-a),Math.atan2(z-v,c-a)*180/Math.PI]
  }
  scene.instances=scene.instances.filter(i=>{
+  if(i.assetId==='osm-12')return false // superseded by the H-shaped mass
   if(!i.position)return true
+  if(i.assetId==='prop-locust'&&i.position[0]===35&&i.position[2]<0)i.position[0]=31.5
   const [x,,z]=i.position
-  if(x<44||x>270)return true
+  if(x<=0||x>270)return true
   const dz=z-axis(x)[0]
+  // Leave the generic housing area west of the palace open.
+  // Retain street trees, lights and the existing backdrop beyond the strip.
+  if(x<62.5&&dz>3&&dz<74&&/^(lane-|prop-(boundary|garden)$)/.test(i.assetId))return false
+  if(x<58&&dz<0&&dz> -24&&/^(lane-|prop-(garden|lamp)$)/.test(i.assetId))return false
+  if(x>=62&&x<179&&dz>10&&dz<74&&/^(lane-|prop-locust)/.test(i.assetId))return false
   if(!/^(lane-|prop-(boundary|garden|lamp|locust|ginkgo))/.test(i.assetId))return true
   if(dz<0)return !(dz>-9&&((x>=53&&x<=205)||(x>=224&&x<=241)))
   return !(dz>3&&((x>=62&&x<=143&&dz<22)||(x>=197&&x<=260&&dz<21)))
@@ -203,6 +266,12 @@ export function west(data,plate,kit,rand){
   model=models[id]=[[],[]]
   scene.instances.push({instanceId:id,assetId:id,position:[x,0,z+s*offset],scale:1,yawDeg:angle+(s>0?180:0)})
  }
+ // Retain the street sign and distant context without the old sloping wall.
+ model=models['landmark-west-entrance']
+ model[0]=model[0].filter(v=>v[0]<-10)
+ b(-1.4,1.59,1.26,.103,3.18,.103,iron)
+ b(-1.4,2.89,1.26,2.76,.69,.116,blue)
+ sign('史家胡同',-1.4,2.89,1.34,2.36,.57,chalk)
  group('school-link',106.64)
  masonry(-5.68,5.68,3.22);roof(-5.68,5.68,3.31)
  for(let x of [-4.56,-1,1,3.4,5])windowBay(x,2.24,.13,.94,.63,x>2?wood:chalk)
@@ -251,26 +320,76 @@ export function west(data,plate,kit,rand){
   if(x<8)cage(x+1,2.72,.29)
   planter(x,.58)
  }
- group('palace',102.5,1)
+ // Keep the inferred 50 frontage, but do not run its generic rear court
+ // through the east wing. The two existing POI anchors remain unchanged.
+ const fifty=yard(50)
+ fifty[0]=fifty[0].filter(v=>v[2]+v[5]/2> -6).map(v=>{
+  const front=v[2]+v[5]/2
+  v[5]=Math.min(front+6,v[5]);v[2]=front-v[5]/2
+  return v
+ })
+ fifty[1]=fifty[1].filter(c=>c.position[2]>-5)
+ // Local +X looks west. North faces at 23, crossbar at 39–56, rear at 71.
+ group('palace',121,1,36)
  const dark=iron
- b(0,5.37,-8.21,79.98,10.74,9,cream)
- for(let j=0;j<12;j++)b(0,10.8+j*.224,-8.21,80-j*.17,.25,9.5-j*.209,dark)
- for(let y of [.42,7.59,10.51,10.83])b(0,y,-3.61,80,.19,.52,chalk)
- run(-39,39,3,(x,j)=>{
-  const curtain=Math.abs(x)>8&&Math.abs(x)<27
-  b(x,5.27,-3.53,2.92,10.21,.46,cream,.97+.04*Math.cos(j))
-  for(let y of [1.83,5.46,9.11])windowBay(x,y,-3.23,curtain&&y<7?2.82:1.37,y>7?1.85:3.46,dark,2)
-  b(x-1.41,4,-3.07,.31,7.5,.6,chalk)
-  if(curtain)for(let i=-3;i<=3;i++)b(x+i*.4,7.51,-2.89,.093,.19,1.42,dark)
-  b(x,11.72,-3.76,1.51,1.78,1.66,cream)
-  windowBay(x,11.72,-2.91,1.12,1.28,dark,2)
-  for(let i=0;i<4;i++)b(x,12.62+i*.103,-3.66,1.83-i*.39,.11,1.95,chalk)
-  if(Math.abs(x)>5.1){
-   b(x,.53,-.67,3.01,1.06,1.38,cream)
-   b(x,1.08,-.67,3.02,.14,1.51,chalk)
-   run(x-1.5,x+1.5,.37,u=>b(u,1.41,-.76,.41,.55+rand()*.39,.88,green,.81+rand()*.4))
+ b(0,5.38,-11.5,58.2,10.76,17,cream)
+ for(let j=0;j<12;j++)b(0,10.8+j*.224,-11.5,58.3,.25,17.5-j*.209,dark)
+ for(let y of [.42,7.59,10.51,10.83])b(0,y,-3,58,.19,.52,chalk)
+ run(-29,29,2.9,(x,j)=>{
+  const curtain=Math.abs(x)>8
+  b(x,5.27,-2.97,2.88,10.21,.46,cream,.97+.04*Math.cos(j))
+  for(let y of [1.83,5.46,9.11])windowBay(x,y,-2.68,curtain&&y<7?2.72:1.37,y>7?1.85:3.46,dark,2)
+  b(x-1.41,4,-2.52,.31,7.5,.6,chalk)
+  if(curtain)for(let i=-3;i<=3;i++)b(x+i*.4,7.51,-2.39,.093,.19,1.42,dark)
+  b(x,11.72,-3.23,1.51,1.78,1.66,cream)
+  windowBay(x,11.72,-2.37,1.12,1.28,dark,2)
+  for(let i=0;i<4;i++)b(x,12.62+i*.103,-3.11,1.83-i*.39,.11,1.95,chalk)
+  for(let y of [2,5.5,9]){
+   b(x,y,-20.08,1.64,2.1,.16,chalk)
+   b(x,y,-20.19,1.42,1.91,.1,glass)
   }
  })
+ for(const [x,w] of [[38,18],[-40.5,23]]){
+  b(x,6.46,-11,w,12.92,48,cream)
+  for(let y of [.49,8.72,12.7,13.1])b(x,y,-11,w+.55,.23,48.59,chalk)
+  for(let j=0;j<10;j++)b(x,13.3+j*.217,-11,w-.34*j,.24,48-.34*j,dark)
+  for(let t of both){
+   const edge=x+t*w/2
+   run(-35,13,3,(z,j)=>{
+    if(t*x<0&&z<-3&&z> -20)return
+    b(edge,6.55,z-1.44,.36,12.41,.31,chalk)
+    for(let y of [1.92,5.33,8.98,11.55]){
+     b(edge+.055*t,y,z,.22,2.1,1.74,chalk)
+     b(edge+.19*t,y,z,.09,1.87,1.49,glass,.8+.1*(j%4))
+     b(edge+.25*t,y,z,.054,1.87,.062,dark)
+    }
+    b(edge-.37*t,13.91,z,1.5,1.5,1.49,cream)
+    b(edge+.41*t,13.91,z,.11,1.15,1.15,glass)
+    b(edge-.37*t,14.72,z,1.73,.16,1.81,chalk)
+   })
+  }
+  for(let t of both)for(let j=0;j<2;j++){
+   const u=x+t*(4.55+3*j)
+   b(u,6.37,13.18,.42,12.74,.45,chalk)
+   for(let y of [2,5.5,8.83,11.52])windowBay(u+t, y,13.15,1.45,1.98,dark,2)
+  }
+  for(let j=-14;j<=14;j++){
+   const h=6+Math.sqrt(196-j*j)*.22
+   b(x+j*.224,2.21+h/2,13.16,.225,h,.26,j%4?glass:dark)
+   b(x+j*.224,2.21+h,13.32,.24,.42,.34,chalk)
+  }
+  for(let y of [2.16,5,8.22])b(x,y,13.34,6.54,.21,.41,chalk)
+ }
+ // Paving, lawns and access drives aligned with the two gates.
+ for(let [x,w] of [[56,5.8],[5,9.7]])b(x,.083,21,w,.058,18,10)
+ b(5,.085,6,9.7,.07,18,10)
+ for(let [x,w,z,d] of [[31,40,21,15],[-16,29,21,15],[-17,22,6,12],[19,17,6,12]]){
+  b(x,.104,z,w,.16,d,cream)
+  b(x,.184,z,w-.52,.064,d-.52,kit.fern)
+  run(x-w/2+.8,x+w/2-.8,1.2,u=>b(u,.46,z+d/2-.52,1.23,.6,.68,green))
+ }
+ for(let x of [-24,-10,17,26,46])part('ginkgo',x,.2,22,.87)
+ for(let x of [-22,-12,15,24])part('locust',x,.2,6,.86)
  for(let t of both){
   const x=t*6
   b(x,10.75,-4.6,3.4,4.53,4.15,cream)
@@ -286,6 +405,21 @@ export function west(data,plate,kit,rand){
   }
   for(let y of [8.29,10.46,12.9])b(x,y,-2.46,3.55,.16,.41,chalk)
   windowBay(x,11.84,-2.45,1.21,1.66,dark,2)
+ }
+ group('north-one',65,1)
+ for(let t of both){
+  b(t*3.28,1.47,0,.52,2.94,.63,cream)
+  b(t*3.28,3,0,.72,.19,.84,chalk)
+ }
+ run(-3,3,.17,x=>b(x,1.08,0,.08,2.16,.13,iron))
+ for(let y of [.27,1.97])b(0,y,0,6.19,.11,.17,iron)
+ group('north-two',116,1)
+ for(let [a,c] of [[-30,-5],[7,47.5]]){
+  b((a+c)/2,.47,-.68,c-a,.94,1.26,cream)
+  b((a+c)/2,.99,-.68,c-a,.14,1.39,chalk)
+  run(a,c,.45,u=>b(u,1.25,-.69,.47,.57+rand()*.21,.83,green))
+ }
+ for(let t of both){
   b(t*4.68,2.1,0,.49,4.2,.55,dark)
   for(let y of [.39,3.94])b(t*4.68,y,0,.69,.42,.71,dark)
  }
@@ -369,7 +503,7 @@ export function west(data,plate,kit,rand){
    for(let u of both)b(t*2.09,.71,u*.59,.05,.18,.4,covered?c:t>0?red:chalk)
   }
  }
- for(let [j,x] of [69,76,83,91,114,122,133,201,220,225,230,235,240,256].entries())
+ for(let [j,x] of [72,79,86,93,106,126,133,201,220,225,230,235,240,256].entries())
   car(x,x===201?blue:[iron,chalk,red,wall,tar][j%5],x===201||x===230)
  group('festoon',214,1,0)
  b(0,5.68,0,.048,.05,11.22,iron)
@@ -387,7 +521,7 @@ export function west(data,plate,kit,rand){
   const x=j*1.13
   for(let i=0;i<6;i++)b(x,.09+i*.099,-2,.31-i*.04,.1,.31-i*.04,i%2?butter:iron)
  }
- for(let x of [64,85,117,135,206,220,228,251,258]){
+ for(let x of [72,85,104,135,206,220,228,251,258]){
   const s=x>200?1.29:1.08
   const [z,yawDeg]=axis(x)
   scene.instances.push({instanceId:'tree'+x,assetId:'prop-ginkgo',position:[x,0,z+4.25],yawDeg,scale:s})
