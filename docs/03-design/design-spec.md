@@ -1,6 +1,6 @@
 # 系统设计说明书（`DOC-02` · 预算 4 页 A4 · Day 1 交付物 3 & 4）
 
-> **状态**：设计基线稿（对应已确认的 **史家胡同 + 方案 B：`React + TypeScript + Vite + Node.js API + SQLite`**，详见 [ADR-002](../01-research/adr-002-react-ts-node-sqlite.md)）。  
+> **状态**：设计基线稿（对应已确认的 **史家胡同 + 方案 B：`React + TypeScript + Vite + Node.js API + SQLite`**，详见 [ADR-002](../01-research/adr-002-react-ts-node-sqlite.md)）。已吸纳首轮只读 Review（`b88259b`）全部 P0/P1 与主要 P2 建议。  
 > **提交规范**：对应指导书 `5.1` 第 2 项（2–4 页 A4：系统架构简图、数据库/数据结构、核心界面原型）。
 
 ---
@@ -16,7 +16,7 @@ flowchart TB
         V4["4. 推荐路线与 SVG 导览图视图"]
         V5["5. 搜索与我的收藏视图"]
         API_C["apiClient（类型化 fetch + 只读快照降级）"]
-        ASSETS["本地 SVG 门楼插画兜底 & 核验图片"]
+        ASSETS["本地 SVG 门楼示意图 & CC/PD 核验图片"]
     end
 
     subgraph Server["后端层（server/ · Node.js + TypeScript REST API）"]
@@ -37,24 +37,18 @@ flowchart TB
     SQL -- "npm run db:seed（幂等初始化）" --> SQLITE
 ```
 
-- **部署与运行**：
-  - 开发态（Day 2–3）：Vite dev server（代理 `/api` 至 Node 后端）+ Node API 服务；
-  - 交付态（Day 4）：`client/` 执行 `vite build` 生成静态产物，由 Node 后端同源托管 `client/dist` 与 `/api/*`（单一端口 `127.0.0.1:3000`），通过 `start.bat` / `start.ps1` 一键启动；
-  - **容错降级**：若演示时 API 临时中断，前端读取最近一次成功拉取的只读快照缓存并显示警示条（`EXT-03`）。
-- **规划工程目录（Day 2 获授权后创建）**：
-  - `client/`（`src/pages/`、`src/components/`、`src/api/`、`src/types/`、`public/assets/`）
-  - `server/`（`src/routes/`、`src/services/`、`src/db/`、`db/schema.sql`、`db/seed.sql`）
-  - `shared/`（可选：共享 TypeScript DTO 类型）
-  - `scripts/`（启动与打包脚本：`start.bat`、`start.ps1`、`package.json`）
+- **部署与运行**：开发态 Vite 代理 `/api` 至 Node 后端；交付态 `vite build` 静态产物由 Node 同源托管（`127.0.0.1:3000`），通过 `start.bat` / `start.ps1` 一键启动；API 临时中断时降级为只读快照（`EXT-03`，范围紧张可裁剪）。
+- **规划工程目录（Day 2 获授权后创建）**：`client/`、`server/`（含 `db/schema.sql`、`db/seed.sql`）、`scripts/`。
 
 ---
 
-## 2. 数据库设计（SQLite 4 张核心表 + 1 张扩展表）
+## 2. 数据库设计（SQLite：**4 张核心表 + 1 张扩展表 = 共 5 张物理表**）
 
-对应指导书要求“3–4 张核心数据表”与 `7.3`「完整方案：SQLite 数据库」。以纯文本 `schema.sql` + `seed.sql` 维护，确保 Git diff 可读。
+> 回应 Review P1：统一口径为「**4 张核心业务表**（`hutongs`、`pois`、`routes`、`route_stops`）+ **1 张扩展表**（`user_marks`，支撑 `EXT-01`），共 **5 张物理表**」。  
+> 回应 Review P1：将 `verified_status` 拆分为 `fact_status` / `access_status` / `coord_status` 三维度，并新增 `last_verified_date`；明确区分 `osm_node` / `osm_centroid` / `range_pending`。
 
 ```sql
--- 表 1：胡同主信息（hutongs）
+-- 核心表 1：胡同主信息（hutongs）
 CREATE TABLE IF NOT EXISTS hutongs (
   id TEXT PRIMARY KEY,                 -- 'H01'
   name TEXT NOT NULL,                  -- '史家胡同'
@@ -65,14 +59,14 @@ CREATE TABLE IF NOT EXISTS hutongs (
   length_osm_m REAL NOT NULL,          -- 745.5
   numbering_rule TEXT NOT NULL,        -- '东起西止、路北单号、路南双号'
   origin_note TEXT NOT NULL,
-  bounds_json TEXT NOT NULL,           -- 西/东口 WGS-84 坐标
+  bounds_json TEXT NOT NULL,           -- 西/东口 WGS-84 道路节点坐标
   transit_json TEXT NOT NULL,          -- 地铁出口与步行估算距离
   etiquette_json TEXT NOT NULL,        -- 文明游览礼仪列表
-  sound_themes_json TEXT NOT NULL,     -- 声音博物馆主题标签
+  sound_themes_json TEXT NOT NULL,     -- 声音展厅主题标签
   last_verified_date TEXT NOT NULL     -- '2026-12-21'
 );
 
--- 表 2：景点 POI（pois，Day 3 ≥8，Day 4 ≥10，规划录入 15 条）
+-- 核心表 2：景点 POI（pois，Day 3 ≥8，Day 4 ≥10，规划录入 15 条）
 CREATE TABLE IF NOT EXISTS pois (
   id TEXT PRIMARY KEY,                 -- 'H01-P001' .. 'H01-P015'
   hutong_id TEXT NOT NULL REFERENCES hutongs(id),
@@ -82,45 +76,48 @@ CREATE TABLE IF NOT EXISTS pois (
   old_house_number TEXT,
   side TEXT NOT NULL CHECK (side IN ('north','south')),
   category TEXT NOT NULL,              -- museum/heritage/residence/education/theatre/renewal/hotel
-  lat REAL,                            -- WGS-84，未知为 NULL（禁止编造）
+  lat REAL,                            -- WGS-84；range_pending 时必须为 NULL
   lng REAL,
   x_from_west_m REAL,
   y_from_west_m REAL,
-  coord_precision TEXT NOT NULL,       -- 'osm_exact' / 'range_pending'
+  coord_status TEXT NOT NULL CHECK (coord_status IN ('osm_node','osm_centroid','range_pending')),
   protection_tier TEXT,
   access_type TEXT NOT NULL CHECK (access_type IN ('open_free','open_commercial','exterior_only','conflict_pending')),
+  access_status TEXT NOT NULL CHECK (access_status IN ('verified','partial','conflict','unknown')),
   opening_note TEXT NOT NULL,
   summary TEXT NOT NULL,
   story TEXT NOT NULL,
   architecture TEXT,
   sound_tag TEXT,
   correction_note TEXT,                -- 门牌/史实纠偏或冲突透明说明
-  verified_status TEXT NOT NULL CHECK (verified_status IN ('verified','partial','conflict')),
-  source_ids_json TEXT NOT NULL,
-  image_path TEXT,
+  fact_status TEXT NOT NULL CHECK (fact_status IN ('verified','partial','conflict')),
+  source_ids_json TEXT NOT NULL,       -- 关联 source-register.md 单源 ID
+  image_path TEXT,                     -- 核验实拍图或本地 SVG 示意图路径
+  image_kind TEXT NOT NULL CHECK (image_kind IN ('photo','schematic_svg')), -- 显式区分实拍与示意图
   fallback_svg_id TEXT NOT NULL,
   image_credit TEXT,
-  license_status TEXT NOT NULL
+  license_status TEXT NOT NULL,
+  last_verified_date TEXT NOT NULL     -- '2026-12-21'（与详情页原型对齐）
 );
 
--- 表 3：推荐路线（routes）
+-- 核心表 3：推荐路线（routes，2 条；逐段距离未实测前可存 NULL）
 CREATE TABLE IF NOT EXISTS routes (
   id TEXT PRIMARY KEY,                 -- 'R01' / 'R02'
   hutong_id TEXT NOT NULL REFERENCES hutongs(id),
   title TEXT NOT NULL,
   theme TEXT NOT NULL,
-  distance_m REAL NOT NULL,
-  estimated_walk_min INTEGER NOT NULL,
-  estimated_visit_min INTEGER NOT NULL,
+  distance_m REAL,                     -- 未完成逐段测距前留 NULL，不拿胡同全长代充
+  estimated_walk_min INTEGER,
+  estimated_visit_min INTEGER,
   highlight_note TEXT NOT NULL
 );
 
--- 表 4：路线站点关联（route_stops）
+-- 核心表 4：路线站点关联（route_stops；沿途微花园解说写入 tip 字段，不建伪 POI）
 CREATE TABLE IF NOT EXISTS route_stops (
   route_id TEXT NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
   stop_order INTEGER NOT NULL,
   poi_id TEXT NOT NULL REFERENCES pois(id),
-  tip TEXT,
+  tip TEXT,                            -- 承载微花园等沿途文化解说与避峰提示
   PRIMARY KEY (route_id, stop_order)
 );
 
@@ -140,9 +137,9 @@ CREATE TABLE IF NOT EXISTS user_marks (
 |---|---|---|
 | `GET /api/health` | 健康检查与数据库连通状态 | `{ ok, dbReady, poiCount }` |
 | `GET /api/hutong` | 获取史家胡同概览主信息 | `HutongDTO` |
-| `GET /api/pois` | 列表、筛选与关键词搜索（`FUNC-CORE-02/04`） | `?q=&category=&access=&status=` → `PoiSummaryDTO[]` |
+| `GET /api/pois` | 列表、筛选与关键词搜索（`FUNC-CORE-02/04`） | `?q=&category=&access=&factStatus=` → `PoiSummaryDTO[]` |
 | `GET /api/pois/:id` | 获取单个 POI 详情及关联路线上下站 | `PoiDetailDTO`（不存在返回 `404`） |
-| `GET /api/routes` | 获取全部推荐路线及有序站点 | `RouteDTO[]` |
+| `GET /api/routes` | 获取全部推荐路线及有序站点 | `RouteDTO[]`（路线 B 严格西→东：`45→41→24→22→20→11`） |
 | `GET /api/marks` | 获取全部收藏/已探访/笔记 | `UserMarkDTO[]` |
 | `PUT /api/marks/:poiId` | 新增/更新收藏、打卡或短笔记（`EXT-01`） | `{ isFavorite, isVisited, note }` → `UserMarkDTO` |
 
@@ -157,27 +154,27 @@ CREATE TABLE IF NOT EXISTS user_marks (
 +---------------------------------------------------------------+
 | 史家胡同 · 数字文化导览     [概览] [景点] [路线] [搜索] [收藏] [● DB已连接] |
 +---------------------------------------------------------------+
-| [Hero 矢量门楼长卷背景]                                         |
+| [Hero 矢量门楼长卷 / 核验实拍西口图 + CC BY-SA 4.0 署名]         |
 |  一条史家胡同 · 半部中国近代史          东城区 · 726m(OSM 745.5m) |
 |  [开始路线导览]   [浏览 15 处院落]        [探索进度: 0 / 15]      |
 +---------------------------------------------------------------+
-| [KPI: 15处院落] [2条主题路线] [8处OSM点位] [1座免费博物馆]    |
+| [KPI: 15处院落] [2条主题路线] [2门牌点+6面中心] [1座免费博物馆]   |
 +---------------------------------------------------------------+
-| 【历史脉络】1560 记载 · 东四南历史文化街区 · 秦思源声音博物馆      |
-| 【交通接驳】灯市口A口~108m | C口无障碍~250m | 东四C口~662m        |
-| 【活态礼仪】⚠ 周一闭馆(24号) · 静音游览 · 避开59号小学高峰       |
+| 【历史脉络】2022名录元代2处之一 · 1560记载 · 2017人居奖           |
+| 【交通接驳】灯市口A口约93–180m(口径注明) · 东四C口~662m           |
+| 【活态礼仪】⚠ 24号无午休/16:20止入/周一闭馆 · 静音 · 避小学高峰   |
 +---------------------------------------------------------------+
 ```
 
 ### 界面 2：POI 列表页（`/pois`）
 ```text
 +---------------------------------------------------------------+
-| 景点列表 (共 15 处)   [全部] [可入内] [仅外观] [市保/历史建筑] [待核] |
+| 景点列表 (共 15 处)   [全部] [可入内] [仅外观] [市保/历史建筑] [冲突待考] |
 +---------------------------------------------------------------+
 | +----------------------+  +----------------------+  +-------+ |
-| | [SVG门楼插画/核验图] |  | [SVG门楼插画/核验图] |  |  ...  | |
+| | [SVG示意图·非实拍]   |  | [SVG示意图·非实拍]   |  |  ...  | |
 | | 24号 · 史家胡同博物馆|  | 20号(旧56) · 人艺大院|  |       | |
-| | [免费开放] [☆收藏]   |  | [仅外观] [已核验]    |  |       | |
+| | [免费开放] [☆收藏]   |  | [仅外观] [事实已核]  |  |       | |
 | +----------------------+  +----------------------+  +-------+ |
 +---------------------------------------------------------------+
 ```
@@ -187,13 +184,12 @@ CREATE TABLE IF NOT EXISTS user_marks (
 +---------------------------------------------------------------+
 | ← 返回列表                                    [☆ 收藏] [✓ 已探访] |
 +---------------------------------------------------------------+
-| [ 大图 / SVG 门楼插画（点击弹出 <dialog> 放大灯箱 + 署名）      ] |
+| [ 实拍图或原创 SVG 门楼示意图（角标标明：示意图/CC BY-SA 署名）  ] |
 | 史家胡同博物馆（24号 · 旧甲54号 · 路南）                          |
-| 标签: [博物馆] [免费开放] [已核验] [核验日: 2026-12-21]          |
+| 维度标签: [事实:已核] [规则:已核(2025-26)] [坐标:门牌点] [2026-12-21] |
 | ------------------------------------------------------------- |
 | 历史沿革 · 建筑特点 · 展厅亮点(8展厅 / 130院落沙盘 / 70+声音)    |
-| 声景线索: [叫卖吆喝] [鸽哨] [竹竿打枣]                           |
-| ⚠ 提示/考据: 午休时段与预约以「史家胡同博物馆」官方公众号为准     |
+| 现运营方: 朝阳门街道 + 北京住总集团（2023年底起）                  |
 | ------------------------------------------------------------- |
 | [我的随手笔记输入框 → PUT /api/marks/:poiId 写入 SQLite]         |
 | [← 上一站]                 [在路线图中定位]               [下一站 →] |
@@ -203,34 +199,36 @@ CREATE TABLE IF NOT EXISTS user_marks (
 ### 界面 4：推荐路线与内联 SVG 比例导览图（`/routes`）
 ```text
 +---------------------------------------------------------------+
-| [路线 A: 半部近代史·名人宅院]  [路线 B: 文学戏剧·声音与更新]     |
-| 估算: 8 站 · 步行约 15 分钟 / 含研学 60–90 分钟                  |
+| [路线 A: 近代史·名人宅院(西→东)]  [路线 B: 文学戏剧·声音更新(西→东)] |
+| 路线 B: 45号 → 41号 → 24号(微花园tip) → 22号 → 20号 → 11号        |
 +---------------------------------------------------------------+
 | [ 交互式内联 SVG 比例导览图（39.917°N 等距投影 · 北↑ · 比例尺）] |
-|   西口(灯市口→)  [59] [55] [53] [51]  路北(单号)        东口   |
-|  ===============●====●====●====●====================●======== |
-|  (东四南大街)        ●[42]    ●[24] ●[22] ●[20]  (朝阳门南小街) |
-|                    ↓支巷        路南(双号)    ↓西/东罗圈         |
-|   * 无 OSM 精确坐标门牌放入底部「区间待拾取索引条」，绝不伪造位置 |
+|   西口    [59] [55] [53] [51]  路北(单号)            东口       |
+|  ==========●====●====●====●=========================●========= |
+|  (引线避让)      ●[42]    ●[24] ●[22] ●[20]          (朝阳门南) |
+|   * 邻近点(55/53/51、24/22/20)使用错层引线避让，移动端支持点击列表联动 |
+|   * 7 个 range_pending 门牌放入底部「区间索引条」，绝不伪造坐标     |
 +---------------------------------------------------------------+
-| 站点列表: ① 59号 → ② 55号 → ③ 53号 → ...（点击联动高亮并跳转）  |
+| 站点列表: ① 45号 → ② 41号 → ③ 24号（含微花园沿途解说）→ ...        |
 +---------------------------------------------------------------+
 ```
 
 ### 界面 5：搜索与我的收藏页（`/search`）
 ```text
 +---------------------------------------------------------------+
-| [ 🔍 输入名称 / 门牌 / 人物（如 人艺、章士钊、24号）     ] [清空] |
+| [ 🔍 输入名称 / 门牌 / 人物（如 人艺、荣毅仁、24号）     ] [清空] |
 | 筛选: [全部结果]  [☆ 我的收藏 (2)]  [✓ 已探访 (1)]              |
 +---------------------------------------------------------------+
-| 找到 2 条匹配结果（来自 SQLite 查询）:                          |
+| 找到 2 条匹配结果（来自 SQLite 参数化查询）:                     |
 |  - 20号（旧56号）北京人艺发祥地大院   [仅外观]  [查看详情 →]    |
 |  - 24号 史家胡同博物馆（含人艺展厅）  [免费开放] [查看详情 →]   |
 | (空态示例: 未找到匹配院落 → 提供“清空条件”与热门关键词推荐按钮)   |
 +---------------------------------------------------------------+
 ```
 
-## 4. 关键 SVG 比例投影公式
+## 4. 关键 SVG 比例投影与标签避让规范（回应 Review P2）
 
-在 `lat0 = 39.917°N` 处，1° 经度约 `85,200 m`，1° 纬度约 `111,030 m`。  
-对已获取 WGS-84 精确坐标的 8 个院落按 `(x, y)` 线性映射至 SVG `viewBox="0 0 1000 320"`，并保留北向标与 `100m` 比例尺；**无精确坐标的 7 个门牌不硬塞假坐标**，在导览图下方提供「区间索引条」（注明东-西夹逼范围与北单南双方位侧）。
+- 在 `lat0 = 39.917°N` 处，1° 经度约 `85,200 m`，1° 纬度约 `111,030 m`。
+- 仅对 `coord_status IN ('osm_node','osm_centroid')` 的 **8 个点位**投影至 `viewBox="0 0 1000 320"`，保留北向标与 `100m` 比例尺。
+- **标签碰撞避让**：`55/53/51`（横距 `21–29m`）和 `24/22/20`（横距 `13–35m`）两处密集簇采用**上下错层 + 斜引线标注**，避免文字重叠；移动端（`390px`）默认展示简短数字圆标（如 `24`），点击后在下方详情卡片同步高亮。
+- **7 个 `range_pending` 门牌**在图下方以「东-西夹逼区间索引条」展示，不硬塞估算坐标。
