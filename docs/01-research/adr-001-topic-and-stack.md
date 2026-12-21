@@ -4,7 +4,7 @@
 - **日期**：2026-12-21
 - **状态**：
   - **选题（史家胡同 `H01`）**：**已确认**
-  - **技术栈（原推荐：纯静态 Web + JSON + `localStorage`）**：**已被 [ADR-002](adr-002-react-ts-node-sqlite.md) 替代**（保留本文件作为历史决策与依据）
+  - **技术栈（原推荐：纯静态 Web + JSON + `localStorage`）**：**已被 [ADR-002](adr-002-react-ts-node-sqlite.md) 替代（随后技术栈与产品定位进一步由 [ADR-003](adr-003-react-native-android.md) 替代为 React Native 安卓移动 App）**（保留本文件作为历史决策与依据）
 - **确认来源**：用户 2026-12-21 明确指令（“确认我上面说的技术栈B和现在的胡同选题，更新文档保存进度”）；授权启动正式开发（Day 2 创建工程）仍待另行指令
 - **关联需求**：`REQ-DATA-01`、`REQ-BG-01`、`REQ-TECH-01`、`EXT-01`、`EXT-03`、`R-TECH-01`~`R-TECH-04`
 
@@ -38,4 +38,5 @@
 
 ## 2. 后续变更规则
 - 2026-12-21：用户确认选题 **史家胡同**，同时将技术栈由本文件原推荐的纯静态 Web 变更为 **前后端分离 `React + TypeScript + Vite + Node.js API + SQLite`（方案 B）**，详见 [ADR-002](adr-002-react-ts-node-sqlite.md)。
+- 2026-12-21（二次修订）：用户将软件整体定位调整为**计划部署上线、主要服务于安卓移动设备的沉浸式胡同数字文化漫游 App**，技术栈由方案 B Web 应用更正为 **`React Native + TypeScript`（Android 优先，Offline-First）**，保留史家胡同选题及真实性/SVG 投影策略，详见 [ADR-003](adr-003-react-native-android.md)。
 - 后续若再修改选题、技术栈或核心需求范围，须继续新增 ADR 记录日期、原因、影响面与迁移计划，并保留原决策及替代关系，不得静默覆盖。

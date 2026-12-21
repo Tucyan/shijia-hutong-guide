@@ -1,42 +1,49 @@
 # 技术方案横向对比（`REQ-TECH-01`）
 
-- **当前状态**：用户已确认采用 **方案 B：`React + TypeScript + Vite + Node.js API + SQLite`**（见 [ADR-002](adr-002-react-ts-node-sqlite.md)）；原推荐「纯静态 HTML5 + CSS3 + JS + JSON + `localStorage`」保留作对比历史（见 [ADR-001](adr-001-topic-and-stack.md)）。
-- **本机环境实测**（2026-12-21）：`Node v24.11.1`、`npm 11.6.2`、`Python 3.11.9`、`OpenJDK 17.0.17+10-LTS`（未安装 WiX Toolset，未发现微信开发者工具）。
+- **当前有效决策**：**`React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期同步 API 预留）**（见 [ADR-003](adr-003-react-native-android.md)）。
+- **历史决策记录**：首轮推荐「纯静态 HTML5 + CSS3 + JS + JSON」（[ADR-001](adr-001-topic-and-stack.md)）→ 第二轮确认「前后端分离 React + TS + Vite + Node API + SQLite」（[ADR-002](adr-002-react-ts-node-sqlite.md)），均已被替代但保留作比选依据。
+- **本机环境实测（2026-12-21）**：`Node v24.11.1`、`npm 11.6.2`、`Python 3.11.9`、`OpenJDK 17.0.17+10-LTS`（Microsoft）；已安装 Android Studio 与 SDK（`android-35/36/37.0`、`build-tools 34.0.0–37.0.0`、`ndk 27.1.12297006`[另存 `broken-codex` 残留目录]、AVD `Pixel_9a`）；**缺口**：`ANDROID_HOME`/`ANDROID_SDK_ROOT` 未配置，`adb`/`gradle`/`emulator` 不在 `PATH`，无已连接真机。
 
-## 1. 指导书推荐组合对比（首轮基线）
+## 1. 第一、二轮方案回顾（历史基线）
 
-| 维度 | 组合 1：微信小程序 + 云开发 | 组合 2：Java Swing + SQLite | 组合 3：纯静态 HTML5 + CSS3 + JS + JSON |
-|---|---|---|---|
-| 五天工期与上手成本 | 高（需开发者工具、AppID、扫码、4 文件样板） | 中–高（布局与美观迭代慢，需处理 HiDPI/JDBC） | 低（标准 Web 三件套，零依赖） |
-| 演示环境门槛 | 需微信/开发者工具，预览码易过期 | 评委机可能缺 JDK 17；本机缺 WiX 无法打 `.exe`/`.msi` | 极低（任意浏览器 5 秒打开） |
-| 数据维护与 Diff | 云数据库不便于 Git diff | 二进制 `.db` 需额外 `.sql` 种子 | 佳（JSON 纯文本） |
-| 外部依赖与离线风险 | 高（云资源需联网；试用有配额限制） | 低（本地 SQLite，但需管理 native DLL JAR） | 极低（零依赖、可 `file://` 双开） |
-| 自动化测试 | 弱–中 | 强（JUnit，需配置构建/依赖） | 强（Node 24 内置 `node:test`） |
-
-## 2. Web + SQLite 进阶方案对比（第二轮决策）
-
-围绕指导书 `7.3`「完整方案：SQLite 数据库」及工程化要求，对两种 Web 架构进行了补充评估：
-
-| 维度 | 方案 A：`React + TS + Vite + sql.js`（WASM SQLite） | **方案 B：`React + TS + Vite + Node.js API + SQLite`（已确认）** |
+| 方案 | 核心特点 | 最终结论 |
 |---|---|---|
-| 是否为真实 SQLite | 是（浏览器 WASM 内存库） | **是（服务端直连本地 `.db` 文件，真实持久化读写）** |
-| 分层架构与答辩完整度 | 中（无后端，偏前端演示） | **强（标准前后端分离 + REST API + SQLite）** |
-| 收藏/笔记写操作 | 需导出二进制存入 IndexedDB / `localStorage` | **自然（直接通过 API `INSERT/UPDATE/DELETE` 写入 `.db`）** |
-| 启动与部署门槛 | 低（静态构建 + `start.bat`） | 中（需启动 Node 服务 + 前端静态产物，提供 `start.bat`/`start.ps1` 一键运行） |
-| `file://` 双击直开 | 不可用 | 不可用（需本机 HTTP 服务；通过离线快照降级容错） |
-| 5 天工期风险 | 低 | 中–高（控制手段：后端极简、无登录/ORM、Day 2 跑通联调与建库） |
+| 组合 1：微信小程序 + 云开发 | 需开发者工具、AppID、扫码与云配额 | 未采纳 |
+| 组合 2：Java Swing + SQLite | 桌面端 UI 打磨成本高、缺 WiX 无法打 `.exe` | 未采纳 |
+| 组合 3：纯静态 HTML5 + CSS3 + JS + JSON | 零依赖最快，但不满足安卓 App 部署上线定位 | 被 [ADR-002](adr-002-react-ts-node-sqlite.md) 替代 |
+| 方案 A：`React + TS + Vite + sql.js` | 浏览器 WASM SQLite，无后端与原生能力 | 未采纳 |
+| 方案 B：`React + TS + Vite + Node API + SQLite` | 适合 Web 演示，但不具备原生安卓拍照/相册/离线 APK 上架形态 | 被 [ADR-003](adr-003-react-native-android.md) 替代 |
 
-## 3. 地图、图片与扩展功能策略（延续 ADR-001）
+## 2. 第三轮：安卓移动端技术栈对比（面向部署上线）
 
-- **地图方案**：不采用高德/百度 JS API（需实名密钥/配额且断网空白），不批量抓取 OSM 公共瓦片（OSMF 政策禁止）。统一采用基于 OSM `WGS-84` 坐标线性投影的**自研内联 SVG 比例导览图**。
-- **图片策略**：逐页核验许可后本地化的 Wikimedia Commons CC/PD 图片 + **原创统一风格本地 SVG 门楼插画兜底**（`onerror` 单次防死循环替换），并在规划的 `client/public/assets/images/CREDITS.md` 逐项署名。
-- **扩展功能（4.3，状态：推荐）**：
-  - `EXT-01` 收藏 / 已探访打卡 / 短笔记：直接落入 SQLite `user_marks` 表；
-  - `EXT-03` 离线 / 断网容错模式：前端静态缓存 + 最近一次 API 数据只读快照兜底（防止现场演示时服务或网络抖动导致白屏）。
+| 维度 | 原生 Kotlin + Compose | Flutter | **React Native + TypeScript（已确认）** |
+|---|---|---|---|
+| 团队现有技能衔接 | 需新学 Kotlin/Compose 生态 | 需新学 Dart | **最佳（无缝衔接 React + TS 工程认知）** |
+| 相机、相册、系统分享、TTS、本地 SQLite | 原生最强 | 成熟插件生态 | **成熟（社区/Expo 原生模块覆盖完整）** |
+| 3D 体素与 SVG 矢量图 | SceneView/OpenGL 调试重 | 偏重（需 Impeller/插件） | **灵活（`react-native-svg` + 离线 WebView/Three.js 快路径）** |
+| 后续扩展至 iOS / 跨端 | 仅限 Android | 跨端强 | **跨端强（Android 优先，未来低成本扩展）** |
+| 5 天工期风险 | 高 | 中–高 | **高（靠离线优先、模块分级与 30min Spike 控制）** |
 
-## 4. 关键工程坑点与应对
+## 3. RN 工程内部关键选型候选（待 Day 2 实测锁版）
 
-- **二进制 `.db` 不可 Diff**：以纯文本 `schema.sql` + `seed.sql` 为单一事实源，脚本自动建库。
-- **npm 下载与原生编译**：优先国内镜像并提交 `package-lock.json`；Day 2 选择免 C++ 编译的 SQLite 驱动方案，避免 Windows `node-gyp` 故障。
-- **无外部字体/CDN**：避免断网教室卡住首屏。
-- **遗留待核**：Day 2 确认具体 HTTP 框架（如原生 `node:http` vs Express）与 SQLite 驱动（Node v24 内置 `node:sqlite` 实验稳定性验证 vs 替代库）；正式文档导出 PDF/Word 分页工具链待演练。
+| 子问题 | 候选 A | 候选 B | 当前推荐倾向 |
+|---|---|---|---|
+| **工程脚手架** | **Expo（Prebuild / Dev Client + 本地 Android Gradle 构建）**：模块 API 统一（`expo-sqlite`、`expo-speech`、`expo-image-picker`、`expo-media-library`、`expo-haptics`、`expo-sharing`），减少手动改原生 XML/Manifest 踩坑 | **Bare RN CLI（`@react-native-community/cli`）**：完全掌控 `android/` 目录，零 Expo 层依赖，但需逐个排雷 Gradle/NDK/新架构兼容 | **优先实测 Expo Prebuild 本地构建**（注意：必须能离线打 APK，不依赖 EAS 云构建）；若镜像/版本阻塞则切 Bare RN CLI |
+| **SQLite 驱动** | `expo-sqlite`（Expo 体系集成度高、支持同步/异步事务） | `op-sqlite` / `react-native-sqlite-storage`（Bare 体系，注意 NDK 与新架构兼容） | 随脚手架联动实测；均以纯文本 `schema.sql` + `seed.sql` 为单一事实源 |
+| **体素胡同 3D** | **离线内嵌 WebView + 本地 Three.js `InstancedMesh`**：网页端可先调试，Android 离线加载 `assets/`，开发速度最快 | **`expo-gl` + `three` 原生 GL**：无 WebView 桥接，但 Android 模拟器/新架构兼容排雷耗时 | **优先 WebView + Three.js**；Day 2 限 30 分钟验证，失败立即降级为 **2.5D 等距体素 Canvas/SVG** |
+| **语音讲解** | **Android 系统 TTS**（`expo-speech` / `react-native-tts`）：零体积增量、完全离线，依赖手机中文语音包 | **预录 MP3/M4A 音频**：音质与声景最佳，但受版权/配音人力与 APK 体积约束 | **P0 用系统 TTS**；P1/上线期支持无缝挂载授权音频文件 |
+| **拍照与打卡** | `expo-image-picker` / 系统相机 Intent（稳妥、兼容模拟器与相册兜底） | `react-native-vision-camera`（自定义取景框强，但原生权限/编译更重） | **MVP 优先系统相机/相册选择器**，上线期按需升级自定义相机取景叠框 |
+| **手记/盖章册导出** | **`react-native-view-shot`** 截取高分 RN/SVG 视图 PNG + 保存相册 + Android 系统 Share Sheet | 原生 Canvas/Skia 离屏绘图 + PDF 生成（`react-native-print`） | **MVP 用 ViewShot PNG（3:4/1:1/9:16）**；多页 PDF 折页放 P2/上线期 |
+| **后端与上线部署** | MVP 纯本地离线运行（`DataRepository` 抽象） | V1.x 上线期接入轻量只读同步 API + 对象存储 CDN | **两阶段演进**：Day 1–5 不搭云端，避免分散工期与答辩断网风险 |
+
+## 4. 地图、图片与版权合规策略
+
+- **俯视简约地图**：延续不使用高德/百度付费 JS API、不批量抓取 OSM 瓦片原则；采用基于 OSM `WGS-84` 坐标线性投影的自研 **`react-native-svg` 矢量平面图**（断网不白屏，未来可叠加原生 GPS 蓝点）。
+- **图片策略**：经核验 CC/PD 协议并本地打包的少量图片 + **原创统一风格 SVG 门楼插画兜底**（按需署名，记录于规划的 `assets/images/CREDITS.md`）。
+- **电子印章与体素模型**：全部原创绘制，显式标注「App 原创电子纪念章（非官方实体章）」与「体素风格示意沙盘（非测绘复原模型）」。
+
+## 5. 关键工程坑点与应对
+
+- **国内下载与镜像**：npm、Gradle（`settings.gradle`/`init.gradle` 阿里云等可信镜像）与 Maven 须提前配置；单命令耗时重试不超过 3 次。
+- **NDK 残留与环境变量**：Day 2 需先设置 `ANDROID_HOME`、加入 `platform-tools` 到 `PATH`，并显式确认 `ndkVersion` 避开 `27.1.12297006.broken-codex`。
+- **APK 体积与二进制控制**：Git 排除 `node_modules/`、`android/app/build/`、APK/AAB、签名 keystore、运行时 `.db` 与用户拍照样本；仅提交源码、锁文件、纯文本 SQL 及合规静态资源。
