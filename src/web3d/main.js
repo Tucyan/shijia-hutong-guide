@@ -1,4 +1,7 @@
 import * as T from 'three'
+import {autumn} from './autumn.js'
+const plate=Number(location.hash.match(/^#plate=(\d+)/)?.[1])||0
+const exhibit=autumn(DATA,plate)
 const {models,components,places,scene,colors}=DATA
 const $=id=>document.getElementById(id), canvas=$('view'), jump=$('jump')
 const world=new T.Scene(), camera=new T.PerspectiveCamera(63,1,.06,1800)
@@ -19,7 +22,7 @@ for(let id of entries){
 }
 for(let [id,name] of [['west','西口'],['east','东口']])jump.add(new Option(name,id))
 let renderer,mode='',selected='yard-53',yaw=0,pitch=0,dirty=true,broken=false
-const light=new T.DirectionalLight(0xffebca,2.26)
+const light=new T.DirectionalLight(0xffefd5,2.53)
 const pos=camera.position
 function transform(p,a,k){
  return new T.Matrix4().makeRotationY((a||0)*rad).scale(new V(k,k,k)).setPosition(...p)
@@ -65,11 +68,16 @@ function populate(){
   }
   for(let c of parts)add(components[c.componentId],matrix.clone().multiply(transform(c.position,c.yawDeg,c.scale??1)),batch)
  }
- for(let i of scene.instances){
-  const id=i.instanceId,p=i.position||site[id],model=models[i.assetId||places[id][0]]
+ for(let i of (plate?[{instanceId:'yard-'+plate,position:[0,0,0],scale:1}]:scene.instances)){
+  const id=i.instanceId,p=i.position||site[id],model=exhibit||models[i.assetId||places[id][0]]
   const key=i.poiId?id:Math.floor(p[0]/35)+'/'+Math.floor(p[2]/35)
   if(!batches.has(key))batches.set(key,[])
   add(model,transform(p,i.yawDeg,i.scale),batches.get(key))
+  if(i.assetId?.startsWith('lane-')){
+   const detail='near-'+Math.floor(p[0]/18)+'/'+Math.sign(p[2]-street(p[0]))
+   if(!batches.has(detail))batches.set(detail,[])
+   add(models[i.assetId.replace('lane-','close-')],transform(p,i.yawDeg,i.scale),batches.get(detail))
+  }
  }
  let count=0
  for(let [key,batch] of batches){
@@ -83,9 +91,9 @@ function populate(){
   count+=batch.length
  }
  console.log('boxes',count)
- world.add(new T.HemisphereLight(0xfff8ed,0xcab696,1.98),light,light.target)
+ world.add(new T.HemisphereLight(0xfff9f0,0xcbd3e7,2.08),light,light.target)
  light.castShadow=true
- const r=innerWidth<800?1024:2048
+ const r=plate?3072:innerWidth<800?1024:2048
  light.shadow.mapSize.set(r,r)
  Object.assign(light.shadow.camera,{left:-41,right:41,top:41,bottom:-41,near:.1,far:149})
  light.shadow.normalBias=.035
@@ -318,17 +326,57 @@ function frame(time){
   if(!mesh.isInstancedMesh)continue
   if(!mesh.boundingSphere)mesh.computeBoundingSphere()
   const bounds=mesh.boundingSphere
-  mesh.visible=all||bounds.center.distanceTo(pos)<bounds.radius+184+pos.y*2
+  const distance=bounds.center.distanceTo(pos)-bounds.radius
+  mesh.visible=mesh.name.startsWith('near-')?!all&&distance<26:all||distance<(places[mesh.name]?88:184)+pos.y*2
  }
  renderer.render(world,camera)
+}
+function showPlate(){
+ document.body.className='plate'
+ chart.hidden=true
+ const court=location.hash.includes('court')
+ const detail=location.hash.includes('detail')
+ const az=(plate===24||plate===51||plate===11?-1:1)*(court?.65:detail?.99:.49)
+ const elevation=court?.76:detail?.285:plate===20?.48:.34
+ const dir=new V(Math.sin(az)*Math.cos(elevation),Math.sin(elevation),Math.cos(az)*Math.cos(elevation))
+ const cam=new T.OrthographicCamera(-1,1,1,-1,.1,160)
+ cam.position.copy(dir).multiplyScalar(85)
+ cam.lookAt(0,0,0);cam.updateMatrixWorld()
+ const bounds=new T.Box3()
+ const mesh=world.children.find(m=>m.isInstancedMesh)
+ const mm=new T.Matrix4()
+ for(let i=0;i<mesh.count;i++){
+  mesh.getMatrixAt(i,mm)
+  mm.premultiply(cam.matrixWorldInverse)
+  for(let x of [-.5,.5])for(let y of [-.5,.5])for(let z of [-.5,.5])
+   bounds.expandByPoint(new V(x,y,z).applyMatrix4(mm))
+ }
+ const ratio=innerWidth/innerHeight
+ const size=bounds.getSize(new V()),center=bounds.getCenter(new V())
+ if(detail)center.copy(new V(plate===24?-7.84:2.92,2.19,.48).applyMatrix4(cam.matrixWorldInverse))
+ const w=detail?6.8:Math.max(size.x,size.y*ratio)*1.145
+ Object.assign(cam,{left:center.x-w/2,right:center.x+w/2,top:center.y+w/ratio/2,bottom:center.y-w/ratio/2})
+ cam.updateProjectionMatrix()
+ const radius=court?22:plate===20?20:detail?10:16
+ light.target.position.set(0,2,court?-13:plate===11||plate===20?-8:0)
+ light.position.copy(light.target.position).add(new V(-26,45,31))
+ Object.assign(light.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius})
+ light.shadow.camera.updateProjectionMatrix()
+ light.shadow.normalBias=.007
+ light.shadow.bias=-.000025
+ renderer.shadowMap.enabled=true
+ renderer.render(world,cam)
+ document.body.dataset.ready='true'
 }
 try{
  renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
  renderer.setPixelRatio(Math.min(1.65,devicePixelRatio))
  renderer.shadowMap.type=T.PCFShadowMap
  canvas.addEventListener('webglcontextlost',()=>fallback('context-lost'))
- populate();resize();focus(selected)
- renderer.setAnimationLoop(frame)
+ populate();resize()
+ if(plate)showPlate()
+ else{focus(selected);renderer.setAnimationLoop(frame)}
  window.onpagehide=()=>{renderer.setAnimationLoop(null);renderer.dispose()}
  window.onpageshow=e=>{if(e.persisted)location.reload()}
 }catch(err){console.error(err);fallback('webgl-unavailable')}
+

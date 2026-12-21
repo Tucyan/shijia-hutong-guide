@@ -1,0 +1,25 @@
+const {chromium}=require('playwright')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path')
+const fs=require('node:fs')
+const names={59:'史家小学',55:'广亮大门',53:'好园宾馆',51:'朱门院落',45:'黑红净垂花门',41:'红墙花园',24:'史家胡同博物馆',22:'文创社',20:'人艺大院',11:'西式小楼'}
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ const out=process.env.PLATE_DIR||'作业交付/胡同秋色·重点建筑'
+ const width=Number(process.env.WIDTH||2560)
+ fs.mkdirSync(out,{recursive:true})
+ try{
+ const p=await b.newPage({viewport:{width,height:width*5/8},offline:true})
+ p.on('pageerror',e=>console.error(e.message))
+ p.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,350))})
+ const file=pathToFileURL(path.resolve('dist-web3d/index.html')).href
+ for(const id of process.argv.slice(2)){
+  const [n,kind]=id.split('-')
+  const suffix=kind==='court'?'院景':kind==='detail'?'砖墙特写':''
+  await p.goto(file+'?render='+id+'#plate='+id)
+  await p.waitForSelector('body[data-ready=true]',{timeout:10000})
+  await p.screenshot({path:path.join(out,n+'号·'+names[n]+suffix+'.png')})
+  console.log(id)
+ }
+ }finally{await b.close()}
+})()

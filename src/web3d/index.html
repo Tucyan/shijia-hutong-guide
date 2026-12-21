@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>史家胡同 · 漫游志</title>
 <style>
-*{box-sizing:border-box}body{height:100dvh;margin:0;overflow:hidden;color:#342f26;background:linear-gradient(#79adce,#e7e6d5 53%,#f4eee1);font:14px system-ui;user-select:none;touch-action:none}
+*{box-sizing:border-box}body{height:100dvh;margin:0;overflow:hidden;color:#342f26;background:radial-gradient(ellipse at 48% 38%,#fffcf2,#f3f0e5 68%,#e6e4d9);font:14px system-ui;user-select:none;touch-action:none}
 canvas{position:absolute;inset:0;touch-action:none}
 header,nav,#info,#guide,#stick,#lift{position:fixed;display:flex;gap:5px;align-items:center;background:#fffaf0ef;box-shadow:0 4px 25px #21190420;border:1px solid #fff9;border-radius:14px;padding:6px;z-index:2}
 header{left:20px;top:20px;padding:13px 19px;display:block}
@@ -11,7 +11,7 @@ b{font: bold 23px serif;letter-spacing:.14em}small{display:block;font-size:11px;
 nav{top:20px;right:20px}
 button,select{color:inherit;background:transparent;font:inherit;font-weight:600;border:0;border-radius:9px;padding:10px 15px;cursor:pointer;touch-action:none}
 select{max-width:min(215px,30vw);background:#eee7d8}
-.active,button:hover{color:#fffbea;background:#993e28}
+.active,button:hover{color:#fffbea;background:#254642}
 #info,#guide{left:50%;transform:translateX(-50%);white-space:nowrap}
 #info{bottom:64px;padding:10px 17px;font-weight:600}
 #guide{bottom:21px;font-size:12px;padding:6px 15px}
@@ -25,6 +25,10 @@ i{width:44px;height:44px;border-radius:50%;background:#84432ddd}#lift{right:20px
 .clean nav,.clean #info,.clean #guide,.clean #stick,.clean #lift,.clean header b{display:none}
 .clean header{font-size:0;padding:4px 9px}.clean small{margin:0}
 @media(max-width:380px){select{max-width:86px}button,select{font-size:12px}}
+.plate{background:radial-gradient(ellipse at 48% 38%,#fffcf2,#f3f0e5 68%,#e6e4d9)}
+.plate>*:not(#view){display:none!important}
+.plate #view{filter:drop-shadow(0 1.4vh 1.15vh #45352340)}
+.plate:after{content:'示意沙盘 · 非测绘复原';position:fixed;bottom:3%;left:3%;background:#fffaf0bc;padding:.3em .5em;border-radius:4px;color:#53615a;font:1.65vh "Microsoft YaHei";letter-spacing:.1em}
 </style>
 <body><canvas id="view"></canvas>
 <header><b>史家胡同</b>　漫游志<small>示意沙盘 · 非测绘复原</small></header>

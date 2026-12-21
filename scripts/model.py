@@ -184,7 +184,7 @@ def school():
 def shop():
     house(0,-2,10,4,3.95,light)
     for x in [-2.15,2.15]:
-        sign('胡同门文化中心' if x<0 else '史家胡同文创社',x,3.23,.14,4,.73,red,ivory)
+        sign('朝阳门文创中心' if x<0 else '史家胡同文创社',x,3.23,.14,4,.73,red,ivory)
         b(x,1.69,.08,3.92,1.94,.18,red)
         for dx in [-.89,.89]:window(x+dx,1.71,.22)
     b(3.22,1.34,.39,1.55,2.68,.17,store)
