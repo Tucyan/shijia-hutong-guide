@@ -16,7 +16,7 @@
 ## 从调研到产品
 
 1. 依[核验规范](research-guidelines.md)逐条判断说法。分开记录历史归属、开放规则及其核验日期、[坐标精度](geospatial-guidelines.md)、图片许可和对象匹配。
-2. 设计稿中 `pois.verified_status` 仅汇总地点必要事实。已核验对应 `verified`，证据不足对应 `partial`，必要事实冲突对应 `conflict`。证伪说法只保留纠错记录。开放细则另见 `access_type` 和 `opening_note`，不得据历史状态推断当日开放。
+2. 设计稿中 `pois` 拆分三个独立状态字段：`fact_status` 仅汇总地点**必要事实**（`名称/类型/可定位地址或范围/核心定位`：均已确认→`verified`，必要事实缺口→`partial`，必要事实有未解矛盾→`conflict`；**非必要历史关联争议独立记入 `correction_note` 考据区，不使单行出现双状态**）；开放细则见 `access_type`、`access_status` 与 `opening_note`；空间精度见 `coord_status`（`osm_node`/`osm_centroid`/`range_pending`）；核验日见 `last_verified_date`。不得据历史状态推断当日开放。
 3. 逐项检查标题、别名、搜索、地图、路线、手册和演示稿。门牌归属未决时可用院号作标题，人物争议只在带有来源和疑点的说明中出现。预约政策未决时引导查阅馆方公告。
 4. 生成种子数据时保留稳定 ID 和可解析的来源 ID。检查重复地点、必填项、枚举、空坐标、图片路径、路线外键。变更结论后复查受影响的展示和测试。
 
