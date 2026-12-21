@@ -55,15 +55,15 @@ CREATE TABLE IF NOT EXISTS hutongs (
   english_name TEXT NOT NULL,
   district TEXT NOT NULL,
   subdistrict TEXT NOT NULL,
-  length_official_m REAL NOT NULL,     -- 726
-  length_osm_m REAL NOT NULL,          -- 745.5
+  length_official_m REAL NOT NULL CHECK (length_official_m > 0),
+  length_osm_m REAL NOT NULL CHECK (length_osm_m > 0),
   numbering_rule TEXT NOT NULL,        -- '东起西止、路北单号、路南双号'
   origin_note TEXT NOT NULL,
-  bounds_json TEXT NOT NULL,           -- 西/东口 WGS-84 道路节点坐标
-  transit_json TEXT NOT NULL,          -- 地铁出口与步行估算距离
-  etiquette_json TEXT NOT NULL,        -- 文明游览礼仪列表
-  sound_themes_json TEXT NOT NULL,     -- 声音展厅主题标签
-  last_verified_date TEXT NOT NULL     -- '2026-12-21'
+  bounds_json TEXT NOT NULL CHECK (json_valid(bounds_json) = 1),
+  transit_json TEXT NOT NULL CHECK (json_valid(transit_json) = 1),
+  etiquette_json TEXT NOT NULL CHECK (json_valid(etiquette_json) = 1),
+  sound_themes_json TEXT NOT NULL CHECK (json_valid(sound_themes_json) = 1),
+  last_verified_date TEXT NOT NULL CHECK (last_verified_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
 );
 
 -- 核心表 2：景点 POI（pois，Day 3 ≥8，Day 4 ≥10，规划录入 15 条）
@@ -71,12 +71,12 @@ CREATE TABLE IF NOT EXISTS pois (
   id TEXT PRIMARY KEY,                 -- 'H01-P001' .. 'H01-P015'
   hutong_id TEXT NOT NULL REFERENCES hutongs(id),
   name TEXT NOT NULL,
-  aliases_json TEXT NOT NULL,          -- 支持别名/旧门牌/人物检索
+  aliases_json TEXT NOT NULL CHECK (json_valid(aliases_json) = 1),
   house_number TEXT NOT NULL,
   old_house_number TEXT,
   side TEXT NOT NULL CHECK (side IN ('north','south')),
   category TEXT NOT NULL,              -- museum/heritage/residence/education/theatre/renewal/hotel
-  lat REAL,                            -- WGS-84；range_pending 时必须为 NULL
+  lat REAL,                            -- WGS-84；range_pending 时强制 NULL
   lng REAL,
   x_from_west_m REAL,
   y_from_west_m REAL,
@@ -89,15 +89,20 @@ CREATE TABLE IF NOT EXISTS pois (
   story TEXT NOT NULL,
   architecture TEXT,
   sound_tag TEXT,
-  correction_note TEXT,                -- 门牌/史实纠偏或冲突透明说明
+  correction_note TEXT,                -- 非必要历史争议/纠偏隔离区
   fact_status TEXT NOT NULL CHECK (fact_status IN ('verified','partial','conflict')),
-  source_ids_json TEXT NOT NULL,       -- 关联 source-register.md 单源 ID
-  image_path TEXT,                     -- 核验实拍图或本地 SVG 示意图路径
-  image_kind TEXT NOT NULL CHECK (image_kind IN ('photo','schematic_svg')), -- 显式区分实拍与示意图
+  source_ids_json TEXT NOT NULL CHECK (json_valid(source_ids_json) = 1),
+  image_path TEXT,
+  image_kind TEXT NOT NULL CHECK (image_kind IN ('photo','schematic_svg')),
   fallback_svg_id TEXT NOT NULL,
   image_credit TEXT,
   license_status TEXT NOT NULL,
-  last_verified_date TEXT NOT NULL     -- '2026-12-21'（与详情页原型对齐）
+  last_verified_date TEXT NOT NULL CHECK (last_verified_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  CHECK (
+    (coord_status = 'range_pending' AND lat IS NULL AND lng IS NULL AND x_from_west_m IS NULL AND y_from_west_m IS NULL)
+    OR
+    (coord_status IN ('osm_node','osm_centroid') AND lat IS NOT NULL AND lng IS NOT NULL AND lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180)
+  )
 );
 
 -- 核心表 3：推荐路线（routes，2 条；逐段距离未实测前可存 NULL）
@@ -106,18 +111,18 @@ CREATE TABLE IF NOT EXISTS routes (
   hutong_id TEXT NOT NULL REFERENCES hutongs(id),
   title TEXT NOT NULL,
   theme TEXT NOT NULL,
-  distance_m REAL,                     -- 未完成逐段测距前留 NULL，不拿胡同全长代充
-  estimated_walk_min INTEGER,
-  estimated_visit_min INTEGER,
+  distance_m REAL CHECK (distance_m IS NULL OR distance_m >= 0),
+  estimated_walk_min INTEGER CHECK (estimated_walk_min IS NULL OR estimated_walk_min >= 0),
+  estimated_visit_min INTEGER CHECK (estimated_visit_min IS NULL OR estimated_visit_min >= 0),
   highlight_note TEXT NOT NULL
 );
 
 -- 核心表 4：路线站点关联（route_stops；沿途微花园解说写入 tip 字段，不建伪 POI）
 CREATE TABLE IF NOT EXISTS route_stops (
   route_id TEXT NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
-  stop_order INTEGER NOT NULL,
+  stop_order INTEGER NOT NULL CHECK (stop_order > 0),
   poi_id TEXT NOT NULL REFERENCES pois(id),
-  tip TEXT,                            -- 承载微花园等沿途文化解说与避峰提示
+  tip TEXT,
   PRIMARY KEY (route_id, stop_order)
 );
 
@@ -127,7 +132,7 @@ CREATE TABLE IF NOT EXISTS user_marks (
   is_favorite INTEGER NOT NULL DEFAULT 0 CHECK (is_favorite IN (0,1)),
   is_visited INTEGER NOT NULL DEFAULT 0 CHECK (is_visited IN (0,1)),
   note TEXT NOT NULL DEFAULT '',
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL CHECK (updated_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*')
 );
 ```
 

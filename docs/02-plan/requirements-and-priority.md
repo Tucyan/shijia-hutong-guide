@@ -27,4 +27,4 @@
 - **类型与数据库一致性**：前后端共享或对齐 TypeScript DTO；数据库以纯文本 `schema.sql` + `seed.sql` 可一键幂等重建。
 - **性能**：本地 API 响应 < 50 ms，首屏渲染 < 800 ms，关键词过滤 < 100 ms（待 Day 4 实测）。
 - **兼容性**：Windows Edge / Chrome 最新版桌面端（1366×768、1920×1080）与移动端仿真（390×844）。
-- **可追溯与数据可信**：每条 POI 保留 `verified_status`、`last_verified_date` 与来源 ID，不编造营业信息、门票或公厕门牌。
+- **可追溯与数据可信**：每条 POI 保留 `fact_status` / `access_status` / `coord_status`、`last_verified_date` 与冻结来源 ID（`source_ids_json`），不编造营业信息、门票或公厕门牌；非必要历史争议隔离至 `correction_note`。
