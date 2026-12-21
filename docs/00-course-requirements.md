@@ -1,6 +1,7 @@
 # 课程要求与全流程追溯矩阵
 
-**当前阶段：Day 1 需求与设计收尾（选题与技术栈已确认，尚未创建产品工程代码）。**  
+**当前阶段：Day 1 需求与设计收尾（选题与技术栈已确认，来源与冲突持续核验，尚未创建产品工程代码）。**
+
 - 选题：**史家胡同（`H01`）** 已确认（[ADR-001](01-research/adr-001-topic-and-stack.md)）；
 - 技术栈：**前后端分离 `React + TypeScript + Vite + Node.js API + SQLite`（方案 B）** 已确认（[ADR-002](01-research/adr-002-react-ts-node-sqlite.md)）。  
 - 原始依据（已转录入库）：[指导书（五天集中实训 · 下午 13:00–16:45 版，9 页）](00-source/course-guide-5day-pm.md) 与 [成绩评定标准（1 页）](00-source/grading-criteria.md)。返回 [文档导航](README.md)。
@@ -29,7 +30,7 @@
 | 编号 | MUST 课程要求 | SHOULD 项目目标 | COULD 可选增强 | 规划验证 | 状态 |
 |---|---|---|---|---|---|
 | `FUNC-CORE-01` | 展示胡同基本信息 | 名称、区位、长度、历史沿革、交通、特色、礼仪与导览入口 | 统计摘要 | Day 2 基础版，`IT-01` | 未开始 |
-| `FUNC-CORE-02` | POI 列表与详情（≥8 个完整 POI；Day 4 ≥10 个） | 15 个候选已入[采集表](01-research/poi-data-sheet.md)（图片与冲突待收口） | 考据纠偏与声景标签 | `IT-02`、`ST-03` | 调研中 |
+| `FUNC-CORE-02` | POI 列表与详情（≥8 个完整 POI；Day 4 ≥10 个） | 15 个候选已入[采集表](01-research/poi-data-sheet.md)（按[完整 POI 标准](01-research/data-quality.md)逐条验收，数量未统计） | 考据纠偏与声景标签 | `IT-02`、`ST-03` | 调研中 |
 | `FUNC-CORE-03` | 1–2 条完整游览路线，路线点关联 POI | 2 条主题路线，跳转详情，展示顺序、距离和用时 | SVG 地图联动、上下站指引 | `IT-03`、`ST-02` | 调研中 |
 | `FUNC-CORE-04` | 按名称搜索 POI | 后端 SQL/LIKE 或即时过滤、无结果提示、清空重置 | 别名/门牌/人物搜索 | `IT-04`、`ST-01` | 未开始 |
 
@@ -52,7 +53,7 @@
 | `EXT-04` | 多语言切换 | 文案与考据双语校对翻倍 | 已裁剪（不纳入） |
 | `EXT-05` | 社交分享 | Web Share API 依赖 HTTPS | 候选（P2 可裁剪：复制摘要） |
 
-验证模板见 [Day 3 集成测试](04-process/tests/integration-test-day3.md) 和 [Day 4 系统测试](04-process/tests/system-test-day4.md)（尚未执行）。
+按[阶段检查清单](04-process/quality-gates.md)留证。验证模板见 [Day 3 集成测试](04-process/tests/integration-test-day3.md) 和 [Day 4 系统测试](04-process/tests/system-test-day4.md)（尚未执行）。
 
 ## 3. 五天安排与交付物（下午 `13:00–16:45`，共 225 分钟/天）
 
@@ -101,5 +102,5 @@ MUST 总页数 **≤10 页 A4**，统一格式、规范命名、图文并茂、�
 | `PROC-01` | MUST 每天 **`16:45` 前**提交进度报告 | `docs/04-process/daily-reports/day{1..5}.md` |
 | `PROC-02` | MUST 每天至少 2 次 Git 提交 | 每完成原子步骤即刻 commit，用 `git log --stat` 复核 |
 | `PROC-03` | MUST 每天 **`13:00–13:30`** 全员站会（Day 3/4 为 `13:00–13:20`） | `docs/04-process/standups/day{1..5}.md` |
-| `DATA-SHEET-01` | MUST 采集名称、类型、位置或坐标、简介、图片 URL | [POI 采集表](01-research/poi-data-sheet.md)、[来源登记表](01-research/source-register.md) |
+| `DATA-SHEET-01` | MUST 采集名称、类型、位置或坐标、简介、图片 URL | [POI 采集表](01-research/poi-data-sheet.md)、[来源登记表](01-research/source-register.md)、[图片规范](01-research/asset-guidelines.md) |
 | `RISK-01` | MUST 具备技术备用、进度调整、协作升级方案 | [风险预案](04-process/risk-and-contingency.md) |
