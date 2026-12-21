@@ -35,3 +35,7 @@
 - 图面 11 处标注已逐条与现有采集表核对，新增 `33/23/17/5` 号、`59` 号“清左翼宗学旧址”及 `8` 号“王子野”线索均标为**待核**（不写入定论）；`47` 号仅标傅作义，涉 `CF-01` 冲突。
 - 因原图出处、修复方式与许可授权待确认，且远端 GitHub 仓库当前为 `PUBLIC`，按 [asset-guidelines.md](../../01-research/asset-guidelines.md) 仅作**本地原子提交、暂未推送公开远端**，待用户确认许可后再决定是否推送或转存私有/忽略。
 - `17:38` 用户确认：该图**来源为实拍导览铭牌照片，经 AI 处理修复以提升清晰度，允许公开推送至 GitHub 仓库**；已更新 [assets/README.md](../../01-research/assets/README.md)、[source-register.md](../../01-research/source-register.md) 与 [poi-data-sheet.md](../../01-research/poi-data-sheet.md)（仍注明正式随包分发许可待上线前复核、AI 修复不替代权威来源与实拍原片），并推送 `main` 至 `origin`。
+
+## 续记（`2026-12-21 18:12` · 组员 R2/R3 分工互换）
+
+- 按用户指令互换两位组员分工：**王子熙（`2024250361052`）** 改为 **R2 · RN 安卓主程（Mobile Dev）**，**王瑔涛（`2024250361666`）** 改为 **R3 · UI 模板、测试与文档（Design/QA/Docs）**；同步更新 [task-allocation.md](../../02-plan/task-allocation.md)、[daily-reports/day1.md](../daily-reports/day1.md) 及本地 `作业交付/day1/` 分工附件与 PDF 汇报（历史快照 `001` 保持不改写）。
