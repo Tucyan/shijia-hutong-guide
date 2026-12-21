@@ -18,7 +18,7 @@
 | 新候选与图片 | [调研流程](docs/01-research/README.md) · [候选模板](docs/01-research/candidate-template.md) · [图片规范](docs/01-research/asset-guidelines.md) |
 | 统计、入库或路线 | [POI 验收口径](docs/01-research/data-quality.md) · [坐标与步行路线](docs/01-research/geospatial-guidelines.md) |
 | 排期与开发 | [三人分工](docs/02-plan/task-allocation.md) · [优先级](docs/02-plan/requirements-and-priority.md) · [设计契约](docs/03-design/design-spec.md) · [工程约定](docs/03-design/engineering-guidelines.md) |
-| 并行协作、测试与交付 | [交接与追溯](docs/04-process/collaboration.md) · [阶段检查](docs/04-process/quality-gates.md) · [风险预案](docs/04-process/risk-and-contingency.md) |
+| 并行协作、测试与交付 | [交接与追溯](docs/04-process/collaboration.md) · [阶段检查](docs/04-process/quality-gates.md) · [风险预案](docs/04-process/risk-and-contingency.md) · [会话记录](docs/04-process/session-logs/README.md) |
 
 ## 全局约束
 
