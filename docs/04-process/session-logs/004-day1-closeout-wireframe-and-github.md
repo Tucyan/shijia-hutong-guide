@@ -39,3 +39,4 @@
 ## 续记（`2026-12-21 18:12` · 组员 R2/R3 分工互换）
 
 - 按用户指令互换两位组员分工：**王子熙（`2024250361052`）** 改为 **R2 · RN 安卓主程（Mobile Dev）**，**王瑔涛（`2024250361666`）** 改为 **R3 · UI 模板、测试与文档（Design/QA/Docs）**；同步更新 [task-allocation.md](../../02-plan/task-allocation.md)、[daily-reports/day1.md](../daily-reports/day1.md) 及本地 `作业交付/day1/` 分工附件与 PDF 汇报（历史快照 `001` 保持不改写）。
+- `19:18` 更正学号：王瑔涛学号由 `2024250361666` 更正为 **`2024250361044`**，已同步更新 [project-plan.md](../../02-plan/project-plan.md)、[task-allocation.md](../../02-plan/task-allocation.md)、[standups/day1.md](../standups/day1.md) 及本地 `作业交付/day1/` 目录与 PDF。
