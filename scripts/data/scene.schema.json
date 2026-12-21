@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VoxelScene (schemaVersion 1)",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "paletteId",
+    "instances"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "paletteId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "instances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "instanceId"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "poiId",
+              "yawDeg",
+              "scale"
+            ],
+            "not": {
+              "required": [
+                "assetId",
+                "position"
+              ]
+            },
+            "properties": {
+              "instanceId": {
+                "type": "string"
+              },
+              "poiId": {
+                "type": "string",
+                "pattern": "^H01-P[0-9]{3}$"
+              },
+              "yawDeg": {
+                "type": "number"
+              },
+              "scale": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "placementNote": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "required": [
+              "assetId",
+              "position",
+              "yawDeg",
+              "scale"
+            ],
+            "not": {
+              "required": [
+                "poiId"
+              ]
+            },
+            "properties": {
+              "instanceId": {
+                "type": "string"
+              },
+              "assetId": {
+                "type": "string"
+              },
+              "position": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "yawDeg": {
+                "type": "number"
+              },
+              "scale": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

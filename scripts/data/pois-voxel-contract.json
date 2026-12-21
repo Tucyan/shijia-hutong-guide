@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 1,
+  "hutong_id": "H01",
+  "hutong_name": "史家胡同",
+  "notice": "示意沙盘 · 非测绘复原。coord_status='range_pending' 的 7 个 POI 在数据库与场景锚定中必须保持 wgs84=null / voxel_xz_m=null，不得补造精确经纬度；在 3D 中仅允许按门牌顺序与区间示意放置并显式注明「位置为区间示意」。",
+  "pois": [
+    {
+      "poi_id": "H01-P001",
+      "name": "史家胡同小学二年级部",
+      "house_number": "59号",
+      "old_house_number": null,
+      "side": "north",
+      "wgs84": {
+        "lat": 39.9173431,
+        "lng": 116.4123442
+      },
+      "voxel_xz_m": [
+        76.14,
+        -41.16
+      ],
+      "coord_status": "osm_centroid",
+      "fact_status": "verified",
+      "access_status": "verified",
+      "access_type": "exterior_only",
+      "recommended_voxel_asset_id": "shijia-59-school",
+      "modeling_tier": "tier_a_hero",
+      "range_hint_if_pending": null,
+      "modeling_note_and_redlines": "硬冲突隔离：游美学务处考场争议禁写入标题/模型铭牌；严禁出现可识别学生"
+    },
+    {
+      "poi_id": "H01-P002",
+      "name": "史家胡同 55 号院",
+      "house_number": "55号",
+      "old_house_number": null,
+      "side": "north",
+      "wgs84": {
+        "lat": 39.9173145,
+        "lng": 116.4128729
+      },
+      "voxel_xz_m": [
+        121.28,
+        -37.98
+      ],
+      "coord_status": "osm_centroid",
+      "fact_status": "verified",
+      "access_status": "verified",
+      "access_type": "exterior_only",
+      "recommended_voxel_asset_id": "shijia-55-courtyard",
+      "modeling_tier": "tier_a_hero",
+      "range_hint_if_pending": null,
+      "modeling_note_and_redlines": "市保8-1；现南2进=55号，北第3进=内务部街44号；广亮大门"
+    },
+    {
+      "poi_id": "H01-P003",
+      "name": "好园宾馆 / 53 号宅院",
+      "house_number": "53号",
+      "old_house_number": "25号",
+      "side": "north",
+      "wgs84": {
+        "lat": 39.9170561,
+        "lng": 116.4132096
+      },
+      "voxel_xz_m": [
+        150.03,
+        -9.29
+      ],
+      "coord_status": "osm_node",
+      "fact_status": "verified",
+      "access_status": "unknown",
+      "access_type": "open_commercial",
+      "recommended_voxel_asset_id": "shijia-53-haoyuan",
+      "modeling_tier": "tier_a_hero",
+      "range_hint_if_pending": null,
+      "modeling_note_and_redlines": "市保8-1；朱红大门+好园匾额+门前市保石碑；民间传说不写入模型"
+    },
+    {
+      "poi_id": "H01-P004",
+      "name": "史家胡同 51 号院",
+      "house_number": "51号",
+      "old_house_number": "24号",
+      "side": "north",
+      "wgs84": {
+        "lat": 39.9174111,
+        "lng": 116.413461
+      },
+      "voxel_xz_m": [
+        171.49,
+        -48.71
+      ],
+      "coord_status": "osm_centroid",
+      "fact_status": "verified",
+      "access_status": "verified",
+      "access_type": "exterior_only",
+      "recommended_voxel_asset_id": "shijia-51-courtyard",
+      "modeling_tier": "tier_a_hero",
+      "range_hint_if_pending": null,
+      "modeling_note_and_redlines": "市保8-1；广亮大门厚厚的大红门+二进海棠/苹果树"
+    },
+    {
+      "poi_id": "H01-P005",
+      "name": "史家胡同 50 号",
+      "house_number": "50号",
+      "old_house_number": null,
+      "side": "south",
+      "wgs84": null,
+      "voxel_xz_m": null,
+      "coord_status": "range_pending",
+      "fact_status": "partial",
+      "access_status": "unknown",
+      "access_type": "exterior_only",
+      "recommended_voxel_asset_id": "shijia-50-placeholder",
+      "modeling_tier": "tier_c_inferred",
+      "range_hint_if_pending": "路南，42号西至西口",
+      "modeling_note_and_redlines": "无实拍图，仅用通用青砖灰瓦院门示意并标注 inferred；严禁补造坐标"
+    },
+    {
+      "poi_id": "H01-P006",
+      "name": "史家胡同 47 号（荣毅仁故居）",
+      "house_number": "47号",
+      "old_house_number": "23号",
+      "side": "north",
+      "wgs84": null,
+      "voxel_xz_m": null,
+      "coord_status": "range_pending",
+      "fact_status": "verified",
+      "access_status": "verified",
+      "access_type": "exterior_only",
+      "recommended_voxel_asset_id": "shijia-47-courtyard",
+      "modeling_tier": "tier_b_secondary",
+      "range_hint_if_pending": "路北，51号东–45号西",
+      "modeling_note_and_redlines": "CF-01冲突隔离：模型标签中性写「47号院」，勿标死傅作义旧居"
+    },
+    {
+      "poi_id": "H01-P007",
+      "name": "史家胡同 45 号",
+      "house_number": "45号",
+      "old_house_number": null,
+      "side": "north",
+      "wgs84": null,
+      "voxel_xz_m": null,
+      "coord_status": "range_pending",
+      "fact_status": "verified",
+      "access_status": "verified",
+      "access_type": "exterior_only",
+      "recommended_voxel_asset_id": "shijia-45-chuihuamen",
+      "modeling_tier": "tier_a_hero",
+      "range_hint_if_pending": "路北，47号东–41号西",
+      "modeling_note_and_redlines": "黑红净复建垂花门+无障碍木坡道，切勿画成鲜艳红绿"
+    },
+    {
+      "poi_id": "H01-P008",
+      "name": "北京红墙花园酒店",
+      "house_number": "41号",
+      "old_house_number": "22号片区",
+      "side": "north",
+      "wgs84": null,
+      "voxel_xz_m": null,
+      "coord_status": "range_pending",
+      "fact_status": "partial",
+      "access_status": "unknown",
+      "access_type": "open_commercial",
+      "recommended_voxel_asset_id": "shijia-41-redwall",
+      "modeling_tier": "tier_a_hero",
+      "range_hint_if_pending": "路北，45号东–21号西",
+      "modeling_note_and_redlines": "铁艺大门+红砖墙+木露台庭院"
+    },
+    {
+      "poi_id": "H01-P009",
+      "name": "基督徒会堂旧址（今精诚实验幼儿园）",
+      "house_number": "42号",
+      "old_house_number": "42–43号",
+      "side": "south",
+      "wgs84": {
+        "lat": 39.9168894,
+        "lng": 116.4149899
+      },
+      "voxel_xz_m": [
+        302.03,
+        9.22
+      ],
+      "coord_status": "osm_centroid",
+      "fact_status": "partial",
+      "access_status": "verified",
+      "access_type": "exterior_only",
+      "recommended_voxel_asset_id": "shijia-42-placeholder",
+      "modeling_tier": "tier_c_inferred",
+      "range_hint_if_pending": null,
+      "modeling_note_and_redlines": "无无儿童外观实拍，用保守灰砖院墙示意；严禁暴露/生成可识别儿童"
+    },
+    {
+      "poi_id": "H01-P010",
+      "name": "史家胡同 32 号",
+      "house_number": "32号",
+      "old_house_number": null,
+      "side": "south",
+      "wgs84": null,
+      "voxel_xz_m": null,
+      "coord_status": "range_pending",
+      "fact_status": "conflict",
+      "access_status": "unknown",
+      "access_type": "conflict_pending",
+      "recommended_voxel_asset_id": "shijia-32-pending",
+      "modeling_tier": "tier_b_secondary",
+      "range_hint_if_pending": "路南，42号东–26号西",
+      "modeling_note_and_redlines": "CF-01重大冲突：标题只能标「32号待考院落」，严禁定论傅作义故居"
+    },
+    {
+      "poi_id": "H01-P011",
+      "name": "史家胡同博物馆",
+      "house_number": "24号",
+      "old_house_number": "甲54号",
+      "side": "south",
+      "wgs84": {
+        "lat": 39.9166059,
+        "lng": 116.4162478
+      },
+      "voxel_xz_m": [
+        409.43,
+        40.69
+      ],
+      "coord_status": "osm_node",
+      "fact_status": "verified",
+      "access_status": "verified",
+      "access_type": "open_free",
+      "recommended_voxel_asset_id": "shijia-24-museum",
+      "modeling_tier": "tier_a_hero",
+      "range_hint_if_pending": null,
+      "modeling_note_and_redlines": "深棕红木双门(#4E423B)+黑底金匾+两进院+藤架花窗+老柿子树+鸟笼"
+    },
+    {
+      "poi_id": "H01-P012",
+      "name": "史家胡同文创社 / 文创馆",
+      "house_number": "22号",
+      "old_house_number": null,
+      "side": "south",
+      "wgs84": {
+        "lat": 39.9169261,
+        "lng": 116.4163949
+      },
+      "voxel_xz_m": [
+        421.99,
+        5.14
+      ],
+      "coord_status": "osm_centroid",
+      "fact_status": "verified",
+      "access_status": "unknown",
+      "access_type": "open_commercial",
+      "recommended_voxel_asset_id": "shijia-22-store",
+      "modeling_tier": "tier_a_hero",
+      "range_hint_if_pending": null,
+      "modeling_note_and_redlines": "40㎡平房+双红横匾+红框橱窗+巨型红玫瑰雕塑+红长椅"
+    },
+    {
+      "poi_id": "H01-P013",
+      "name": "北京人艺发祥地大院",
+      "house_number": "20号",
+      "old_house_number": "56号",
+      "side": "south",
+      "wgs84": {
+        "lat": 39.9167185,
+        "lng": 116.4168021
+      },
+      "voxel_xz_m": [
+        456.76,
+        28.19
+      ],
+      "coord_status": "osm_centroid",
+      "fact_status": "verified",
+      "access_status": "verified",
+      "access_type": "exterior_only",
+      "recommended_voxel_asset_id": "shijia-20-bpat",
+      "modeling_tier": "tier_b_secondary",
+      "range_hint_if_pending": null,
+      "modeling_note_and_redlines": "1层灰砖院门+后侧5层爬藤棕砖宿舍楼；非老舍故居"
+    },
+    {
+      "poi_id": "H01-P014",
+      "name": "史家胡同 11 号住宅",
+      "house_number": "11号",
+      "old_house_number": null,
+      "side": "north",
+      "wgs84": null,
+      "voxel_xz_m": null,
+      "coord_status": "range_pending",
+      "fact_status": "verified",
+      "access_status": "unknown",
+      "access_type": "exterior_only",
+      "recommended_voxel_asset_id": "shijia-11-western",
+      "modeling_tier": "tier_b_secondary",
+      "range_hint_if_pending": "路北，19号东–东口",
+      "modeling_note_and_redlines": "北京市第一批历史建筑：倒座房+2层民国西洋式红砖窗套小楼"
+    },
+    {
+      "poi_id": "H01-P015",
+      "name": "史家胡同 8 号",
+      "house_number": "8号",
+      "old_house_number": "61号",
+      "side": "south",
+      "wgs84": null,
+      "voxel_xz_m": null,
+      "coord_status": "range_pending",
+      "fact_status": "partial",
+      "access_status": "unknown",
+      "access_type": "exterior_only",
+      "recommended_voxel_asset_id": "shijia-08-courtyard",
+      "modeling_tier": "tier_b_secondary",
+      "range_hint_if_pending": "路南，20号东–东口",
+      "modeling_note_and_redlines": "深凹红双门+木格窗；待核线索王子野不写入定论"
+    }
+  ],
+  "routes": [
+    {
+      "route_id": "R01",
+      "title": "半部近代史·名人宅院与外交记忆线（西→东）",
+      "stops": [
+        "H01-P001",
+        "H01-P002",
+        "H01-P003",
+        "H01-P004",
+        "H01-P005",
+        "H01-P006",
+        "H01-P010",
+        "H01-P015"
+      ]
+    },
+    {
+      "route_id": "R02",
+      "title": "文学戏剧·老城声音与社区更新线（西→东）",
+      "stops": [
+        "H01-P007",
+        "H01-P008",
+        "H01-P011",
+        "H01-P012",
+        "H01-P013",
+        "H01-P014"
+      ],
+      "corridor_tip": "沿途穿插胡同微花园（装饰簇，不建伪 POI）"
+    }
+  ],
+  "extra_landmarks_not_pois": [
+    {
+      "assetId": "landmark-west-entrance",
+      "role": "decor_landmark",
+      "xz_m": [
+        0.0,
+        0.0
+      ],
+      "note": "东四南大街交界坡顶青砖标识墙（参考 M001 + B站 00:05/00:56）"
+    },
+    {
+      "assetId": "landmark-east-entrance",
+      "role": "decor_landmark",
+      "xz_m": [
+        746.1,
+        -7.18
+      ],
+      "note": "朝阳门南小街交界保安亭与标识墙（参考 B站 10:52/11:06 + 朝阳门南小街2024语境）"
+    }
+  ]
+}

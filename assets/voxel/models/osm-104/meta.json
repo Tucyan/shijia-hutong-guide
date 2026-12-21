@@ -1,0 +1,1 @@
+{"assetId":"osm-104","revision":1,"reference_files":["osm.json"],"basis":"way/637225476","inferred_parts":"轮廓按条带近似，街面和地标优先，屋面和高度推断","inferred":false,"license_note":"自制几何，仅供课程离线预览。照片仅作形态参考，未获发布许可。OSM 数据 © OpenStreetMap contributors, ODbL","caveats":"示意沙盘 · 非测绘复原","scope":"course-preview"}
