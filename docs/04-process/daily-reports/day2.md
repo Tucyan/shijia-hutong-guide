@@ -5,9 +5,9 @@
 
 ## 交付物核对
 
-- [ ] 1. 可运行的前后端基础框架（`client/` + `server/`）
-- [ ] 2. 数据库/数据结构实现（`schema.sql`、`seed.sql`、SQLite `.db` 与基础 REST API）
-- [ ] 3. 胡同概览模块（基础版）与 POI 列表联调
+- [ ] 1. RN Android 基础骨架（配置 `ANDROID_HOME`/镜像/NDK 并跑通 `Pixel_9a` 或真机）
+- [ ] 2. 30 分钟关键 Spike（中文 TTS / 离线 WebView Three.js 3D / SQLite 驱动）结论留痕
+- [ ] 3. 8 表 SQLite `schema.sql`/`seed.sql` 非破坏式导入 + `DataRepository` + 概览与列表基础页
 - [ ] 4. Git 仓库（当日 ≥2 次有效提交）
 
 ## 关联 Commit / 审查 / 问题
