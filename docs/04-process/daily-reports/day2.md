@@ -6,7 +6,7 @@
 ## 交付物核对
 
 - [ ] 1. RN Android 基础骨架（配置 `ANDROID_HOME`/镜像/NDK 并跑通 `Pixel_9a` 或真机）
-- [ ] 2. 30 分钟关键 Spike（中文 TTS / 离线 WebView Three.js 3D / SQLite 驱动）结论留痕
+- [ ] 2. 30 分钟关键 Spike（离线 WebView Three.js 3D / SQLite 驱动；若已接真机顺带预检额外功能 TTS）结论留痕
 - [ ] 3. 8 表 SQLite `schema.sql`/`seed.sql` 非破坏式导入 + `DataRepository` + 概览与列表基础页
 - [ ] 4. Git 仓库（当日 ≥2 次有效提交）
 

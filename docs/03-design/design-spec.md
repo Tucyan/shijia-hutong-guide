@@ -194,7 +194,7 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 | `listPois({ q, category, access, factStatus })` | 筛选与关键词搜索（`FUNC-CORE-02/04`） | 参数化 SQL `LIKE`，转义通配符防异常 |
 | `getPoiDetail(id)` | 详情 + 关联路线上下站 + 打卡/收藏状态 | 无效 ID 返回友好空态 |
 | `listRoutes()` | 返回 R01/R02 及严格西→东有序站点（`FUNC-CORE-03`） | 包含微花园 `tip` 解说 |
-| `AudioGuideService.play(poi, rate)` | 优先播放授权音频，默认走系统 TTS（`FUNC-AUDIO-01`） | 无语音包时降级高亮文字讲稿 |
+| `AudioGuideService.play(poi, rate)` | 额外功能（非 P0 阻塞）：优先授权音频，否则走系统 TTS（`FUNC-AUDIO-01`） | 过往存在模拟器可播、真机不可播风险，须真机实测；不可用时降级高亮文字讲稿 |
 | `StampService.recordPhotoStamp(...)` | 复制照片至沙盒、写 `stamp_records`、触发动效（`FUNC-STAMP-01`） | 集章格默认显示最新枚，保留历史 |
 | `JournalService.saveAndExport(...)` | 读写 `journal_entries/media` + `ViewShot` 导出 PNG（`FUNC-JOURNAL-01`） | 保存相册 + 调用 Android Share Sheet |
 | `VoxelBridge`（`postMessage`） | RN ↔ 离线 WebView Three.js 双向通信（`FUNC-VOXEL-01`） | `selectPoi` / `focusPoi` / `resetCamera` / `fallback2D` |
@@ -215,7 +215,7 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 | [🔍 搜门牌/人物/院落] |  | [实拍/SVG示意图+灯箱] |  |   +---+   +---+       |
 | [路线A:名人] [路线B:声]|  | 24号·史家胡同博物馆   |  |  / 53/   / 24/  [北↑] |
 | [俯视极简矢量平面图]   |  | [已核][免费][门牌点]  |  | +---+   +---+  [2.5D] |
-|  59 55 53 51  东→     |  | ▷ 语音讲解 01:15 1.0×|  | 拖转·缩放·点院落跳转  |
+|  59 55 53 51  东→     |  | ▷ 语音(额外)·文字讲稿|  | 拖转·缩放·点院落跳转  |
 |  42   24 22 20        |  | 历史沿革 · 考据隔离区 |  | [区间条:7处待测门牌]  |
 | [区间条:7处待测门牌]   |  | [底栏迷你播放条 ⏸]   |  | [24号博物馆·听讲解 →] |
 | [卡片:24号博物馆 →]   |  | [上一站] [下一站 →]  |  | [重置视角] [进入详情] |

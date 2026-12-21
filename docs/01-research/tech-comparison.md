@@ -31,7 +31,7 @@
 | **工程脚手架** | **Expo（Prebuild / Dev Client + 本地 Android Gradle 构建）**：模块 API 统一（`expo-sqlite`、`expo-speech`、`expo-image-picker`、`expo-media-library`、`expo-haptics`、`expo-sharing`），减少手动改原生 XML/Manifest 踩坑 | **Bare RN CLI（`@react-native-community/cli`）**：完全掌控 `android/` 目录，零 Expo 层依赖，但需逐个排雷 Gradle/NDK/新架构兼容 | **优先实测 Expo Prebuild 本地构建**（注意：必须能离线打 APK，不依赖 EAS 云构建）；若镜像/版本阻塞则切 Bare RN CLI |
 | **SQLite 驱动** | `expo-sqlite`（Expo 体系集成度高、支持同步/异步事务） | `op-sqlite` / `react-native-sqlite-storage`（Bare 体系，注意 NDK 与新架构兼容） | 随脚手架联动实测；均以纯文本 `schema.sql` + `seed.sql` 为单一事实源 |
 | **体素胡同 3D** | **离线内嵌 WebView + 本地 Three.js `InstancedMesh`**：网页端可先调试，Android 离线加载 `assets/`，开发速度最快 | **`expo-gl` + `three` 原生 GL**：无 WebView 桥接，但 Android 模拟器/新架构兼容排雷耗时 | **优先 WebView + Three.js**；Day 2 限 30 分钟验证，失败立即降级为 **2.5D 等距体素 Canvas/SVG** |
-| **语音讲解** | **Android 系统 TTS**（`expo-speech` / `react-native-tts`）：零体积增量、完全离线，依赖手机中文语音包 | **预录 MP3/M4A 音频**：音质与声景最佳，但受版权/配音人力与 APK 体积约束 | **P0 用系统 TTS**；P1/上线期支持无缝挂载授权音频文件 |
+| **语音播放（额外功能）** | **Android 系统 TTS**（`expo-speech` / `react-native-tts`）：零体积增量、离线，但**过往项目曾有“模拟器可播、真机不可播”** | **预录 MP3/M4A 音频**：音质与声景最佳，但受版权/配音人力与 APK 体积约束 | **归为额外功能（P1/P2，非 P0 阻塞）**：须真机实测通过方可标验证，默认保留文字讲稿兜底 |
 | **拍照与打卡** | `expo-image-picker` / 系统相机 Intent（稳妥、兼容模拟器与相册兜底） | `react-native-vision-camera`（自定义取景框强，但原生权限/编译更重） | **MVP 优先系统相机/相册选择器**，上线期按需升级自定义相机取景叠框 |
 | **手记/盖章册导出** | **`react-native-view-shot`** 截取高分 RN/SVG 视图 PNG + 保存相册 + Android 系统 Share Sheet | 原生 Canvas/Skia 离屏绘图 + PDF 生成（`react-native-print`） | **MVP 用 ViewShot PNG（3:4/1:1/9:16）**；多页 PDF 折页放 P2/上线期 |
 | **后端与上线部署** | MVP 纯本地离线运行（`DataRepository` 抽象） | V1.x 上线期接入轻量只读同步 API + 对象存储 CDN | **两阶段演进**：Day 1–5 不搭云端，避免分散工期与答辩断网风险 |

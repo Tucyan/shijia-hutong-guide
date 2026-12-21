@@ -650,7 +650,7 @@ function renderDetailScreen(id){
       <div class="audio-row">
         <button class="play-btn" onclick="playPoiAudio('${id}')" aria-label="播放或停止语音讲解">${isPlaying?'■':'▷'}</button>
         <div style="flex:1;min-width:0">
-          <div style="font-weight:700;font-size:13px">语音讲解 · TTS 离线稿</div>
+          <div style="font-weight:700;font-size:13px">语音播放 · 额外功能（真机必测）</div>
           <div style="font-size:11px;opacity:.8">声景标签：${esc(p.sound)} · 倍速 ${state.audioRate}×</div>
         </div>
         <button class="btn sm" style="background:#ffffff22;border-color:#ffffff44;color:#faf7ed" onclick="cycleAudioRate()">${state.audioRate}×</button>
