@@ -14,9 +14,10 @@ const names={59:'史家小学',55:'广亮大门',53:'好园宾馆',51:'朱门院
  p.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,350))})
  const file=pathToFileURL(path.resolve('dist-web3d/index.html')).href
  for(const id of process.argv.slice(2)){
-  const [n,kind]=id.split('-')
-  const suffix=kind==='court'?'院景':kind==='detail'?'砖墙特写':''
-  await p.goto(file+'?render='+id+'#plate='+id)
+  const scenic=/^(inside|street)-/.test(id)
+  const [n,kind]=scenic?id.split('-').reverse():id.split('-')
+  const suffix=scenic?(kind==='street'?'街景':'院内') :kind==='court'?'院景':kind==='detail'?'砖墙特写':''
+  await p.goto(file+'?render='+id+(scenic?'#view=':'#plate=')+id)
   await p.waitForSelector('body[data-ready=true]',{timeout:10000})
   await p.screenshot({path:path.join(out,n+'号·'+names[n]+suffix+'.png')})
   console.log(id)

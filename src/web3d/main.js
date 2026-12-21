@@ -21,6 +21,8 @@ for(let id of entries){
  jump.add(new Option(n+' · '+title+(p?'':'（区间示意）'),id))
 }
 for(let [id,name] of [['west','西口'],['east','东口']])jump.add(new Option(name,id))
+const interiors={24:'博物馆藤架',41:'红墙花园露台',55:'广亮门内影壁',11:'西式小楼外廊'}
+for(const [n,name] of Object.entries(interiors))jump.add(new Option(n+'号 · '+name+'（院景）','court-'+n))
 let renderer,mode='',selected='yard-53',yaw=0,pitch=0,dirty=true,broken=false
 const light=new T.DirectionalLight(0xffefd5,2.53)
 const pos=camera.position
@@ -56,6 +58,9 @@ mat.onBeforeCompile=shader=>{
  if(k==26.){
    diffuseColor.rgb*=.72+.44*smoothstep(1.2,2.7,wp.y);
  }
+ // Darken the foot of masonry and the undersides of overhangs.
+ if(abs(wn.y)<.55)diffuseColor.rgb*=.77+.23*smoothstep(.02,.54,wp.y);
+ if(wn.y<-.6)diffuseColor.rgb*=.84;
  if(k==9.)diffuseColor.rgb*=1.+.12*fade*fract(sin(dot(floor(wp.xz*30.),vec2(45.,53.)))*442.);
  `)
 }
@@ -75,8 +80,35 @@ function populate(){
   add(model,transform(p,i.yawDeg,i.scale),batches.get(key))
   if(i.assetId?.startsWith('lane-')){
    const detail='near-'+Math.floor(p[0]/18)+'/'+Math.sign(p[2]-street(p[0]))
+   if(Math.abs(p[2]-street(p[0]))>9)continue
    if(!batches.has(detail))batches.set(detail,[])
+   const n=Math.abs(Math.round(p[0]/9)*17+(p[2]>street(p[0])?5:0))%13
+   add(DATA.kits[n],transform(p,i.yawDeg,i.scale),batches.get(detail))
    add(models[i.assetId.replace('lane-','close-')],transform(p,i.yawDeg,i.scale),batches.get(detail))
+  }
+ }
+ // Sparse, stepped overhead service lines only over the outer pavement.
+ if(!plate){
+  for(const [start,end,side] of [[24,61,1],[118,184,-1],[235,306,-1],[355,397,1],[478,540,-1],[592,657,1],[681,722,-1]]){
+   const batch=[]
+   const spans=Math.ceil((end-start)/24)
+   const span=(end-start)/spans
+   const block=(x,y,z,w,h,d,c)=>batch.push([new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z),new T.Color(colors[c]),c])
+   for(let j=0;j<=spans;j++){
+    const x=start+span*j,z=street(x)+side*4.05
+    block(x,3.29,z,.181,6.55,.181,6)
+    block(x,.72,z,.225,1.39,.225,31)
+    for(let h of [5.86,6.34]){
+     block(x,h,z,.094,.105,1.33,5)
+     for(let t of [-1,1])block(x,h+.114,z+t*.57,.093,.169,.092,8)
+    }
+    if(j===spans)continue
+    for(let k=0;k<44;k++){
+     const t=(k+.5)/44,u=x+t*span
+     for(let a of [-1,1])block(u,6.51-.89*t*(1-t),street(u)+side*4.05+.57*a,span/44+.01,.024,.026,5)
+    }
+   }
+   batches.set('power-'+start,batch)
   }
  }
  let count=0
@@ -147,6 +179,23 @@ function aim(x,y,z){
  yaw=Math.atan2(-v.x,-v.z);pitch=Math.atan2(v.y,Math.hypot(v.x,v.z))
 }
 function focus(id,notify=false){
+ if(id?.startsWith('court-')&&interiors[id.slice(6)]){
+  const n=Number(id.slice(6)),uid='yard-'+n
+  if(broken){focus(uid,notify);return}
+  selected=uid;jump.value=id;setMode('fly')
+  const instance=scene.instances.find(i=>i.instanceId===uid)
+  const local=transform(site[uid],instance.yawDeg,1)
+  const put=(x,y,z)=>new V(x,y,z).applyMatrix4(local)
+  const [eye,target]={
+    24:[[.87,1.83,-4.26],[-.2,1.78,-11.5]],
+    41:[[-1.78,2.22,-2.14],[.69,1.8,-11.4]],
+    55:[[1.66,1.69,-2.34],[.1,1.43,-6.42]],
+    11:[[3.84,2.04,-4.49],[0,3.1,-13.06]]
+  }[n]
+  pos.copy(put(...eye));aim(...put(...target).toArray())
+  if(notify)send({type:'selectPoi',poiId:places[uid][4]})
+  return
+ }
  if(!places[id]&&!['west','east'].includes(id))return
  selected=jump.value=id
  const [x,,z]=site[id]||(id==='west'?[13,0,-6]:[737,0,-14])
@@ -327,17 +376,33 @@ function frame(time){
   if(!mesh.boundingSphere)mesh.computeBoundingSphere()
   const bounds=mesh.boundingSphere
   const distance=bounds.center.distanceTo(pos)-bounds.radius
+  mesh.castShadow=distance<46
   mesh.visible=mesh.name.startsWith('near-')?!all&&distance<26:all||distance<(places[mesh.name]?88:184)+pos.y*2
  }
  renderer.render(world,camera)
+ if(location.hash.startsWith('#view='))document.body.dataset.ready='true'
+}
+function scenicView(name){
+ const [kind,n]=name.split('-')
+ const uid='yard-'+n
+ if(!places[uid])return
+ document.body.className='plate'
+ if(kind==='inside')focus('court-'+n)
+ else{
+  focus(uid)
+  const [x,,z]=site[uid],t=Math.sign(street(x)-z)
+  const offset=n==='45'?7.7:n==='22'?9:6.6
+  pos.set(x-offset*t,1.72,street(x-offset*t)-t*.65)
+  aim(x+.27*t,2.12,z+t*1.37)
+ }
 }
 function showPlate(){
  document.body.className='plate'
  chart.hidden=true
  const court=location.hash.includes('court')
  const detail=location.hash.includes('detail')
- const az=(plate===24||plate===51||plate===11?-1:1)*(court?.65:detail?.99:.49)
- const elevation=court?.76:detail?.285:plate===20?.48:.34
+ const az=(plate===24||plate===51||plate===11?-1:1)*(court?.86:detail?.99:({55:.33,45:.58,51:.38,53:.39,24:.33,11:.68,20:.59})[plate]??.49)
+ const elevation=court?(plate===41?.56:.73):detail?.285:plate===20?.48:.34
  const dir=new V(Math.sin(az)*Math.cos(elevation),Math.sin(elevation),Math.cos(az)*Math.cos(elevation))
  const cam=new T.OrthographicCamera(-1,1,1,-1,.1,160)
  cam.position.copy(dir).multiplyScalar(85)
@@ -375,7 +440,11 @@ try{
  canvas.addEventListener('webglcontextlost',()=>fallback('context-lost'))
  populate();resize()
  if(plate)showPlate()
- else{focus(selected);renderer.setAnimationLoop(frame)}
+ else{
+  focus(selected)
+  if(location.hash.startsWith('#view='))scenicView(location.hash.slice(6))
+  renderer.setAnimationLoop(frame)
+ }
  window.onpagehide=()=>{renderer.setAnimationLoop(null);renderer.dispose()}
  window.onpageshow=e=>{if(e.persisted)location.reload()}
 }catch(err){console.error(err);fallback('webgl-unavailable')}

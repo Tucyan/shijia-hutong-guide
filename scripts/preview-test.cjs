@@ -31,6 +31,12 @@ try{
  await p.selectOption('#jump','yard-'+n)
  await shot('gate-'+n)
  }
+ for(const n of [11,24,41,55]){
+  await p.selectOption('#jump','court-'+n)
+  await p.waitForTimeout(180)
+  assert.equal(await p.locator('#jump').inputValue(),'court-'+n)
+  assert.equal(await p.locator('#fly').getAttribute('class'),'active')
+ }
  await p.click('#all');await shot('overview')
  await p.mouse.click(511,314)
  assert.equal(await p.locator('#fly').getAttribute('class'),'active')

@@ -1,3 +1,5 @@
+import {streetKit} from './street.js'
+import {facades} from './facades.js'
 // Autumn display geometry, local +Z faces the visitor. Original model boxes stay editable.
 export function autumn(data,plate){
  const {models,components,colors}=data
@@ -7,28 +9,31 @@ export function autumn(data,plate){
  colors[13]='#cc3821';colors[14]='#533126';colors[29]='#ffc528';colors[10]='#bebaae'
  const foliage=['546d37','79913e','395838','9eaf49'].map(color)
  const autumn=['ffbd17','ffd236','f7a616','ffcf28','dd7217','f69217'].map(color)
+ const kit=streetKit(colors)
  let seed=31415
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  let boxes=[]
  const b=(x,y,z,w,h,d,m,s=1)=>boxes.push([x,y,z,w,h,d,m,s])
  const sides=[-1,1]
- function canopy(x,y,z,w,d,gate){
+ function canopy(x,y,z,w,d,gate,address=0){
+  const liftScale=({55:.27,51:.32,45:.86,24:.16,53:.29,47:.41})[address]??1
+  const rise=({55:1.16,51:1.04,45:.81,24:.73,53:.77,47:.91})[address]??.83
   const nx=Math.round(w/.212),dx=w/nx
   const nz=Math.ceil(d/.46),dz=d/(2*nz)
   for(let i=0;i<nx;i++){
    const X=x-w/2+(i+.5)*dx
-   const edge=Math.min(i,nx-i-1),lift=gate?[.45,.29,.17,.08,.04][edge]||0:0
+   const edge=Math.min(i,nx-i-1),lift=gate?liftScale*([.45,.29,.17,.08,.04][edge]||0):0
    for(let side of sides){
     for(let j=0;j<nz;j++){
      const v=j/nz
-     const Y=y+lift+(gate?1.17:.83)*(.32*v+.68*v*v)
+     const Y=y+lift+rise*(.32*v+.68*v*v)
      const Z=z+side*(d/2-(j+.5)*dz)
      if(i===0){
       const h=Y-y+.34-lift
       b(x,y-.34+h/2,Z,w-.64,h,dz+.006,gate?ink:0)
       if(gate){
        for(let e of sides){
-        for(let l=0;l<3;l++)b(x+e*(w/2-.38-l*dx),Y-.2+[.33,.19,.11][l]/2,Z,dx,.46,dz+.006,ink)
+        for(let l=0;l<3;l++)b(x+e*(w/2-.38-l*dx),Y-.2+[.33,.19,.11][l]/2,Z,dx,.32,dz+.006,ink)
        }
       }
      }
@@ -44,10 +49,10 @@ export function autumn(data,plate){
      if(gate&&edge===0)b(X,Y-.31,Z,dx,.52,dz+.008,ink)
     }
    }
-   const ridge=y+lift+(gate?1.17:.83)
+   const ridge=y+lift+rise
    b(X,ridge,z,dx+.002,.39,.38,ink)
    b(X,ridge+.21,z,dx+.003,.11,.43,tile,1.2)
-   if(edge<2&&gate){
+   if(edge<2&&gate&&address===45){
     b(X,ridge+.36,z,dx,.23,.31,tile)
     b(X,ridge+.51,z,dx+.05,.11,.38,ink)
    }
@@ -96,9 +101,11 @@ export function autumn(data,plate){
     (Math.abs(z+2.28)<.01&&y>3.34)||
     (Math.abs(z-.62)<.001&&y>4)
    ))
-   canopy(0,4.55,-1.43,6.62,5.22,true)
+   canopy(0,4.55,-1.43,6.62,5.22,true,n)
    for(let side of sides){
+    const start=boxes.length
     canopy(side*5.88,3.54,-2.28,6.6,5.24,false)
+    for(let j=start;j<boxes.length;j++)boxes[j].wing=true
     b(side*5.88,3.3,.045,6.2,.16,.22,ink)
     b(side*5.88,.7,.05,6.2,.09,.19,1)
     b(side*2.6,3.82,.15,.65,.88,.62,0)
@@ -379,6 +386,7 @@ export function autumn(data,plate){
    for(let t of sides)b(-3.19+t*.21,1.19,.69,.36,.16,.16,28)
   }
  }
+ facades(data,plate,kit)
  // Recess the mortar core, then bond actual brick courses across front and returns.
  const grey=['92999b','9fa5a3','a9acab','949ea2','abb0ac','93999a','999e9b'].map(color)
  const skirt=['737d81','858b8c','748086'].map(color)
@@ -437,6 +445,7 @@ export function autumn(data,plate){
  if(!plate){
   for(let i=0;i<5;i++){
    const model=models['lane-'+i]
+   kit.lane(model,i)
    const high=models['close-'+i]=[model[0].slice(),[]]
    boxes=high[0]
    const h=3+i*.14
@@ -454,6 +463,7 @@ export function autumn(data,plate){
    }
    high[0]=boxes.slice(model[0].length)
   }
+  data.kits=kit.kits
   return
  }
  const [key]=data.places['yard-'+plate]
@@ -462,6 +472,8 @@ export function autumn(data,plate){
  const front=4.3,w=plate===59?26:plate===22?14:20.2
  boxes=model[0]=model[0].flatMap(([x,y,z,a,h,d,m,s])=>{
   if(z+d/2<=-back)return []
+  // Avoid clipping the very front row of the next hall into a facade-only cutaway.
+  if(back===5.36&&Math.abs(x)>3.4&&z< -5.06&&y>3)return []
   if(z-d/2< -back){d=z+d/2+back;z=-back+d/2}
   return [[x,y,z,a,h,d,m,s]]
  })
@@ -496,11 +508,8 @@ export function autumn(data,plate){
  }
  const side=[51,24,11,41].includes(plate)?1:-1
  const at=side*(w/2-.89)
- tree(at,1.38,plate===59?1.16:.96)
- lamp(at-side*1.24,1.92)
- if(plate!==22&&plate!==59){
-  for(let i=0;i<2;i++)model[1].push({componentId:'garden',position:[-4.63-2.49*i,0,.59]})
- }
+ tree(at,1.38,({59:1.16,45:.83,51:1.13,24:1.08,22:.76,55:.91})[plate]??.96)
+ if([22,24,53,59,41].includes(plate))lamp(at-side*1.24,1.92)
  for(let i=0;i<310;i++){
   const x=(rand()-.5)*(w-.28),z=.25+rand()*3.85
   if(Math.abs(x)<2.5&&z<1.8)continue
