@@ -1,9 +1,9 @@
 # 北京胡同旅游导览 · 文档导航
 
-**当前阶段：Day 1 需求与设计收尾（选题与技术栈已确认，来源与冲突持续核验，待授权启动 Day 2 编码）。**
+**当前阶段：Day 1 定位修正与设计收尾（已修正为面向部署上线的 RN 安卓移动 App，五屏移动端原型已更新，待授权启动 Day 2 编码）。**
 
-- **已确认选题**：北京市东城区 · **史家胡同**（[ADR-001](01-research/adr-001-topic-and-stack.md)）  
-- **已确认技术栈**：前后端分离 **`React + TypeScript + Vite + Node.js API + SQLite`**（方案 B，[ADR-002](01-research/adr-002-react-ts-node-sqlite.md)）  
+- **已确认选题**：北京市东城区 · **史家胡同（`H01`）**（[ADR-001](01-research/adr-001-topic-and-stack.md)）
+- **已确认定位与技术栈**：面向部署上线的安卓移动 App · **`React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步预留）**（[ADR-003](01-research/adr-003-react-native-android.md)，替代 [ADR-002](01-research/adr-002-react-ts-node-sqlite.md)）
 - **实训排期**：每日下午 **`13:00–16:45`**（Day 5 `14:30–15:30` 正式答辩）
 
 | 要做的事 | 文档入口 |
@@ -11,13 +11,13 @@
 | 查看整体目标、规范与总索引 | [AGENTS.md](../AGENTS.md) |
 | 查阅课程原始依据文档 | [指导书（9 页下午版）](00-source/course-guide-5day-pm.md) · [成绩评定标准（25/50/25）](00-source/grading-criteria.md) |
 | 核对课程要求、评分权重与页数预算 | [课程要求与追溯矩阵](00-course-requirements.md) |
-| 查看选题对比与 ADR 决策 | [7 胡同对比](01-research/topic-comparison.md) · [七项复核评分](01-research/scoring-rubric.md) · [技术对比](01-research/tech-comparison.md) · [ADR-001](01-research/adr-001-topic-and-stack.md) · [ADR-002](01-research/adr-002-react-ts-node-sqlite.md) |
+| 查看选题对比与 ADR 决策 | [7 胡同对比](01-research/topic-comparison.md) · [七项复核评分](01-research/scoring-rubric.md) · [技术对比](01-research/tech-comparison.md) · [ADR-001](01-research/adr-001-topic-and-stack.md) · [ADR-002（已替代）](01-research/adr-002-react-ts-node-sqlite.md) · [ADR-003（现行）](01-research/adr-003-react-native-android.md) |
 | 查阅调研流程、规范与模板 | [调研流程](01-research/README.md) · [核验规范](01-research/research-guidelines.md) · [候选模板](01-research/candidate-template.md) |
 | 复核数据、路线与图片 | [POI 计数与入库](01-research/data-quality.md) · [坐标与路线](01-research/geospatial-guidelines.md) · [图片与授权](01-research/asset-guidelines.md) |
 | 查阅各候选独立档案 | [H01 史家](01-research/candidates/H01-shijia.md) · [H02 杨梅竹](01-research/candidates/H02-yangmeizhuxiejie.md) · [H03 南锣](01-research/candidates/H03-nanluoguxiang.md) · [H04 砖塔](01-research/candidates/H04-zhuanta.md) · [H05 什刹海](01-research/candidates/H05-shichahai.md) · [H06 五道营](01-research/candidates/H06-wudaoying.md) · [H07 烟袋斜街](01-research/candidates/H07-yandaixiejie.md) |
 | 查阅史家胡同摘要、POI 与来源表 | [半页摘要](01-research/hutong-summary-half-page.md) · [POI 采集表](01-research/poi-data-sheet.md) · [来源登记](01-research/source-register.md) |
 | 查阅计划书、需求优先级与任务分工 | [项目计划书 (DOC-01)](02-plan/project-plan.md) · [功能优先级](02-plan/requirements-and-priority.md) · [任务分配表](02-plan/task-allocation.md) |
-| 查阅架构、SQLite 表设计与原型 | [设计说明书 (DOC-02)](03-design/design-spec.md) · [Day 1 五屏交互草图](03-design/day1-prototype.html) |
+| 查阅移动架构、8 表 SQLite 设计与原型 | [设计说明书 (DOC-02)](03-design/design-spec.md) · [Day 1 RN 安卓五屏交互草图](03-design/day1-prototype.html) |
 | 实施与验收（内部规范） | [工程约定](03-design/engineering-guidelines.md) · [协作与变更追溯](04-process/collaboration.md) · [阶段检查](04-process/quality-gates.md) |
 | 查阅每日站会记录（`13:00`） | [Day 1](04-process/standups/day1.md) · [Day 2](04-process/standups/day2.md) · [Day 3](04-process/standups/day3.md) · [Day 4](04-process/standups/day4.md) · [Day 5](04-process/standups/day5.md) |
 | 查阅每日进度报告（`16:45` 前） | [Day 1](04-process/daily-reports/day1.md) · [Day 2](04-process/daily-reports/day2.md) · [Day 3](04-process/daily-reports/day3.md) · [Day 4](04-process/daily-reports/day4.md) · [Day 5](04-process/daily-reports/day5.md) |
