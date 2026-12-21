@@ -31,12 +31,16 @@ try{
  await p.selectOption('#jump','yard-'+n)
  await shot('gate-'+n)
  }
- for(const key of ['plan','schoolwest','palace','link','shops','lights','notices']){
+ for(const key of ['plan','courts','junction','schoolwest','palace','link','shops','lights','notices']){
   await p.selectOption('#jump',key)
   await p.waitForFunction(()=>document.getElementById('info').textContent.includes('街景示意'))
   assert.equal(await p.inputValue('#jump'),key)
   await shot(key)
  }
+ await p.selectOption('#jump','yard-50')
+ assert.match(await p.locator('#info').textContent(),/位置待考/)
+ assert.equal(await p.inputValue('#jump'),'notices')
+ assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P005')
  for(const n of [11,24,41,55]){
   await p.selectOption('#jump','court-'+n)
   await p.waitForTimeout(180)

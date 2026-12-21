@@ -8,8 +8,8 @@ FUNC-VOXEL-01 / FUNC-UX-04 · 示意沙盘 · 非测绘复原
 
 ## 资产和取舍
 
-- [源场景](assets/voxel/scenes/shijia-hutong.json) 包括 799 个实例、130 个模型、10 个构件，秋色版展开为 231,061 个盒体（包括按距离隐藏的近景构件）。离线 HTML 约 1.08 MB，内嵌 Three.js、着色器及几何数据，不带参考照片。
-- 15 处地点、东西口和约 746 米主街。8 处保留原始平面锚点，门楼投影到临街面。7 处仅作区间展示。42、50 号外观推断。门牌定位、院内尺度、背街体量和树木均不可作为实测依据。
+- [源场景](assets/voxel/scenes/shijia-hutong.json) 包括 799 个实例、130 个模型、10 个构件，秋色版展开为 226,551 个盒体（包括按距离隐藏的近景构件）。离线 HTML 约 1.08 MB，内嵌 Three.js、着色器及几何数据，不带参考照片。
+- 15 处地点、东西口和约 746 米主街。8 处保留原始平面锚点，门楼投影到临街面。6 处仅作区间展示，另有 50 号仅保留资料。42 号外观为推断。门牌定位、院内尺度、背街体量和树木均不可作为实测依据。
 - [OSM 提取数据](scripts/data/osm.json) © OpenStreetMap contributors，ODbL。读取 106 个建筑轮廓，优先给主街、院落与道路留位，裁剪后 92 个轮廓有剩余面积，沿主方向分条近似。空白部分按通用民居模数补齐。部分墙角可能相交或留缝。
 - 步行限主巷，飞行可穿过建筑。导览图按街序排列，无 WebGL 时仅供选点。网页版桥接按场景实例解析地点，预览内置 [地点快照](scripts/data/pois-voxel-contract.json)。接入 Android 时把入口复制到包内 assets/web3d/index.html，并对接数据库、消息和原生降级页。
 
@@ -33,7 +33,7 @@ python scripts/validate_and_build.py
 
 ## 胡同秋色 · 重点建筑图
 
-[31 个视角总览](qa-renders/plates.jpg) 中的单体图采用暖白底、独立底座及正交镜头。10 处建筑另含两张院景、四张砖墙局部、四张沿街视角与四张院内近景，另附七张西段街景。独立 PNG 为 2560 × 1600。门楼、院墙、瓦和近景砖块细化由 [秋色几何脚本](src/web3d/autumn.js) 在加载时生成，源 JSON 单独打开不含全部细节。普通街屋仅近景增加砖面，远景保留简化着色。砖缝和凸出量为表现需要，未实测。单体图中的树、花箱、灯、院后截面为展示配景。
+[33 个视角总览](qa-renders/plates.jpg) 中的单体图采用暖白底、独立底座及正交镜头。10 处建筑另含两张院景、四张砖墙局部、四张沿街视角与四张院内近景，另附九张西段街景。独立 PNG 为 2560 × 1600。门楼、院墙、瓦和近景砖块细化由 [秋色几何脚本](src/web3d/autumn.js) 在加载时生成，源 JSON 单独打开不含全部细节。普通街屋仅近景增加砖面，远景保留简化着色。砖缝和凸出量为表现需要，未实测。单体图中的树、花箱、灯、院后截面为展示配景。
 
 外观参照交接包 03-references 下的实拍。重点复核 59_gate_commons、55_gate_sohu、53_courtyard_visitbj、51_gate_sohu、45_gate_cri、41_facade_visitbj、24_gate_thehutong、22_facade_bjd、20_gate_focus、11_facade_sohu。照片不随成品分发。局部细节不同取景和时期存在差别，未作精确复原。
 
@@ -41,7 +41,7 @@ python scripts/validate_and_build.py
 
 ```powershell
 $env:NODE_PATH = (Resolve-Path tmp/node_modules).Path
-node scripts/render-plates.cjs 59 55 53 51 45 41-court 24 22 20 11 24-court 24-detail 53-detail 45-detail 22-detail 55-court street-45 street-22 street-53 street-55 inside-11 inside-24 inside-41 inside-55 palace link shops lights notices schoolwest plan
+node scripts/render-plates.cjs 59 55 53 51 45 41-court 24 22 20 11 24-court 24-detail 53-detail 45-detail 22-detail 55-court street-45 street-22 street-53 street-55 inside-11 inside-24 inside-41 inside-55 palace link shops lights notices schoolwest plan courts junction
 python scripts/plate_index.py
 ```
 
@@ -53,7 +53,7 @@ python scripts/plate_index.py
 
 ## 2026-12-21 西段建模进度 · FUNC-VOXEL-01
 
-[西段生成脚本](src/web3d/west.js) 在加载时替换对应范围内的通用街屋。打开离线网页，从右上角下拉框选择七个「街景」视角。按 H 可收起控件。下表按截图批次记录，位置沿用已有场景，朝东看时北侧在左。
+[西段生成脚本](src/web3d/west.js) 在加载时替换对应范围内的通用街屋。打开离线网页，从右上角下拉框选择九个「街景」视角。按 H 可收起控件。下表按截图批次记录，位置沿用已有场景，朝东看时北侧在左。
 
 | 参考段 | 本轮已完成 | 查看 |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ python scripts/plate_index.py
 
 **依据与边界**　截图只用于辨别外观与相对顺序，未收录原图、人物或真实车牌。不同季节的画面统一为秋景。国赫宫按用户称呼展示，店招仅表示截图中的街景，均未加入 POI。楼间距、门牌对应、车辆排列和院内布局仍为示意。盒体数为本机 Chrome 加载时统计，店招字形随本地字体可能略有差异。
 
-**复查结果**　桌面 Chrome 断网抽测通过七个街景视角和原有漫游、点选、院景、竖屏与降级流程。31 张 PNG 已检查尺寸，附总览共 32 个文件，ZIP 校验通过。Android 真机性能待测。
+**复查结果**　桌面 Chrome 断网抽测通过九个街景视角和原有漫游、点选、院景、竖屏与降级流程。33 张 PNG 已检查尺寸，附总览共 34 个文件，ZIP 校验通过。Android 真机性能待测。
 
 **下一段**　④ 仍需 45、47、41 号临街正面与相邻墙面，当前沿街远景不足以逐门认定。⑤–⑧ 博物馆、20 号院、11 号小楼、东口继续沿用上版参考。
 
@@ -74,4 +74,8 @@ python scripts/plate_index.py
 
 **小学西侧**　依据新补三张截图，从西口至学校去掉通用坡屋顶街屋和坡顶标识墙，增加白色封板、黄色卷帘、平顶红砖楼、双扇门、白色落水管及护栏花箱。见[小学西侧](qa-renders/schoolwest.jpg)。
 
-**国赫宫相对位置**　以用户红框示意图中的小学南门和好园为参照，路南布置东西两翼及中部横楼，北侧留前庭。北1门在校门偏西的对街，北2门在小学和好园之间的对街。见[北朝上俯视](qa-renders/plan.jpg)。展示时替换原 osm-12 简化体量，50 号保留区间示意临街面，裁短推断后院以避开东翼。底层 OSM 数据和 POI 坐标未改。建筑进深、前庭绿化和门宽为示意。
+**国赫宫相对位置**　以用户红框示意图中的小学南门和好园为参照，路南布置东西两翼及中部横楼，北侧留前庭。北1门在校门偏西的对街，北2门在小学和好园之间的对街。见[北朝上俯视](qa-renders/plan.jpg)。展示时替换原 osm-12 简化体量。底层 OSM 数据和 POI 坐标未改。建筑进深、前庭绿化和门宽为示意。
+
+**可见范围复核 · FUNC-VOXEL-01**　按用户提供的西段地图和沿街全景，补上校门东北侧南北排列的[两块篮球场](qa-renders/courts.jpg)、场线和周边通道，调整教学楼使其位于球场西边。国赫宫西侧继续留空，东侧支路在主巷南侧开口，接续路缘、灰墙小门与[住宅楼临街面](qa-renders/junction.jpg)。建筑边界、球场大小与道路宽度按图估算，未推定住宅楼号或补建不可见的室内空间。
+
+**50 号**　现有截图无法确认院门位置。网页加载时移除国赫宫前的推断院门和院落，保留原始场景记录与资料编号。离线抽测确认选择该条目会提示位置待考，保留原取景位并发送 H01-P005。[降级导览图](qa-renders/fallback.jpg)用问号标示。

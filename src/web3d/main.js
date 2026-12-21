@@ -18,11 +18,13 @@ function street(x){
 }
 for(let id of entries){
  let [,n,title,p]=places[id]
- jump.add(new Option(n+' · '+title+(p?'':'（区间示意）'),id))
+ jump.add(new Option(id==='yard-50'?'50号 · 位置待考（仅资料）':n+' · '+title+(p?'':'（区间示意）'),id))
 }
 for(let [id,name] of [['west','西口'],['east','东口']])jump.add(new Option(name,id))
 const walks={
  schoolwest:['小学西侧',30,2.4,2.93,37,2.79,-6],
+ courts:['小学双球场',91,47,1,91,0,-25],
+ junction:['国赫宫东侧路口',175,4.2,-2,189,2.7,6],
  plan:['国赫宫俯视',121,106,29,121,0,28],
  palace:['国赫宫外观',107,4.3,-3.3,116,4.7,7],
  link:['校墙与灰瓦',92,2.1,1,102,1.9,-6],
@@ -163,14 +165,18 @@ function drawMap(){
    let a=Math.min(43,w/cols*.31,step*.34),b=y-4
    pins.push([x,y,id])
    c.save();c.translate(x,b);c.scale(a,a)
-   poly([[-1,0],[0,.4],[1,0],[0,-.42]],'#b6aa95')
-   poly([[-.8,-.65],[0,-.32],[0,.28],[-.8,-.05]],'#ada59a')
-   poly([[0,-.32],[.8,-.65],[.8,-.05],[0,.28]],'#766557')
-   poly([[-1,-.64],[-.59,-1.15],[.36,-.76],[0,-.24]],id===selected?'#a8442e':'#536468')
-   poly([[0,-.24],[.36,-.76],[1,-.63]],'#35454b')
+   if(id==='yard-50'){
+    c.fillStyle='#805c3a';c.textAlign='center';c.font='bold 1.1px system-ui';c.fillText('?',0,0)
+   }else{
+    poly([[-1,0],[0,.4],[1,0],[0,-.42]],'#b6aa95')
+    poly([[-.8,-.65],[0,-.32],[0,.28],[-.8,-.05]],'#ada59a')
+    poly([[0,-.32],[.8,-.65],[.8,-.05],[0,.28]],'#766557')
+    poly([[-1,-.64],[-.59,-1.15],[.36,-.76],[0,-.24]],id===selected?'#a8442e':'#536468')
+    poly([[0,-.24],[.36,-.76],[1,-.63]],'#35454b')
+   }
    c.restore()
    c.textAlign='center';c.font='bold 13px system-ui';c.fillStyle=id===selected?'#a23c20':'#42382c'
-   c.fillText(places[id][1]+(places[id][3]?'':' · 区间'),x,y+a*.43+14)
+   c.fillText(id==='yard-50'?'50号 · 待考':places[id][1]+(places[id][3]?'':' · 区间'),x,y+a*.43+14)
   }
  }
 }
@@ -189,6 +195,12 @@ function aim(x,y,z){
  yaw=Math.atan2(-v.x,-v.z);pitch=Math.atan2(v.y,Math.hypot(v.x,v.z))
 }
 function focus(id,notify=false){
+ if(id==='yard-50'){
+  jump.value=selected
+  $('info').textContent='50号 · 位置待考，未在街景落位'
+  if(notify)send({type:'selectPoi',poiId:places[id][4]})
+  return
+ }
  if(Object.hasOwn(walks,id)){
   if(broken){jump.value=selected;return}
   const [,x,y,z,a,h,d]=walks[id]
@@ -240,7 +252,7 @@ function label(id){
  let p=places[id]
  const far=mode!=='map'&&p&&Math.abs(pos.x-site[id][0])>18
  if(far){$('info').textContent='距西口约 '+Math.round(pos.x)+' 米';return}
- $('info').textContent=p?p[1]+'  ·  '+p[2]+(!p[3]?'　区间示意定位 · 非实测坐标':'')+(['yard-42','yard-50'].includes(id)?'（外观推断）':''):
+ $('info').textContent=p?p[1]+'  ·  '+p[2]+(!p[3]?'　区间示意定位 · 非实测坐标':'')+(id==='yard-42'?'（外观推断）':''):
  id==='west'?'西口 · 东四南大街':id==='east'?'东口 · 朝阳门南小街':'史家胡同　西 ← 746 m → 东'
 }
 function overview(){
@@ -371,7 +383,7 @@ function frame(time){
   pos.x=clamp(pos.x,0,746)
   pos.y=walk?1.68:clamp(pos.y,1,155)
   pos.z=walk?clamp(pos.z,street(pos.x)-3.52,street(pos.x)+3.52):clamp(pos.z,-112,112)
-  let near=entries.reduce((a,b)=>Math.abs(site[a][0]-pos.x)<Math.abs(site[b][0]-pos.x)?a:b)
+  let near=entries.filter(id=>id!=='yard-50').reduce((a,b)=>Math.abs(site[a][0]-pos.x)<Math.abs(site[b][0]-pos.x)?a:b)
   if(pos.x<18)near='west'
   if(pos.x>730)near='east'
   if(Math.abs(pos.x-(walks[selected]?.[1]??site[selected]?.[0]??(selected==='west'?13:737)))>8){

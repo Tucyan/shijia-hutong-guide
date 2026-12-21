@@ -92,6 +92,10 @@ export function west(data,plate,kit,rand){
   model=yard(59)
   model[0]=model[0].filter(v=>v[2]<-10)
   model[1]=model[1].filter(p=>p.position[2]<-10)
+  if(!plate){
+   for(const v of model[0])v[0]-=17.4
+   for(const c of model[1])c.position[0]-=17.4
+  }
   const wing=(a,c,n,tall=false)=>{
    masonry(a,c,tall?6.55:3.67,brick,0,5)
    for(const y of tall?[1.95,4.86]:[2.12]){
@@ -247,11 +251,14 @@ export function west(data,plate,kit,rand){
  }
  scene.instances=scene.instances.filter(i=>{
   if(i.assetId==='osm-12')return false // superseded by the H-shaped mass
+  if(i.instanceId==='yard-50')return false
   if(!i.position)return true
   if(i.assetId==='prop-locust'&&i.position[0]===35&&i.position[2]<0)i.position[0]=31.5
   const [x,,z]=i.position
   if(x<=0||x>270)return true
   const dz=z-axis(x)[0]
+  if(x>74&&x<110&&dz<-10&&dz>-46&&i.assetId.startsWith('lane-'))return false
+  if(x>=143&&x<196&&dz>3&&dz<21&&/^(lane-|boundary$)/.test(i.assetId))return false
   // Leave the generic housing area west of the palace open.
   // Retain street trees, lights and the existing backdrop beyond the strip.
   if(x<62.5&&dz>3&&dz<74&&/^(lane-|prop-(boundary|garden)$)/.test(i.assetId))return false
@@ -320,15 +327,71 @@ export function west(data,plate,kit,rand){
   if(x<8)cage(x+1,2.72,.29)
   planter(x,.58)
  }
- // Keep the inferred 50 frontage, but do not run its generic rear court
- // through the east wing. The two existing POI anchors remain unchanged.
- const fifty=yard(50)
- fifty[0]=fifty[0].filter(v=>v[2]+v[5]/2> -6).map(v=>{
-  const front=v[2]+v[5]/2
-  v[5]=Math.min(front+6,v[5]);v[2]=front-v[5]/2
-  return v
- })
- fifty[1]=fifty[1].filter(c=>c.position[2]>-5)
+ // Two courts visible beyond the low school frontage. Keep the earlier
+ // illustrative school block west of the play area, away from the markings.
+ group('playground',92,-1,26.7)
+ const courtGreen=paint('79af68'),track=paint('bc7964')
+ b(0,.035,0,31.4,.12,29.2,track)
+ function arc(x,z,r,from,to){
+  const count=Math.ceil((to-from)*r/.083)
+  for(let j=0;j<=count;j++){
+   const a=from+j*(to-from)/count
+   b(x+r*Math.cos(a),.168,z+r*Math.sin(a),.113,.019,.113,chalk)
+  }
+ }
+ for(const z of [-7,7]){
+  b(0,.125,z,28,.061,13.45,courtGreen)
+  arc(0,z,1.69,0,Math.PI*2)
+  b(0,.168,z,.104,.019,13.17,chalk)
+  for(const t of both){
+   b(0,.168,z+t*6.54,27.77,.019,.106,chalk)
+   b(t*13.83,.168,z,.106,.019,13.17,chalk)
+   for(const side of both)b(t*11.1,.168,z+side*2.17,5.5,.019,.092,chalk)
+   b(t*8.37,.168,z,.085,.019,4.41,chalk)
+   arc(t*8.37,z,1.7,0,Math.PI*2)
+   const start=t>0?Math.PI/2:-Math.PI/2
+   arc(t*12.2,z,6.13,start,start+Math.PI)
+   for(const side of both)b(t*13,.168,z+side*6.13,1.65,.019,.092,chalk)
+  }
+ }
+ // The image shows a narrow route along the west and north court edges.
+ b(-15.23,.158,0,1.45,.068,29.4,wall)
+ b(-12.8,.158,-14.43,55,.068,1.36,wall)
+ b(-15.23,.122,14.97,1.45,.06,1.04,wall)
+
+ // Continue the low stone planter to the side street. No verified gate
+ // location exists here for yard-50, so keep its record without a 3D proxy.
+ group('east-hedge',164.25,1)
+ b(0,.47,-.68,36.54,.94,1.26,cream)
+ b(0,.99,-.68,36.54,.14,1.39,chalk)
+ run(-18.2,18.2,.45,(u,j)=>b(u,1.25,-.69,.47,.57+.071*Math.cos(j),.83,green))
+ b(-17.73,.47,-9,.91,.94,15.7,cream)
+ b(-17.73,.99,-9,1,.14,15.7,chalk)
+ // Cut only the south curb where the existing branch meets the main road.
+ for(const i of scene.instances){
+  if(!['road-1','road-2'].includes(i.assetId))continue
+  const side=i.assetId==='road-1'?-1:1
+  const limit=186+side*2.48-i.position[0]
+  for(const v of models[i.assetId][0]){
+   if(v[2]<3)continue
+   const far=v[0]+side*v[3]/2
+   v[0]=(limit+far)/2;v[3]=Math.abs(far-limit)
+  }
+ }
+ group('east-junction',186,1,0)
+ b(0,-.012,-5.23,4.91,.012,3.15,9)
+ for(const t of both){
+  b(t*2.57,.018,-13.8,.15,.09,20.2,1)
+  b(t*3.13,.002,-13.8,.95,.066,20.2,10)
+ }
+ // The single-storey wall returns at the corner, ahead of the apartments.
+ group('residential-corner',192,1,5.04)
+ masonry(-3.5,3.49,3.53,0,0,3.59)
+ roof(-3.5,3.49,3.61)
+ b(.32,1.28,.12,1.46,2.56,.18,iron)
+ b(.32,1.22,.21,1.25,2.4,.1,wood)
+ b(.32,2.96,.13,1.96,.42,.09,wall)
+ cage(-1.84,2.44)
  // Local +X looks west. North faces at 23, crossbar at 39–56, rear at 71.
  group('palace',121,1,36)
  const dark=iron
@@ -466,8 +529,8 @@ export function west(data,plate,kit,rand){
  }
  masonry(-31,-24,3.2);roof(-31,-24,3.25)
  for(let s of both){
-  group('flats'+s,s>0?229:237,s,12)
-  const width=s>0?60:25
+  group('flats'+s,s>0?226:237,s,12)
+  const width=s>0?66:25
   b(0,7.52,-3.61,width,15,7.22,s>0?wood:brick)
   run(-width/2,width/2,5,(u,j,d)=>{
    b(u,7.45,0,d*.64,14.9,1.69,s>0?cream:brick,.91+j%3*.044)
