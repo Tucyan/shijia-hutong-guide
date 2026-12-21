@@ -8,7 +8,7 @@
 
 - [x] **1. 胡同调研摘要（半页纸）**：[hutong-summary-half-page.md](../../01-research/hutong-summary-half-page.md)
 - [x] **2. 核心功能列表（优先级排序）**：[requirements-and-priority.md](../../02-plan/requirements-and-priority.md)
-- [x] **3. 系统架构简图（含 SQLite 4 表 DDL & REST API 契约）**：[design-spec.md](../../03-design/design-spec.md)
+- [x] **3. 系统架构简图（含 SQLite 4 张核心表 + 1 张扩展表 DDL & REST API 契约）**：[design-spec.md](../../03-design/design-spec.md)
 - [x] **4. 界面原型草图（5 个核心界面线框）**：[design-spec.md](../../03-design/design-spec.md)
 - [x] **5. 详细任务分配表（下午 `13:00–16:45` 排期）**：[task-allocation.md](../../02-plan/task-allocation.md)
 

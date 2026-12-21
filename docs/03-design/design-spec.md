@@ -49,7 +49,7 @@ flowchart TB
 
 ---
 
-## 2. 数据库设计（SQLite 4 张核心表）
+## 2. 数据库设计（SQLite 4 张核心表 + 1 张扩展表）
 
 对应指导书要求“3–4 张核心数据表”与 `7.3`「完整方案：SQLite 数据库」。以纯文本 `schema.sql` + `seed.sql` 维护，确保 Git diff 可读。
 
@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS pois (
   license_status TEXT NOT NULL
 );
 
--- 表 3：推荐路线与站点关联（routes + route_stops）
+-- 表 3：推荐路线（routes）
 CREATE TABLE IF NOT EXISTS routes (
   id TEXT PRIMARY KEY,                 -- 'R01' / 'R02'
   hutong_id TEXT NOT NULL REFERENCES hutongs(id),
@@ -115,6 +115,7 @@ CREATE TABLE IF NOT EXISTS routes (
   highlight_note TEXT NOT NULL
 );
 
+-- 表 4：路线站点关联（route_stops）
 CREATE TABLE IF NOT EXISTS route_stops (
   route_id TEXT NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
   stop_order INTEGER NOT NULL,
@@ -123,7 +124,7 @@ CREATE TABLE IF NOT EXISTS route_stops (
   PRIMARY KEY (route_id, stop_order)
 );
 
--- 表 4：用户收藏、打卡与随手笔记（user_marks · EXT-01）
+-- 扩展表 5：用户收藏、打卡与随手笔记（user_marks · EXT-01）
 CREATE TABLE IF NOT EXISTS user_marks (
   poi_id TEXT PRIMARY KEY REFERENCES pois(id) ON DELETE CASCADE,
   is_favorite INTEGER NOT NULL DEFAULT 0 CHECK (is_favorite IN (0,1)),
@@ -160,7 +161,7 @@ CREATE TABLE IF NOT EXISTS user_marks (
 |  一条史家胡同 · 半部中国近代史          东城区 · 726m(OSM 745.5m) |
 |  [开始路线导览]   [浏览 15 处院落]        [探索进度: 0 / 15]      |
 +---------------------------------------------------------------+
-| [KPI: 15处院落] [2条主题路线] [8处WGS-84实测] [1座免费博物馆]    |
+| [KPI: 15处院落] [2条主题路线] [8处OSM点位] [1座免费博物馆]    |
 +---------------------------------------------------------------+
 | 【历史脉络】1560 记载 · 东四南历史文化街区 · 秦思源声音博物馆      |
 | 【交通接驳】灯市口A口~108m | C口无障碍~250m | 东四C口~662m        |
