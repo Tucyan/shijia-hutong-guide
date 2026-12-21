@@ -1,0 +1,30 @@
+# 004 · Day 1 收口：低保真五屏线框导出与公开 GitHub 建仓
+
+- **日期与时段**：`2026-12-21 16:28` 起（Day 1 收口阶段）
+- **基线提交**：`2109930`（`main` 分支）
+- **关联需求**：`PROC-01`、`PROC-02`、`DOC-02`、`REQ-CORE-04`、`FUNC-CORE-01`~`04`、`FUNC-AUDIO-01`、`FUNC-VOXEL-01`、`FUNC-JOURNAL-01`、`FUNC-STAMP-01`、`ADR-003`、`ADR-004`
+
+## 目标与产出
+
+1. **五屏低保真线框重绘与 PNG 导出**：
+   - 将 [day1-prototype.html](../../03-design/day1-prototype.html) 重写为纯 HTML/CSS（零外链、零 JS）的简洁低保真线框板，仅保留结构框、说明文字与 3×2 总览排版（5 屏移动界面 + 图例/8 表底座/合规边界说明）。
+   - 同步纠正此前原型中的「OSM 实测坐标」误表述为「OSM 节点或面中心坐标（2 个 `osm_node` + 6 个 `osm_centroid`）」，并统一 `FUNC-AUDIO-01`（额外功能 · P1/P2 · 真机必测）、体素 3D「示意沙盘 · 非测绘复原」与电子印章「App 原创 · 非官方实体章」表述。
+   - 使用无头 Chrome（`1600×1900` @2x）导出 [day1-prototype-wireframe.png](../../03-design/day1-prototype-wireframe.png)（`3200×3800 px`，`1,493,079` bytes）。
+2. **Day 1 文档缺口收口**：
+   - 在 [requirements-and-priority.md](../../02-plan/requirements-and-priority.md) 补齐 4 类目标用户画像（U1–U4）与核心需求映射表；
+   - 在 [hutong-summary-half-page.md](../../01-research/hutong-summary-half-page.md) 补齐 4 类游客定位并明确语音播放为额外功能（非 P0 阻塞）；
+   - 清理 [daily-reports/day1.md](../daily-reports/day1.md) 内初版 Web/5 表口径与现行 RN/8 表口径的混杂，补录 `ADR-004`、体素实验与新版线框实测说明；
+   - 同步 [design-spec.md](../../03-design/design-spec.md)、[docs/README.md](../../README.md) 与 [00-course-requirements.md](../../00-course-requirements.md) 链接。
+3. **安全与仓库建仓**：
+   - 在 [.gitignore](../../../.gitignore) 增补 RN/Android 构建缓存、APK/AAB、签名 keystore、运行 `.db`/`.sqlite` 与用户拍照样本排除规则；
+   - 经 `gh auth status` 核验当前账号为 `Tucyan`，按用户指令新建公开 GitHub 仓库 `shijia-hutong-guide` 并推送 `main`。
+
+## 实际验证结果
+
+- **线框 PNG 视觉复核**：首次 `1600×1850` 导出发现底部页脚轻微裁切；调整为 `1600×1900` 并微调图例文字后二次导出，人工查看图像确认六格边框、中文文字与页脚完整无裁切。
+- **链接校验、提交状态与推送结果**：随本次提交复核并记录于终端输出（详见 `git log` 与远端仓库状态）。
+
+## 遗留与 Day 2 入口
+
+- 调研待补项（`H01-S029` 原页、线下地名志查档、SVG 示意图为 0）与本机 Android 环境变量缺口（`ANDROID_HOME`/`PATH`）保持透明挂账。
+- 尚未创建 RN 产品工程；获用户授权后进入 Day 2 配置环境、锁版脚手架、跑通 `Pixel_9a` 与 30 分钟体素 Spike。

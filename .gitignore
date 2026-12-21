@@ -26,3 +26,20 @@ coverage/
 
 # Generated binary archives (keep release zips out of git history unless tagged)
 release/*.zip
+
+# React Native / Android / Local SQLite / User photos (never commit)
+android/app/build/
+android/.gradle/
+.gradle/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+*.hprof
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+user-photos/

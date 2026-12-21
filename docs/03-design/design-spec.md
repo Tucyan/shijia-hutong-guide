@@ -203,7 +203,7 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 
 ## 3. 五个核心移动端界面原型（Day 1 交付物 4 · Android 竖屏）
 
-[打开移动端五屏 HTML 交互草图](day1-prototype.html)（离线单文件原型，桌面端以手机画框展示，支持 2 页 A4 横向五屏汇总打印；**仅作 Day 1 设计草图，非 RN 产品工程源码**）。
+[查看五屏低保真线框 HTML](day1-prototype.html) · [导出总览图 PNG](day1-prototype-wireframe.png)（单文件纯 HTML/CSS 零外链，仅用结构框与说明文字表达五屏布局、交互与合规边界，支持 A4 横向打印；**仅作 Day 1 设计草图，非 RN 产品工程源码**）。
 
 统一视觉语言：**宣纸米白 `#FAF7ED` + 青灰砖瓦 `#243C3C` + 朱漆门红 `#AC3926` + 衬线标题排版**（兼顾国潮文化气质与小红书高出片率）。
 
