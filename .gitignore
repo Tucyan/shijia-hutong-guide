@@ -43,3 +43,6 @@ local.properties
 *.sqlite
 *.sqlite3
 user-photos/
+
+# Local course submission bundles (keep out of git)
+作业交付/
