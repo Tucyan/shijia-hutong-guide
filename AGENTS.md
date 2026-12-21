@@ -6,7 +6,7 @@
 
 - 五天集中实训（每日下午 **`13:00–16:45`**，共 18.75 小时；Day 5 **`14:30–15:30`** 正式答辩），完成一套北京具体胡同数字化文化导览系统，解决“信息分散、导览体验单一、文化挖掘不足”痛点。
 - 核心必做：胡同概览、POI 列表与详情（Day 3 ≥8、Day 4 ≥10）、1–2 条推荐路线、基础搜索；正式文档合计 **≤10 页 A4**。总评（百分制）：平时 25 + 验收答辩 50 + 设计报告 25（详见 [课程要求矩阵](docs/00-course-requirements.md) 与 [成绩评定标准](docs/00-source/grading-criteria.md)）。
-- **当前阶段（2026-12-21）**：**选题与技术栈已确认** —— **史家胡同（`H01`）**（[ADR-001](docs/01-research/adr-001-topic-and-stack.md)）+ **前后端分离 `React + TypeScript + Vite + Node.js API + SQLite`（方案 B）**（[ADR-002](docs/01-research/adr-002-react-ts-node-sqlite.md)）。Day 1 文档基线齐备，**尚未创建产品工程代码，待用户授权后启动 Day 2 开发。**
+- **当前阶段（2026-12-21）**：**小组（机器人学院 软件2401B，3 人：冯子轩[组长]/王瑔涛/王子熙）、选题与技术栈已确认** —— **史家胡同（`H01`）**（[ADR-001](docs/01-research/adr-001-topic-and-stack.md)）+ **前后端分离 `React + TypeScript + Vite + Node.js API + SQLite`（方案 B）**（[ADR-002](docs/01-research/adr-002-react-ts-node-sqlite.md)）。Day 1 文档基线齐备，**尚未创建产品工程代码，待用户授权后启动 Day 2 开发。**
 
 ## 核心规范与决策权限
 

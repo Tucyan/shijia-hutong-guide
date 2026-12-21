@@ -15,7 +15,7 @@
 |---|---|---|---|
 | `REQ-BG-01` | MUST 针对北京胡同旅游信息分散、导览体验单一、文化挖掘不足提出数字化解决方案 | [候选调研](01-research/README.md)、[项目计划稿](02-plan/project-plan.md) | 已确认 |
 | `REQ-DATA-01` | MUST 选择北京一条具体胡同（原候选含南锣鼓巷、什刹海、烟袋斜街、五道营、杨梅竹斜街、史家胡同、砖塔胡同等） | [首轮对比](01-research/topic-comparison.md)、[ADR-001](01-research/adr-001-topic-and-stack.md) | **已确认（史家胡同）** |
-| `REQ-TEAM-01` | MUST 每组 1–3 人，按实际成员分工 | [分工表](02-plan/task-allocation.md)（3 逻辑角色） | 待确认实际人数 |
+| `REQ-TEAM-01` | MUST 每组 1–3 人，按实际成员分工 | [分工表](02-plan/task-allocation.md)（机器人学院 软件2401B：冯子轩[组长]/王瑔涛/王子熙） | **已确认（3 人）** |
 | `REQ-CORE-01` | MUST 五天完成从调研到演示全过程（每日下午 `13:00–16:45`，共 18.75 小时） | 第 3 节、每日进度报告 | 实施中（Day 1） |
 | `REQ-CORE-02` | MUST 优先完成核心功能，简化扩展 | [优先级表](02-plan/requirements-and-priority.md) | 已确认原则 |
 | `REQ-CORE-03` | MUST 每日迭代，响应变化 | 站会、进度报告与 `git log` | 实施中 |

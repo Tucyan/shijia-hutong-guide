@@ -2,7 +2,7 @@
 
 - **阶段**：Day 1（需求分析与设计日 · 下午 `13:00–16:45`）
 - **关联检查项**：`PROC-01`、`DAY1`
-- **当前状态**：**选题（史家胡同）与技术栈（方案 B：`React + TypeScript + Vite + Node.js API + SQLite`）已确认**；Day 1 五项交付物文档与过程体系全部落盘；尚未创建产品工程代码。
+- **当前状态**：**小组（3 人：冯子轩[组长]、王瑔涛、王子熙）、选题（史家胡同）与技术栈（方案 B：`React + TypeScript + Vite + Node.js API + SQLite`）均已确认**；Day 1 五项交付物文档与过程体系全部落盘；尚未创建产品工程代码。
 
 ## 1. 当日 5 项交付物核对
 
@@ -22,4 +22,4 @@
 ## 3. 风险、冲突与下一步
 
 - 详见 [H01 史家胡同记录](../../01-research/candidates/H01-shijia.md) 与 [风险预案](../risk-and-contingency.md)：47 号归属冲突、24 号午休与预约口径冲突、7 处门牌坐标待拾取、Commons 单图许可待核、Windows SQLite 驱动免编译选型（Day 2 重点验证）。
-- **下一步**：待用户明确小组人数及授权启动 Day 2 开发后，搭建 `client/` 与 `server/` 骨架并实现 `schema.sql`/`seed.sql`。
+- **下一步**：待用户授权启动 Day 2 开发后，搭建 `client/` 与 `server/` 骨架并实现 `schema.sql`/`seed.sql`。
