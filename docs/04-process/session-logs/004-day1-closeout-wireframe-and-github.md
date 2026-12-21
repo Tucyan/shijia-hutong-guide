@@ -28,3 +28,9 @@
 
 - 调研待补项（`H01-S029` 原页、线下地名志查档、SVG 示意图为 0）与本机 Android 环境变量缺口（`ANDROID_HOME`/`PATH`）保持透明挂账。
 - 尚未创建 RN 产品工程；获用户授权后进入 Day 2 配置环境、锁版脚手架、跑通 `Pixel_9a` 与 30 分钟体素 Spike。
+
+## 续记（`2026-12-21 17:30` · 修复图片资产 `H01-M011` 登记）
+
+- 按用户指令将提供的史家胡同导览铭牌风格修复图归档至 [docs/01-research/assets/shijia-hutong-plaque-map-restored.jpg](../../01-research/assets/shijia-hutong-plaque-map-restored.jpg)（`2000×611 px`，`265,619` bytes，SHA-256 已校验一致），新建资产卡片 [assets/README.md](../../01-research/assets/README.md)，并在 [source-register.md](../../01-research/source-register.md) 登记为 `H01-M011`、在 [poi-data-sheet.md](../../01-research/poi-data-sheet.md) 与 [01-research/README.md](../../01-research/README.md) 添加交叉索引（保持候选 POI 为 15）。
+- 图面 11 处标注已逐条与现有采集表核对，新增 `33/23/17/5` 号、`59` 号“清左翼宗学旧址”及 `8` 号“王子野”线索均标为**待核**（不写入定论）；`47` 号仅标傅作义，涉 `CF-01` 冲突。
+- 因原图出处、修复方式与许可授权待确认，且远端 GitHub 仓库当前为 `PUBLIC`，按 [asset-guidelines.md](../../01-research/asset-guidelines.md) 仅作**本地原子提交、暂未推送公开远端**，待用户确认许可后再决定是否推送或转存私有/忽略。

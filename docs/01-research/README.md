@@ -1,6 +1,6 @@
 # 调研工作流程
 
-当前按 [ADR-001](adr-001-topic-and-stack.md) 聚焦 [H01 史家胡同](candidates/H01-shijia.md)。核验时查[证据与冲突](research-guidelines.md)，整理数据时查[计数与入库](data-quality.md)、[坐标与路线](geospatial-guidelines.md)和[图片](asset-guidelines.md)。
+当前按 [ADR-001](adr-001-topic-and-stack.md) 聚焦 [H01 史家胡同](candidates/H01-shijia.md)。核验时查[证据与冲突](research-guidelines.md)，整理数据时查[计数与入库](data-quality.md)、[坐标与路线](geospatial-guidelines.md)和[图片](asset-guidelines.md)（调研参考图登记见 [assets/README.md](assets/README.md)）。
 
 ## 候选阶段流程
 
