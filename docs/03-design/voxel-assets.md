@@ -71,6 +71,12 @@
 
 WebView → RN 使用 `selectPoi(poiId)`、`fallback2D(reason)`，RN → WebView 使用 `focusPoi(poiId)`、`resetCamera()`。按方向、消息类型和当前 POI 白名单验证。详情由 RN 打开，文字讲稿始终可用。两种视图均常驻「示意沙盘 · 非测绘复原」。
 
+### `VoxelView` 位置直入契约（2026-12-22 晚补充）
+
+- 首页点击「进入漫游」须**直接根据当前地图角色纵向位置进入体素 3D 世界**，向东游览，**不固定西口、不吸附最近点、不经过 2.5D 选站页**；退出时恢复角色位置与地图视野。
+- `VoxelView` 可选 props：`startProgress?: number`（`0` = 西口、`1` = 东口，由地图实际角色活动范围 `[LANE_TOP_BOUND, LANE_BOTTOM_BOUND]` 线性换算）与 `onProgress?: (progress: number) => void`。
+- 当传入 `startProgress` 时，原生 `VoxelView` / 离线网页应优先以该归一化位置朝东初始化视角，而非发送 `focusPoi` 强制吸附到某个点位；仅加载/渲染失败或超时才降级为 2.5D 等距视图。
+
 ## 交接顺序
 
 R3 交付独立模型、配色和来源说明，R2 汇总场景清单与桥接，按[三人分工](../02-plan/task-allocation.md)复核 POI。先以一处示例跑通离线加载、选取和降级，再扩展廊道。按[阶段检查](../04-process/quality-gates.md)和 [IT-09](../04-process/tests/integration-test-day3.md)留证。

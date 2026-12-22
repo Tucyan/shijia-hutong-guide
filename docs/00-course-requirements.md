@@ -1,6 +1,6 @@
 # 课程要求与全流程追溯矩阵
 
-**当前阶段：Day 2 进行中（最新需求口径见 [ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md) + [ADR-006](01-research/adr-006-free-roam-cancel-routes-filters.md)：全局小游戏风 UI、**取消推荐路线/路线章/路线筛选**并改为**仅西向东单向沿街漫游（东段资料不全待后续，不允许换向倒退或循环）**、图鉴与交互仅限 `verified` 10 点（**含 47/45/11 号，不含 42 号**）且各配独立图标、图鉴支持**原地展开/收起故事无需打卡**、实拍图位仅用纯色矩形占位、**本期不做录音**、**安卓仅用模拟器**；原始课程推荐路线要求与偏离风险已保留。重启前已在模拟器验证 **Release 飞行模式首页（但为旧 UI）**，最新版与旧筛选/路线/双向控件清理处于**待验**状态）。**
+**当前阶段：Day 2 进行中（最新需求口径见 [ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md) + [ADR-006](01-research/adr-006-free-roam-cancel-routes-filters.md)：全局小游戏风 UI、**取消推荐路线/路线章/路线筛选**并改为**仅西向东单向沿街漫游（东段资料不全待后续，不允许换向倒退或循环）**、**点「进入漫游」从首页角色当前世界纵向位置直接进入体素 3D 世界向东游览（不固定西口、不吸附最近点、不经过 2.5D 选站页；仅加载失败降级 2.5D；退出恢复角色与地图视野）**、图鉴与交互仅限 `verified` 10 点（**含 47/45/11 号，不含 42 号**）且各配独立图标、图鉴支持**原地展开/收起故事无需打卡**、实拍图位仅用纯色矩形占位、**本期不做录音**、**安卓仅用模拟器**；原始课程推荐路线要求与偏离风险已保留。重启前已在模拟器验证 **Release 飞行模式首页（但为旧 UI）**，最新版处于**待验**状态）。**
 
 - 选题：**史家胡同（`H01`）** 已确认（[ADR-001](01-research/adr-001-topic-and-stack.md)）；
 - 产品定位与技术栈：**面向部署上线的安卓移动 App · `React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步 API 预留，本期不扩张）** 已确认（[ADR-003](01-research/adr-003-react-native-android.md)，替代 [ADR-002](01-research/adr-002-react-ts-node-sqlite.md)）；
@@ -44,7 +44,7 @@
 | `FUNC-UX-03` | MUST 文字内容展示 | 全局轻治愈小游戏风、京味宣纸高对比度排版、开放与礼仪/隐私提醒；对外展示隐藏内部待核标签，争议条目底注免责声明 | `IT-02` | 已编码（待模拟器验） |
 | `FUNC-UX-04` | MUST 基本错误处理 | `AppDataProvider` 初始化失败重试、权限拒绝降级、SQLite 异常恢复、3D WebView 异常/8s 超时自动降级 2.5D、空搜索/空手记态、`VoxelErrorBoundary` | `IT-04`、`IT-05b`、`ST-04a/b/c` | 已编码（待模拟器验） |
 | `FUNC-AUDIO-01` | COULD/额外功能（P1/P2） | 语音播报（原计划录音文件实现）：**本期不做录音**（无录音素材、无真机测试条件），界面已移除音频播放按钮；`seed.sql` 保留 `audio_kind='recorded_audio'`、`audio_path=NULL`，保留 `audio_script` 文字讲解稿可读 | `IT-08`（不适用/延后） | **已裁剪（本期不做，文字稿保留）** |
-| `FUNC-VOXEL-01` | P1 体素胡同 3D 游览 | **漫游中**页离线 `ShijiaVoxelWebView`（`assets/web3d/index.html`）+ 外网拦截（`403`）+ `VoxelFallback2D` 等距 SVG 降级 + **仅西向东单向沿街漫游（东段资料不全待后续，不允许换向倒退或循环，无推荐路线切换）**；标「示意沙盘 · 非测绘复原」，白名单校验 `verified` 10 点 | [资产契约](03-design/voxel-assets.md)、`IT-09` | 待按单向口径收口与模拟器验 |
+| `FUNC-VOXEL-01` | P1 体素胡同 3D 游览 | **漫游中**页：点击「进入漫游」从首页角色当前世界纵向位置按实际活动范围换算 `startProgress`（`0` 西口、`1` 东口）**直接进入**离线 `ShijiaVoxelWebView`（`assets/web3d/index.html`）向东游览，**不固定西口、不吸附最近点、不经过 2.5D 选站页**；仅加载/渲染失败或 8s 超时时降级 `VoxelFallback2D` 等距 SVG；退出恢复首页角色位置与地图视野；保留介绍/打卡可达与系统返回正确；支持 `onProgress` 回传，拦截外网请求（`403`），标「示意沙盘 · 非测绘复原」，白名单校验 `verified` 10 点 | [资产契约](03-design/voxel-assets.md)、`IT-09` | 入口已接线（待原生补齐 `startProgress`/`onProgress` 与模拟器验） |
 | `FUNC-JOURNAL-01` | P1 漫游手记与模板一键导出 | **手记**页图文记录 CRUD（SQLite 持久化 + 拍照/相册选图 + 贴纸，不强制关联路线）+ **手记导出页** 2 套社交模板（报刊特刊/拍立得 `3:4`）+ 复制文案 + `ShijiaMedia.captureAndExportView` 保存相册/系统分享 | `ST-06` | 已编码（待模拟器验） |
 | `FUNC-STAMP-01` | P1 电子拍照打卡图鉴（可选纪念） | **图鉴**页仅展示核验 10 点（含 47/45/11，不含 42）各独立图标与原创矢量印章（**取消路线章与筛选条，支持原地展开/收起故事无需打卡**；标「App 原创 · 非官方实体章」）+ 可选拍照/相册打卡（`ShijiaMedia`）+ 隐私提示 + 长图导出 | `ST-07` | 并行去筛选中（待模拟器验） |
 

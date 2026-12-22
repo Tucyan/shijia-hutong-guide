@@ -462,7 +462,7 @@
           <tr><td>必做</td><td>导航与异常处理</td><td>全部页面</td><td>五页面往返与安卓返回键、初始化失败重试、权限拒绝提示、空状态兜底</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
           <tr><td>特色</td><td>可选电子打卡</td><td>图鉴</td><td>原创矢量印章（无路线章）、拍照/相册/跳过打卡、隐私提示、图鉴长图导出</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
           <tr><td>特色</td><td>漫游手记与导出</td><td>手记 / 导出页</td><td>图文手记增删改查、心情标签、贴纸；2 套 3:4 模板导出与复制配文</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
-          <tr><td>特色</td><td>离线体素 3D 沙盘</td><td>漫游中</td><td>内置离线街景页，拦截外网请求；出错或超时自动切到 2.5D 等距视图</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
+          <tr><td>特色</td><td>离线体素 3D 沙盘</td><td>漫游中</td><td>从当前地图角色位置直入 3D 向东游览（不固定西口、不吸附最近点、不经 2.5D 选站页）；仅失败/超时降级 2.5D，退出恢复角色与视野</td><td><span class="tag tag-coded">入口已接·待验</span></td></tr>
           <tr><td>不做</td><td>录音讲解播放</td><td>—</td><td>无授权录音素材且无真机环境，本期不做音频播放，保留文字讲解稿</td><td><span class="tag tag-off">本期不做</span></td></tr>
           <tr><td>后续</td><td>云端同步与分享 SDK</td><td>—</td><td>只读云端内容同步、微信等直连分享、商店上架等留在后续版本</td><td><span class="tag tag-off">后续规划</span></td></tr>
         </tbody>
@@ -959,10 +959,10 @@
             </td>
           </tr>
           <tr>
-            <td><strong>4. 漫游中</strong><br><span class="mini-note">仅西向东单向</span></td>
+            <td><strong>4. 漫游中</strong><br><span class="mini-note">直入体素·西向东</span></td>
             <td>主页底部「进入漫游」</td>
             <td>
-              可拖动旋转、缩放胡同体素风格街景，沿史家胡同主街<strong>仅按西向东单向推进</strong>浏览 10 处已核验院落（<strong>东段资料不全待后续，不允许换向、倒退或循环回起点</strong>），并阅读<strong>文字讲解稿</strong>。本期<strong>不提供推荐路线切换、路线筛选与录音播放</strong>，界面无音频按钮；无法渲染 3D 时自动切至 2.5D 等距矢量视图。
+              按首页角色<strong>当前世界纵向位置直接进入体素 3D 街景向东游览</strong>（不固定西口、不吸附最近点、不经过 2.5D 选站页），浮层保留「介绍」与「打卡」入口，退出恢复角色与地图视野。沿街<strong>仅西向东单向推进</strong>（<strong>东段资料不全待后续，不允许换向、倒退或循环回起点</strong>），<strong>无推荐路线切换、路线筛选与录音播放</strong>；仅加载失败或超时时自动降级 2.5D 等距矢量视图。
             </td>
           </tr>
           <tr>
@@ -979,7 +979,7 @@
       <div class="box accent">
         <p style="margin:0;">
           <strong>第一步：</strong>打开主页，查看「胡同概览」了解地铁接驳与 24 号馆规则，用搜索框查找感兴趣的院落；<br>
-          <strong>第二步：</strong>进入「漫游中」沿主街仅西向东单向漫游（东段待后续，禁止换向倒退或循环），浏览示意沙盘和文字讲解稿；<br>
+          <strong>第二步：</strong>移动角色至任意街段后点「进入漫游」，直接按当前地图位置进入体素 3D 向东游览（不固定西口、不吸附最近点、不经 2.5D 选站页；退出恢复角色与地图视野）；<br>
           <strong>第三步：</strong>在「图鉴」里直接展开/收起任意院落故事（无需打卡），也可按兴趣打卡点亮 10 处独立原创印章；<br>
           <strong>第四步：</strong>在「手记」写下当日感受，进入「手记导出页」挑一套 3:4 模板，复制文案并导出分享图片。
         </p>

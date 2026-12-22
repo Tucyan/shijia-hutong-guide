@@ -7,7 +7,7 @@
 | `R-TECH-01` | 外部地图 API 需要密钥、配额或断网空白 | 高 | 不依赖高德/百度 JS API 与在线瓦片 | 自研 **`react-native-svg` 俯视简约矢量地图**（OSM `WGS-84` 投影，断网可用） |
 | `R-TECH-02` | 实拍图片授权不全或外链失效 | 中 | 本期实拍图位统一采用**无字纯色矩形占位**（`SpotPhotoPlaceholder`），每点配独立矢量图标，不依赖外链 | 上线期再逐张核验授权实拍替换 |
 | `R-TECH-03` | `ANDROID_HOME` 未配置、Gradle 下载慢、模拟器启动失败或 NDK 冲突 | 高（影响 Day 3/4 验收） | 国内镜像、显式锁定 `ndkVersion`，零新增第三方 Maven 原生依赖，重试 ≤3 次 | 单命令超时交由用户处理；若模拟器暂无法渲染 WebGL，启用 `VoxelFallback2D` 保证核心演示 |
-| `R-TECH-04` | **体素胡同 3D** WebGL 黑屏、掉帧、超时或渲染崩溃 | 高 | `ShijiaVoxelWebView` 加载离线 `assets/web3d/index.html` 并拦截外网（403）；内置 8 秒超时检测与 `VoxelErrorBoundary` | 自动切换 **2.5D 等距体素矢量 SVG（`VoxelFallback2D`）**，保留点击联动与文字讲解稿 |
+| `R-TECH-04` | **体素胡同 3D** WebGL 黑屏、掉帧、超时或渲染崩溃 | 高 | 首页点「进入漫游」直入 `ShijiaVoxelWebView`（离线 `assets/web3d/index.html` 拦外网 403，按 `startProgress` 定位）；仅在失败/8 秒超时/`VoxelErrorBoundary` 异常时降级 | 自动切换 **2.5D 等距体素矢量 SVG（`VoxelFallback2D`）**，保留介绍/打卡联动与退出恢复首页视野 |
 | `R-TECH-05` | **语音播报（已裁剪）**：无录音素材、无真机测试条件，音频路径/焦点风险高 | 已规避（低） | 2026-12-22 决定**本期不做录音**，界面移除音频播放按钮，`audio_path` 置 `NULL` | 保留完整可读文字讲解稿（`audio_script`）；待后续有真机与授权素材时再立项 |
 | `R-TECH-06` | **仅用安卓模拟器（无真机）**：无物理摄像头、权限拒绝或系统分享菜单差异 | 中 | 兼容 Android 13+ 分区媒体权限，拍照弹窗提供**相册选图兜底**与跳过选项 | 拒绝权限友好提示不崩溃；模拟器内提前放入合规样例图测试相册流程 |
 | `R-TECH-07` | 种子更新误删用户收藏/打卡/手记或 `.db` 污染 Git | 高 | 外键设 `ON DELETE RESTRICT`，种子用事务内非破坏式 `ON CONFLICT DO UPDATE`；`.db` 与照片不入库 | 模拟器联调前验证重复 `init()` 后用户数据完好 |
