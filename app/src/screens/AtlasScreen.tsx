@@ -568,6 +568,7 @@ export function AtlasScreen({
                   placeholderColor={getPlaceholderColor(activeSpot.id)}
                   photos={activePhotos}
                   isStamped={activeIsLit}
+                  latestStamp={appData?.latestStampByPoi?.[activeSpot.id]}
                   requireVoxelPhoto={requireVoxelPhoto}
                   onAddPhoto={source =>
                     handleSpotAddPhoto(activeSpot.id, source)

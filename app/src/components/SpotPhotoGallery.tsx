@@ -15,6 +15,8 @@ import { COLORS, RADII, SERIF_FONT, SHADOWS } from '../theme/tokens';
 import { GameButton } from './GamePrimitives';
 import { CameraIcon } from './icons/HutongIcons';
 import { SpotPhotoPlaceholder } from './SpotPhotoPlaceholder';
+import { SouvenirCard, getSouvenir } from './SouvenirCard';
+import type { StampRecord } from '../db/types';
 
 interface SpotCoverThumbnailProps {
   coverUri: string | null;
@@ -107,6 +109,7 @@ interface SpotPhotoManagerProps {
   placeholderColor: string;
   photos: string[];
   isStamped: boolean;
+  latestStamp?: StampRecord;
   requireVoxelPhoto?: boolean;
   onAddPhoto: (source: 'camera' | 'album') => Promise<AddPoiPhotoResult>;
   onDeletePhoto: (photoUri: string) => Promise<void>;
@@ -131,6 +134,7 @@ export function SpotPhotoManager({
   placeholderColor,
   photos,
   isStamped,
+  latestStamp,
   requireVoxelPhoto = false,
   onAddPhoto,
   onDeletePhoto,
@@ -153,12 +157,14 @@ export function SpotPhotoManager({
     setMode(next);
   };
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [failedUris, setFailedUris] = useState<Record<string, true>>({});
 
   useEffect(() => {
     setError('');
     setSelected(null);
     setViewerIndex(null);
+    setPreviewUri(null);
     setFailedUris({});
   }, [spotId]);
 
@@ -223,6 +229,15 @@ export function SpotPhotoManager({
     viewerIndex !== null && viewerIndex >= 0 && viewerIndex < photos.length
       ? photos[viewerIndex]
       : null;
+  const souvenir =
+    activeViewerUri && isStamped && !failedUris[activeViewerUri]
+      ? getSouvenir(spotId, latestStamp, activeViewerUri)
+      : null;
+  const previewing = !!souvenir && previewUri === activeViewerUri;
+  const closeViewer = () => {
+    setPreviewUri(null);
+    if (!previewing) setViewerIndex(null);
+  };
 
   return (
     <View style={styles.section}>
@@ -400,96 +415,114 @@ export function SpotPhotoManager({
         visible={activeViewerUri !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setViewerIndex(null)}
+        onRequestClose={closeViewer}
       >
-        <Pressable
-          style={styles.viewerBackdrop}
-          onPress={() => setViewerIndex(null)}
-        >
-          <Pressable style={styles.viewerCard} onPress={() => {}}>
-            <View style={styles.viewerHeader}>
-              <View style={styles.viewerTitleWrap}>
-                <Text style={styles.viewerTitle} numberOfLines={1}>
-                  {spotTitle}
-                </Text>
-                <View style={styles.viewerMetaRow}>
-                  <Text style={styles.viewerCounter}>
-                    {(viewerIndex ?? 0) + 1} / {photos.length}
-                  </Text>
-                  {viewerIndex === 0 ? (
-                    <View style={styles.viewerCoverBadge}>
-                      <Text style={styles.viewerCoverBadgeText}>封面</Text>
+        <Pressable style={styles.viewerBackdrop} onPress={closeViewer}>
+          <ScrollView
+            style={styles.viewerCard}
+            contentContainerStyle={styles.viewerContent}
+          >
+            {previewing && souvenir ? (
+              <SouvenirCard
+                key={souvenir.uri}
+                {...souvenir}
+                onBack={closeViewer}
+              />
+            ) : (
+              <>
+                <View style={styles.viewerHeader}>
+                  <View style={styles.viewerTitleWrap}>
+                    <Text style={styles.viewerTitle} numberOfLines={1}>
+                      {spotTitle}
+                    </Text>
+                    <View style={styles.viewerMetaRow}>
+                      <Text style={styles.viewerCounter}>
+                        {(viewerIndex ?? 0) + 1} / {photos.length}
+                      </Text>
+                      {viewerIndex === 0 ? (
+                        <View style={styles.viewerCoverBadge}>
+                          <Text style={styles.viewerCoverBadgeText}>封面</Text>
+                        </View>
+                      ) : null}
                     </View>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="关闭大图预览"
+                    hitSlop={10}
+                    onPress={() => setViewerIndex(null)}
+                  >
+                    <Text style={styles.viewerClose}>×</Text>
+                  </Pressable>
+                </View>
+
+                <View style={styles.viewerStage}>
+                  {activeViewerUri ? (
+                    failedUris[activeViewerUri] ? (
+                      <Text style={styles.viewerBrokenText}>
+                        图片暂无法加载，可在相册中移除后重新添加
+                      </Text>
+                    ) : (
+                      <Image
+                        source={{ uri: activeViewerUri }}
+                        resizeMode="contain"
+                        testID="atlas-viewer-image"
+                        onError={() =>
+                          setFailedUris(prev => ({
+                            ...prev,
+                            [activeViewerUri]: true,
+                          }))
+                        }
+                        style={styles.viewerImage}
+                      />
+                    )
                   ) : null}
                 </View>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="关闭大图预览"
-                hitSlop={10}
-                onPress={() => setViewerIndex(null)}
-              >
-                <Text style={styles.viewerClose}>×</Text>
-              </Pressable>
-            </View>
 
-            <View style={styles.viewerStage}>
-              {activeViewerUri ? (
-                failedUris[activeViewerUri] ? (
-                  <Text style={styles.viewerBrokenText}>
-                    图片暂无法加载，可在相册中移除后重新添加
-                  </Text>
-                ) : (
-                  <Image
-                    source={{ uri: activeViewerUri }}
-                    resizeMode="contain"
-                    testID="atlas-viewer-image"
-                    onError={() =>
-                      setFailedUris(prev => ({
-                        ...prev,
-                        [activeViewerUri]: true,
-                      }))
+                <View style={styles.viewerControls}>
+                  <GameButton
+                    label="上一张"
+                    variant="paper"
+                    compact
+                    disabled={viewerIndex === null || viewerIndex <= 0}
+                    onPress={() =>
+                      setViewerIndex(i => (i !== null && i > 0 ? i - 1 : i))
                     }
-                    style={styles.viewerImage}
+                    style={styles.flexBtn}
                   />
-                )
-              ) : null}
-            </View>
-
-            <View style={styles.viewerControls}>
-              <GameButton
-                label="上一张"
-                variant="paper"
-                compact
-                disabled={viewerIndex === null || viewerIndex <= 0}
-                onPress={() =>
-                  setViewerIndex(i => (i !== null && i > 0 ? i - 1 : i))
-                }
-                style={styles.flexBtn}
-              />
-              <GameButton
-                label="下一张"
-                variant="paper"
-                compact
-                disabled={
-                  viewerIndex === null || viewerIndex >= photos.length - 1
-                }
-                onPress={() =>
-                  setViewerIndex(i =>
-                    i !== null && i < photos.length - 1 ? i + 1 : i,
-                  )
-                }
-                style={styles.flexBtn}
-              />
-              <GameButton
-                label="关闭"
-                variant="vermilion"
-                compact
-                onPress={() => setViewerIndex(null)}
-                style={styles.flexBtn}
-              />
-            </View>
-          </Pressable>
+                  <GameButton
+                    label="下一张"
+                    variant="paper"
+                    compact
+                    disabled={
+                      viewerIndex === null || viewerIndex >= photos.length - 1
+                    }
+                    onPress={() =>
+                      setViewerIndex(i =>
+                        i !== null && i < photos.length - 1 ? i + 1 : i,
+                      )
+                    }
+                    style={styles.flexBtn}
+                  />
+                  <GameButton
+                    label="关闭"
+                    variant="vermilion"
+                    compact
+                    onPress={() => setViewerIndex(null)}
+                    style={styles.flexBtn}
+                  />
+                </View>
+                {souvenir && (
+                  <GameButton
+                    label="制作纪念照"
+                    compact
+                    testID="atlas-souvenir"
+                    onPress={() => setPreviewUri(souvenir.uri)}
+                  />
+                )}
+              </>
+            )}
+          </ScrollView>
         </Pressable>
       </Modal>
     </View>
@@ -617,9 +650,12 @@ const styles = StyleSheet.create({
     borderRadius: RADII.panel,
     borderWidth: 2,
     borderColor: COLORS.woodLight,
+    flexGrow: 0,
+    ...SHADOWS.floating,
+  },
+  viewerContent: {
     padding: 14,
     gap: 10,
-    ...SHADOWS.floating,
   },
   viewerHeader: {
     flexDirection: 'row',
