@@ -120,8 +120,9 @@ describe('离线 SQL 资源与导出契约', () => {
       path.join(__dirname, '../src/db/seed.sql'),
       'utf8',
     );
-    expect(SCHEMA_SQL).toBe(schemaDisk);
-    expect(SEED_SQL).toBe(seedDisk);
+    // Git 在 Windows 上可能将工作区文本检出为 CRLF，内嵌 SQL 使用 LF。
+    expect(SCHEMA_SQL).toBe(schemaDisk.replace(/\r\n/g, '\n'));
+    expect(SEED_SQL).toBe(seedDisk.replace(/\r\n/g, '\n'));
   });
 
   test('导出 Verified 十点集合与原语接口签名完整', () => {
