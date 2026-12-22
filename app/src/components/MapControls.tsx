@@ -9,11 +9,11 @@ import {
 } from 'react-native';
 import Svg, { Circle, Line, Rect } from 'react-native-svg';
 import {
-  MAP_SPOTS,
+  DISPLAY_SPOTS,
   MAP_WORLD,
   SOUTH_JUNCTIONS,
-  isDisplaySpot,
 } from '../data/hutongPreviewData';
+import { getMapPlacementForSpot } from './icons/MapArtwork';
 import { COLORS } from '../theme/tokens';
 
 interface JoystickProps {
@@ -228,21 +228,23 @@ export function HutongMiniMap({
             strokeWidth={Math.max(1, width * sy)} />
         ))}
 
-        {/* 首页互动地标（仅 verified 展示集） */}
-        {MAP_SPOTS.filter(spot => isDisplaySpot(spot.id)).map(spot => {
-          if (!spot.mapNode) {
+        {/* 首页互动地标（全十点：实心点=OSM 参考，空心环=相对示意 47/45/11 号） */}
+        {DISPLAY_SPOTS.map(spot => {
+          const placement = getMapPlacementForSpot(spot);
+          if (!placement) {
             return null;
           }
           const isSel = spot.id === selectedSpotId;
+          const color = isSel ? COLORS.ginkgoGold : COLORS.vermilion;
           return (
             <Circle
               key={spot.id}
-              cx={spot.mapNode.x * sx}
-              cy={spot.mapNode.y * sy}
-              r={isSel ? 3 : 2}
-              fill={isSel ? COLORS.ginkgoGold : COLORS.vermilion}
-              stroke="#FFFFFF"
-              strokeWidth={0.6}
+              cx={placement.node.x * sx}
+              cy={placement.node.y * sy}
+              r={isSel ? 3 : placement.isSchematic ? 1.9 : 2.1}
+              fill={placement.isSchematic && !isSel ? '#FFFFFF' : color}
+              stroke={placement.isSchematic && !isSel ? '#4F626C' : '#FFFFFF'}
+              strokeWidth={placement.isSchematic && !isSel ? 0.9 : 0.6}
             />
           );
         })}

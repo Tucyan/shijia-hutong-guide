@@ -19,7 +19,6 @@ import Svg, {
 import {
   DISPLAY_SPOTS,
   FRONTAGE_RANGES,
-  HUTONG_ROUTES,
   HUTONG_SPOTS,
   MAP_SPOTS,
   MAP_WORLD,
@@ -28,7 +27,12 @@ import {
 } from '../data/hutongPreviewData';
 import { COLORS } from '../theme/tokens';
 
-import { Landmark, Traveler, Tree } from './icons/MapArtwork';
+import {
+  Landmark,
+  Traveler,
+  Tree,
+  getMapPlacementForSpot,
+} from './icons/MapArtwork';
 
 const SANS_FONT =
   Platform.OS === 'web'
@@ -37,7 +41,8 @@ const SANS_FONT =
 
 interface HutongVectorMapProps {
   selectedSpotId: string | null;
-  activeRouteId?: 'R01' | 'R02' | null;
+  /** 已打卡 verified 点位 ID，用于在地图地标上显示小印角标 */
+  stampedIds?: string[];
   onSelectSpot: (spotId: string) => void;
   playerX: number;
   playerY: number;
@@ -56,41 +61,42 @@ const LANE_RIGHT = MAP_WORLD.laneX + MAP_WORLD.laneWidth / 2;
 /**
  * 细长比例全街 2.5D 建筑矢量地图（540 × 1960 世界坐标）
  * 方向：上东（东口·朝阳门南小街）· 下西（西口·东四南大街）· 左北 · 右南
- * 平移通过 GPU translateX / translateY，缩放通过显式宽高（无 transformOrigin 平台差异）
+ * - 全部 10 处 verified 点位均可点击交互：7 处有 OSM 参考锚点，3 处（47/45/11号）仅相对示意并标注“示意”
+ * - 42 号等非 verified 点位仅作普通门牌参照，不可点击、无特殊地标图标
+ * - 已完全取消路线高亮虚线
  */
-const INTERACTIVE_MAP_SPOTS = MAP_SPOTS.filter(spot => isDisplaySpot(spot.id));
+export const ALL_INTERACTIVE_MAP_SPOTS = DISPLAY_SPOTS.map(spot => {
+  const placement = getMapPlacementForSpot(spot);
+  return placement ? { spot, ...placement } : null;
+}).filter(
+  (
+    item,
+  ): item is {
+    spot: (typeof DISPLAY_SPOTS)[number];
+    node: NonNullable<ReturnType<typeof getMapPlacementForSpot>>['node'];
+    isSchematic: boolean;
+  } => item !== null,
+);
+
 const REFERENCE_MAP_SPOTS = MAP_SPOTS.filter(spot => !isDisplaySpot(spot.id));
+const PLAIN_FRONTAGE_RANGES = FRONTAGE_RANGES.filter(
+  range => !isDisplaySpot(range.id),
+);
 
 const MapWorldSvg = React.memo(function MapWorldSvg({
   selectedSpotId,
-  activeRouteId,
+  stampedIds = [],
   onSelectSpot,
   renderW,
   renderH,
 }: {
   selectedSpotId: string | null;
-  activeRouteId?: 'R01' | 'R02' | null;
+  stampedIds?: string[];
   onSelectSpot: (spotId: string) => void;
   renderW: number;
   renderH: number;
 }) {
-  const activeRouteMappedYs = useMemo(() => {
-    if (!activeRouteId) {
-      return [] as number[];
-    }
-    const route = HUTONG_ROUTES.find(r => r.id === activeRouteId);
-    if (!route) {
-      return [] as number[];
-    }
-    return route.stopIds
-      .filter(isDisplaySpot)
-      .map(id => DISPLAY_SPOTS.find(s => s.id === id)?.mapNode?.y)
-      .filter((y): y is number => typeof y === 'number')
-      .sort((a, b) => b - a);
-  }, [activeRouteId]);
-
-  const routeColor =
-    activeRouteId === 'R02' ? COLORS.pine : COLORS.vermilion;
+  const stampedSet = useMemo(() => new Set(stampedIds), [stampedIds]);
 
   return (
     <Svg
@@ -191,6 +197,19 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         </G>
       ))}
 
+      {/* 路中柔和行进方向折线提示（固定西→东向上指示） */}
+      {[295, 520, 820, 1080, 1340, 1690].map(cy => (
+        <Path
+          key={`dir-${cy}`}
+          d={`M${MAP_WORLD.laneX - 7} ${cy + 4}L${MAP_WORLD.laneX} ${cy - 4}L${MAP_WORLD.laneX + 7} ${cy + 4}`}
+          fill="none"
+          stroke="#B4C6C1"
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
+
       {/* 路中竖排地名（沿全街分散出现两次，避免滑到东段丢失方向感） */}
       {[640, 1495].map(baseY => (
         <G
@@ -262,16 +281,7 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           strokeWidth={0.9}
         />
         <Rect x={136} y={366} width={68} height={46} fill="#F4F6F2" />
-        <Rect
-          x={62}
-          y={456}
-          width={166}
-          height={74}
-          rx={4}
-          fill="#FFFFFF"
-          stroke="#DFE4DE"
-          strokeWidth={0.9}
-        />
+        {/* 456–530 区间留给北侧 11 号历史建筑示意地标 */}
         <Rect
           x={92}
           y={608}
@@ -455,7 +465,7 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           <Circle cx={-5} cy={11} r={1.6} />
         </G>
       ))}
-      {FRONTAGE_RANGES.map(({ id, x, y, width, height }) => (
+      {PLAIN_FRONTAGE_RANGES.map(({ id, x, y, width, height }) => (
         <G key={id} transform={`translate(${x} ${y})`}>
           <Rect
             x={-width / 2}
@@ -479,7 +489,7 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           </SvgText>
         </G>
       ))}
-      {/* 非 verified 展示集的有坐标院落（如 42 号）保留为不可交互街景参照 */}
+      {/* 非 verified 展示集的有坐标院落（42号）严格只作普通门牌，不可交互 */}
       {REFERENCE_MAP_SPOTS.map(spot => {
         if (!spot.mapNode) {
           return null;
@@ -510,38 +520,16 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           </G>
         );
       })}
-      {/* 路线高亮虚线（仅串联当前路线内 verified 且具坐标站点） */}
-      {activeRouteMappedYs.length >= 2 && (
-        <G opacity={0.85}>
-          <Line
-            x1={MAP_WORLD.laneX}
-            y1={activeRouteMappedYs[0]}
-            x2={MAP_WORLD.laneX}
-            y2={activeRouteMappedYs[activeRouteMappedYs.length - 1]}
-            stroke={routeColor}
-            strokeWidth={4}
-            strokeDasharray="8 7"
-            strokeLinecap="round"
-          />
-          {activeRouteMappedYs.map(y => (
-            <Circle
-              key={`rt-${y}`}
-              cx={MAP_WORLD.laneX}
-              cy={y}
-              r={5.5}
-              fill={routeColor}
-              stroke="#FFFFFF"
-              strokeWidth={1.6}
-            />
-          ))}
-        </G>
-      )}
-      {INTERACTIVE_MAP_SPOTS.map(spot => (
+      {/* 全部 10 处 verified 地标（7 处 OSM 参考 + 3 处 47/45/11 号相对示意） */}
+      {ALL_INTERACTIVE_MAP_SPOTS.map(({ spot, node, isSchematic }) => (
         <Landmark
           key={spot.id}
           spot={spot}
+          nodeOverride={node}
+          isSchematic={isSchematic}
           font={SANS_FONT}
           selected={selectedSpotId === spot.id}
+          stamped={stampedSet.has(spot.id)}
           onSelect={onSelectSpot}
         />
       ))}
@@ -575,7 +563,7 @@ function getTouchMidpoint(evt: GestureResponderEvent): {
 
 export function HutongVectorMap({
   selectedSpotId,
-  activeRouteId,
+  stampedIds,
   onSelectSpot,
   playerX,
   playerY,
@@ -585,9 +573,9 @@ export function HutongVectorMap({
   onPanBy,
   onZoomAt,
 }: HutongVectorMapProps) {
-  const nearby = INTERACTIVE_MAP_SPOTS.find(
-    spot => spot.mapNode && Math.abs(spot.mapNode.y - playerY) < 15,
-  );
+  const nearby = ALL_INTERACTIVE_MAP_SPOTS.find(
+    item => Math.abs(item.node.y - playerY) < 18,
+  )?.spot;
   const renderW = Math.round(MAP_WORLD.width * scale);
   const renderH = Math.round(MAP_WORLD.height * scale);
 
@@ -737,7 +725,7 @@ export function HutongVectorMap({
       >
         <MapWorldSvg
           selectedSpotId={selectedSpotId}
-          activeRouteId={activeRouteId}
+          stampedIds={stampedIds}
           onSelectSpot={onSelectSpot}
           renderW={renderW}
           renderH={renderH}

@@ -1,5 +1,16 @@
 import React from 'react';
-import Svg, { Circle, Ellipse, G, Path, Rect, Text } from 'react-native-svg';
+import { Platform } from 'react-native';
+import Svg, {
+  Circle,
+  Ellipse,
+  G,
+  Line,
+  Path,
+  Polygon,
+  Rect,
+  Text,
+} from 'react-native-svg';
+import { FRONTAGE_RANGES, MAP_WORLD } from '../../data/hutongPreviewData';
 import type { HutongSpot } from '../../types/models';
 import { COLORS } from '../../theme/tokens';
 
@@ -7,10 +18,143 @@ const ink = '#47392E';
 const jade = '#517873';
 const gold = '#F1B955';
 const red = '#C9553C';
+const indigo = '#335575';
+const pine = '#38664E';
 const paper = '#FFF8E5';
+const blossom = '#E89B93';
+
+export interface MapNodePlacement {
+  x: number;
+  y: number;
+  side: 'north' | 'south';
+  width: number;
+  height: number;
+}
+
+export interface SpotMapPlacement {
+  node: MapNodePlacement;
+  /** true 表示无 OSM 坐标，仅按门牌顺序相对示意，非测绘坐标 */
+  isSchematic: boolean;
+}
+
+function makeNorthSchematicNode(
+  y: number,
+  width: number,
+  height: number,
+): MapNodePlacement {
+  const offset = MAP_WORLD.laneWidth / 2 + 9 + width / 2;
+  return {
+    side: 'north',
+    x: MAP_WORLD.laneX - offset,
+    y,
+    width,
+    height,
+  };
+}
+
+/**
+ * 缺坐标但属 verified 十点的「相对门牌顺序示意」地图槽位（绝不写回 POI 坐标源）
+ * - 47号（H01-P006）、45号（H01-P007）：复用 FRONTAGE_RANGES 既有示意沿街槽位
+ * - 11号（H01-P014）：北侧单号段，位于 20 号以东、东口以西的东段示意位置
+ */
+export const SCHEMATIC_DISPLAY_NODES: Record<string, MapNodePlacement> = {
+  'H01-P006': (() => {
+    const r = FRONTAGE_RANGES.find(f => f.id === 'H01-P006');
+    return r
+      ? { side: r.side, x: r.x, y: r.y, width: r.width + 6, height: r.height + 2 }
+      : makeNorthSchematicNode(1335, 128, 58);
+  })(),
+  'H01-P007': (() => {
+    const r = FRONTAGE_RANGES.find(f => f.id === 'H01-P007');
+    return r
+      ? { side: r.side, x: r.x, y: r.y, width: r.width + 6, height: r.height + 2 }
+      : makeNorthSchematicNode(1253, 128, 58);
+  })(),
+  'H01-P014': makeNorthSchematicNode(492, 134, 66),
+};
+
+export function getMapPlacementForSpot(spot: HutongSpot): SpotMapPlacement | null {
+  if (spot.mapNode) {
+    return { node: spot.mapNode, isSchematic: false };
+  }
+  const schematic = SCHEMATIC_DISPLAY_NODES[spot.id];
+  if (schematic) {
+    return { node: schematic, isSchematic: true };
+  }
+  return null;
+}
 
 // Pictograms identify places, not the floor plan or present condition of a building.
-function Emblem({ motif }: { motif: HutongSpot['motif'] }) {
+function Emblem({
+  motif,
+  spotId,
+}: {
+  motif: HutongSpot['motif'];
+  spotId?: string;
+}) {
+  // 47号（荣毅仁故居 · 戒欺室匾额与六角窗）
+  if (spotId === 'H01-P006' || motif === 'residence') {
+    return (
+      <>
+        <Path d="M-20 2L-13 -8H13L20 2Z" fill={jade} />
+        <Rect x={-16} y={2} width={32} height={14} rx={1} fill={paper} />
+        {/* “戒欺室”匾额 */}
+        <Rect x={-10} y={-12} width={20} height={8} rx={1.5} fill="#FFFDF7" stroke={indigo} strokeWidth={1.9} />
+        <Line x1={-6} y1={-8} x2={6} y2={-8} stroke={indigo} strokeWidth={1.8} strokeLinecap="round" />
+        {/* 对称六角窗 */}
+        <Polygon points="-11,6 -8,7.8 -8,11.2 -11,13 -14,11.2 -14,7.8" fill="#C9DAEA" stroke={ink} strokeWidth={1.2} />
+        <Polygon points="11,6 14,7.8 14,11.2 11,13 8,11.2 8,7.8" fill="#C9DAEA" stroke={ink} strokeWidth={1.2} />
+        {/* 靛青门扉 */}
+        <Rect x={-5} y={5} width={10} height={11} fill={indigo} />
+        <Line x1={-18} y1={16} x2={18} y2={16} stroke={ink} />
+      </>
+    );
+  }
+
+  // 45号（社区微更新试点 · 复建垂花门与双垂莲吊柱 + 嫩芽）
+  if (spotId === 'H01-P007' || motif === 'arch') {
+    return (
+      <>
+        <Path d="M-20 -2Q0 -18 20 -2L16 2H-16Z" fill={jade} />
+        <Rect x={-14} y={2} width={28} height={4.5} fill={pine} />
+        {/* 两侧垂莲吊柱 */}
+        <Line x1={-11} y1={6.5} x2={-11} y2={11} stroke={ink} strokeWidth={2.2} />
+        <Circle cx={-11} cy={12} r={2.8} fill={gold} stroke={ink} strokeWidth={1.2} />
+        <Line x1={11} y1={6.5} x2={11} y2={11} stroke={ink} strokeWidth={2.2} />
+        <Circle cx={11} cy={12} r={2.8} fill={gold} stroke={ink} strokeWidth={1.2} />
+        {/* 门框与新绿嫩芽 */}
+        <Rect x={-6.5} y={6.5} width={13} height={11} fill={pine} />
+        <Line x1={0} y1={6.5} x2={0} y2={17.5} stroke={paper} strokeWidth={1.1} />
+        <Path
+          d="M15 -9Q21 -15 22 -8Q17 -6 15 -9Z"
+          fill="#8AC186"
+          stroke={pine}
+          strokeWidth={1.2}
+        />
+      </>
+    );
+  }
+
+  // 11号（北京市第一批历史建筑 · 西式二层山花楼房 + 中式倒座房）
+  if (spotId === 'H01-P014' || motif === 'villa') {
+    return (
+      <>
+        {/* 西式二层山花楼 */}
+        <Polygon points="-19,-2 -6,-15 7,-2" fill={indigo} stroke={ink} strokeWidth={1.8} strokeLinejoin="round" />
+        <Rect x={-17} y={-2} width={22} height={18} fill={paper} />
+        <Path d="M-13 6V2A2.6 2.6 0 0 1 -7.8 2V6Z" fill={indigo} stroke={ink} strokeWidth={1} />
+        <Path d="M-4.2 6V2A2.6 2.6 0 0 1 1 2V6Z" fill={indigo} stroke={ink} strokeWidth={1} />
+        <Line x1={-17} y1={8.5} x2={5} y2={8.5} stroke={ink} strokeWidth={1.2} />
+        <Rect x={-9} y={10} width={6} height={6} fill={red} stroke={ink} strokeWidth={1} />
+        {/* 毗邻低矮中式倒座房 */}
+        <Polygon points="5,4 16,0 20,5 5,5" fill={jade} stroke={ink} strokeWidth={1.6} strokeLinejoin="round" />
+        <Rect x={5} y={5} width={13} height={11} fill="#EDE1CA" />
+        <Rect x={9} y={8} width={5} height={4.5} fill="#88A4AC" stroke={ink} strokeWidth={1} />
+        <Line x1={-20} y1={16} x2={20} y2={16} stroke={ink} />
+      </>
+    );
+  }
+
   switch (motif) {
     case 'school':
       return (
@@ -39,6 +183,7 @@ function Emblem({ motif }: { motif: HutongSpot['motif'] }) {
             d="M-11 -3L-4 0Q-9 4 -11 -3M11 -3L4 0Q9 4 11 -3M-5 7Q0 12 5 7"
             fill={ink}
           />
+          <Circle cx={15} cy={-13} r={3} fill={blossom} stroke={ink} strokeWidth={1.1} />
         </>
       );
     case 'craft':
@@ -48,14 +193,6 @@ function Emblem({ motif }: { motif: HutongSpot['motif'] }) {
           <Path d="M-12 2L-3 11L-17 14Z" fill={paper} />
           <Path d="M4 -13L13 -4L18 -9L9 -18Z" fill={red} />
           <Path d="M4 14H16" stroke={jade} />
-        </>
-      );
-    case 'church':
-      return (
-        <>
-          <Path d="M-17 15V-4L0 -17L17 -4V15Z" fill="#CE8661" />
-          <Path d="M-5 15V6A5 5 0 0 1 5 6V15M-12 3V8M12 3V8" fill={paper} />
-          <Circle cy={-6} r={4} fill={paper} />
         </>
       );
     case 'mansion':
@@ -94,8 +231,10 @@ const fills: Partial<Record<HutongSpot['motif'], string>> = {
   school: '#FFF3D2',
   mansion: '#EAF7E9',
   garden: '#FFEDE3',
-  redgate: '#FFFFFF',
-  church: '#FFF7ED',
+  redgate: '#FFFDF8',
+  residence: '#ECF2F8',
+  arch: '#EBF6EC',
+  villa: '#EDF0F8',
   theater: '#EAF7EE',
   craft: '#FFF1E9',
   museum: '#FFF5DB',
@@ -103,18 +242,25 @@ const fills: Partial<Record<HutongSpot['motif'], string>> = {
 
 export function Landmark({
   spot,
+  nodeOverride,
+  isSchematic = false,
   selected,
+  stamped = false,
   onSelect,
   font,
 }: {
   spot: HutongSpot;
+  nodeOverride?: MapNodePlacement;
+  isSchematic?: boolean;
   selected: boolean;
+  stamped?: boolean;
   onSelect: (id: string) => void;
   font: string;
 }) {
-  const { motif, mapNode, shortLabel, houseNumber } = spot;
-  if (!mapNode) return null;
-  const { width: w, height: h } = mapNode;
+  const { motif, shortLabel, houseNumber } = spot;
+  const node = nodeOverride ?? spot.mapNode;
+  if (!node) return null;
+  const { width: w, height: h } = node;
   const fill = fills[motif] ?? paper;
   const compact = h < 60;
   const number = houseNumber.replace('号', '');
@@ -123,49 +269,103 @@ export function Landmark({
       ? '史家小学'
       : motif === 'theater'
       ? '人艺大院'
+      : spot.id === 'H01-P006'
+      ? '戒欺室'
+      : spot.id === 'H01-P007'
+      ? '垂花门'
+      : spot.id === 'H01-P014'
+      ? '历史建筑'
       : shortLabel;
-  const label =
-    motif === 'church'
-      ? '42 会堂旧址'
-      : name.startsWith(number)
-      ? name
-      : number + ' ' + name;
+  const label = name.startsWith(number) ? name : `${number} ${name}`;
+  const borderColor = selected
+    ? red
+    : stamped
+    ? pine
+    : isSchematic
+    ? '#7B8F9A'
+    : '#B6C5BB';
+  const a11yLabel = `${houseNumber} ${spot.name}${isSchematic ? '（相对位置示意）' : ''}${stamped ? '，已打卡' : ''}`;
+  const a11yProps: Record<string, string> =
+    Platform.OS === 'web'
+      ? { role: 'button', 'aria-label': a11yLabel }
+      : { accessibilityRole: 'button', accessibilityLabel: a11yLabel };
+
   return (
     <G
-      transform={`translate(${mapNode.x - w / 2} ${mapNode.y - h / 2})`}
+      transform={`translate(${node.x - w / 2} ${node.y - h / 2})`}
+      {...a11yProps}
       onPress={() => onSelect(spot.id)}
     >
-      <Rect x={1} y={2} width={w} height={h} rx={7} fill="#DDE3DC" />
+      <Rect x={1} y={2.5} width={w} height={h} rx={8} fill="#DCE2DA" />
       <Rect
         width={w}
         height={h}
-        rx={7}
+        rx={8}
         fill={fill}
-        stroke={selected ? red : '#B6C5BB'}
-        strokeWidth={selected ? 3 : 1}
+        stroke={borderColor}
+        strokeWidth={selected ? 3 : isSchematic ? 1.5 : 1.1}
+        strokeDasharray={isSchematic && !selected ? '5 3' : undefined}
       />
       <G
         transform={`translate(${compact ? 25 : w / 2} ${
-          compact ? h / 2 : h / 2 - 12
-        }) scale(${compact ? 0.78 : motif === 'school' ? 1.25 : 1})`}
+          compact ? h / 2 + 1 : h / 2 - 11
+        }) scale(${compact ? 0.78 : motif === 'school' ? 1.2 : 0.96})`}
         stroke={ink}
-        strokeWidth={2.3}
+        strokeWidth={2.2}
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <Emblem motif={motif} />
+        <Emblem motif={motif} spotId={spot.id} />
       </G>
       <Text
-        x={compact ? w / 2 + 19 : w / 2}
-        y={compact ? h / 2 + 5 : h / 2 + 25}
+        x={compact ? w / 2 + 20 : w / 2}
+        y={compact ? h / 2 + 6 : h / 2 + 24}
         fontFamily={font}
         fontWeight="700"
-        fontSize={15}
+        fontSize={compact ? 13.5 : 14.5}
         textAnchor="middle"
         fill={ink}
       >
         {label}
       </Text>
+      {/* 缺坐标院落诚实标注“示意”角标 */}
+      {isSchematic ? (
+        <G transform={`translate(${w - 30} 4)`}>
+          <Rect
+            width={26}
+            height={13}
+            rx={4}
+            fill="#FFFDF6"
+            stroke="#83959F"
+            strokeWidth={0.9}
+          />
+          <Text
+            x={13}
+            y={9.8}
+            fontFamily={font}
+            fontWeight="700"
+            fontSize={8.5}
+            textAnchor="middle"
+            fill="#4F626C"
+          >
+            示意
+          </Text>
+        </G>
+      ) : null}
+      {/* 已打卡小印角标 */}
+      {stamped ? (
+        <G transform={`translate(${isSchematic ? 4 : w - 16} 4)`}>
+          <Circle cx={6} cy={6} r={6} fill={red} stroke={paper} strokeWidth={1.2} />
+          <Path
+            d="M3.4 6.2L5.2 8L8.8 4.4"
+            fill="none"
+            stroke={paper}
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </G>
+      ) : null}
     </G>
   );
 }
