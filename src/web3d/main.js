@@ -1,3 +1,4 @@
+import {entranceX,openingHalf} from './kindergarten.js'
 import {courtOffset,hotelX} from './dormitory.js'
 import * as T from 'three'
 import {autumn} from './autumn.js'
@@ -23,6 +24,10 @@ for(let id of entries){
 }
 for(let [id,name] of [['west','西口'],['east','东口']])jump.add(new Option(name,id))
 const walks={
+ arbour42:['幼儿园花架入口',entranceX-3.14,1.71,1.38,317.22,1.56,6.17],
+ east42:['幼儿园门前向东',310.5,1.84,-0.95,322.87,1.96,1.42],
+ stone42:['入口西侧石墙',320.26,1.92,-0.43,314.03,1.86,6.2],
+ canopy42:['入口东侧雨棚',319.32,2.31,-2.55,326.34,2.37,6],
  dormplan:['宿舍楼俯视',305,57,0,305,0,-9],
  dormeast:['宿舍楼东端向西',340.45,2.25,1.15,331.4,5.42,-6.54],
  dormwest:['宿舍楼西端向东',270.96,2.02,-.72,278.88,4.43,-6],
@@ -256,7 +261,11 @@ function focus(id,notify=false){
    const wide=Math.max(1,1.17/camera.aspect)*(id==='yard-59'?1.23:1)
    pos.set(x-3.55*t*Math.min(1.35,wide),3.19,street(x)+(camera.aspect<.8?1.92:3.12)*t)
   }
-  if(id==='yard-41'){
+  if(id==='yard-42'){
+   const narrow=camera.aspect<.8
+   pos.set(x-(narrow?.45:2.47),mode==='fly'?1.82:1.68,street(x)-(narrow?2.89:.62))
+   aim(x,1.55,z)
+  }else if(id==='yard-41'){
    pos.set(x+(camera.aspect<.8?.04:2.6),mode==='fly'?2.13:1.68,street(x)+(camera.aspect<.8?3.39:1.53))
    aim(x,1.76,z-.8)
   }else if(id==='yard-24'){
@@ -280,7 +289,7 @@ function label(id){
  let p=places[id]
  const far=mode!=='map'&&p&&Math.abs(pos.x-site[id][0])>18
  if(far){$('info').textContent='距西口约 '+Math.round(pos.x)+' 米';return}
- $('info').textContent=p?p[1]+'  ·  '+p[2]+(!p[3]?'　区间示意定位 · 非实测坐标':'')+(id==='yard-42'?'（外观推断）':''):
+ $('info').textContent=p?p[1]+'  ·  '+p[2]+(!p[3]?'　区间示意定位 · 非实测坐标':'')+(id==='yard-42'?'（入口示意 · 仅外观）':''):
  id==='west'?'西口 · 东四南大街':id==='east'?'东口 · 朝阳门南小街':'史家胡同　西 ← 746 m → 东'
 }
 function overview(){
@@ -332,6 +341,18 @@ function pick(x,y){
   return
  }
  const hit=ray.intersectObjects(world.children.filter(m=>m.isMesh&&m.visible),false)[0]
+ // An open arbour has no solid door to raycast against. Only its visible
+ // aperture is selectable, and only if no nearer object blocks the ray.
+ const [gx,,gz]=site['yard-42']
+ if(pos.z<gz&&ray.ray.direction.z>0){
+  const distance=(gz-pos.z)/ray.ray.direction.z
+  if(distance<(hit?.distance??Infinity)){
+   const point=ray.ray.at(distance,new V())
+   if(Math.abs(point.x-gx)<openingHalf&&point.y>=0&&point.y<=2.5){
+    focus('yard-42',true);return
+   }
+  }
+ }
  if(hit&&places[hit.object.name])focus(hit.object.name,true)
 }
 chart.onpointerdown=e=>{

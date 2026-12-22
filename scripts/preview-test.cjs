@@ -12,7 +12,7 @@ try{
  await p.goto(require('url').pathToFileURL(process.cwd()+'/dist-web3d/index.html').href)
  async function shot(n){
  await p.waitForTimeout(240)
- return p.screenshot({path:'qa-renders/'+n+'.jpg',quality:87})
+ return p.screenshot({path:(process.env.QA_DIR||'qa-renders')+'/'+n+'.jpg',quality:87})
  }
  await shot('haoyuan')
  // Compute world edges from the rendered stone blocks, not from POI anchors.
@@ -63,14 +63,15 @@ try{
  a=await shot('fly')
  await move('e')
  assert(!a.equals(await shot('above')))
- for(let n of [59,47,45,41,24,22,20,11]){
+ for(let n of [59,47,45,41,42,24,22,20,11]){
  await p.selectOption('#jump','yard-'+n)
  await shot('gate-'+n)
+ if(n===42)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P009')
  if(n===41)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P008')
  if(n===24)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P011')
  if(n===47)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P006')
  }
- for(const key of ['dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
+ for(const key of ['arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
   await p.selectOption('#jump',key)
   await p.waitForFunction(()=>document.getElementById('info').textContent.includes('街景示意'))
   assert.equal(await p.inputValue('#jump'),key)
@@ -92,6 +93,12 @@ try{
  await p.setViewportSize({width:390,height:844})
  await p.selectOption('#jump','yard-47')
  await shot('mobile-47')
+ await p.selectOption('#jump','yard-42')
+ await shot('mobile-42')
+ const beforeGarden=await p.evaluate(()=>out.length)
+ await p.mouse.click(195,422)
+ assert((await p.evaluate(()=>out.length))>beforeGarden)
+ assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P009')
  await p.selectOption('#jump','yard-41')
  await shot('mobile-41')
  const beforeHotel=await p.evaluate(()=>out.length)

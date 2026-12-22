@@ -8,8 +8,8 @@ FUNC-VOXEL-01 / FUNC-UX-04 · 示意沙盘 · 非测绘复原
 
 ## 资产和取舍
 
-- [源场景](assets/voxel/scenes/shijia-hutong.json) 包括 799 个实例、130 个模型、10 个构件，秋色版展开为 219,298 个盒体（包括按距离隐藏的近景构件）。离线 HTML 约 1.11 MB，内嵌 Three.js、着色器及几何数据，不带参考照片。
-- 15 处地点、东西口和约 746 米主街。8 处保留原始平面锚点，门楼投影到临街面。6 处仅作区间展示，另有 50 号仅保留资料。42 号外观为推断。门牌定位、院内尺度、背街体量和树木均不可作为实测依据。
+- [源场景](assets/voxel/scenes/shijia-hutong.json) 包括 799 个实例、130 个模型、10 个构件，秋色版展开为 214,645 个盒体（包括按距离隐藏的近景构件）。离线 HTML 约 1.11 MB，内嵌 Three.js、着色器及几何数据，不带参考照片。
+- 15 处地点、东西口和约 746 米主街。8 处保留原始平面锚点，门楼投影到临街面。6 处仅作区间展示，另有 50 号仅保留资料。42 号入口按街景示意，位置与尺度为估算。门牌定位、院内尺度、背街体量和树木均不可作为实测依据。
 - [OSM 提取数据](scripts/data/osm.json) © OpenStreetMap contributors，ODbL。读取 106 个建筑轮廓，优先给主街、院落与道路留位，裁剪后 92 个轮廓有剩余面积，沿主方向分条近似。空白部分按通用民居模数补齐。部分墙角可能相交或留缝。
 - 步行限主巷，飞行可穿过建筑。导览图按街序排列，无 WebGL 时仅供选点。网页版桥接按场景实例解析地点，预览内置 [地点快照](scripts/data/pois-voxel-contract.json)。接入 Android 时把入口复制到包内 assets/web3d/index.html，并对接数据库、消息和原生降级页。
 
@@ -33,7 +33,7 @@ python scripts/validate_and_build.py
 
 ## 胡同秋色 · 重点建筑图
 
-[52 个视角总览](qa-renders/plates.jpg) 中的单体图采用暖白底、独立底座及正交镜头。11 处建筑另含两张院景、四张砖墙局部、五张沿街视角与四张院内近景，另附十二张西段街景和十四张中段街景。独立 PNG 为 2560 × 1600。门楼、院墙、瓦和近景砖块细化由 [秋色几何脚本](src/web3d/autumn.js) 在加载时生成，源 JSON 单独打开不含全部细节。普通街屋仅近景增加砖面，远景保留简化着色。砖缝和凸出量为表现需要，未实测。单体图中的树、花箱、灯、院后截面为展示配景。
+[56 个视角总览](qa-renders/plates.jpg) 中的单体图采用暖白底、独立底座及正交镜头。11 处建筑另含两张院景、四张砖墙局部、五张沿街视角与四张院内近景，另附十二张西段街景和十八张中段街景。独立 PNG 为 2560 × 1600。门楼、院墙、瓦和近景砖块细化由 [秋色几何脚本](src/web3d/autumn.js) 在加载时生成，源 JSON 单独打开不含全部细节。普通街屋仅近景增加砖面，远景保留简化着色。砖缝和凸出量为表现需要，未实测。单体图中的树、花箱、灯、院后截面为展示配景。
 
 外观参照交接包 03-references 下的实拍。重点复核 59_gate_commons、55_gate_sohu、53_courtyard_visitbj、51_gate_sohu、45_gate_cri、41_facade_visitbj、24_gate_thehutong、22_facade_bjd、20_gate_focus、11_facade_sohu。照片不随成品分发。局部细节不同取景和时期存在差别，未作精确复原。
 
@@ -41,7 +41,7 @@ python scripts/validate_and_build.py
 
 ```powershell
 $env:NODE_PATH = (Resolve-Path tmp/node_modules).Path
-node scripts/render-plates.cjs 59 55 53 51 47 street-47 45 41-court 24 22 20 11 24-court 24-detail 53-detail 45-detail 22-detail 55-court street-45 street-22 street-53 street-55 inside-11 inside-24 inside-41 inside-55 palace link shops lights notices schoolwest plan courts junction turn eastplan arbour seniors museum studio crossing mural hotel dormplan dormeast dormwest grilles lowgate to47 dormface redgate
+node scripts/render-plates.cjs 59 55 53 51 47 street-47 45 41-court 24 22 20 11 24-court 24-detail 53-detail 45-detail 22-detail 55-court street-45 street-22 street-53 street-55 inside-11 inside-24 inside-41 inside-55 palace link shops lights notices schoolwest plan courts junction turn eastplan arbour seniors museum studio crossing mural hotel dormplan dormeast dormwest grilles lowgate to47 dormface redgate arbour42 east42 stone42 canopy42
 python scripts/plate_index.py
 ```
 
@@ -113,3 +113,9 @@ python scripts/plate_index.py
 - [东端向西](qa-renders/dormeast.jpg) · [西端向东](qa-renders/dormwest.jpg) · [临街窗列](qa-renders/dormface.jpg)。[沿街脚本](src/web3d/dormWest.js)补[花格罩与高窗](qa-renders/grilles.jpg)、[灰墙小门](qa-renders/lowgate.jpg)及[西望 47 号](qa-renders/to47.jpg)。两处小门未认定门牌，45 号沿用原区间展示。未新增道路、通道或 POI。
 - [酒店大门](qa-renders/gate-41.jpg)按用户红线近照补前后砖柱、斜墙、带门钉的弧顶双扇门和转角格窗。[斜视](qa-renders/redgate.jpg)可核对西外柱中心至木门退距，模型取 2.25 米。41 号区间展示点移至宿舍楼东侧，既有示意院景随之避让，未据此认定院内布局。原始经纬度及场景 JSON 未改。
 - 断网 Chrome 实测单栋检查、旧占位排除、[竖屏点选](qa-renders/mobile-41.jpg)回传 H01-P008、博物馆对街边沿及 H01-P011、漫游和降级均通过，页面错误 0。52 张 PNG 和总览已打包，未实测 Android 真机 IT-09。
+
+### 42 号幼儿园入口及相邻街墙 · FUNC-VOXEL-01 / H01-P009
+
+- 依据用户提供的两张入口近景（含红框）和沿街向东全景，[临街模型](src/web3d/kindergarten.js)用深红木柱、侧栏和粉花格架替换通用门楼。[西侧](qa-renders/stone42.jpg)表现粗石墙、木门和横格檐屏，[东侧](qa-renders/canopy42.jpg)表现浅石板、检修门、弧形雨棚和窗带。
+- [入口近景](qa-renders/arbour42.jpg) · [向东对街关系](qa-renders/east42.jpg) · [正面定位](qa-renders/gate-42.jpg)。花架位于路南、协和宿舍楼东半段对面。依据地图和街景估算展示位置，场景横坐标取 317，开口约 2.7 场景米。原始地块中心及 POI 数据未改。未拍到的墙段仅简化衔接，门后沿用既有底图，不代表园内布局。未新增道路、通道、灯笼或电线杆。
+- 断网 Chrome 桌面及 [390 × 844 竖屏](qa-renders/mobile-42.jpg)模拟通过，点击开口回传 H01-P009。复查宿舍楼单栋、酒店退距、35 号与 24 号对齐、步行、飞行和 WebGL 降级，页面错误 0。56 张 PNG 和总览已通过 ZIP 完整性检查。Android 真机 IT-09 待测。
