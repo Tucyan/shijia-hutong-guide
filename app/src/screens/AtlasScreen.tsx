@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -29,6 +30,7 @@ import {
 } from '../components/icons/HutongIcons';
 import { PaperHintGlyph } from '../components/icons/MapArtwork';
 import {
+  type PhotoMode,
   SpotCoverThumbnail,
   SpotPhotoManager,
 } from '../components/SpotPhotoGallery';
@@ -37,7 +39,6 @@ import {
   DISCLAIMER_TEXT,
   DISPLAY_SPOTS,
   EXPORT_FOOTER_TEXT,
-  PHOTO_PRIVACY_TIP,
   SPOT_PLACEHOLDER_COLORS,
   STAMP_DISCLAIMER_TEXT,
   isDisplaySpot,
@@ -109,6 +110,7 @@ export function AtlasScreen({
 
   const [filter, setFilter] = useState<AtlasFilter>('all');
   const [activeSpot, setActiveSpot] = useState<HutongSpot | null>(null);
+  const [photoMode, setPhotoMode] = useState<PhotoMode>('browse');
   const [storyExpanded, setStoryExpanded] = useState(false);
   const [posterOpen, setPosterOpen] = useState(false);
   const [exportingMode, setExportingMode] = useState<'share' | 'save' | null>(
@@ -135,13 +137,11 @@ export function AtlasScreen({
   );
 
   const displayStampedIds = useMemo(
-    () =>
-      Array.from(new Set(stampedIds.filter(id => displayIdSet.has(id)))),
+    () => Array.from(new Set(stampedIds.filter(id => displayIdSet.has(id)))),
     [stampedIds, displayIdSet],
   );
   const displayFavoriteIds = useMemo(
-    () =>
-      Array.from(new Set(favoriteIds.filter(id => displayIdSet.has(id)))),
+    () => Array.from(new Set(favoriteIds.filter(id => displayIdSet.has(id)))),
     [favoriteIds, displayIdSet],
   );
 
@@ -174,6 +174,7 @@ export function AtlasScreen({
 
   const handleOpenSpot = (spot: HutongSpot) => {
     setStoryExpanded(false);
+    setPhotoMode('browse');
     setActiveSpot(spot);
   };
 
@@ -219,9 +220,12 @@ export function AtlasScreen({
     if (!requireVoxelPhoto && spot && !displayStampedIds.includes(spotId)) {
       const result = await appData.stampSpot(spot, source);
       if (result.status === 'cancelled') {
-        return {status: 'cancelled', reason: result.reason};
+        return { status: 'cancelled', reason: result.reason };
       }
-      return {status: 'added', photoUri: result.record?.photoUri ?? undefined};
+      return {
+        status: 'added',
+        photoUri: result.record?.photoUri ?? undefined,
+      };
     }
     return appData.addPoiPhoto(spotId, source);
   };
@@ -290,7 +294,8 @@ export function AtlasScreen({
         contentContainerStyle={[
           styles.content,
           { paddingBottom: Math.max(insets.bottom, 16) + 90 },
-        ]}>
+        ]}
+      >
         {/* 青灰木框地点收集进度横幅（无成就章/其它收藏品） */}
         <View style={styles.banner}>
           <WashiTapeStrip
@@ -313,7 +318,8 @@ export function AtlasScreen({
             <View style={styles.bannerMetaRow}>
               <StarIcon size={13} filled />
               <Text style={styles.bannerSub}>
-                已点亮 {litCount} / {totalCount} · 收藏 {displayFavoriteIds.length}
+                已点亮 {litCount} / {totalCount} · 收藏{' '}
+                {displayFavoriteIds.length}
               </Text>
             </View>
           </View>
@@ -338,12 +344,11 @@ export function AtlasScreen({
                   styles.filterPill,
                   active && styles.filterPillActive,
                   pressed && styles.filterPressed,
-                ]}>
+                ]}
+              >
                 <Text
-                  style={[
-                    styles.filterText,
-                    active && styles.filterTextActive,
-                  ]}>
+                  style={[styles.filterText, active && styles.filterTextActive]}
+                >
                   {t.label}
                 </Text>
               </Pressable>
@@ -367,7 +372,8 @@ export function AtlasScreen({
                     done
                       ? [styles.cellLit, { borderColor: COLORS.gold }]
                       : styles.cellLocked,
-                  ]}>
+                  ]}
+                >
                   <View
                     pointerEvents="none"
                     style={[
@@ -385,7 +391,8 @@ export function AtlasScreen({
                     style={({ pressed }) => [
                       styles.cellHeaderPress,
                       pressed && styles.cellPressed,
-                    ]}>
+                    ]}
+                  >
                     <SpotEmblemIcon
                       spotId={spot.id}
                       motif={spot.motif}
@@ -395,7 +402,8 @@ export function AtlasScreen({
                     />
                     <Text
                       style={[styles.cellHouse, done && { color: tint }]}
-                      numberOfLines={1}>
+                      numberOfLines={1}
+                    >
                       {spot.houseNumber} · {spot.shortLabel}
                     </Text>
 
@@ -403,12 +411,14 @@ export function AtlasScreen({
                       style={[
                         styles.statusChip,
                         done ? styles.statusChipLit : styles.statusChipPending,
-                      ]}>
+                      ]}
+                    >
                       <Text
                         style={[
                           styles.statusChipText,
                           done && { color: COLORS.pine },
-                        ]}>
+                        ]}
+                      >
                         {done ? '已点亮' : '待打卡'}
                       </Text>
                     </View>
@@ -453,7 +463,8 @@ export function AtlasScreen({
         style={[
           styles.bottomBar,
           { paddingBottom: Math.max(insets.bottom, 12) },
-        ]}>
+        ]}
+      >
         <GameButton
           label={requireVoxelPhoto ? '回街景拍照打卡' : '拍照点亮印章'}
           variant="vermilion"
@@ -479,8 +490,18 @@ export function AtlasScreen({
         visible={activeSpot !== null}
         transparent
         animationType="fade"
-        onRequestClose={handleCloseSpot}>
-        <Pressable style={styles.modalBackdrop} onPress={handleCloseSpot}>
+        onRequestClose={handleCloseSpot}
+      >
+        <Pressable
+          style={[
+            styles.modalBackdrop,
+            photoMode === 'delete' &&
+              Platform.OS === 'android' &&
+              styles.blurred,
+          ]}
+          onPress={handleCloseSpot}
+          pointerEvents={photoMode === 'delete' ? 'none' : 'auto'}
+        >
           <Pressable style={styles.modalCard} onPress={() => {}}>
             <WashiTapeStrip
               color={COLORS.washiSage}
@@ -492,13 +513,14 @@ export function AtlasScreen({
               <ScrollView
                 style={styles.modalOuterScroll}
                 contentContainerStyle={styles.modalOuterContent}
-                showsVerticalScrollIndicator={false}>
+                showsVerticalScrollIndicator={false}
+              >
                 <View style={styles.spotSheetHead}>
                   <SpotEmblemIcon
                     spotId={activeSpot.id}
                     motif={activeSpot.motif}
                     color={activeSpot.stampColor}
-                    size={62}
+                    size={48}
                     lit={activeIsLit}
                   />
                   <View style={styles.spotSheetTitleWrap}>
@@ -509,34 +531,41 @@ export function AtlasScreen({
                           activeIsLit
                             ? styles.statusChipLit
                             : styles.statusChipPending,
-                        ]}>
+                        ]}
+                      >
                         <Text
                           style={[
                             styles.inlineStateText,
                             activeIsLit && { color: COLORS.pine },
-                          ]}>
-                          {activeIsLit ? '已点亮' : '未打卡 · 可读故事'}
+                          ]}
+                        >
+                          {activeIsLit ? '已点亮' : '未打卡'}
                         </Text>
                       </View>
                     </View>
                     <Text style={styles.spotSheetTitle}>
-                      {activeSpot.houseNumber} · {activeSpot.name}
-                    </Text>
-                    <Text style={styles.spotSheetSub}>
-                      {activeSpot.tagline}
+                      {activeSpot.houseNumber} ·{' '}
+                      {activeSpot.name
+                        .replace(/^史家胡同\s*\d+\s*号(?:院)?[（(]?/, '')
+                        .replace(/[）)]$/, '')
+                        .replace(/\s*·\s*\d+\s*号宅院$/, '') ||
+                        activeSpot.tagline}
                     </Text>
                   </View>
                   <Pressable
                     hitSlop={10}
                     accessibilityRole="button"
                     accessibilityLabel="关闭地点卡"
-                    onPress={handleCloseSpot}>
+                    onPress={handleCloseSpot}
+                  >
                     <Text style={styles.modalClose}>×</Text>
                   </Pressable>
                 </View>
 
                 {/* 地点多照片管理（未打卡也可编辑；删光恢复纯色占位；支持大图/排序/设封面/确认删除） */}
                 <SpotPhotoManager
+                  mode={photoMode}
+                  setMode={setPhotoMode}
                   spotId={activeSpot.id}
                   spotTitle={`${activeSpot.houseNumber} · ${activeSpot.name}`}
                   placeholderColor={getPlaceholderColor(activeSpot.id)}
@@ -554,123 +583,102 @@ export function AtlasScreen({
                   }
                 />
 
-                {activeSpot.visitTip ? (
-                  <View style={styles.tipBox}>
-                    <View style={styles.tipIconWrap}>
-                      <PaperHintGlyph
-                        variant="tip"
-                        size={15}
-                        color={COLORS.slateRoof}
-                      />
-                    </View>
-                    <View style={styles.tipBody}>
-                      <Text style={styles.tipHead}>参观提示</Text>
-                      <Text style={styles.tipText}>{activeSpot.visitTip}</Text>
-                    </View>
-                  </View>
-                ) : null}
-
-                {/* 明确的原地「展开故事」/「收起故事」按钮（无需打卡） */}
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={storyExpanded ? '收起故事' : '展开故事'}
-                  accessibilityState={{ expanded: storyExpanded }}
-                  testID="atlas-toggle-story-btn"
-                  onPress={() => setStoryExpanded(prev => !prev)}
-                  style={({ pressed }) => [
-                    styles.storyToggleBtn,
-                    storyExpanded && styles.storyToggleBtnOpen,
-                    pressed && styles.storyTogglePressed,
-                  ]}>
-                  <View
-                    style={[
-                      styles.storyToggleDot,
-                      {
-                        backgroundColor: storyExpanded
-                          ? COLORS.cream
-                          : activeAccent,
-                      },
-                    ]}
-                  />
-                  <Text
-                    style={[
-                      styles.storyToggleText,
-                      storyExpanded && styles.storyToggleTextOpen,
-                    ]}>
-                    {storyExpanded ? '收起故事 ▲' : '展开故事 ▼'}
-                  </Text>
-                </Pressable>
-
-                {/* 原地展开完整可滚动故事正文 */}
-                {storyExpanded ? (
-                  <SoftPopIn style={styles.inlineStoryBox}>
-                    <View style={styles.inlineStoryHead}>
-                      <Text style={styles.inlineStoryTitle}>
-                        {activeSpot.houseNumber} · 院落故事
-                      </Text>
-                      <Text style={styles.inlineStoryMeta}>
-                        共 {activeSpot.storyPages.length} 段 · 上下滑动阅读
-                      </Text>
-                    </View>
-                    <ScrollView
-                      nestedScrollEnabled
-                      testID="atlas-inline-story-scroll"
-                      style={styles.inlineStoryScroll}
-                      contentContainerStyle={styles.inlineStoryContent}>
-                      {activeSpot.storyPages.map((para, idx) => (
-                        <Text key={idx} style={styles.inlineStoryPara}>
-                          {para}
+                {photoMode === 'browse' && (
+                  <>
+                    {activeSpot.visitTip ? (
+                      <View style={styles.tipBox}>
+                        <View style={styles.tipIconWrap}>
+                          <PaperHintGlyph
+                            variant="tip"
+                            size={15}
+                            color={COLORS.slateRoof}
+                          />
+                        </View>
+                        <Text style={styles.tipText}>
+                          <Text style={styles.tipHead}>参观提示　</Text>
+                          {activeSpot.visitTip}
                         </Text>
-                      ))}
-                      <Text style={styles.inlineStoryDisclaimer}>
-                        {DISCLAIMER_TEXT}
+                      </View>
+                    ) : null}
+
+                    {/* 明确的原地「展开故事」/「收起故事」按钮（无需打卡） */}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        storyExpanded ? '收起故事' : '展开故事'
+                      }
+                      accessibilityState={{ expanded: storyExpanded }}
+                      testID="atlas-toggle-story-btn"
+                      onPress={() => setStoryExpanded(prev => !prev)}
+                      style={({ pressed }) => [
+                        styles.storyToggleBtn,
+                        storyExpanded && styles.storyToggleBtnOpen,
+                        pressed && styles.storyTogglePressed,
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.storyToggleDot,
+                          {
+                            backgroundColor: storyExpanded
+                              ? COLORS.cream
+                              : activeAccent,
+                          },
+                        ]}
+                      />
+                      <Text
+                        style={[
+                          styles.storyToggleText,
+                          storyExpanded && styles.storyToggleTextOpen,
+                        ]}
+                      >
+                        {storyExpanded ? '收起故事 ▲' : '展开故事 ▼'}
                       </Text>
-                    </ScrollView>
-                  </SoftPopIn>
-                ) : null}
+                    </Pressable>
 
-                <View style={styles.privacyRow}>
-                  <View style={styles.privacyIconWrap}>
-                    <PaperHintGlyph
-                      variant="privacy"
-                      size={14}
-                      color={COLORS.muted}
-                    />
-                  </View>
-                  <Text style={styles.privacyHint}>
-                    {requireVoxelPhoto
-                      ? '体素内打卡须回到街景对准拍照验证，命中后方可落章。'
-                      : PHOTO_PRIVACY_TIP}
-                  </Text>
-                </View>
+                    {/* 原地展开完整可滚动故事正文 */}
+                    {storyExpanded ? (
+                      <SoftPopIn style={styles.inlineStoryBox}>
+                        <View style={styles.inlineStoryHead}>
+                          <Text style={styles.inlineStoryTitle}>
+                            {activeSpot.houseNumber} · 院落故事
+                          </Text>
+                          <Text style={styles.inlineStoryMeta}>
+                            共 {activeSpot.storyPages.length} 段 · 上下滑动阅读
+                          </Text>
+                        </View>
+                        <ScrollView
+                          nestedScrollEnabled
+                          testID="atlas-inline-story-scroll"
+                          style={styles.inlineStoryScroll}
+                          contentContainerStyle={styles.inlineStoryContent}
+                        >
+                          {activeSpot.storyPages.map((para, idx) => (
+                            <Text key={idx} style={styles.inlineStoryPara}>
+                              {para}
+                            </Text>
+                          ))}
+                          <Text style={styles.inlineStoryDisclaimer}>
+                            {DISCLAIMER_TEXT}
+                          </Text>
+                        </ScrollView>
+                      </SoftPopIn>
+                    ) : null}
 
-                <View style={styles.spotSheetBtns}>
-                  <GameButton
-                    label="收起"
-                    variant="paper"
-                    compact
-                    onPress={handleCloseSpot}
-                    style={styles.sheetSideBtn}
-                  />
-                  <GameButton
-                    label={
-                      requireVoxelPhoto
-                        ? '去拍照验证'
-                        : activeIsLit
-                        ? '再次打卡'
-                        : '拍照打卡'
-                    }
-                    variant={activeIsLit && !requireVoxelPhoto ? 'pine' : 'vermilion'}
-                    compact
-                    icon={<CameraIcon size={15} color={COLORS.cream} />}
-                    onPress={() => {
-                      const s = activeSpot;
-                      handleCloseSpot();
-                      onRequestCheckin(s);
-                    }}
-                    style={styles.sheetMainBtn}
-                  />
-                </View>
+                    {requireVoxelPhoto && (
+                      <GameButton
+                        label="回街景拍照打卡"
+                        variant="vermilion"
+                        compact
+                        icon={<CameraIcon size={15} color={COLORS.cream} />}
+                        onPress={() => {
+                          handleCloseSpot();
+                          onRequestCheckin(activeSpot);
+                        }}
+                      />
+                    )}
+                  </>
+                )}
               </ScrollView>
             ) : null}
           </Pressable>
@@ -682,17 +690,20 @@ export function AtlasScreen({
         visible={posterOpen}
         transparent
         animationType="fade"
-        onRequestClose={() => setPosterOpen(false)}>
+        onRequestClose={() => setPosterOpen(false)}
+      >
         <Pressable
           style={styles.modalBackdrop}
-          onPress={() => setPosterOpen(false)}>
+          onPress={() => setPosterOpen(false)}
+        >
           <Pressable style={styles.posterCard} onPress={() => {}}>
             <View style={styles.posterTopRow}>
               <Text style={styles.posterHead}>地点图鉴海报</Text>
               <Pressable
                 hitSlop={10}
                 accessibilityLabel="关闭海报预览"
-                onPress={() => setPosterOpen(false)}>
+                onPress={() => setPosterOpen(false)}
+              >
                 <Text style={styles.modalClose}>×</Text>
               </Pressable>
             </View>
@@ -702,7 +713,8 @@ export function AtlasScreen({
               ref={posterRef}
               collapsable={false}
               testID="atlas-poster-canvas"
-              style={styles.posterCanvas}>
+              style={styles.posterCanvas}
+            >
               <View style={styles.posterBanner}>
                 <View style={styles.posterBannerText}>
                   <Text style={styles.posterBrand}>史家胡同 · 地点图鉴</Text>
@@ -731,10 +743,8 @@ export function AtlasScreen({
                   return (
                     <View
                       key={s.id}
-                      style={[
-                        styles.posterItem,
-                        done && styles.posterItemDone,
-                      ]}>
+                      style={[styles.posterItem, done && styles.posterItemDone]}
+                    >
                       <SpotEmblemIcon
                         spotId={s.id}
                         motif={s.motif}
@@ -747,7 +757,8 @@ export function AtlasScreen({
                           styles.posterItemLabel,
                           done && { color: STAMP_COLOR_MAP[s.stampColor] },
                         ]}
-                        numberOfLines={1}>
+                        numberOfLines={1}
+                      >
                         {s.houseNumber}
                       </Text>
                     </View>
@@ -1058,6 +1069,7 @@ const styles = StyleSheet.create({
     right: 30,
     zIndex: 4,
   },
+  blurred: { filter: [{ blur: 6 }] },
   modalOuterScroll: {
     flexGrow: 0,
   },
@@ -1094,11 +1106,6 @@ const styles = StyleSheet.create({
     color: COLORS.brick,
     fontFamily: SERIF_FONT,
   },
-  spotSheetSub: {
-    fontSize: 12,
-    color: COLORS.muted,
-    lineHeight: 17,
-  },
   modalClose: {
     fontSize: 24,
     lineHeight: 24,
@@ -1115,16 +1122,13 @@ const styles = StyleSheet.create({
   tipIconWrap: {
     marginTop: 2,
   },
-  tipBody: {
-    flex: 1,
-    gap: 2,
-  },
   tipHead: {
     fontSize: 12,
     fontWeight: '700',
     color: COLORS.slateRoof,
   },
   tipText: {
+    flex: 1,
     fontSize: 12.2,
     lineHeight: 19,
     color: COLORS.brick,
@@ -1214,32 +1218,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: COLORS.line,
   },
-  privacyRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 7,
-    paddingHorizontal: 2,
-    paddingVertical: 2,
-  },
-  privacyIconWrap: {
-    marginTop: 1.5,
-  },
-  privacyHint: {
-    flex: 1,
-    fontSize: 11.2,
-    lineHeight: 17,
-    color: COLORS.muted,
-  },
-  spotSheetBtns: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  sheetSideBtn: {
-    flex: 1,
-  },
-  sheetMainBtn: {
-    flex: 1.35,
-  },
+  sheetSideBtn: { flex: 1 },
+  sheetMainBtn: { flex: 1.35 },
   posterCard: {
     width: '100%',
     maxWidth: 348,

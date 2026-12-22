@@ -3,12 +3,14 @@ import {
   Image,
   Modal,
   Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import type { AddPoiPhotoResult, PoiPhotoMoveDirection } from '../integration';
+import { PHOTO_PRIVACY_TIP } from '../data/hutongPreviewData';
 import { COLORS, RADII, SERIF_FONT, SHADOWS } from '../theme/tokens';
 import { GameButton } from './GamePrimitives';
 import { CameraIcon } from './icons/HutongIcons';
@@ -68,7 +70,8 @@ export function SpotCoverThumbnail({
         styles.coverWrap,
         { height, borderRadius },
         pressed && styles.pressed,
-      ]}>
+      ]}
+    >
       {loadFailed ? (
         <View style={styles.coverErrorBox}>
           <Text style={styles.coverErrorText}>照片读取失败</Text>
@@ -79,7 +82,10 @@ export function SpotCoverThumbnail({
           resizeMode="cover"
           accessibilityLabel={`${spotTitle}封面图`}
           onError={() => setLoadFailed(true)}
-          style={[styles.coverImage, { borderRadius: Math.max(0, borderRadius - 1) }]}
+          style={[
+            styles.coverImage,
+            { borderRadius: Math.max(0, borderRadius - 1) },
+          ]}
         />
       )}
       {photoCount > 1 ? (
@@ -91,7 +97,11 @@ export function SpotCoverThumbnail({
   );
 }
 
+export type PhotoMode = 'browse' | 'manage' | 'add' | 'delete';
+
 interface SpotPhotoManagerProps {
+  mode: PhotoMode;
+  setMode: (mode: PhotoMode) => void;
   spotId: string;
   spotTitle: string;
   placeholderColor: string;
@@ -100,7 +110,10 @@ interface SpotPhotoManagerProps {
   requireVoxelPhoto?: boolean;
   onAddPhoto: (source: 'camera' | 'album') => Promise<AddPoiPhotoResult>;
   onDeletePhoto: (photoUri: string) => Promise<void>;
-  onMovePhoto: (index: number, direction: PoiPhotoMoveDirection) => Promise<void>;
+  onMovePhoto: (
+    index: number,
+    direction: PoiPhotoMoveDirection,
+  ) => Promise<void>;
 }
 
 /**
@@ -111,6 +124,8 @@ interface SpotPhotoManagerProps {
  * - 删除必须经过二次确认，移除最后一张时取消打卡，不影响收藏/手记和原照片文件
  */
 export function SpotPhotoManager({
+  mode,
+  setMode,
   spotId,
   spotTitle,
   placeholderColor,
@@ -121,20 +136,28 @@ export function SpotPhotoManager({
   onDeletePhoto,
   onMovePhoto,
 }: SpotPhotoManagerProps) {
-  const [busy, setBusy] = useState<'album' | 'camera' | 'delete' | 'move' | null>(
-    null,
-  );
-  const [feedback, setFeedback] = useState<{
-    kind: 'info' | 'error';
-    text: string;
-  } | null>(null);
-  const [confirmDeleteUri, setConfirmDeleteUri] = useState<string | null>(null);
+  const [busy, setBusy] = useState<
+    'album' | 'camera' | 'delete' | 'move' | null
+  >(null);
+  const [error, setError] = useState('');
+  const [selected, setSelected] = useState<string | null>(null);
+  const index = Math.max(0, photos.indexOf(selected ?? ''));
+  const current = photos[index];
+  const managing = mode === 'manage' || mode === 'delete';
+  const removing = mode === 'delete';
+  const lastStamp = photos.length === 1 && isStamped;
+
+  const change = (next: PhotoMode) => {
+    if (busy) return;
+    setError('');
+    setMode(next);
+  };
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [failedUris, setFailedUris] = useState<Record<string, true>>({});
 
   useEffect(() => {
-    setFeedback(null);
-    setConfirmDeleteUri(null);
+    setError('');
+    setSelected(null);
     setViewerIndex(null);
     setFailedUris({});
   }, [spotId]);
@@ -150,89 +173,51 @@ export function SpotPhotoManager({
     }
   }, [photos.length, viewerIndex]);
 
-  const handleAdd = async (source: 'album' | 'camera') => {
-    if (busy !== null) {
-      return;
-    }
-    setBusy(source);
-    setFeedback(null);
+  const run = async (
+    action: NonNullable<typeof busy>,
+    work: () => Promise<void>,
+  ) => {
+    if (busy) return;
+    setBusy(action);
+    setError('');
     try {
-      const res = await onAddPhoto(source);
-      if (res.status === 'cancelled') {
-        if (res.reason !== 'busy') {
-          setFeedback({ kind: 'info', text: '已取消添加照片' });
-        }
-        return;
-      }
-      setFeedback({
-        kind: 'info',
-        text:
-          (res.photoUris?.length ?? photos.length + 1) === 1
-            ? requireVoxelPhoto ? '已添加封面，打卡需拍到街景建筑' : '已设为封面并点亮印章'
-            : '已添加到地点相册，可继续添加或排序',
-      });
+      await work();
     } catch (err) {
-      const msg =
-        err instanceof Error && err.message.trim()
-          ? err.message.trim()
-          : source === 'camera'
-          ? '拍照失败，请改用相册添加'
-          : '添加照片失败，请重试';
-      setFeedback({ kind: 'error', text: msg });
+      setError(err instanceof Error ? err.message : '操作失败，请重试');
     } finally {
       setBusy(null);
     }
   };
 
-  const handleMove = async (index: number, direction: PoiPhotoMoveDirection) => {
-    if (busy !== null) {
-      return;
-    }
-    setBusy('move');
-    setFeedback(null);
-    try {
+  const add = (source: 'camera' | 'album') =>
+    run(source, async () => {
+      const result = await onAddPhoto(source);
+      if (result.status === 'added') setMode('browse');
+    });
+
+  const move = (direction: PoiPhotoMoveDirection) =>
+    run('move', async () => {
+      setSelected(current);
       await onMovePhoto(index, direction);
-      if (direction === 'cover') {
-        setFeedback({ kind: 'info', text: '已设为封面照片' });
-      }
-    } catch (err) {
-      const msg =
-        err instanceof Error && err.message.trim()
-          ? err.message.trim()
-          : '调整顺序失败，请重试';
-      setFeedback({ kind: 'error', text: msg });
-    } finally {
-      setBusy(null);
-    }
-  };
+    });
 
-  const handleConfirmDelete = async () => {
-    if (!confirmDeleteUri || busy !== null) {
-      return;
-    }
-    const targetUri = confirmDeleteUri;
-    setBusy('delete');
-    setFeedback(null);
-    try {
-      await onDeletePhoto(targetUri);
-      setConfirmDeleteUri(null);
-      setFeedback({
-        kind: 'info',
-        text:
-          photos.length <= 1
-            ? '已移除最后一张照片，当前未打卡'
-            : '已从此处图鉴相册移除（原照片与记录不受影响）',
-      });
-    } catch (err) {
-      const msg =
-        err instanceof Error && err.message.trim()
-          ? err.message.trim()
-          : '删除照片失败，请重试';
-      setFeedback({ kind: 'error', text: msg });
-    } finally {
-      setBusy(null);
-    }
-  };
+  const remove = () =>
+    run('delete', async () => {
+      await onDeletePhoto(current);
+      setSelected(null);
+      setMode(photos.length === 1 ? 'browse' : 'manage');
+    });
+
+  const action = (label: string, press: () => void, danger = false) => (
+    <Pressable
+      accessibilityRole="button"
+      disabled={!!busy}
+      onPress={press}
+      style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+    >
+      <Text style={[styles.actionText, danger && styles.danger]}>{label}</Text>
+    </Pressable>
+  );
 
   const activeViewerUri =
     viewerIndex !== null && viewerIndex >= 0 && viewerIndex < photos.length
@@ -241,241 +226,186 @@ export function SpotPhotoManager({
 
   return (
     <View style={styles.section}>
-      <View style={styles.headerRow}>
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.sectionTitle}>地点相册</Text>
-          <View style={styles.countChip}>
-            <Text style={styles.countChipText}>
-              {photos.length > 0 ? `${photos.length} 张` : '暂无'}
+      {mode === 'add' ? (
+        <>
+          <View style={styles.line}>
+            <Text style={styles.meta}>
+              {requireVoxelPhoto
+                ? '仅添加照片，打卡需回街景验证'
+                : isStamped
+                ? '添加照片'
+                : '添加首张照片即可打卡'}
             </Text>
+            {action('取消', () => change('browse'))}
           </View>
-        </View>
-        <Text style={styles.headerHint}>
-          {photos.length > 0
-            ? '首张为封面 · 点图放大'
-            : isStamped
-            ? '可自由补拍或选图'
-            : requireVoxelPhoto ? '打卡需拍到街景建筑' : '添加首张照片即打卡'}
-        </Text>
-      </View>
-
-      {photos.length === 0 ? (
-        <SpotPhotoPlaceholder
-          color={placeholderColor}
-          spotTitle={spotTitle}
-          height={92}
-          showCaption
-          borderRadius={10}
-          testID="atlas-modal-placeholder"
-        />
+          <View style={styles.row}>
+            <GameButton
+              label={busy === 'album' ? '选取中…' : '从相册选择'}
+              variant="paper"
+              compact
+              disabled={!!busy}
+              onPress={() => void add('album')}
+              style={styles.flexBtn}
+            />
+            <GameButton
+              label={busy === 'camera' ? '拍摄中…' : '拍照'}
+              variant="slate"
+              compact
+              icon={<CameraIcon size={15} color={COLORS.cream} />}
+              disabled={!!busy}
+              onPress={() => void add('camera')}
+              style={styles.flexBtn}
+            />
+          </View>
+          <Text style={styles.meta}>{PHOTO_PRIVACY_TIP}</Text>
+        </>
       ) : (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.stripContent}
-          testID="atlas-photo-strip">
-          {photos.map((uri, idx) => {
-            const isCover = idx === 0;
-            const isFirst = idx === 0;
-            const isLast = idx === photos.length - 1;
-            const broken = Boolean(failedUris[uri]);
-            return (
-              <View
-                key={`${uri}-${idx}`}
-                testID={`atlas-photo-card-${idx}`}
-                style={[styles.photoCard, isCover && styles.photoCardCover]}>
+        <>
+          {!photos.length ? (
+            <SpotPhotoPlaceholder
+              color={placeholderColor}
+              spotTitle={spotTitle}
+              height={88}
+              borderRadius={10}
+              testID="atlas-modal-placeholder"
+            />
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.strip}
+              testID="atlas-photo-strip"
+            >
+              {photos.map((uri, i) => (
                 <Pressable
+                  key={uri}
+                  testID={`atlas-photo-card-${i}`}
                   accessibilityRole="button"
-                  accessibilityLabel={`放大查看第${idx + 1}张照片${
-                    isCover ? '（封面）' : ''
-                  }`}
-                  onPress={() => setViewerIndex(idx)}
-                  style={({ pressed }) => [
-                    styles.thumbPress,
-                    pressed && styles.pressed,
-                  ]}>
-                  {broken ? (
-                    <View style={styles.thumbBrokenBox}>
-                      <Text style={styles.thumbBrokenText}>无法加载</Text>
-                    </View>
+                  accessibilityLabel={`${managing ? '选择' : '放大查看'}第${
+                    i + 1
+                  }张照片`}
+                  accessibilityState={
+                    managing ? { selected: index === i } : undefined
+                  }
+                  disabled={!!busy}
+                  onPress={() =>
+                    managing ? setSelected(uri) : setViewerIndex(i)
+                  }
+                  style={[
+                    styles.tile,
+                    photos.length === 1 && styles.single,
+                    managing &&
+                      index === i &&
+                      photos.length > 1 &&
+                      styles.selected,
+                  ]}
+                >
+                  {failedUris[uri] ? (
+                    <Text style={styles.meta}>图片无法加载</Text>
                   ) : (
                     <Image
                       source={{ uri }}
                       resizeMode="cover"
-                      accessibilityLabel={`${spotTitle}第${idx + 1}张照片`}
+                      style={styles.photo}
                       onError={() =>
                         setFailedUris(prev => ({ ...prev, [uri]: true }))
                       }
-                      style={styles.thumbImage}
                     />
                   )}
-                  <View
-                    style={[
-                      styles.indexTag,
-                      isCover ? styles.indexTagCover : styles.indexTagNormal,
-                    ]}>
-                    <Text
-                      style={[
-                        styles.indexTagText,
-                        isCover && styles.indexTagTextCover,
-                      ]}>
-                      {isCover ? '封面' : `#${idx + 1}`}
-                    </Text>
-                  </View>
+                  {i === 0 && photos.length > 1 && (
+                    <Text style={styles.badge}>封面</Text>
+                  )}
                 </Pressable>
-
-                <View style={styles.cardCtrlRow}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`第${idx + 1}张左移`}
-                    disabled={isFirst || busy !== null}
-                    onPress={() => {
-                      void handleMove(idx, 'left');
-                    }}
-                    style={[
-                      styles.miniBtn,
-                      (isFirst || busy !== null) && styles.miniBtnDisabled,
-                    ]}>
-                    <Text style={styles.miniBtnText}>←</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`第${idx + 1}张右移`}
-                    disabled={isLast || busy !== null}
-                    onPress={() => {
-                      void handleMove(idx, 'right');
-                    }}
-                    style={[
-                      styles.miniBtn,
-                      (isLast || busy !== null) && styles.miniBtnDisabled,
-                    ]}>
-                    <Text style={styles.miniBtnText}>→</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`删除第${idx + 1}张照片`}
-                    disabled={busy !== null}
-                    onPress={() => {
-                      setFeedback(null);
-                      setConfirmDeleteUri(uri);
-                    }}
-                    style={[
-                      styles.miniBtn,
-                      styles.miniBtnDanger,
-                      busy !== null && styles.miniBtnDisabled,
-                    ]}>
-                    <Text style={styles.miniBtnDangerText}>删</Text>
-                  </Pressable>
-                </View>
-
-                {isCover ? (
-                  <View style={styles.coverLabelBar}>
-                    <Text style={styles.coverLabelText}>当前封面</Text>
-                  </View>
-                ) : (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`将第${idx + 1}张设为封面`}
-                    disabled={busy !== null}
-                    onPress={() => {
-                      void handleMove(idx, 'cover');
-                    }}
-                    style={[
-                      styles.setCoverBtn,
-                      busy !== null && styles.miniBtnDisabled,
-                    ]}>
-                    <Text style={styles.setCoverText}>设为封面</Text>
-                  </Pressable>
-                )}
-              </View>
-            );
-          })}
-        </ScrollView>
+              ))}
+            </ScrollView>
+          )}
+          {managing ? (
+            <View style={styles.line}>
+              {index > 0 && action('左移', () => void move('left'))}
+              {index < photos.length - 1 &&
+                action('右移', () => void move('right'))}
+              {index > 0 && action('设为封面', () => void move('cover'))}
+              {action('移除', () => change('delete'), true)}
+              {action('完成', () => change('browse'))}
+            </View>
+          ) : (
+            <View style={styles.line}>
+              <Text style={styles.meta}>
+                {photos.length
+                  ? `${photos.length} 张照片`
+                  : requireVoxelPhoto
+                  ? '地点相册'
+                  : '添加首张照片即可打卡'}
+              </Text>
+              {!!photos.length &&
+                action('管理', () => {
+                  setSelected(photos[0]);
+                  change('manage');
+                })}
+              {action('＋ 添加照片', () => change('add'))}
+            </View>
+          )}
+        </>
       )}
+      {!!error && !removing && <Text style={styles.danger}>{error}</Text>}
 
-      {confirmDeleteUri ? (
-        <View testID="atlas-photo-delete-confirm" style={styles.confirmBox}>
-          <Text style={styles.confirmTitle}>确定移除这张照片？</Text>
-          <Text style={styles.confirmBody}>
-            {photos.length === 1 && isStamped
-              ? '这是最后一张照片。移除后将取消此处打卡，印章熄灭。收藏、手记与原照片保留。'
-              : '仅从地点相册移除，保留收藏、手记与原照片。'}
-          </Text>
-          <View style={styles.confirmActions}>
-            <GameButton
-              label="取消"
-              variant="paper"
-              compact
-              disabled={busy === 'delete'}
-              onPress={() => setConfirmDeleteUri(null)}
-              style={styles.flexBtn}
-            />
-            <GameButton
-              label={busy === 'delete' ? '移除中…' : '确认移除'}
-              variant="vermilion"
-              compact
-              disabled={busy === 'delete'}
-              onPress={() => {
-                void handleConfirmDelete();
-              }}
-              style={styles.flexBtn}
-            />
+      {removing && (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          statusBarTranslucent
+          onRequestClose={() => change('manage')}
+        >
+          <View style={[styles.scrim, Platform.OS === 'web' && webBlur]}>
+            <View
+              accessibilityViewIsModal
+              style={styles.dialog}
+              testID="atlas-photo-delete-confirm"
+            >
+              <Text style={styles.question}>
+                {lastStamp ? '移除最后一张照片？' : '移除这张照片？'}
+              </Text>
+              <Text style={styles.body}>
+                {lastStamp
+                  ? '移除后将取消此处打卡，原照片和手记仍会保留。'
+                  : index === 0 && photos.length > 1
+                  ? '下一张照片将成为封面，原照片仍会保留。'
+                  : '仅从此地点移除，原照片仍会保留。'}
+              </Text>
+              {!!error && <Text style={styles.danger}>{error}</Text>}
+              <View style={styles.row}>
+                <GameButton
+                  label="取消"
+                  variant="paper"
+                  disabled={!!busy}
+                  onPress={() => change('manage')}
+                  style={styles.flexBtn}
+                />
+                <GameButton
+                  label={busy ? '移除中…' : '确认移除'}
+                  variant="vermilion"
+                  disabled={!!busy}
+                  onPress={() => void remove()}
+                  style={styles.flexBtn}
+                />
+              </View>
+            </View>
           </View>
-        </View>
-      ) : null}
-
-      <View style={styles.addRow}>
-        <GameButton
-          label={busy === 'album' ? '选取中…' : '相册添加'}
-          variant="slate"
-          compact
-          disabled={busy !== null}
-          onPress={() => {
-            void handleAdd('album');
-          }}
-          style={styles.flexBtn}
-        />
-        <GameButton
-          label={busy === 'camera' ? '拍摄中…' : '拍照添加'}
-          variant="gold"
-          compact
-          disabled={busy !== null}
-          icon={<CameraIcon size={14} color={COLORS.walnut} />}
-          onPress={() => {
-            void handleAdd('camera');
-          }}
-          style={styles.flexBtn}
-        />
-      </View>
-
-      {feedback ? (
-        <View
-          testID="atlas-photo-feedback"
-          style={[
-            styles.feedbackBox,
-            feedback.kind === 'error'
-              ? styles.feedbackError
-              : styles.feedbackInfo,
-          ]}>
-          <Text
-            style={[
-              styles.feedbackText,
-              feedback.kind === 'error' && styles.feedbackErrorText,
-            ]}>
-            {feedback.text}
-          </Text>
-        </View>
-      ) : null}
+        </Modal>
+      )}
 
       {/* 全屏大图预览弹窗 */}
       <Modal
         visible={activeViewerUri !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setViewerIndex(null)}>
+        onRequestClose={() => setViewerIndex(null)}
+      >
         <Pressable
           style={styles.viewerBackdrop}
-          onPress={() => setViewerIndex(null)}>
+          onPress={() => setViewerIndex(null)}
+        >
           <Pressable style={styles.viewerCard} onPress={() => {}}>
             <View style={styles.viewerHeader}>
               <View style={styles.viewerTitleWrap}>
@@ -497,7 +427,8 @@ export function SpotPhotoManager({
                 accessibilityRole="button"
                 accessibilityLabel="关闭大图预览"
                 hitSlop={10}
-                onPress={() => setViewerIndex(null)}>
+                onPress={() => setViewerIndex(null)}
+              >
                 <Text style={styles.viewerClose}>×</Text>
               </Pressable>
             </View>
@@ -565,6 +496,10 @@ export function SpotPhotoManager({
   );
 }
 
+const webBlur = {
+  backdropFilter: 'blur(7px)',
+  WebkitBackdropFilter: 'blur(7px)',
+} as import('react-native').ViewStyle;
 const styles = StyleSheet.create({
   pressed: {
     opacity: 0.86,
@@ -608,225 +543,66 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.muted,
   },
-  section: {
-    backgroundColor: COLORS.paperWarm,
-    borderRadius: RADII.slot,
-    borderWidth: 1.4,
-    borderColor: COLORS.paperEdge,
-    padding: 10,
-    gap: 9,
+  section: { gap: 4 },
+  strip: { flexGrow: 1, gap: 8 },
+  tile: {
+    width: 134,
+    height: 113,
+    overflow: 'hidden',
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.parchment,
   },
-  headerRow: {
+  single: { flex: 1, height: 152 },
+  selected: { borderWidth: 3, borderColor: COLORS.ochre },
+  photo: { width: '100%', height: '100%' },
+  badge: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    color: COLORS.cream,
+    backgroundColor: COLORS.slateRoof,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    fontSize: 11,
+  },
+  line: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 6,
+    flexWrap: 'wrap',
   },
-  headerTitleWrap: {
-    flexDirection: 'row',
+  action: { minHeight: 38, paddingHorizontal: 6, justifyContent: 'center' },
+  actionText: { fontSize: 13, color: COLORS.slateRoof, fontWeight: '700' },
+  danger: { color: COLORS.vermilionDeep },
+  meta: { fontSize: 12, lineHeight: 18, color: COLORS.muted, flexShrink: 1 },
+  row: { flexDirection: 'row', gap: 10, marginVertical: 6 },
+  flexBtn: { flex: 1 },
+  scrim: {
+    flex: 1,
+    padding: 24,
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
+    backgroundColor: 'rgba(30,25,18,0.48)',
   },
-  sectionTitle: {
-    fontSize: 12.5,
+  dialog: {
+    width: '100%',
+    maxWidth: 310,
+    padding: 20,
+    gap: 12,
+    borderRadius: 20,
+    backgroundColor: COLORS.cream,
+    ...SHADOWS.floating,
+  },
+  question: {
+    fontSize: 18,
     fontWeight: '700',
     color: COLORS.brick,
     fontFamily: SERIF_FONT,
   },
-  countChip: {
-    paddingHorizontal: 7,
-    paddingVertical: 1.5,
-    borderRadius: 8,
-    backgroundColor: COLORS.parchment,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-  },
-  countChipText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.slateRoof,
-  },
-  headerHint: {
-    fontSize: 10,
-    color: COLORS.muted,
-  },
-  stripContent: {
-    gap: 8,
-    paddingVertical: 2,
-  },
-  photoCard: {
-    width: 118,
-    backgroundColor: COLORS.cream,
-    borderRadius: 12,
-    borderWidth: 1.4,
-    borderColor: COLORS.line,
-    borderBottomWidth: 3,
-    borderBottomColor: '#CDBFA3',
-    padding: 5,
-    gap: 5,
-  },
-  photoCardCover: {
-    borderColor: COLORS.gold,
-    borderBottomColor: COLORS.goldDeep,
-    backgroundColor: '#FFFDF5',
-  },
-  thumbPress: {
-    width: '100%',
-    height: 82,
-    borderRadius: 8,
-    overflow: 'hidden',
-    backgroundColor: COLORS.parchment,
-    position: 'relative',
-  },
-  thumbImage: {
-    width: '100%',
-    height: '100%',
-  },
-  thumbBrokenBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#EAE1CE',
-  },
-  thumbBrokenText: {
-    fontSize: 10.5,
-    color: COLORS.muted,
-    fontWeight: '600',
-  },
-  indexTag: {
-    position: 'absolute',
-    top: 4,
-    left: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-    borderRadius: 6,
-  },
-  indexTagCover: {
-    backgroundColor: COLORS.vermilion,
-  },
-  indexTagNormal: {
-    backgroundColor: 'rgba(36, 44, 44, 0.72)',
-  },
-  indexTagText: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    color: COLORS.cream,
-  },
-  indexTagTextCover: {
-    color: COLORS.cream,
-  },
-  cardCtrlRow: {
-    flexDirection: 'row',
-    gap: 4,
-  },
-  miniBtn: {
-    flex: 1,
-    height: 24,
-    borderRadius: 7,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.paper,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  miniBtnDanger: {
-    backgroundColor: '#FBEAE6',
-    borderColor: '#E3B4A9',
-  },
-  miniBtnDisabled: {
-    opacity: 0.42,
-  },
-  miniBtnText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: COLORS.brick,
-  },
-  miniBtnDangerText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: COLORS.vermilion,
-  },
-  coverLabelBar: {
-    height: 22,
-    borderRadius: 7,
-    backgroundColor: '#FBF1DA',
-    borderWidth: 1,
-    borderColor: '#E5CA8E',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  coverLabelText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.ochre,
-  },
-  setCoverBtn: {
-    height: 22,
-    borderRadius: 7,
-    backgroundColor: COLORS.parchment,
-    borderWidth: 1,
-    borderColor: COLORS.woodLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  setCoverText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.brick,
-  },
-  confirmBox: {
-    backgroundColor: '#FFF5F1',
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: COLORS.vermilion,
-    padding: 10,
-    gap: 6,
-  },
-  confirmTitle: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: COLORS.vermilionDeep,
-  },
-  confirmBody: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: COLORS.inkSoft,
-  },
-  confirmActions: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 2,
-  },
-  addRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  flexBtn: {
-    flex: 1,
-  },
-  feedbackBox: {
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  feedbackInfo: {
-    backgroundColor: '#EDF4EE',
-    borderColor: '#BDD1C2',
-  },
-  feedbackError: {
-    backgroundColor: '#FCEEEB',
-    borderColor: '#E2B2A7',
-  },
-  feedbackText: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: COLORS.pine,
-    fontWeight: '600',
-  },
-  feedbackErrorText: {
-    color: COLORS.vermilionDeep,
-  },
+  body: { fontSize: 14, lineHeight: 22, color: COLORS.inkSoft },
   viewerBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(28, 24, 20, 0.86)',
