@@ -7,6 +7,8 @@ import renderer, { act } from 'react-test-renderer';
 import {
   buildVoxelSourceUri,
   clampVoxelProgress,
+  isAllowedVoxelOriginUrl,
+  isValidVoxelDataUrl,
   parseVoxelBridgeMessage,
   progressToWorldMeters,
   worldMetersToProgress,
@@ -64,6 +66,60 @@ describe('voxelProgress 纵向里程换算与协议解析', () => {
     });
     expect(parseVoxelBridgeMessage('not-json')).toBeNull();
     expect(parseVoxelBridgeMessage(JSON.stringify({ type: 'progress', progress: 'bad' }))).toBeNull();
+
+    const validUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+    expect(isValidVoxelDataUrl(validUrl)).toBe(true);
+    expect(isValidVoxelDataUrl('data:image/svg+xml;base64,PHN2Zz4=')).toBe(false);
+    expect(isAllowedVoxelOriginUrl('file:///android_asset/web3d/index.html#embedded=1')).toBe(true);
+    expect(isAllowedVoxelOriginUrl('https://evil.example/x.html')).toBe(false);
+
+    expect(parseVoxelBridgeMessage(JSON.stringify({ type: 'nearby', poiId: 'H01-P011' }))).toEqual({
+      type: 'nearby',
+      poiId: 'H01-P011',
+    });
+    expect(parseVoxelBridgeMessage(JSON.stringify({ type: 'nearby', poiId: null }))).toEqual({
+      type: 'nearby',
+      poiId: null,
+    });
+    expect(
+      parseVoxelBridgeMessage(
+        JSON.stringify({
+          type: 'captureResult',
+          requestId: 2,
+          ok: true,
+          dataUrl: validUrl,
+          poiId: 'H01-P011',
+        }),
+      ),
+    ).toEqual({
+      type: 'captureResult',
+      requestId: 2,
+      ok: true,
+      dataUrl: validUrl,
+      poiId: 'H01-P011',
+      reason: undefined,
+    });
+    // 非法 dataUrl 在协议层即被拒绝
+    expect(
+      parseVoxelBridgeMessage(
+        JSON.stringify({
+          type: 'captureResult',
+          requestId: 3,
+          ok: true,
+          dataUrl: 'javascript:alert(1)',
+          poiId: 'H01-P011',
+        }),
+      ),
+    ).toEqual({
+      type: 'captureResult',
+      requestId: 3,
+      ok: false,
+      dataUrl: '',
+      poiId: null,
+      reason: 'invalid-image-payload',
+    });
+    // 超大载荷直接丢弃
+    expect(parseVoxelBridgeMessage('a'.repeat(1_600_001))).toBeNull();
   });
 });
 
@@ -79,6 +135,10 @@ describe('离线体素 HTML 契约校验（单向西→东 + 隐藏实验控件�
     expect(html).toContain('window.parent.postMessage');
     expect(html).toContain('t.type==="setProgress"');
     expect(html).toContain('t.type==="flushProgress"');
+    expect(html).toContain('t.type==="capturePhoto"');
+    expect(html).toContain('var _photoCore=(');
+    expect(html).toContain('_emitNearby(');
+    expect(html).toContain('maxCommandChars');
 
     // 验证 10 个 verified POI 白名单（含 47/45/11，不含 42）
     const verifiedMatch = html.match(/VERIFIED_POIS=new Set\(\[([^\]]+)\]\)/);
@@ -252,19 +312,360 @@ describe('VoxelView Android 桥接行为', () => {
 
   test('无原生 WebView 时自动降级 2.5D 并保留 startProgress', () => {
     jest.spyOn(UIManager, 'getViewManagerConfig').mockReturnValue(undefined as never);
+    const onCapture = jest.fn();
     let tree!: renderer.ReactTestRenderer;
     act(() => {
       tree = renderer.create(
         <View>
-          <VoxelView spotId="H01-P007" startProgress={0.44} onClose={() => {}} />
+          <VoxelView
+            spotId="H01-P007"
+            startProgress={0.44}
+            captureRequest={0}
+            onCapture={onCapture}
+            onClose={() => {}}
+          />
         </View>,
       );
     });
     const fallback = tree.root.findByType(VoxelFallback2D);
     expect(fallback.props.progress).toBe(0.44);
     expect(typeof VoxelView).toBe('function');
+
+    // 降级状态下递增 captureRequest 不伪造截图，直接返回 webgl-unavailable
+    act(() => {
+      tree.update(
+        <View>
+          <VoxelView
+            spotId="H01-P007"
+            startProgress={0.44}
+            captureRequest={1}
+            onCapture={onCapture}
+            onClose={() => {}}
+          />
+        </View>,
+      );
+    });
+    expect(onCapture).toHaveBeenCalledWith({
+      uri: '',
+      poiId: null,
+      reason: 'webgl-unavailable',
+    });
+
     act(() => {
       tree.unmount();
     });
+  });
+
+  test('Android 虚拟拍照桥接：onNearbyChange 过滤、captureRequest 递增触发、私有文件持久 URI 与超时保护', async () => {
+    jest.useFakeTimers();
+    const dispatched: Array<{ command: string; args: unknown[] }> = [];
+    const saveBase64Mock = jest.fn(async (_url: string, prefix: string | null) => ({
+      uri: `file:///data/user/0/com.shijiahutong.guide/files/user-photos/${prefix}_1.jpg`,
+      mimeType: 'image/jpeg',
+    }));
+
+    const validUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+
+    await jest.isolateModulesAsync(async () => {
+      const IsoReact = require('react') as typeof import('react');
+      const isoRenderer = require('react-test-renderer') as typeof import('react-test-renderer');
+      const rn = require('react-native') as typeof import('react-native');
+      Object.defineProperty(rn.Platform, 'OS', { value: 'android', configurable: true });
+      (rn.NativeModules as Record<string, unknown>).ShijiaMedia = {
+        capturePhoto: jest.fn(),
+        pickFromAlbum: jest.fn(),
+        saveToSandbox: jest.fn(),
+        saveBase64ImageToSandbox: saveBase64Mock,
+        deleteFromSandbox: jest.fn(),
+        copyText: jest.fn(),
+        captureAndExportView: jest.fn(),
+      };
+      jest.spyOn(rn.UIManager, 'getViewManagerConfig').mockReturnValue({} as never);
+      jest
+        .spyOn(rn.UIManager, 'dispatchViewManagerCommand')
+        .mockImplementation((_node, command, args) => {
+          dispatched.push({ command: String(command), args: args ?? [] });
+        });
+      jest.spyOn(rn, 'findNodeHandle').mockReturnValue(77);
+      jest.spyOn(rn, 'requireNativeComponent').mockReturnValue(
+        ((props: Record<string, unknown>) =>
+          IsoReact.createElement('ShijiaVoxelWebViewMock', props)) as never,
+      );
+
+      const { VoxelView: AndroidVoxelView } =
+        require('../src/native/VoxelView') as typeof import('../src/native/VoxelView');
+
+      const onNearbyChange = jest.fn();
+      const onCapture = jest.fn();
+
+      let tree!: renderer.ReactTestRenderer;
+      isoRenderer.act(() => {
+        tree = isoRenderer.create(
+          IsoReact.createElement(AndroidVoxelView, {
+            spotId: 'H01-P001',
+            startProgress: 0.5,
+            captureRequest: 0,
+            onNearbyChange,
+            onCapture,
+            onClose: () => {},
+          }),
+        );
+      });
+
+      const webView = tree.root.findByType('ShijiaVoxelWebViewMock' as never);
+      isoRenderer.act(() => {
+        webView.props.onLoadReady({
+          nativeEvent: { url: 'file:///android_asset/web3d/index.html#embedded=1&progress=0.5000' },
+        });
+      });
+
+      // 初始 captureRequest=0 不触发拍照
+      const sentPayloads = () =>
+        dispatched.map(d => JSON.parse(String(d.args[0])) as Record<string, unknown>);
+      expect(sentPayloads().some(p => p.type === 'capturePhoto')).toBe(false);
+
+      // onNearbyChange 放行 24 号、去重、过滤 42 号
+      isoRenderer.act(() => {
+        webView.props.onWebMessage({
+          nativeEvent: { data: JSON.stringify({ type: 'nearby', poiId: 'H01-P011' }) },
+        });
+        webView.props.onWebMessage({
+          nativeEvent: { data: JSON.stringify({ type: 'nearby', poiId: 'H01-P011' }) },
+        });
+        webView.props.onWebMessage({
+          nativeEvent: { data: JSON.stringify({ type: 'nearby', poiId: 'H01-P009' }) },
+        });
+      });
+      expect(onNearbyChange.mock.calls).toEqual([['H01-P011'], [null]]);
+
+      // captureRequest 递增 0 -> 1 触发一次
+      isoRenderer.act(() => {
+        tree.update(
+          IsoReact.createElement(AndroidVoxelView, {
+            spotId: 'H01-P001',
+            startProgress: 0.5,
+            captureRequest: 1,
+            onNearbyChange,
+            onCapture,
+            onClose: () => {},
+          }),
+        );
+      });
+      expect(sentPayloads().filter(p => p.type === 'capturePhoto')).toEqual([
+        { type: 'capturePhoto', requestId: 1 },
+      ]);
+
+      // 重复传入相同 captureRequest=1 不再次触发
+      isoRenderer.act(() => {
+        tree.update(
+          IsoReact.createElement(AndroidVoxelView, {
+            spotId: 'H01-P001',
+            startProgress: 0.5,
+            captureRequest: 1,
+            onNearbyChange,
+            onCapture,
+            onClose: () => {},
+          }),
+        );
+      });
+      expect(sentPayloads().filter(p => p.type === 'capturePhoto').length).toBe(1);
+
+      // 回传合法成片与白名单目标 -> 写入私有沙盒并返回 file:// URI
+      await isoRenderer.act(async () => {
+        webView.props.onWebMessage({
+          nativeEvent: {
+            data: JSON.stringify({
+              type: 'captureResult',
+              requestId: 1,
+              ok: true,
+              dataUrl: validUrl,
+              poiId: 'H01-P011',
+            }),
+          },
+        });
+        await Promise.resolve();
+      });
+      expect(saveBase64Mock).toHaveBeenCalledWith(validUrl, 'H01-P011');
+      expect(onCapture).toHaveBeenLastCalledWith({
+        uri: 'file:///data/user/0/com.shijiahutong.guide/files/user-photos/H01-P011_1.jpg',
+        poiId: 'H01-P011',
+      });
+
+      // 第二次拍照：无目标/背对但仍保存照片
+      isoRenderer.act(() => {
+        tree.update(
+          IsoReact.createElement(AndroidVoxelView, {
+            spotId: 'H01-P001',
+            startProgress: 0.5,
+            captureRequest: 2,
+            onNearbyChange,
+            onCapture,
+            onClose: () => {},
+          }),
+        );
+      });
+      await isoRenderer.act(async () => {
+        webView.props.onWebMessage({
+          nativeEvent: {
+            data: JSON.stringify({
+              type: 'captureResult',
+              requestId: 2,
+              ok: true,
+              dataUrl: validUrl,
+              poiId: 'H01-P009', // 伪造/未核验 42 号将被剥离为 null
+              reason: 'facing_away',
+            }),
+          },
+        });
+        await Promise.resolve();
+      });
+      expect(onCapture).toHaveBeenLastCalledWith({
+        uri: 'file:///data/user/0/com.shijiahutong.guide/files/user-photos/scenic_1.jpg',
+        poiId: null,
+        reason: 'facing_away',
+      });
+
+      // 第三次拍照：超时保护（先提交 effect 注册定时器，再推进时钟）
+      isoRenderer.act(() => {
+        tree.update(
+          IsoReact.createElement(AndroidVoxelView, {
+            spotId: 'H01-P001',
+            startProgress: 0.5,
+            captureRequest: 3,
+            onNearbyChange,
+            onCapture,
+            onClose: () => {},
+          }),
+        );
+      });
+      isoRenderer.act(() => {
+        jest.advanceTimersByTime(5100);
+      });
+      expect(onCapture).toHaveBeenLastCalledWith({
+        uri: '',
+        poiId: null,
+        reason: 'capture-timeout',
+      });
+
+      isoRenderer.act(() => {
+        tree.unmount();
+      });
+    });
+
+    jest.useRealTimers();
+  });
+
+  test('Web VoxelView.web 严格校验 iframe 来源并兼容持久 Data URL 拍照结果', () => {
+    const validUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+    const listeners = new Map<string, (e: { data: unknown; source?: unknown }) => void>();
+    const g = globalThis as unknown as {
+      addEventListener?: (t: string, cb: (e: { data: unknown; source?: unknown }) => void) => void;
+      removeEventListener?: (t: string, cb: (e: { data: unknown; source?: unknown }) => void) => void;
+    };
+    const origAdd = g.addEventListener;
+    const origRemove = g.removeEventListener;
+    g.addEventListener = (t, cb) => listeners.set(t, cb);
+    g.removeEventListener = t => listeners.delete(t);
+
+    try {
+      jest.isolateModules(() => {
+        const IsoReact = require('react') as typeof import('react');
+        const isoRenderer = require('react-test-renderer') as typeof import('react-test-renderer');
+        jest.doMock('../android/app/src/main/assets/web3d/index.html?url', () => '/assets/web3d.html', {
+          virtual: true,
+        });
+        const { VoxelView: WebVoxelView } =
+          require('../src/native/VoxelView.web') as typeof import('../src/native/VoxelView.web');
+        const onNearbyChange = jest.fn();
+        const onCapture = jest.fn();
+        const fakeFrameWin = { postMessage: jest.fn() };
+
+        let tree!: renderer.ReactTestRenderer;
+        isoRenderer.act(() => {
+          tree = isoRenderer.create(
+            IsoReact.createElement(WebVoxelView, {
+              spotId: 'H01-P001',
+              startProgress: 0.5,
+              captureRequest: 0,
+              onNearbyChange,
+              onCapture,
+              onClose: () => {},
+            }),
+            {
+              createNodeMock: element =>
+                element.type === 'iframe' ? { contentWindow: fakeFrameWin } : null,
+            },
+          );
+        });
+
+        const iframe = tree.root.findByType('iframe' as never);
+        isoRenderer.act(() => {
+          iframe.props.onLoad();
+        });
+
+        const msgHandler = listeners.get('message');
+        expect(msgHandler).toBeDefined();
+
+        // 非本 iframe 来源的消息必须被丢弃
+        isoRenderer.act(() => {
+          msgHandler!({
+            data: JSON.stringify({ type: 'nearby', poiId: 'H01-P011' }),
+            source: { postMessage: jest.fn() },
+          });
+        });
+        expect(onNearbyChange).not.toHaveBeenCalled();
+
+        // 来自本 iframe 的 nearby 消息正常放行
+        isoRenderer.act(() => {
+          msgHandler!({
+            data: JSON.stringify({ type: 'nearby', poiId: 'H01-P011' }),
+            source: fakeFrameWin,
+          });
+        });
+        expect(onNearbyChange).toHaveBeenCalledWith('H01-P011');
+
+        // captureRequest 递增触发并接受合法持久 Data URL
+        isoRenderer.act(() => {
+          tree.update(
+            IsoReact.createElement(WebVoxelView, {
+              spotId: 'H01-P001',
+              startProgress: 0.5,
+              captureRequest: 1,
+              onNearbyChange,
+              onCapture,
+              onClose: () => {},
+            }),
+          );
+        });
+        expect(fakeFrameWin.postMessage).toHaveBeenCalledWith(
+          JSON.stringify({ type: 'capturePhoto', requestId: 1 }),
+          '*',
+        );
+
+        isoRenderer.act(() => {
+          msgHandler!({
+            data: JSON.stringify({
+              type: 'captureResult',
+              requestId: 1,
+              ok: true,
+              dataUrl: validUrl,
+              poiId: 'H01-P011',
+            }),
+            source: fakeFrameWin,
+          });
+        });
+        expect(onCapture).toHaveBeenCalledWith({
+          uri: validUrl,
+          poiId: 'H01-P011',
+        });
+
+        isoRenderer.act(() => {
+          tree.unmount();
+        });
+      });
+    } finally {
+      g.addEventListener = origAdd;
+      g.removeEventListener = origRemove;
+    }
   });
 });

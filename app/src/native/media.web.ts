@@ -107,6 +107,27 @@ export async function saveImageToLocalSandbox(
   };
 }
 
+export async function saveDataUrlToLocalSandbox(
+  dataUrl: string,
+  _prefix = 'voxel',
+): Promise<LocalMediaAsset> {
+  if (!dataUrl || typeof dataUrl !== 'string') {
+    throw new Error('虚拟拍照图像数据为空');
+  }
+  if (dataUrl.length > 1_500_000) {
+    throw new Error('虚拟拍照图像数据超出安全上限');
+  }
+  const match = /^data:image\/(jpeg|jpg|png|webp);base64,/.exec(dataUrl);
+  if (!match) {
+    throw new Error('不支持的虚拟拍照图像格式');
+  }
+  const mimeType = `image/${match[1] === 'jpg' ? 'jpeg' : match[1]}`;
+  return {
+    uri: dataUrl,
+    mimeType,
+  };
+}
+
 export async function deleteLocalImage(_uri: string): Promise<boolean> {
   return false;
 }

@@ -5,14 +5,23 @@ import { isVerifiedDisplayPoiId } from '../db/types';
 import { COLORS } from '../theme/tokens';
 import { VoxelFallback2D } from './VoxelFallback2D';
 import {
+  MAX_VOXEL_BRIDGE_MESSAGE_CHARS,
   buildVoxelSourceUri,
   clampVoxelProgress,
+  isValidVoxelDataUrl,
   parseVoxelBridgeMessage,
   type VoxelHostCommand,
 } from './voxelProgress';
 
 const VOXEL_DISCLAIMER = '示意沙盘 · 非测绘复原';
 const LOAD_TIMEOUT_MS = 8000;
+const CAPTURE_TIMEOUT_MS = 5000;
+
+export interface VoxelCaptureResult {
+  uri: string;
+  poiId: string | null;
+  reason?: string;
+}
 
 export interface VoxelViewProps {
   spotId: string;
@@ -20,6 +29,9 @@ export interface VoxelViewProps {
   onSelectSpot?: (spotId: string) => void;
   startProgress?: number;
   onProgress?: (progress: number) => void;
+  onNearbyChange?: (id: string | null) => void;
+  captureRequest?: number;
+  onCapture?: (result: VoxelCaptureResult) => void;
 }
 
 interface MinimalFrameWindow {
@@ -45,6 +57,7 @@ interface MinimalWindowLike {
  * - 通过 Vite 本地 `?url` 资源引用直接加载同一份 `android/app/src/main/assets/web3d/index.html`，不复制巨型文件
  * - 仅在 WebGL/加载失败或超时时自动降级到 2.5D 等距 SVG
  * - 支持 startProgress / onProgress（0=西口，1=东口），禁止 focusPoi 重置位置，仅西→东单向漫游
+ * - 支持 onNearbyChange / captureRequest / onCapture（Web 兼容持久 Data URL，严格校验来源与大小）
  */
 export function VoxelView({
   spotId,
@@ -52,6 +65,9 @@ export function VoxelView({
   onSelectSpot,
   startProgress,
   onProgress,
+  onNearbyChange,
+  captureRequest,
+  onCapture,
 }: VoxelViewProps) {
   const iframeRef = useRef<MinimalIFrameElement | null>(null);
   const initialProgressRef = useRef<number>(clampVoxelProgress(startProgress));
@@ -60,6 +76,33 @@ export function VoxelView({
   );
   const currentProgressRef = useRef<number>(initialProgressRef.current);
   const hasInitializedProgressRef = useRef<boolean>(false);
+  const lastNearbyRef = useRef<string | null>(null);
+  const lastCaptureReqRef = useRef<number>(
+    typeof captureRequest === 'number' && Number.isFinite(captureRequest)
+      ? captureRequest
+      : 0,
+  );
+  const pendingCaptureReqRef = useRef<number | null>(null);
+  const captureTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onCaptureRef = useRef(onCapture);
+  const onNearbyChangeRef = useRef(onNearbyChange);
+
+  useEffect(() => {
+    onCaptureRef.current = onCapture;
+  }, [onCapture]);
+
+  useEffect(() => {
+    onNearbyChangeRef.current = onNearbyChange;
+  }, [onNearbyChange]);
+
+  useEffect(() => {
+    return () => {
+      if (captureTimerRef.current) {
+        clearTimeout(captureTimerRef.current);
+        captureTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const [currentSpotId, setCurrentSpotId] = useState<string>(
     isVerifiedDisplayPoiId(spotId) ? spotId : 'H01-P001',
@@ -70,6 +113,24 @@ export function VoxelView({
   const [useFallback, setUseFallback] = useState<boolean>(false);
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
   const [ready, setReady] = useState<boolean>(false);
+
+  const clearCaptureTimer = useCallback(() => {
+    if (captureTimerRef.current) {
+      clearTimeout(captureTimerRef.current);
+      captureTimerRef.current = null;
+    }
+  }, []);
+
+  const emitNearby = useCallback((nextId: string | null) => {
+    const normalized =
+      typeof nextId === 'string' && isVerifiedDisplayPoiId(nextId)
+        ? nextId
+        : null;
+    if (normalized !== lastNearbyRef.current) {
+      lastNearbyRef.current = normalized;
+      onNearbyChangeRef.current?.(normalized);
+    }
+  }, []);
 
   const sendCommand = useCallback((payload: VoxelHostCommand) => {
     try {
@@ -116,6 +177,44 @@ export function VoxelView({
     }
   }, [startProgress, ready, useFallback, sendCommand]);
 
+  useEffect(() => {
+    if (useFallback) {
+      emitNearby(null);
+    }
+  }, [useFallback, emitNearby]);
+
+  useEffect(() => {
+    if (
+      typeof captureRequest !== 'number' ||
+      !Number.isFinite(captureRequest) ||
+      captureRequest <= lastCaptureReqRef.current
+    ) {
+      return;
+    }
+    lastCaptureReqRef.current = captureRequest;
+    if (useFallback || !ready) {
+      onCaptureRef.current?.({
+        uri: '',
+        poiId: null,
+        reason: 'webgl-unavailable',
+      });
+      return;
+    }
+    pendingCaptureReqRef.current = captureRequest;
+    clearCaptureTimer();
+    captureTimerRef.current = setTimeout(() => {
+      if (pendingCaptureReqRef.current === captureRequest) {
+        pendingCaptureReqRef.current = null;
+        onCaptureRef.current?.({
+          uri: '',
+          poiId: null,
+          reason: 'capture-timeout',
+        });
+      }
+    }, CAPTURE_TIMEOUT_MS);
+    sendCommand({ type: 'capturePhoto', requestId: captureRequest });
+  }, [captureRequest, useFallback, ready, sendCommand, clearCaptureTimer]);
+
   const syncInitialProgress = useCallback(() => {
     if (hasInitializedProgressRef.current) {
       return;
@@ -133,7 +232,14 @@ export function VoxelView({
     }
     const onMessage = (event: MinimalMessageEvent) => {
       const frameWin = iframeRef.current?.contentWindow;
-      if (frameWin && event.source && event.source !== frameWin) {
+      // 严格校验消息来源必须是本组件的沙箱 iframe
+      if (frameWin && event.source !== frameWin) {
+        return;
+      }
+      if (
+        typeof event.data === 'string' &&
+        event.data.length > MAX_VOXEL_BRIDGE_MESSAGE_CHARS
+      ) {
         return;
       }
       const msg = parseVoxelBridgeMessage(event.data);
@@ -145,6 +251,7 @@ export function VoxelView({
         setFallbackReason(
           msg.reason ? `WebGL 降级：${msg.reason}` : 'WebGL 不可用',
         );
+        emitNearby(null);
         return;
       }
       if (msg.type === 'ready') {
@@ -158,6 +265,38 @@ export function VoxelView({
         reportProgressMonotonic(msg.progress);
         return;
       }
+      if (msg.type === 'nearby') {
+        emitNearby(msg.poiId);
+        return;
+      }
+      if (msg.type === 'captureResult') {
+        if (
+          pendingCaptureReqRef.current == null ||
+          msg.requestId !== pendingCaptureReqRef.current
+        ) {
+          return;
+        }
+        pendingCaptureReqRef.current = null;
+        clearCaptureTimer();
+        if (!msg.ok || !isValidVoxelDataUrl(msg.dataUrl)) {
+          onCaptureRef.current?.({
+            uri: '',
+            poiId: null,
+            reason: msg.reason || 'capture-failed',
+          });
+          return;
+        }
+        const verifiedPoiId =
+          typeof msg.poiId === 'string' && isVerifiedDisplayPoiId(msg.poiId)
+            ? msg.poiId
+            : null;
+        onCaptureRef.current?.({
+          uri: msg.dataUrl,
+          poiId: verifiedPoiId,
+          ...(!verifiedPoiId && msg.reason ? { reason: msg.reason } : {}),
+        });
+        return;
+      }
       if (msg.type === 'selectPoi' && isVerifiedDisplayPoiId(msg.poiId)) {
         setCurrentSpotId(msg.poiId);
         onSelectSpot?.(msg.poiId);
@@ -167,7 +306,13 @@ export function VoxelView({
     return () => {
       win.removeEventListener?.('message', onMessage);
     };
-  }, [onSelectSpot, reportProgressMonotonic, syncInitialProgress]);
+  }, [
+    onSelectSpot,
+    reportProgressMonotonic,
+    syncInitialProgress,
+    emitNearby,
+    clearCaptureTimer,
+  ]);
 
   useEffect(() => {
     if (useFallback || ready) {
@@ -200,9 +345,10 @@ export function VoxelView({
     if (!useFallback && ready) {
       sendCommand({ type: 'flushProgress' });
     }
+    emitNearby(null);
     onProgress?.(currentProgressRef.current);
     onClose();
-  }, [useFallback, ready, sendCommand, onProgress, onClose]);
+  }, [useFallback, ready, sendCommand, emitNearby, onProgress, onClose]);
 
   const handleFallbackSelect = useCallback(
     (nextId: string) => {

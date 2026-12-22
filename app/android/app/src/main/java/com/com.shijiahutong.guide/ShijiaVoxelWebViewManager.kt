@@ -55,6 +55,11 @@ class ShijiaVoxelWebViewManager : SimpleViewManager<WebView>() {
     return url.startsWith("file:///android_asset/") || url == "about:blank"
   }
 
+  private fun isAllowedBridgeOrigin(url: String?): Boolean {
+    if (url.isNullOrBlank()) return false
+    return url.startsWith("file:///android_asset/")
+  }
+
   @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
   override fun createViewInstance(reactContext: ThemedReactContext): WebView {
     val webView = WebView(reactContext).apply {
@@ -83,8 +88,9 @@ class ShijiaVoxelWebViewManager : SimpleViewManager<WebView>() {
         object {
           @JavascriptInterface
           fun postMessage(data: String?) {
-            if (data == null) return
+            if (data.isNullOrEmpty() || data.length > MAX_BRIDGE_MESSAGE_CHARS) return
             this@apply.post {
+              if (!isAllowedBridgeOrigin(this@apply.url)) return@post
               val map = Arguments.createMap().apply { putString("data", data) }
               emit(reactContext, this@apply, "topWebMessage", map)
             }
@@ -162,10 +168,14 @@ class ShijiaVoxelWebViewManager : SimpleViewManager<WebView>() {
     when (commandId) {
       "postMessage" -> {
         val raw = if (args != null && args.size() > 0) args.getString(0) else null
-        if (!raw.isNullOrBlank()) {
+        if (!raw.isNullOrBlank() && raw.length <= MAX_COMMAND_CHARS) {
           val quoted = JSONObject.quote(raw)
           val js = "(function(){var d=$quoted;window.dispatchEvent(new MessageEvent('message',{data:d}));})();"
-          root.post { root.evaluateJavascript(js, null) }
+          root.post {
+            if (isAllowedBridgeOrigin(root.url)) {
+              root.evaluateJavascript(js, null)
+            }
+          }
         }
       }
       "reload" -> {
@@ -187,5 +197,10 @@ class ShijiaVoxelWebViewManager : SimpleViewManager<WebView>() {
     view.loadUrl("about:blank")
     view.destroy()
     super.onDropViewInstance(view)
+  }
+
+  companion object {
+    private const val MAX_BRIDGE_MESSAGE_CHARS = 1_600_000
+    private const val MAX_COMMAND_CHARS = 16_384
   }
 }

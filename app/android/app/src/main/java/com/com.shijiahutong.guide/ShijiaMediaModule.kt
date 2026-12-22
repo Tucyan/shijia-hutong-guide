@@ -16,6 +16,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Base64
 import android.view.View
 import android.webkit.MimeTypeMap
 import androidx.core.content.ContextCompat
@@ -227,6 +228,51 @@ class ShijiaMediaModule(reactContext: ReactApplicationContext) :
         promise.resolve(buildAssetMap(dest, mime))
       } catch (e: Exception) {
         promise.reject("SANDBOX_COPY_ERROR", e.message, e)
+      }
+    }
+  }
+
+  @ReactMethod
+  fun saveBase64ImageToSandbox(dataUrl: String, prefix: String?, promise: Promise) {
+    ioExecutor.execute {
+      try {
+        if (dataUrl.isBlank()) {
+          promise.reject("INVALID_IMAGE_DATA", "图像数据为空")
+          return@execute
+        }
+        if (dataUrl.length > MAX_DATA_URL_CHARS) {
+          promise.reject("IMAGE_TOO_LARGE", "图像数据超出安全上限")
+          return@execute
+        }
+        val match = DATA_URL_REGEX.matchEntire(dataUrl)
+        if (match == null) {
+          promise.reject("INVALID_IMAGE_FORMAT", "仅支持 jpeg/png/webp Base64 图像")
+          return@execute
+        }
+        val rawSubType = match.groupValues[1].lowercase()
+        val ext = if (rawSubType == "jpeg" || rawSubType == "jpg") "jpg" else rawSubType
+        val mime = if (ext == "jpg") "image/jpeg" else "image/$ext"
+        val cleanBase64 = match.groupValues[2].replace(Regex("\\s+"), "")
+        val bytes = Base64.decode(cleanBase64, Base64.DEFAULT)
+        if (bytes.isEmpty() || bytes.size > MAX_DECODED_IMAGE_BYTES) {
+          promise.reject("IMAGE_TOO_LARGE", "解码后图像字节大小无效或超限")
+          return@execute
+        }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+          promise.reject("INVALID_IMAGE_CONTENT", "图像内容无法解析")
+          return@execute
+        }
+        val safePrefix = sanitizeFileName(prefix ?: "voxel", "voxel")
+        val dest = File(sandboxDir(), "${safePrefix}_${UUID.randomUUID()}.$ext")
+        FileOutputStream(dest).use { out ->
+          out.write(bytes)
+          out.fd.sync()
+        }
+        promise.resolve(buildAssetMap(dest, mime))
+      } catch (e: Exception) {
+        promise.reject("SANDBOX_BASE64_ERROR", e.message, e)
       }
     }
   }
@@ -558,5 +604,9 @@ class ShijiaMediaModule(reactContext: ReactApplicationContext) :
     private const val REQ_PICK_ALBUM = 4202
     private const val REQ_CAMERA_PERMISSION = 4203
     private const val REQ_STORAGE_PERMISSION = 4204
+    private const val MAX_DATA_URL_CHARS = 1_500_000
+    private const val MAX_DECODED_IMAGE_BYTES = 1_200_000
+    private val DATA_URL_REGEX =
+      Regex("^data:image/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\\s]+)$")
   }
 }

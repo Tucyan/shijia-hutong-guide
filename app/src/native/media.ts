@@ -26,6 +26,10 @@ interface NativeShijiaMedia {
   capturePhoto(): Promise<LocalMediaAsset | null>;
   pickFromAlbum(): Promise<LocalMediaAsset | null>;
   saveToSandbox(sourceUri: string, prefix: string | null): Promise<LocalMediaAsset>;
+  saveBase64ImageToSandbox(
+    dataUrl: string,
+    prefix: string | null,
+  ): Promise<LocalMediaAsset>;
   deleteFromSandbox(uri: string): Promise<boolean>;
   copyText(text: string): Promise<boolean>;
   captureAndExportView(
@@ -77,6 +81,29 @@ export async function saveImageToLocalSandbox(
     throw new Error('当前环境不支持本地沙盒文件复制，请在 Android 端运行');
   }
   return nativeMedia.saveToSandbox(sourceUri, prefix);
+}
+
+/**
+ * 将 WebGL 虚拟拍照产生的 Base64 Data URL 持久化保存至 App 私有沙盒（filesDir/user-photos/）。
+ * 严格校验 MIME 与大小上限，返回持久 file:// URI。
+ */
+export async function saveDataUrlToLocalSandbox(
+  dataUrl: string,
+  prefix = 'voxel',
+): Promise<LocalMediaAsset> {
+  if (!dataUrl || typeof dataUrl !== 'string') {
+    throw new Error('虚拟拍照图像数据为空');
+  }
+  if (dataUrl.length > 1_500_000) {
+    throw new Error('虚拟拍照图像数据超出安全上限');
+  }
+  if (!/^data:image\/(jpeg|jpg|png|webp);base64,/.test(dataUrl)) {
+    throw new Error('不支持的虚拟拍照图像格式');
+  }
+  if (!isMediaNativeAvailable() || !nativeMedia) {
+    throw new Error('当前环境不支持本地沙盒写入，请在 Android 端运行');
+  }
+  return nativeMedia.saveBase64ImageToSandbox(dataUrl, prefix);
 }
 
 /**
