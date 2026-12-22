@@ -79,7 +79,7 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
       />
 
       {/* 极淡网格纹理 */}
-      <G stroke="#E8E1CF" strokeWidth={0.7} opacity={0.55}>
+      <G stroke="#EFF0EB" strokeWidth={0.7} opacity={0.55}>
         {[240, 480, 720, 960, 1200, 1440, 1680].map(y => (
           <Line key={`hy-${y}`} x1={0} y1={y} x2={MAP_WORLD.width} y2={y} />
         ))}
@@ -116,7 +116,7 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         y={MAP_WORLD.eastY - 12}
         width={MAP_WORLD.laneWidth}
         height={MAP_WORLD.westY - MAP_WORLD.eastY + 26}
-        fill="#FFFDF4"
+        fill="#FFFFFF"
         stroke={COLORS.roadOutline}
         strokeWidth={1.5}
       />
@@ -126,14 +126,14 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         y={MAP_WORLD.westY + 8}
         width={MAP_WORLD.laneWidth - 2}
         height={10}
-        fill="#FFFDF4"
+        fill="#FFFFFF"
       />
       <Rect
         x={LANE_LEFT + 1}
         y={MAP_WORLD.eastY - 14}
         width={MAP_WORLD.laneWidth - 2}
         height={10}
-        fill="#FFFDF4"
+        fill="#FFFFFF"
       />
       {/* Only show selected connected branches. The main street is straightened. */}
       {SOUTH_JUNCTIONS.map(({ way, y, width, label }) => (
@@ -143,11 +143,11 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
             y={-width / 2}
             width={MAP_WORLD.width - LANE_RIGHT + 1}
             height={width}
-            fill="#FFFDF4"
+            fill="#FFFFFF"
           />
           <Path
             d={`M1 ${-width / 2}h245 M1 ${width / 2}h245`}
-            stroke="#C3C4B9"
+            stroke="#DCE2DD"
             strokeWidth={1}
           />
           {label ? (
@@ -219,30 +219,30 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           width={142}
           height={95}
           rx={4}
-          fill="#F4EFE4"
-          stroke="#D4CAB6"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
-        <Rect x={100} y={168} width={104} height={48} fill="#EBE4D5" />
+        <Rect x={100} y={168} width={104} height={48} fill="#F4F6F2" />
         <Rect
           x={110}
           y={345}
           width={120}
           height={88}
           rx={4}
-          fill="#F9F6EE"
-          stroke="#CDC5B3"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
-        <Rect x={136} y={366} width={68} height={46} fill="#EFE9DB" />
+        <Rect x={136} y={366} width={68} height={46} fill="#F4F6F2" />
         <Rect
           x={62}
           y={456}
           width={166}
           height={74}
           rx={4}
-          fill="#F4EFE4"
-          stroke="#D4CAB6"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
         <Rect
@@ -251,19 +251,19 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           width={136}
           height={96}
           rx={4}
-          fill="#F9F6EE"
-          stroke="#CDC5B3"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
-        <Rect x={118} y={632} width={84} height={48} fill="#EFE9DB" />
+        <Rect x={118} y={632} width={84} height={48} fill="#F4F6F2" />
         <Rect
           x={68}
           y={722}
           width={160}
           height={74}
           rx={4}
-          fill="#F4EFE4"
-          stroke="#D4CAB6"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
         {/* 中段路北肌理 */}
@@ -273,19 +273,19 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           width={136}
           height={92}
           rx={4}
-          fill="#F9F6EE"
-          stroke="#CDC5B3"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
-        <Rect x={122} y={890} width={82} height={48} fill="#EFE9DB" />
+        <Rect x={122} y={890} width={82} height={48} fill="#F4F6F2" />
         <Rect
           x={58}
           y={978}
           width={174}
           height={78}
           rx={4}
-          fill="#F4EFE4"
-          stroke="#D4CAB6"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
         <Rect
@@ -294,8 +294,8 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           width={134}
           height={36}
           rx={3}
-          fill="#F4EFE4"
-          stroke="#D4CAB6"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
 
@@ -306,19 +306,19 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           width={162}
           height={98}
           rx={4}
-          fill="#F4EFE4"
-          stroke="#D4CAB6"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
-        <Rect x={338} y={168} width={110} height={48} fill="#EBE4D5" />
+        <Rect x={338} y={168} width={110} height={48} fill="#F4F6F2" />
         <Rect
           x={312}
           y={322}
           width={132}
           height={60}
           rx={4}
-          fill="#F9F6EE"
-          stroke="#CDC5B3"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
         <Rect
@@ -327,8 +327,8 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           width={164}
           height={78}
           rx={4}
-          fill="#F4EFE4"
-          stroke="#D4CAB6"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
         <Rect
@@ -337,8 +337,8 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           width={136}
           height={86}
           rx={4}
-          fill="#F9F6EE"
-          stroke="#CDC5B3"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
         {/* 中段路南肌理（44号楼附近长条住宅与院落） */}
@@ -348,8 +348,8 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           width={142}
           height={110}
           rx={4}
-          fill="#F9F6EE"
-          stroke="#CDC5B3"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
         <Rect
@@ -358,8 +358,8 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           width={52}
           height={118}
           rx={4}
-          fill="#F4EFE4"
-          stroke="#D4CAB6"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
         <Rect
@@ -368,8 +368,8 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           width={142}
           height={36}
           rx={3}
-          fill="#F4EFE4"
-          stroke="#D4CAB6"
+          fill="#FFFFFF"
+          stroke="#DFE4DE"
           strokeWidth={0.9}
         />
       </G>
@@ -380,8 +380,8 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         width={146}
         height={116}
         rx={4}
-        fill="#F9F6EE"
-        stroke="#CDC5B3"
+        fill="#FFFFFF"
+        stroke="#DFE4DE"
       />
 
       {/* Unnamed foliage is decorative, not an inventory of street trees. */}
@@ -435,8 +435,8 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
             y={-height / 2}
             width={width}
             height={height}
-            fill="#F4EFE4"
-            stroke="#C5BAA6"
+            fill="#FFFFFF"
+            stroke="#D5DCD7"
             strokeWidth={1}
             rx={5}
           />

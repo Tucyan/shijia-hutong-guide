@@ -8,7 +8,7 @@ export const COLORS = {
   /** 暖米白卡片底色 */
   cream: '#FFF9EE',
   /** 地图底色 */
-  mapGround: '#F7F3E9',
+  mapGround: '#F8F8F3',
   /** 地图道路边线（浅灰蓝青） */
   roadOutline: '#8FA5AA',
   /** 青灰砖瓦（主文字与结构线） */

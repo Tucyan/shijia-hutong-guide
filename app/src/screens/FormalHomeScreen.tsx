@@ -35,7 +35,7 @@ const SERIF_FONT =
     : 'serif';
 
 const TOTAL_DISPLAY_COUNT = 15;
-const MIN_ZOOM_FLOOR = 0.85;
+const MIN_ZOOM_FLOOR = 0.76;
 const MAX_ZOOM = 2.4;
 const ZOOM_STEP = 0.3;
 /** 摇杆行走速率与视角左右自由平移速率（世界坐标单位/秒） */
@@ -399,10 +399,11 @@ export function FormalHomeScreen({
       setViewport({ width, height });
       setCamera(prev => {
         const nextMin = Math.max(MIN_ZOOM_FLOOR, width / MAP_WORLD.width);
-        const s = clamp(prev.scale, nextMin, MAX_ZOOM);
+        const initial = width < 370 || height < 720 ? 0.76 : 0.85;
+        const s = clamp(firstLayout ? initial : prev.scale, nextMin, MAX_ZOOM);
         const clamped = clampCamera(
           firstLayout ? MAP_WORLD.laneX - width / (2 * s) : prev.x,
-          firstLayout ? player.y - height * 0.61 / s : prev.y,
+          firstLayout ? player.y - Math.min(height * 0.65, height - 211) / s : prev.y,
           s, width, height,
         );
         return { x: clamped.x, y: clamped.y, scale: s };
@@ -424,6 +425,7 @@ export function FormalHomeScreen({
     onFocusHandled?.();
   }, [focusedSpotId, handleMiniMapJump, onFocusHandled]);
 
+  const compact = viewport.width < 370 || viewport.height < 720;
   const topPad = Math.max(insets.top, 12);
   const bottomPad = Math.max(insets.bottom, 34);
 
@@ -482,7 +484,7 @@ export function FormalHomeScreen({
       {/* 顶部 HUD：左右对称平衡（左：图鉴/手记无框图标 · 中：标题与概览/搜索 · 右：红印/小地图） */}
       <View
         pointerEvents="box-none"
-        style={[styles.topHud, { paddingTop: topPad + 8 }]}>
+        style={[styles.topHud, { paddingTop: topPad + 8, paddingHorizontal: compact ? 0 : 10 }]}>
         <View style={styles.leftStack}>
           <Pressable
             accessibilityRole="button"
@@ -493,7 +495,7 @@ export function FormalHomeScreen({
               styles.hudPlainBtn,
               pressed && styles.hudPlainBtnPressed,
             ]}>
-            <TujianColorIcon size={58} />
+            <TujianColorIcon size={compact ? 38 : 58} />
             <View style={styles.progressTrack}>
               <View
                 style={[
@@ -514,20 +516,20 @@ export function FormalHomeScreen({
               styles.hudPlainBtn,
               pressed && styles.hudPlainBtnPressed,
             ]}>
-            <ShoujiColorIcon size={52} />
+            <ShoujiColorIcon size={compact ? 36 : 52} />
             <Text style={styles.hudPlainLabel}>手记</Text>
           </Pressable>
         </View>
 
         <View style={styles.titleWrap} pointerEvents="box-none">
-          <Text style={styles.title}>史家胡同</Text>
+          <Text style={[styles.title, compact && styles.smallTitle]}>史家胡同</Text>
           <View style={styles.quickPillRow}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="查看胡同概览"
               hitSlop={4}
               onPress={onOpenOverview}
-              style={styles.quickPillBtn}>
+              style={[styles.quickPillBtn, compact && styles.smallPill]}>
               <Text style={styles.quickPillText}>概览</Text>
             </Pressable>
             <View style={styles.quickPillSep} />
@@ -536,14 +538,14 @@ export function FormalHomeScreen({
               accessibilityLabel="搜索院落"
               hitSlop={4}
               onPress={onOpenSearch}
-              style={styles.quickPillBtn}>
+              style={[styles.quickPillBtn, compact && styles.smallPill]}>
               <Text style={styles.quickPillText}>搜索</Text>
             </Pressable>
           </View>
         </View>
 
         <View style={styles.rightStack}>
-          <BeijingJiyiSeal size={48} variant="zhuwen" />
+          <BeijingJiyiSeal size={compact ? 38 : 48} variant="zhuwen" />
           <HutongMiniMap
             height={Math.round(clamp(viewport.height * 0.5 - 270, 86, 132))}
             camX={camera.x}
@@ -561,13 +563,13 @@ export function FormalHomeScreen({
       {/* 底部左右两组控制栏整体上移（与居中「进入漫游 >」错落舒展，远离圆角边缘） */}
       <View
         pointerEvents="box-none"
-        style={[styles.leftControlGroup, { bottom: bottomPad + 44 }]}>
+        style={[styles.leftControlGroup, { bottom: bottomPad + (compact ? 8 : 20) }]}>
         {!selectedSpot ? (
-          <View pointerEvents="none" style={styles.compassInGroup}>
-            <HutongCompass size={54} />
+          <View pointerEvents="none" style={[styles.compassInGroup, compact && styles.smallCompass]}>
+            <HutongCompass size={compact ? 40 : 54} />
           </View>
         ) : null}
-        <MapJoystick onMove={handleJoystickMove} size={74} />
+        <MapJoystick onMove={handleJoystickMove} size={compact ? 56 : 74} />
       </View>
 
       <View
@@ -605,7 +607,7 @@ export function FormalHomeScreen({
           accessibilityLabel="进入漫游"
           onPress={() => onOpenRoam(selectedSpotId)}>
           {({ pressed }) => (
-            <EnterRoamButtonGraphic width={182} pressed={pressed} />
+            <EnterRoamButtonGraphic width={compact ? 152 : 182} pressed={pressed} />
           )}
         </Pressable>
       </View>
@@ -690,7 +692,6 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
@@ -708,7 +709,9 @@ const styles = StyleSheet.create({
     gap: 12,
     zIndex: 10,
   },
+  smallCompass: { right: 25 },
   compassInGroup: {
+    right: 28,
     alignItems: 'center',
   },
   rightControlGroup: {
@@ -721,7 +724,7 @@ const styles = StyleSheet.create({
   credit: {
     position: 'absolute',
     alignSelf: 'center',
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -738,16 +741,16 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(255, 249, 238, 0.94)',
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderWidth: 1,
-    borderColor: '#907D63',
-    borderBottomWidth: 2.5,
-    borderBottomColor: '#A68D6B',
+    borderColor: '#C7D1CA',
+    borderBottomWidth: 1.5,
+    borderBottomColor: '#CFD8CF',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: COLORS.walnut,
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.08,
     shadowRadius: 6,
     elevation: 3,
     zIndex: 10,
@@ -780,12 +783,15 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   hudPlainLabel: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 6,
+    paddingHorizontal: 4,
     marginTop: 2,
     fontSize: 13.5,
     fontWeight: '700',
     color: COLORS.walnut,
     textAlign: 'center',
-    textShadowColor: 'rgba(255, 249, 238, 0.95)',
+    textShadowColor: 'rgba(255, 255, 255, 0.95)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
@@ -809,8 +815,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 6,
   },
+  smallTitle: { fontSize: 18, paddingHorizontal: 4, letterSpacing: 2 },
   title: {
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     paddingHorizontal: 9,
     paddingVertical: 2,
@@ -820,7 +827,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.walnut,
     letterSpacing: 3,
-    textShadowColor: 'rgba(255, 249, 238, 0.92)',
+    textShadowColor: 'rgba(255, 255, 255, 0.92)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
@@ -828,13 +835,14 @@ const styles = StyleSheet.create({
     marginTop: 6,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 249, 238, 0.92)',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#B9A581',
+    borderColor: '#CCD6CE',
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
+  smallPill: { paddingHorizontal: 3 },
   quickPillBtn: {
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -860,7 +868,7 @@ const styles = StyleSheet.create({
     zIndex: 12,
   },
   popupCard: {
-    backgroundColor: 'rgba(255, 249, 238, 0.98)',
+    backgroundColor: 'rgba(255, 255, 255, 0.98)',
     borderRadius: 18,
     padding: 13,
     borderWidth: 1,

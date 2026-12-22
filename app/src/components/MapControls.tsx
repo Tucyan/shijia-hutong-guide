@@ -204,7 +204,7 @@ export function HutongMiniMap({
         style={{ width: MINI_W, height }}>
         <Svg width={MINI_W} height={height} viewBox={`0 0 ${MINI_W} ${height}`}>
         {/* 小地图背景 */}
-        <Rect width={MINI_W} height={height} rx={7} fill="#F5EFE0" />
+        <Rect width={MINI_W} height={height} rx={7} fill="#F5F7F3" />
         {/* 东口 / 西口横街与主巷 */}
         <Rect x={0} y={(MAP_WORLD.eastY - 12) * sy} width={MINI_W} height={3} fill="#FFFFFF" />
         <Rect x={0} y={(MAP_WORLD.westY + 4) * sy} width={MINI_W} height={3} fill="#FFFFFF" />
@@ -272,14 +272,14 @@ export function HutongMiniMap({
 
 const styles = StyleSheet.create({
   joystickBase: {
-    backgroundColor: 'rgba(255, 249, 238, 0.78)',
+    backgroundColor: 'rgba(255, 255, 255, 0.78)',
     borderWidth: 1.5,
-    borderColor: '#A68D6B',
+    borderColor: '#CFD8CF',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: COLORS.walnut,
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.08,
     shadowRadius: 6,
     elevation: 3,
   },
@@ -306,12 +306,12 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   zoomWrap: {
-    backgroundColor: 'rgba(255, 249, 238, 0.94)',
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#907D63',
-    borderBottomWidth: 2.5,
-    borderBottomColor: '#A68D6B',
+    borderColor: '#C7D1CA',
+    borderBottomWidth: 1.5,
+    borderBottomColor: '#CFD8CF',
     alignItems: 'center',
     overflow: 'hidden',
     width: 40,
@@ -351,18 +351,18 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.line,
   },
   miniCard: {
-    backgroundColor: 'rgba(255, 249, 238, 0.94)',
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderRadius: 10,
     paddingHorizontal: 4,
     paddingVertical: 3,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#907D63',
-    borderBottomWidth: 2.5,
-    borderBottomColor: '#A68D6B',
+    borderColor: '#C7D1CA',
+    borderBottomWidth: 1.5,
+    borderBottomColor: '#CFD8CF',
     shadowColor: COLORS.walnut,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 4,
   },

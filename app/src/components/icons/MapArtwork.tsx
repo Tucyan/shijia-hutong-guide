@@ -91,14 +91,14 @@ function Emblem({ motif }: { motif: HutongSpot['motif'] }) {
 }
 
 const fills: Partial<Record<HutongSpot['motif'], string>> = {
-  school: '#F6E5BC',
-  mansion: '#E2E8DA',
-  garden: '#F8DFCA',
-  redgate: '#EFE5D0',
-  church: '#F3E5D0',
-  theater: '#DFE9DB',
-  craft: '#F6DFD2',
-  museum: '#F5E6BF',
+  school: '#FFF3D2',
+  mansion: '#EAF7E9',
+  garden: '#FFEDE3',
+  redgate: '#FFFFFF',
+  church: '#FFF7ED',
+  theater: '#EAF7EE',
+  craft: '#FFF1E9',
+  museum: '#FFF5DB',
 };
 
 export function Landmark({
@@ -135,14 +135,14 @@ export function Landmark({
       transform={`translate(${mapNode.x - w / 2} ${mapNode.y - h / 2})`}
       onPress={() => onSelect(spot.id)}
     >
-      <Rect x={2} y={4} width={w} height={h} rx={7} fill="#C8BDA6" />
+      <Rect x={1} y={2} width={w} height={h} rx={7} fill="#DDE3DC" />
       <Rect
         width={w}
         height={h}
         rx={7}
         fill={fill}
-        stroke={selected ? red : '#A29880'}
-        strokeWidth={selected ? 3 : 1.3}
+        stroke={selected ? red : '#B6C5BB'}
+        strokeWidth={selected ? 3 : 1}
       />
       <G
         transform={`translate(${compact ? 25 : w / 2} ${
@@ -183,11 +183,11 @@ export function Tree({
 }) {
   return (
     <G transform={`translate(${x} ${y}) scale(${size / 16})`}>
-      <Circle cx={3} cy={5} r={15} fill="#DED5BF" />
+      <Circle cx={3} cy={5} r={15} fill="#E1E8DC" />
       <Path
         d="M-15 1Q-18 -10 -8 -11Q0 -21 9 -12Q18 -10 15 0Q19 11 7 13Q-2 20 -10 12Q-19 10 -15 1Z"
-        fill={amber ? '#EBC16C' : '#9DB798'}
-        stroke={amber ? '#CA984B' : '#75917C'}
+        fill={amber ? '#EBC16C' : '#A4CF98'}
+        stroke={amber ? '#CA984B' : '#86AF85'}
         strokeWidth={1.5}
       />
       <Path
