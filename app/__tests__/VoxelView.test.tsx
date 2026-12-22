@@ -669,3 +669,96 @@ describe('VoxelView Android 桥接行为', () => {
     }
   });
 });
+
+describe('VoxelFloatingControls 悬浮视觉与交互契约', () => {
+  test('独立悬浮、box-none 不挡手势、保留免责声明、安全区适配与降级隐藏罗盘', () => {
+    const { SafeAreaProvider } =
+      require('react-native-safe-area-context') as typeof import('react-native-safe-area-context');
+    const { VoxelFloatingControls } =
+      require('../src/components/VoxelFloatingControls') as typeof import('../src/components/VoxelFloatingControls');
+    const { Text } = require('react-native') as typeof import('react-native');
+
+    const onClose = jest.fn();
+    const onAlignEast = jest.fn();
+    const onToggleMode = jest.fn();
+
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <SafeAreaProvider
+          initialMetrics={{
+            frame: { x: 0, y: 0, width: 390, height: 844 },
+            insets: { top: 32, left: 0, right: 0, bottom: 20 },
+          }}>
+          <VoxelFloatingControls
+            disclaimerText="示意沙盘 · 非测绘复原"
+            useFallback={false}
+            showModeToggle
+            onClose={onClose}
+            onAlignEast={onAlignEast}
+            onToggleMode={onToggleMode}
+          />
+        </SafeAreaProvider>,
+      );
+    });
+
+    // 外层与容器 row 均须为 pointerEvents="box-none" 且使用 safeArea top inset
+    const boxNoneViews = tree.root.findAll(
+      n => n.props?.pointerEvents === 'box-none',
+    );
+    expect(boxNoneViews.length).toBeGreaterThanOrEqual(2);
+    const rootStyleFlat = Array.isArray(boxNoneViews[0].props.style)
+      ? Object.assign({}, ...boxNoneViews[0].props.style.filter(Boolean))
+      : boxNoneViews[0].props.style;
+    expect(rootStyleFlat.paddingTop).toBe(38);
+    expect(rootStyleFlat.backgroundColor).toBeUndefined();
+
+    // 免责声明低干扰小字存在
+    const texts = tree.root
+      .findAllByType(Text)
+      .map(t => String(t.props.children));
+    expect(texts).toContain('示意沙盘 · 非测绘复原');
+    expect(texts).toContain('2.5D');
+
+    // 三个悬浮控件均可点击
+    act(() => {
+      tree.root.findByProps({ accessibilityLabel: '关闭体素沙盘' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: '朝向正东' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: '切换 3D 与 2.5D 视图' }).props.onPress();
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onAlignEast).toHaveBeenCalledTimes(1);
+    expect(onToggleMode).toHaveBeenCalledTimes(1);
+
+    // 切到 2.5D 降级态时隐藏罗盘，切换按钮显示 3D
+    act(() => {
+      tree.update(
+        <SafeAreaProvider
+          initialMetrics={{
+            frame: { x: 0, y: 0, width: 390, height: 844 },
+            insets: { top: 32, left: 0, right: 0, bottom: 20 },
+          }}>
+          <VoxelFloatingControls
+            disclaimerText="示意沙盘 · 非测绘复原"
+            useFallback
+            showModeToggle
+            onClose={onClose}
+            onAlignEast={onAlignEast}
+            onToggleMode={onToggleMode}
+          />
+        </SafeAreaProvider>,
+      );
+    });
+    expect(
+      tree.root.findAllByProps({ accessibilityLabel: '朝向正东' }),
+    ).toHaveLength(0);
+    const fallbackTexts = tree.root
+      .findAllByType(Text)
+      .map(t => String(t.props.children));
+    expect(fallbackTexts).toContain('3D');
+
+    act(() => {
+      tree.unmount();
+    });
+  });
+});

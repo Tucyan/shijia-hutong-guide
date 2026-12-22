@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Platform,
-  Pressable,
   StyleSheet,
-  Text,
   UIManager,
   View,
   findNodeHandle,
@@ -12,8 +10,8 @@ import {
   type NativeSyntheticEvent,
   type ViewProps,
 } from 'react-native';
+import { VoxelFloatingControls } from '../components/VoxelFloatingControls';
 import { isVerifiedDisplayPoiId } from '../db/types';
-import { COLORS } from '../theme/tokens';
 import { saveDataUrlToLocalSandbox } from './media';
 import { VoxelFallback2D } from './VoxelFallback2D';
 import {
@@ -444,59 +442,24 @@ export function VoxelView({
     [onSelectSpot],
   );
 
+  const handleToggleMode = useCallback(() => {
+    setUseFallback(prev => {
+      const next = !prev;
+      if (!next) {
+        hasInitializedProgressRef.current = false;
+        setReady(false);
+        initialUriRef.current = buildVoxelSourceUri(
+          OFFLINE_VOXEL_URI,
+          currentProgressRef.current,
+        );
+      }
+      return next;
+    });
+    setFallbackReason(null);
+  }, []);
+
   return (
     <View style={styles.root}>
-      <View style={styles.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="关闭体素沙盘"
-          onPress={handleClose}
-          style={styles.btn}>
-          <Text style={styles.btnText}>关闭</Text>
-        </Pressable>
-
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{VOXEL_DISCLAIMER}</Text>
-        </View>
-
-        <View style={styles.rightActions}>
-          {!useFallback && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="朝向正东"
-              onPress={handleAlignEast}
-              style={styles.btn}>
-              <Text style={styles.btnText}>正东</Text>
-            </Pressable>
-          )}
-          {NativeWebView ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="切换 3D 与 2.5D 视图"
-              onPress={() => {
-                setUseFallback(prev => {
-                  const next = !prev;
-                  if (!next) {
-                    hasInitializedProgressRef.current = false;
-                    setReady(false);
-                    initialUriRef.current = buildVoxelSourceUri(
-                      OFFLINE_VOXEL_URI,
-                      currentProgressRef.current,
-                    );
-                  }
-                  return next;
-                });
-                setFallbackReason(null);
-              }}
-              style={[styles.btn, styles.modeBtn]}>
-              <Text style={styles.modeBtnText}>
-                {useFallback ? '3D' : '2.5D'}
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
-
       <View style={styles.stage}>
         {useFallback || !NativeWebView ? (
           <VoxelFallback2D
@@ -516,6 +479,15 @@ export function VoxelView({
           />
         )}
       </View>
+
+      <VoxelFloatingControls
+        disclaimerText={VOXEL_DISCLAIMER}
+        useFallback={useFallback}
+        showModeToggle={Boolean(NativeWebView)}
+        onClose={handleClose}
+        onAlignEast={handleAlignEast}
+        onToggleMode={handleToggleMode}
+      />
     </View>
   );
 }
@@ -523,60 +495,19 @@ export function VoxelView({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    position: 'relative',
     backgroundColor: '#F4ECDC',
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: COLORS.cream,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.line,
-  },
-  rightActions: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  badge: {
-    flex: 1,
-    alignItems: 'center',
-    paddingHorizontal: 8,
-  },
-  badgeText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: COLORS.brick,
-  },
-  btn: {
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 12,
-    backgroundColor: COLORS.paper,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-  },
-  btnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.brick,
-  },
-  modeBtn: {
-    backgroundColor: COLORS.slateRoof,
-    borderColor: COLORS.slateRoof,
-  },
-  modeBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.cream,
   },
   stage: {
     flex: 1,
+    position: 'relative',
+    width: '100%',
+    height: '100%',
   },
   webview: {
     flex: 1,
+    width: '100%',
+    height: '100%',
     backgroundColor: '#F4ECDC',
   },
 });
