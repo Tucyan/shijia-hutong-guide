@@ -414,7 +414,8 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     });
     const text = collectText(renderer);
     expect(text).toContain('参观提示');
-    expect(text).toContain('无午休');
+    expect(text).toContain('馆方最新公告');
+    expect(text).not.toContain('无午休');
     expect(text).toContain('拍照礼仪');
     expect(text).not.toContain('语音稿');
     expect(text).not.toContain('听讲解');

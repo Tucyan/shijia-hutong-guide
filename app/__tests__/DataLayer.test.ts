@@ -37,6 +37,7 @@ import {
 import { exportCard, pickPhoto } from '../src/native/media';
 import { VoxelView } from '../src/native/VoxelView';
 import { WebFallbackDataStore } from '../src/native/webFallbackStore';
+import { DISPLAY_SPOTS } from '../src/data/hutongPreviewData';
 
 function createNodeSqliteExecutor(): SqliteExecutor {
   const db = new DatabaseSync(':memory:');
@@ -179,6 +180,21 @@ describe('SQLite 8 表 DataRepository（node:sqlite 实测）', () => {
     for (const p of all15) {
       expect(p.audioKind).toBe('recorded_audio');
       expect(p.audioPath).toBeNull();
+    }
+  });
+
+  test('图鉴十处地点的预览文案与离线数据库一致', async () => {
+    expect(DISPLAY_SPOTS.map(spot => spot.id)).toEqual(EXPECTED_VERIFIED);
+    for (const spot of DISPLAY_SPOTS) {
+      const detail = await repo.getPoiDetail(spot.id);
+      expect(spot.storyPages).toHaveLength(2);
+      expect(detail?.poi).toMatchObject({
+        summary: spot.tagline,
+        story: spot.storyPages.join(''),
+        openingNote: spot.visitTip,
+        audioScript: spot.audioScript,
+      });
+      expect(spot.hasAudio).toBe(false);
     }
   });
 
