@@ -1,12 +1,12 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import Svg, {
   Circle,
@@ -18,6 +18,15 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  GameButton,
+  PaperTextureOverlay,
+  QuestProgressBar,
+  TactileIconBtn,
+  WashiTapeStrip,
+  WoodPlaqueHeader,
+  useOptionalAppData,
+} from '../components/GamePrimitives';
 import { BackArrowIcon } from '../components/icons/HutongIcons';
 import { VoxelErrorBoundary } from '../components/VoxelErrorBoundary';
 import {
@@ -29,12 +38,13 @@ import {
 } from '../data/hutongPreviewData';
 import { VoxelView } from '../native/VoxelView';
 import type { HutongSpot } from '../types/models';
-import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
-
-const SERIF_FONT =
-  Platform.OS === 'web'
-    ? 'Songti SC, STSong, Noto Serif CJK SC, SimSun, serif'
-    : 'serif';
+import {
+  COLORS,
+  RADII,
+  SERIF_FONT,
+  SHADOWS,
+  STAMP_COLOR_MAP,
+} from '../theme/tokens';
 
 type CameraZone = 'west' | 'east' | 'all';
 
@@ -81,7 +91,7 @@ function VoxelDioramaSvg({
   ];
 
   return (
-    <Svg width="100%" height={270} viewBox={viewBox}>
+    <Svg width="100%" height={256} viewBox={viewBox}>
       {/* 暖秋日光底面 */}
       <Rect width="380" height="260" fill="#F4ECDC" />
       <Circle cx="74" cy="40" r="64" fill="#FCE6B1" fillOpacity={0.35} />
@@ -163,7 +173,7 @@ function VoxelDioramaSvg({
               height={22}
               rx={11}
               fill={active ? COLORS.vermilion : COLORS.cream}
-              stroke={active ? COLORS.vermilionDeep : COLORS.line}
+              stroke={active ? COLORS.vermilionDeep : COLORS.wood}
               strokeWidth={1.2}
             />
             <SvgText
@@ -187,10 +197,10 @@ function VoxelDioramaSvg({
 }
 
 /**
- * 4. 漫游中页（2.5D 示意降级视图 + 离线体素 3D 沙盘入口 + 路线导览）
- * - 使用原生组契约：import { VoxelView } from '../native/VoxelView'（props: { spotId, onClose }）
- * - 通过 VoxelErrorBoundary 捕获异常并自动降级回 2.5D 等距矢量沙盘
- * - 已移除音频播放按钮，直接呈现核准参观提示与隐私礼仪
+ * 4. 漫游中页（2.5D 示意降级视图 + 离线体素 3D 沙盘入口 + 路线探索进度面板）
+ * - 承接从图鉴迁出的「路线进度」（R01 名人宅院线 / R02 声音更新线）
+ * - 动态消费 AppDataProvider 的 spots / routes（独立预览/单测回退 DISPLAY_SPOTS / HUTONG_ROUTES）
+ * - 已移除音频播放按钮，保留 VoxelErrorBoundary 自动降级回 2.5D
  */
 export function RoamScreen({
   initialSpotId,
@@ -202,49 +212,87 @@ export function RoamScreen({
   onChangeRoute,
 }: RoamScreenProps) {
   const insets = useSafeAreaInsets();
-  const routeId = initialRouteId ?? 'R02';
+  const { width: winWidth } = useWindowDimensions();
+  const narrow = winWidth < 370;
+  const appData = useOptionalAppData();
+
+  const displaySpots = useMemo(() => {
+    const source =
+      appData?.spots && appData.spots.length > 0
+        ? appData.spots
+        : DISPLAY_SPOTS;
+    return source.filter(s => isDisplaySpot(s.id));
+  }, [appData?.spots]);
+
+  const displayIdSet = useMemo(
+    () => new Set(displaySpots.map(s => s.id)),
+    [displaySpots],
+  );
+
+  const routes = useMemo(() => {
+    const source =
+      appData?.routes && appData.routes.length > 0
+        ? appData.routes
+        : HUTONG_ROUTES;
+    return source;
+  }, [appData?.routes]);
+
+  const routeId = initialRouteId ?? routes[1]?.id ?? routes[0]?.id ?? 'R02';
   const activeRoute =
-    HUTONG_ROUTES.find(r => r.id === routeId) ?? HUTONG_ROUTES[1];
+    routes.find(r => r.id === routeId) ?? routes[0] ?? HUTONG_ROUTES[0];
 
   const activeStopIds = useMemo(
-    () => activeRoute.stopIds.filter(isDisplaySpot),
-    [activeRoute],
+    () => activeRoute.stopIds.filter(id => displayIdSet.has(id)),
+    [activeRoute, displayIdSet],
   );
 
   const displayStampedIds = useMemo(
-    () => stampedIds.filter(isDisplaySpot),
-    [stampedIds],
+    () =>
+      Array.from(new Set(stampedIds.filter(id => displayIdSet.has(id)))),
+    [stampedIds, displayIdSet],
   );
 
   const resolvedInitialSpotId =
-    initialSpotId && isDisplaySpot(initialSpotId)
+    initialSpotId && displayIdSet.has(initialSpotId)
       ? initialSpotId
-      : activeStopIds[0] ?? DISPLAY_SPOTS[0].id;
+      : activeStopIds[0] ?? displaySpots[0]?.id ?? 'H01-P011';
 
   const [zone, setZone] = useState<CameraZone>('all');
   const [voxelOpen, setVoxelOpen] = useState(false);
   const [voxelFallbackMsg, setVoxelFallbackMsg] = useState<string | null>(null);
   const [spotId, setSpotId] = useState<string>(resolvedInitialSpotId);
 
+  useEffect(() => {
+    if (!displayIdSet.has(spotId) && activeStopIds.length > 0) {
+      setSpotId(activeStopIds[0]);
+    }
+  }, [activeStopIds, displayIdSet, spotId]);
+
   const selectedSpot = useMemo(
     () =>
-      DISPLAY_SPOTS.find(s => s.id === spotId) ??
-      DISPLAY_SPOTS.find(s => s.id === 'H01-P011') ??
-      DISPLAY_SPOTS[0],
-    [spotId],
+      displaySpots.find(s => s.id === spotId) ??
+      displaySpots.find(s => s.id === 'H01-P011') ??
+      displaySpots[0],
+    [displaySpots, spotId],
   );
 
-  const routeIdx = activeStopIds.indexOf(selectedSpot.id);
-  const isStamped = displayStampedIds.includes(selectedSpot.id);
-  const accent = STAMP_COLOR_MAP[selectedSpot.stampColor];
+  const routeIdx = selectedSpot ? activeStopIds.indexOf(selectedSpot.id) : -1;
+  const isStamped = selectedSpot
+    ? displayStampedIds.includes(selectedSpot.id)
+    : false;
+  const accent = selectedSpot
+    ? STAMP_COLOR_MAP[selectedSpot.stampColor]
+    : COLORS.vermilion;
 
   const stepRoute = (delta: number) => {
-    if (activeStopIds.length === 0) {
+    if (activeStopIds.length === 0 || !selectedSpot) {
       return;
     }
     const cur = activeStopIds.indexOf(selectedSpot.id);
     const nextIdx =
-      cur === -1 ? 0 : (cur + delta + activeStopIds.length) % activeStopIds.length;
+      cur === -1
+        ? 0
+        : (cur + delta + activeStopIds.length) % activeStopIds.length;
     setSpotId(activeStopIds[nextIdx]);
   };
 
@@ -259,100 +307,169 @@ export function RoamScreen({
 
   const handleVoxelError = useCallback(() => {
     setVoxelOpen(false);
-    setVoxelFallbackMsg('离线 3D 沙盘暂不可用，已自动切换为 2.5D 等距示意视图。');
+    setVoxelFallbackMsg(
+      '离线 3D 沙盘暂不可用，已自动切换为 2.5D 等距示意视图。',
+    );
   }, []);
 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
-      {/* 顶部轻 HUD */}
-      <View style={styles.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="返回主页"
-          onPress={onBack}
-          style={styles.iconBtn}>
-          <BackArrowIcon size={20} />
-        </Pressable>
+      <PaperTextureOverlay tint="#C7B695" opacity={0.28} />
 
-        <View style={styles.badgePill}>
-          <Text style={styles.badgePillText}>{VOXEL_DISCLAIMER_TEXT}</Text>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="打开离线 3D 沙盘"
-          onPress={handleOpenVoxel}
-          style={styles.modeBtn}>
-          <Text style={styles.modeBtnText}>3D 沙盘</Text>
-        </Pressable>
-      </View>
+      {/* 纸木牌匾顶栏 */}
+      <WoodPlaqueHeader
+        title="漫游中"
+        subtitle={VOXEL_DISCLAIMER_TEXT}
+        left={
+          <TactileIconBtn accessibilityLabel="返回主页" onPress={onBack}>
+            <BackArrowIcon size={20} />
+          </TactileIconBtn>
+        }
+        right={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="打开离线 3D 沙盘"
+            onPress={handleOpenVoxel}
+            style={({ pressed }) => [
+              styles.modeBtn,
+              pressed && styles.modeBtnPressed,
+            ]}>
+            <Text style={styles.modeBtnText}>3D 沙盘</Text>
+          </Pressable>
+        }
+      />
 
       <ScrollView
         style={styles.flex}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom, 16) + 12 },
+          { paddingBottom: Math.max(insets.bottom, 16) + 18 },
         ]}>
-        {/* 路线切换 */}
-        <View style={styles.routeSwitchRow}>
-          {HUTONG_ROUTES.map(r => {
-            const active = r.id === activeRoute.id;
-            const validIds = r.stopIds.filter(isDisplaySpot);
-            return (
-              <Pressable
-                key={r.id}
-                onPress={() => {
-                  onChangeRoute(r.id);
-                  if (validIds.length > 0) {
-                    setSpotId(validIds[0]);
-                  }
-                }}
-                style={[styles.routeChip, active && styles.routeChipActive]}>
-                <Text
-                  style={[
-                    styles.routeChipText,
-                    active && styles.routeChipTextActive,
-                  ]}>
-                  {r.title}（{validIds.length}站）
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {/* 路线任务进度面板（自图鉴迁入，动态统计各路线已完成站点数） */}
+        <View style={styles.questPanel}>
+          <WashiTapeStrip
+            color={COLORS.washiSage}
+            width={50}
+            rotate="-5deg"
+            style={styles.questTape}
+          />
+          <View style={styles.questHeadRow}>
+            <Text style={styles.questTitle}>路线探索进度</Text>
+            <Text style={styles.questTotal}>
+              全街 {displayStampedIds.length}/{displaySpots.length} 站
+            </Text>
+          </View>
 
-        {/* 路线站点进度条（严格西 → 东） */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.stopStrip}>
-          {activeStopIds.map((id, idx) => {
-            const stop = DISPLAY_SPOTS.find(s => s.id === id);
-            if (!stop) {
-              return null;
-            }
-            const selected = stop.id === selectedSpot.id;
-            const done = displayStampedIds.includes(stop.id);
-            return (
-              <Pressable
-                key={stop.id}
-                onPress={() => setSpotId(stop.id)}
-                style={[
-                  styles.stopPill,
-                  done && styles.stopPillDone,
-                  selected && styles.stopPillActive,
-                ]}>
-                <Text
-                  style={[
-                    styles.stopPillText,
-                    done && !selected && { color: COLORS.pine },
-                    selected && styles.stopPillTextActive,
+          <View style={styles.routeProgressRow}>
+            {routes.map(r => {
+              const active = r.id === activeRoute.id;
+              const validIds = r.stopIds.filter(id => displayIdSet.has(id));
+              const doneCount = validIds.filter(id =>
+                displayStampedIds.includes(id),
+              ).length;
+              const complete =
+                validIds.length > 0 && doneCount === validIds.length;
+              const barColor = complete
+                ? COLORS.pine
+                : r.id === 'R02'
+                ? COLORS.pine
+                : COLORS.vermilion;
+
+              return (
+                <Pressable
+                  key={r.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`切换${r.title}，已完成 ${doneCount}/${validIds.length} 站`}
+                  onPress={() => {
+                    onChangeRoute(r.id);
+                    if (validIds.length > 0) {
+                      setSpotId(validIds[0]);
+                    }
+                  }}
+                  style={({ pressed }) => [
+                    styles.routeCard,
+                    active && styles.routeCardActive,
+                    complete && styles.routeCardComplete,
+                    pressed && styles.cardPressed,
                   ]}>
-                  {idx + 1}.{stop.houseNumber}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+                  <View style={styles.routeCardTop}>
+                    <Text
+                      style={[
+                        styles.routeCardName,
+                        active && styles.routeCardNameActive,
+                      ]}
+                      numberOfLines={1}>
+                      {r.title}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.routeCardCount,
+                        complete && { color: COLORS.pine },
+                        active && { color: COLORS.cream },
+                      ]}>
+                      {doneCount}/{validIds.length}
+                    </Text>
+                  </View>
+                  <QuestProgressBar
+                    current={doneCount}
+                    total={validIds.length}
+                    fillColor={active ? COLORS.ginkgoGold : barColor}
+                    trackColor={
+                      active
+                        ? 'rgba(255, 249, 238, 0.25)'
+                        : 'rgba(51, 40, 32, 0.14)'
+                    }
+                    height={7}
+                    showNodes
+                  />
+                  <Text
+                    style={[
+                      styles.routeCardSub,
+                      active && styles.routeCardSubActive,
+                    ]}
+                    numberOfLines={1}>
+                    {complete ? '本线已走完' : `西→东 · 共 ${validIds.length} 站`}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {/* 当前路线站点进度条（严格西 → 东） */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.stopStrip}>
+            {activeStopIds.map((id, idx) => {
+              const stop = displaySpots.find(s => s.id === id);
+              if (!stop || !selectedSpot) {
+                return null;
+              }
+              const selected = stop.id === selectedSpot.id;
+              const done = displayStampedIds.includes(stop.id);
+              return (
+                <Pressable
+                  key={stop.id}
+                  onPress={() => setSpotId(stop.id)}
+                  style={({ pressed }) => [
+                    styles.stopPill,
+                    done && styles.stopPillDone,
+                    selected && styles.stopPillActive,
+                    pressed && styles.cardPressed,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.stopPillText,
+                      done && !selected && { color: COLORS.pine },
+                      selected && styles.stopPillTextActive,
+                    ]}>
+                    {idx + 1}.{stop.houseNumber}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
 
         {voxelFallbackMsg ? (
           <View style={styles.fallbackNotice}>
@@ -362,23 +479,28 @@ export function RoamScreen({
 
         {/* 2.5D 等距示意沙盘画布（降级默认视图 + 3D 入口） */}
         <View style={styles.stageCard}>
-          <VoxelDioramaSvg
-            zone={zone}
-            selectedId={selectedSpot.id}
-            onPick={id => {
-              if (isDisplaySpot(id)) {
-                setSpotId(id);
-              }
-            }}
-          />
+          {selectedSpot ? (
+            <VoxelDioramaSvg
+              zone={zone}
+              selectedId={selectedSpot.id}
+              onPick={id => {
+                if (displayIdSet.has(id)) {
+                  setSpotId(id);
+                }
+              }}
+            />
+          ) : null}
           <View style={styles.stageFooter}>
-            <Text style={styles.stageNoteText}>
-              当前为 2.5D 等距矢量降级视图（无 WebGL 时自动保底）
+            <Text style={styles.stageNoteText} numberOfLines={1}>
+              2.5D 等距矢量降级视图（无 WebGL 自动保底）
             </Text>
             <Pressable
               accessibilityRole="button"
               onPress={handleOpenVoxel}
-              style={styles.voxelEntryBtn}>
+              style={({ pressed }) => [
+                styles.voxelEntryBtn,
+                pressed && styles.modeBtnPressed,
+              ]}>
               <Text style={styles.voxelEntryText}>进入 3D</Text>
             </Pressable>
           </View>
@@ -398,7 +520,11 @@ export function RoamScreen({
               <Pressable
                 key={z.id}
                 onPress={() => setZone(z.id)}
-                style={[styles.zoneBtn, active && styles.zoneBtnActive]}>
+                style={({ pressed }) => [
+                  styles.zoneBtn,
+                  active && styles.zoneBtnActive,
+                  pressed && styles.cardPressed,
+                ]}>
                 <Text
                   style={[
                     styles.zoneBtnText,
@@ -414,66 +540,80 @@ export function RoamScreen({
         {/* 路线微花园沿途提示 */}
         {activeRoute.alongTip ? (
           <View style={styles.alongTip}>
-            <Text style={styles.alongTipText}>沿途提示：{activeRoute.alongTip}</Text>
+            <Text style={styles.alongTipText}>
+              沿途提示：{activeRoute.alongTip}
+            </Text>
           </View>
         ) : null}
 
         {/* 底部选中院落与参观/隐私提示卡片（无音频按钮） */}
-        <View style={styles.dockCard}>
-          <View style={styles.dockHead}>
-            <View style={[styles.dot, { backgroundColor: accent }]} />
-            <View style={styles.dockTitleWrap}>
-              <Text style={styles.dockTitle}>
-                已选中：{selectedSpot.houseNumber} · {selectedSpot.name}
-              </Text>
-              <Text style={styles.dockSub}>
-                {routeIdx >= 0
-                  ? `${activeRoute.title} 第 ${routeIdx + 1}/${activeStopIds.length} 站`
-                  : selectedSpot.tagline}
-              </Text>
+        {selectedSpot ? (
+          <View style={styles.dockCard}>
+            <View style={styles.dockHead}>
+              <View style={[styles.dot, { backgroundColor: accent }]} />
+              <View style={styles.dockTitleWrap}>
+                <Text style={styles.dockTitle}>
+                  已选中：{selectedSpot.houseNumber} · {selectedSpot.name}
+                </Text>
+                <Text style={styles.dockSub}>
+                  {routeIdx >= 0
+                    ? `${activeRoute.title} 第 ${routeIdx + 1}/${activeStopIds.length} 站`
+                    : selectedSpot.tagline}
+                </Text>
+              </View>
             </View>
-          </View>
 
-          {selectedSpot.visitTip ? (
-            <View style={styles.tipBox}>
-              <Text style={styles.tipHead}>参观提示</Text>
-              <Text style={styles.tipText}>{selectedSpot.visitTip}</Text>
-            </View>
-          ) : null}
+            {selectedSpot.visitTip ? (
+              <View style={styles.tipBox}>
+                <Text style={styles.tipHead}>参观提示</Text>
+                <Text style={styles.tipText}>{selectedSpot.visitTip}</Text>
+              </View>
+            ) : null}
 
-          <Text style={styles.privacyText}>{PHOTO_PRIVACY_TIP}</Text>
+            <Text style={styles.privacyText}>{PHOTO_PRIVACY_TIP}</Text>
 
-          <View style={styles.actionRow}>
-            <Pressable style={styles.stepBtn} onPress={() => stepRoute(-1)}>
-              <Text style={styles.stepBtnText}>上一站</Text>
-            </Pressable>
-            <Pressable
-              style={styles.primaryBtn}
-              onPress={() => onOpenStory(selectedSpot)}>
-              <Text style={styles.primaryBtnText}>查看介绍</Text>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.stepBtn,
-                isStamped && {
-                  borderColor: COLORS.pine,
-                  backgroundColor: '#F1F7F2',
-                },
-              ]}
-              onPress={() => onRequestCheckin(selectedSpot)}>
-              <Text
-                style={[
-                  styles.stepBtnText,
-                  isStamped && { color: COLORS.pine },
+            <View style={[styles.actionRow, narrow && styles.actionRowNarrow]}>
+              <Pressable
+                onPress={() => stepRoute(-1)}
+                style={({ pressed }) => [
+                  styles.stepBtn,
+                  pressed && styles.cardPressed,
                 ]}>
-                {isStamped ? '已打卡' : '打卡'}
-              </Text>
-            </Pressable>
-            <Pressable style={styles.stepBtn} onPress={() => stepRoute(1)}>
-              <Text style={styles.stepBtnText}>下一站</Text>
-            </Pressable>
+                <Text style={styles.stepBtnText}>上一站</Text>
+              </Pressable>
+              <GameButton
+                label="查看介绍"
+                variant="vermilion"
+                compact
+                onPress={() => onOpenStory(selectedSpot)}
+                style={styles.dockMainBtn}
+              />
+              <Pressable
+                onPress={() => onRequestCheckin(selectedSpot)}
+                style={({ pressed }) => [
+                  styles.stepBtn,
+                  isStamped && styles.stepBtnDone,
+                  pressed && styles.cardPressed,
+                ]}>
+                <Text
+                  style={[
+                    styles.stepBtnText,
+                    isStamped && { color: COLORS.pine },
+                  ]}>
+                  {isStamped ? '已打卡' : '打卡'}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => stepRoute(1)}
+                style={({ pressed }) => [
+                  styles.stepBtn,
+                  pressed && styles.cardPressed,
+                ]}>
+                <Text style={styles.stepBtnText}>下一站</Text>
+              </Pressable>
+            </View>
           </View>
-        </View>
+        ) : null}
       </ScrollView>
 
       {/* 原生离线体素 3D 入口（带错误边界自动降级回 2.5D） */}
@@ -492,14 +632,17 @@ export function RoamScreen({
                 <Text style={styles.voxelFallbackBody}>
                   已准备 2.5D 等距矢量示意视图，点击返回即可继续漫游。
                 </Text>
-                <Pressable
-                  style={styles.voxelFallbackBtn}
-                  onPress={handleVoxelError}>
-                  <Text style={styles.voxelFallbackBtnText}>返回 2.5D 视图</Text>
-                </Pressable>
+                <GameButton
+                  label="返回 2.5D 视图"
+                  variant="vermilion"
+                  onPress={handleVoxelError}
+                />
               </View>
             }>
-            <VoxelView spotId={selectedSpot.id} onClose={handleCloseVoxel} />
+            <VoxelView
+              spotId={selectedSpot?.id ?? 'H01-P011'}
+              onClose={handleCloseVoxel}
+            />
           </VoxelErrorBoundary>
         </View>
       </Modal>
@@ -515,105 +658,152 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 8,
-  },
-  iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: COLORS.cream,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgePill: {
-    flex: 1,
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 249, 238, 0.9)',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-  },
-  badgePillText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: COLORS.brick,
-  },
   modeBtn: {
-    minWidth: 64,
-    height: 38,
-    borderRadius: 12,
+    minWidth: 62,
+    height: 40,
+    borderRadius: 13,
     backgroundColor: COLORS.slateRoof,
+    borderWidth: 1.2,
+    borderColor: COLORS.slateDeep,
+    borderBottomWidth: 3,
+    borderBottomColor: COLORS.brickDeep,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
+    ...SHADOWS.card,
+  },
+  modeBtnPressed: {
+    transform: [{ translateY: 1.5 }, { scale: 0.96 }],
+    borderBottomWidth: 1.5,
   },
   modeBtnText: {
     color: COLORS.cream,
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
   },
   scrollContent: {
     paddingHorizontal: 14,
+    paddingTop: 4,
     gap: 10,
   },
-  routeSwitchRow: {
+  questPanel: {
+    backgroundColor: COLORS.cream,
+    borderRadius: RADII.card,
+    borderWidth: 1.6,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 4,
+    borderBottomColor: COLORS.wood,
+    padding: 11,
+    gap: 9,
+    position: 'relative',
+    ...SHADOWS.card,
+  },
+  questTape: {
+    position: 'absolute',
+    top: -6,
+    right: 22,
+    zIndex: 2,
+  },
+  questHeadRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  questTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+  },
+  questTotal: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.vermilion,
+    backgroundColor: '#FBEAE6',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  routeProgressRow: {
     flexDirection: 'row',
     gap: 8,
-    justifyContent: 'center',
   },
-  routeChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: COLORS.cream,
-    borderWidth: 1,
+  routeCard: {
+    flex: 1,
+    backgroundColor: COLORS.paper,
+    borderRadius: 13,
+    borderWidth: 1.4,
     borderColor: COLORS.line,
+    borderBottomWidth: 3,
+    borderBottomColor: '#D0C3AA',
+    padding: 9,
+    gap: 6,
   },
-  routeChipActive: {
-    backgroundColor: COLORS.vermilion,
-    borderColor: COLORS.vermilionDeep,
+  routeCardActive: {
+    backgroundColor: COLORS.brick,
+    borderColor: '#1F3434',
+    borderBottomColor: COLORS.brickDeep,
   },
-  routeChipText: {
-    fontSize: 12,
-    fontWeight: '600',
+  routeCardComplete: {
+    borderColor: COLORS.pine,
+  },
+  cardPressed: {
+    transform: [{ scale: 0.96 }, { translateY: 1 }],
+  },
+  routeCardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 4,
+  },
+  routeCardName: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+  },
+  routeCardNameActive: {
+    color: COLORS.cream,
+  },
+  routeCardCount: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: COLORS.vermilion,
+  },
+  routeCardSub: {
+    fontSize: 10,
     color: COLORS.muted,
   },
-  routeChipTextActive: {
-    color: COLORS.cream,
+  routeCardSubActive: {
+    color: '#E7DEC9',
   },
   stopStrip: {
     gap: 6,
-    paddingHorizontal: 2,
+    paddingHorizontal: 1,
   },
   stopPill: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
-    backgroundColor: COLORS.cream,
-    borderWidth: 1,
+    backgroundColor: COLORS.paper,
+    borderWidth: 1.2,
     borderColor: COLORS.line,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#CEC1A8',
   },
   stopPillDone: {
-    borderColor: COLORS.pine,
-    backgroundColor: '#F1F7F2',
+    borderColor: '#98BDA3',
+    borderBottomColor: COLORS.pine,
+    backgroundColor: '#EEF6F0',
   },
   stopPillActive: {
-    backgroundColor: COLORS.slateRoof,
-    borderColor: COLORS.slateRoof,
+    backgroundColor: COLORS.vermilion,
+    borderColor: COLORS.vermilionDeep,
+    borderBottomColor: COLORS.vermilionDeep,
   },
   stopPillText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.muted,
   },
   stopPillTextActive: {
@@ -621,7 +811,7 @@ const styles = StyleSheet.create({
   },
   fallbackNotice: {
     backgroundColor: '#F3ECE0',
-    borderLeftWidth: 3,
+    borderLeftWidth: 3.5,
     borderLeftColor: COLORS.ochre,
     borderRadius: 8,
     paddingHorizontal: 11,
@@ -632,11 +822,14 @@ const styles = StyleSheet.create({
     color: COLORS.brick,
   },
   stageCard: {
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: COLORS.line,
+    borderRadius: RADII.panel,
+    borderWidth: 2,
+    borderColor: COLORS.wood,
+    borderBottomWidth: 4.5,
+    borderBottomColor: COLORS.woodDeep,
     backgroundColor: '#F4ECDC',
     overflow: 'hidden',
+    ...SHADOWS.card,
   },
   stageFooter: {
     flexDirection: 'row',
@@ -645,7 +838,7 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: 'rgba(36, 44, 44, 0.08)',
     paddingVertical: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: 11,
   },
   stageNoteText: {
     flex: 1,
@@ -657,6 +850,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 10,
     backgroundColor: COLORS.slateRoof,
+    borderBottomWidth: 2,
+    borderBottomColor: COLORS.slateDeep,
   },
   voxelEntryText: {
     color: COLORS.cream,
@@ -666,11 +861,11 @@ const styles = StyleSheet.create({
   zoneWrap: {
     alignSelf: 'center',
     flexDirection: 'row',
-    backgroundColor: COLORS.cream,
+    backgroundColor: COLORS.parchment,
     borderRadius: 20,
     padding: 4,
-    borderWidth: 1,
-    borderColor: COLORS.line,
+    borderWidth: 1.3,
+    borderColor: COLORS.woodLight,
     gap: 4,
   },
   zoneBtn: {
@@ -680,10 +875,12 @@ const styles = StyleSheet.create({
   },
   zoneBtnActive: {
     backgroundColor: COLORS.slateRoof,
+    borderBottomWidth: 2.5,
+    borderBottomColor: COLORS.slateDeep,
   },
   zoneBtnText: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.muted,
   },
   zoneBtnTextActive: {
@@ -692,6 +889,8 @@ const styles = StyleSheet.create({
   alongTip: {
     backgroundColor: '#EFE6D2',
     borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.paperEdge,
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
@@ -701,11 +900,14 @@ const styles = StyleSheet.create({
   },
   dockCard: {
     backgroundColor: COLORS.cream,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: COLORS.line,
-    padding: 14,
-    gap: 10,
+    borderRadius: RADII.card,
+    borderWidth: 1.6,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 4,
+    borderBottomColor: COLORS.wood,
+    padding: 13,
+    gap: 9,
+    ...SHADOWS.card,
   },
   dockHead: {
     flexDirection: 'row',
@@ -732,12 +934,12 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
   },
   tipBox: {
-    backgroundColor: '#F3ECE0',
-    borderLeftWidth: 3,
+    backgroundColor: COLORS.paperWarm,
+    borderLeftWidth: 3.5,
     borderLeftColor: COLORS.slateRoof,
-    borderRadius: 6,
+    borderRadius: 7,
     paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingVertical: 7,
     gap: 2,
   },
   tipHead: {
@@ -760,32 +962,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
+  actionRowNarrow: {
+    gap: 5,
+  },
+  dockMainBtn: {
+    flex: 1.15,
+  },
   stepBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.line,
+    paddingHorizontal: 9,
+    paddingVertical: 8,
+    borderRadius: 14,
+    borderWidth: 1.3,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 3,
+    borderBottomColor: '#C8B89A',
     backgroundColor: COLORS.paper,
   },
+  stepBtnDone: {
+    borderColor: '#98BDA3',
+    borderBottomColor: COLORS.pine,
+    backgroundColor: '#EEF6F0',
+  },
   stepBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.brick,
-  },
-  primaryBtn: {
-    flex: 1,
-    backgroundColor: COLORS.vermilion,
-    borderRadius: 18,
-    paddingVertical: 10,
-    alignItems: 'center',
-    borderBottomWidth: 3,
-    borderBottomColor: COLORS.vermilionDeep,
-  },
-  primaryBtnText: {
-    color: COLORS.cream,
-    fontSize: 13,
+    fontSize: 11.5,
     fontWeight: '700',
+    color: COLORS.brick,
   },
   voxelModalRoot: {
     flex: 1,
@@ -809,17 +1010,5 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: COLORS.muted,
     textAlign: 'center',
-  },
-  voxelFallbackBtn: {
-    marginTop: 4,
-    backgroundColor: COLORS.vermilion,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 20,
-  },
-  voxelFallbackBtnText: {
-    color: COLORS.cream,
-    fontSize: 13.5,
-    fontWeight: '700',
   },
 });

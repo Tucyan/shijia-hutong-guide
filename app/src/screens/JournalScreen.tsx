@@ -13,6 +13,13 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  PaperTextureOverlay,
+  TactileIconBtn,
+  WashiTapeStrip,
+  WoodPlaqueHeader,
+  useOptionalAppData,
+} from '../components/GamePrimitives';
+import {
   BackArrowIcon,
   CameraIcon,
   SearchIcon,
@@ -76,7 +83,14 @@ export function JournalScreen({
   onExportEntry,
 }: JournalScreenProps) {
   const insets = useSafeAreaInsets();
-  const displaySpots = useMemo(() => getDisplaySpots(), []);
+  const appData = useOptionalAppData();
+  const displaySpots = useMemo(() => {
+    const source =
+      appData?.spots && appData.spots.length > 0
+        ? appData.spots
+        : getDisplaySpots();
+    return source;
+  }, [appData?.spots]);
   const [searchQuery, setSearchQuery] = useState('');
   const [draft, setDraft] = useState<JournalEntryExtended | null>(null);
   const [isEditingExisting, setIsEditingExisting] = useState(false);
@@ -244,23 +258,28 @@ export function JournalScreen({
 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
-      <View style={styles.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="返回主页"
-          onPress={onBack}
-          style={styles.iconBtn}>
-          <BackArrowIcon size={20} />
-        </Pressable>
-        <Text style={styles.topTitle}>漫游手记</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="新建手记"
-          onPress={openNew}
-          style={styles.addBtn}>
-          <Text style={styles.addBtnText}>+ 新建</Text>
-        </Pressable>
-      </View>
+      <PaperTextureOverlay opacity={0.3} />
+      <WoodPlaqueHeader
+        title="漫游手记"
+        subtitle={`已记录 ${entries.length} 篇`}
+        left={
+          <TactileIconBtn accessibilityLabel="返回主页" onPress={onBack}>
+            <BackArrowIcon size={20} />
+          </TactileIconBtn>
+        }
+        right={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="新建手记"
+            onPress={openNew}
+            style={({ pressed }) => [
+              styles.addBtn,
+              pressed && styles.addBtnPressed,
+            ]}>
+            <Text style={styles.addBtnText}>+ 新建</Text>
+          </Pressable>
+        }
+      />
 
       <ScrollView
         style={styles.scroll}
@@ -299,11 +318,23 @@ export function JournalScreen({
 
         {entries.length === 0 ? (
           <View style={styles.emptyBox}>
+            <View style={styles.emptyStickerRow}>
+              <StickerSvg id="ginkgo" size={28} />
+              <StickerSvg id="gate" size={32} />
+              <StickerSvg id="persimmon" size={26} />
+            </View>
             <Text style={styles.emptyTitle}>还没有漫游手记</Text>
             <Text style={styles.emptySub}>
               记录今天走过的门牌、光影与心情，选套 3:4 模板即可保存或分享。
             </Text>
-            <Pressable style={styles.primaryBtn} onPress={openNew}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="写第一篇手记"
+              style={({ pressed }) => [
+                styles.emptyPrimaryBtn,
+                pressed && styles.addBtnPressed,
+              ]}
+              onPress={openNew}>
               <Text style={styles.primaryBtnText}>写第一篇手记</Text>
             </Pressable>
           </View>
@@ -334,6 +365,16 @@ export function JournalScreen({
 
             return (
               <View key={entry.id} style={styles.entryCard}>
+                <WashiTapeStrip
+                  color={
+                    normalizeTemplateId(entry.templateId) === 'polaroid_collage'
+                      ? COLORS.washiGold
+                      : COLORS.washiSage
+                  }
+                  width={48}
+                  rotate="-4deg"
+                  style={styles.entryTape}
+                />
                 <View style={styles.entryTopRow}>
                   <View style={styles.entryTextCol}>
                     <View style={styles.entryHead}>
@@ -915,12 +956,18 @@ const styles = StyleSheet.create({
     fontFamily: SERIF_FONT,
   },
   addBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 14,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    borderRadius: 13,
     backgroundColor: COLORS.vermilion,
-    borderBottomWidth: 2,
+    borderWidth: 1,
+    borderColor: COLORS.vermilionDeep,
+    borderBottomWidth: 3,
     borderBottomColor: COLORS.vermilionDeep,
+  },
+  addBtnPressed: {
+    transform: [{ translateY: 1.5 }, { scale: 0.96 }],
+    borderBottomWidth: 1.5,
   },
   addBtnText: {
     color: COLORS.cream,
@@ -969,12 +1016,30 @@ const styles = StyleSheet.create({
   emptyBox: {
     backgroundColor: COLORS.cream,
     borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: COLORS.line,
+    borderWidth: 1.6,
+    borderColor: COLORS.woodLight,
     borderStyle: 'dashed',
     padding: 24,
     alignItems: 'center',
     gap: 10,
+  },
+  emptyStickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 2,
+  },
+  emptyPrimaryBtn: {
+    marginTop: 4,
+    paddingHorizontal: 24,
+    paddingVertical: 11,
+    borderRadius: 20,
+    backgroundColor: COLORS.vermilion,
+    borderWidth: 1,
+    borderColor: COLORS.vermilionDeep,
+    borderBottomWidth: 3.5,
+    borderBottomColor: COLORS.vermilionDeep,
+    alignItems: 'center',
   },
   emptyTitle: {
     fontSize: 16,
@@ -990,11 +1055,26 @@ const styles = StyleSheet.create({
   },
   entryCard: {
     backgroundColor: COLORS.cream,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: COLORS.line,
+    borderRadius: 18,
+    borderWidth: 1.6,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 4,
+    borderBottomColor: COLORS.wood,
     padding: 14,
     gap: 9,
+    position: 'relative',
+    marginTop: 4,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  entryTape: {
+    position: 'absolute',
+    top: -6,
+    left: 20,
+    zIndex: 2,
   },
   entryTopRow: {
     flexDirection: 'row',
@@ -1371,15 +1451,19 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     gap: 2,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.line,
+    paddingVertical: 7,
+    borderRadius: 13,
+    borderWidth: 1.4,
+    borderColor: COLORS.paperEdge,
+    borderBottomWidth: 3,
+    borderBottomColor: '#CEC1A8',
     backgroundColor: COLORS.paper,
   },
   stickerBtnActive: {
     borderColor: COLORS.vermilion,
+    borderBottomColor: COLORS.vermilionDeep,
     backgroundColor: '#FBEAE6',
+    transform: [{ translateY: -1 }],
   },
   stickerBtnLabel: {
     fontSize: 10,
@@ -1392,17 +1476,20 @@ const styles = StyleSheet.create({
   },
   templatePill: {
     flex: 1,
-    borderRadius: 14,
-    borderWidth: 1.2,
-    borderColor: COLORS.line,
+    borderRadius: 15,
+    borderWidth: 1.5,
+    borderColor: COLORS.paperEdge,
+    borderBottomWidth: 3.5,
+    borderBottomColor: '#CEC1A8',
     backgroundColor: COLORS.paper,
-    paddingVertical: 9,
+    paddingVertical: 10,
     paddingHorizontal: 12,
     alignItems: 'center',
     gap: 2,
   },
   templatePillActive: {
     borderColor: COLORS.vermilion,
+    borderBottomColor: COLORS.vermilionDeep,
     backgroundColor: '#FBEAE6',
   },
   templatePillTitle: {

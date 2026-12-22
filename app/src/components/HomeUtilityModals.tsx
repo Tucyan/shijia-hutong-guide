@@ -1,7 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,6 +8,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import {
+  GameButton,
+  WashiTapeStrip,
+  useOptionalAppData,
+} from './GamePrimitives';
 import { CameraIcon, SearchIcon, SpotEmblemIcon } from './icons/HutongIcons';
 import {
   DISPLAY_SPOTS,
@@ -19,14 +23,15 @@ import {
   isDisplaySpot,
 } from '../data/hutongPreviewData';
 import type { HutongSpot } from '../types/models';
-import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
+import {
+  COLORS,
+  RADII,
+  SERIF_FONT,
+  SHADOWS,
+  STAMP_COLOR_MAP,
+} from '../theme/tokens';
 
-const SERIF_FONT =
-  Platform.OS === 'web'
-    ? 'Songti SC, STSong, Noto Serif CJK SC, SimSun, serif'
-    : 'serif';
-
-/** 胡同概览弹窗（覆盖课程 FUNC-CORE-01） */
+/** 胡同概览弹窗（优先消费 AppDataProvider SQLite 数据，覆盖 FUNC-CORE-01） */
 export function HutongOverviewModal({
   visible,
   onClose,
@@ -34,6 +39,57 @@ export function HutongOverviewModal({
   visible: boolean;
   onClose: () => void;
 }) {
+  const appData = useOptionalAppData();
+  const dbOverview = appData?.overview;
+
+  const displaySpots = useMemo(() => {
+    const source =
+      appData?.spots && appData.spots.length > 0
+        ? appData.spots
+        : DISPLAY_SPOTS;
+    return source.filter(s => isDisplaySpot(s.id));
+  }, [appData?.spots]);
+
+  const routes = useMemo(() => {
+    return appData?.routes && appData.routes.length > 0
+      ? appData.routes
+      : HUTONG_ROUTES;
+  }, [appData?.routes]);
+
+  const name = dbOverview?.name || HUTONG_OVERVIEW.name;
+  const district = dbOverview
+    ? `${dbOverview.district} · ${dbOverview.subdistrict}`
+    : HUTONG_OVERVIEW.district;
+  const span = dbOverview
+    ? `全长官方记载约 ${Math.round(dbOverview.lengthOfficialM)} 米`
+    : HUTONG_OVERVIEW.span;
+  const origin = dbOverview?.originNote || HUTONG_OVERVIEW.origin;
+  const transit: string[] =
+    dbOverview?.transit && dbOverview.transit.length > 0
+      ? dbOverview.transit.map(item => {
+          const distParts: string[] = [];
+          if (typeof item.distanceToWestM === 'number') {
+            distParts.push(`距西口直线约 ${Math.round(item.distanceToWestM)} 米`);
+          }
+          if (typeof item.distanceToMuseumM === 'number') {
+            distParts.push(
+              `距博物馆直线约 ${Math.round(item.distanceToMuseumM)} 米`,
+            );
+          }
+          const suffix =
+            distParts.length > 0
+              ? `（${distParts.join('，')}）`
+              : item.note
+              ? `（${item.note}）`
+              : '';
+          return `${item.station}${suffix}`;
+        })
+      : [...HUTONG_OVERVIEW.transit];
+  const etiquette =
+    dbOverview?.etiquette && dbOverview.etiquette.length > 0
+      ? dbOverview.etiquette
+      : HUTONG_OVERVIEW.etiquette;
+
   return (
     <Modal
       visible={visible}
@@ -42,31 +98,43 @@ export function HutongOverviewModal({
       onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.card} onPress={() => {}}>
+          <WashiTapeStrip
+            color={COLORS.washiGold}
+            width={54}
+            rotate="-5deg"
+            style={styles.cardTape}
+          />
           <View style={styles.headRow}>
-            <Text style={styles.title}>{HUTONG_OVERVIEW.name} · 概览</Text>
-            <Pressable hitSlop={10} onPress={onClose}>
+            <Text style={styles.title}>{name} · 概览</Text>
+            <Pressable
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="关闭概览"
+              onPress={onClose}>
               <Text style={styles.close}>×</Text>
             </Pressable>
           </View>
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollInner}>
-            <Text style={styles.meta}>{HUTONG_OVERVIEW.district}</Text>
-            <Text style={styles.para}>{HUTONG_OVERVIEW.span}</Text>
-            <Text style={styles.para}>{HUTONG_OVERVIEW.origin}</Text>
+            <Text style={styles.meta}>{district}</Text>
+            <Text style={styles.para}>{span}</Text>
+            <Text style={styles.para}>{origin}</Text>
 
             <Text style={styles.subHead}>交通接驳</Text>
-            {HUTONG_OVERVIEW.transit.map(line => (
+            {transit.map(line => (
               <Text key={line} style={styles.bullet}>
                 · {line}
               </Text>
             ))}
 
-            <Text style={styles.subHead}>推荐漫游路线（共 {DISPLAY_SPOTS.length} 处展示院落）</Text>
-            {HUTONG_ROUTES.map(route => {
+            <Text style={styles.subHead}>
+              推荐漫游路线（共 {displaySpots.length} 处展示地点）
+            </Text>
+            {routes.map(route => {
               const stops = route.stopIds
-                .filter(isDisplaySpot)
-                .map(id => DISPLAY_SPOTS.find(s => s.id === id))
+                .filter(id => displaySpots.some(s => s.id === id))
+                .map(id => displaySpots.find(s => s.id === id))
                 .filter((s): s is HutongSpot => Boolean(s));
               return (
                 <View key={route.id} style={styles.routeCard}>
@@ -90,22 +158,20 @@ export function HutongOverviewModal({
             </View>
 
             <Text style={styles.subHead}>活态社区礼仪</Text>
-            {HUTONG_OVERVIEW.etiquette.map(line => (
+            {etiquette.map(line => (
               <Text key={line} style={styles.bullet}>
                 · {line}
               </Text>
             ))}
           </ScrollView>
-          <Pressable style={styles.fullBtn} onPress={onClose}>
-            <Text style={styles.fullBtnText}>知道了</Text>
-          </Pressable>
+          <GameButton label="知道了" variant="vermilion" compact onPress={onClose} />
         </Pressable>
       </Pressable>
     </Modal>
   );
 }
 
-/** 名称/门牌/简介/参观提示搜索弹窗（严格限定 10 处 verified 展示点位，支持按路线筛选） */
+/** 名称/门牌/简介/参观提示搜索弹窗（接入 SQLite searchSpots，独立单测自动回退 DISPLAY_SPOTS） */
 export function SpotSearchModal({
   visible,
   stampedIds,
@@ -117,21 +183,66 @@ export function SpotSearchModal({
   onClose: () => void;
   onSelectSpot: (spot: HutongSpot) => void;
 }) {
+  const appData = useOptionalAppData();
   const [query, setQuery] = useState('');
   const [routeFilter, setRouteFilter] = useState<'all' | 'R01' | 'R02'>('all');
+  const [remoteResults, setRemoteResults] = useState<HutongSpot[] | null>(null);
 
-  const displayStampedIds = useMemo(
-    () => stampedIds.filter(isDisplaySpot),
-    [stampedIds],
+  const displaySpots = useMemo(() => {
+    const source =
+      appData?.spots && appData.spots.length > 0
+        ? appData.spots
+        : DISPLAY_SPOTS;
+    return source.filter(s => isDisplaySpot(s.id));
+  }, [appData?.spots]);
+
+  const displayIdSet = useMemo(
+    () => new Set(displaySpots.map(s => s.id)),
+    [displaySpots],
   );
 
-  const results = useMemo(() => {
+  const routes = useMemo(() => {
+    return appData?.routes && appData.routes.length > 0
+      ? appData.routes
+      : HUTONG_ROUTES;
+  }, [appData?.routes]);
+
+  const displayStampedIds = useMemo(
+    () => stampedIds.filter(id => displayIdSet.has(id)),
+    [stampedIds, displayIdSet],
+  );
+
+  // 接入真实 SQLite LIKE 搜索（有 Provider 时）
+  useEffect(() => {
+    if (!visible || !appData?.searchSpots) {
+      setRemoteResults(null);
+      return;
+    }
+    let cancelled = false;
+    appData
+      .searchSpots(query, routeFilter)
+      .then(list => {
+        if (!cancelled) {
+          setRemoteResults(list.filter(s => isDisplaySpot(s.id)));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setRemoteResults(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, query, routeFilter, appData]);
+
+  const localResults = useMemo(() => {
     const base =
       routeFilter === 'all'
-        ? DISPLAY_SPOTS
-        : (HUTONG_ROUTES.find(r => r.id === routeFilter)?.stopIds ?? [])
-            .filter(isDisplaySpot)
-            .map(id => DISPLAY_SPOTS.find(s => s.id === id))
+        ? displaySpots
+        : (routes.find(r => r.id === routeFilter)?.stopIds ?? [])
+            .filter(id => displayIdSet.has(id))
+            .map(id => displaySpots.find(s => s.id === id))
             .filter((s): s is HutongSpot => Boolean(s));
     const q = query.trim().toLowerCase();
     if (!q) {
@@ -144,8 +255,9 @@ export function SpotSearchModal({
         .toLowerCase()
         .includes(q),
     );
-  }, [query, routeFilter]);
+  }, [displaySpots, displayIdSet, routes, query, routeFilter]);
 
+  const results = remoteResults ?? localResults;
   const hotWords = ['24号', '博物馆', '人艺', '好园', '小学', '47号', '11号'];
 
   return (
@@ -156,9 +268,19 @@ export function SpotSearchModal({
       onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.card} onPress={() => {}}>
+          <WashiTapeStrip
+            color={COLORS.washiSage}
+            width={52}
+            rotate="4deg"
+            style={styles.cardTape}
+          />
           <View style={styles.headRow}>
             <Text style={styles.title}>搜索院落</Text>
-            <Pressable hitSlop={10} onPress={onClose}>
+            <Pressable
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="关闭搜索"
+              onPress={onClose}>
               <Text style={styles.close}>×</Text>
             </Pressable>
           </View>
@@ -182,19 +304,19 @@ export function SpotSearchModal({
           <View style={styles.routeFilterRow}>
             {(
               [
-                { id: 'all', label: `全部 ${DISPLAY_SPOTS.length}` },
-                { id: 'R01', label: '名人宅院线' },
-                { id: 'R02', label: '声音更新线' },
-              ] as const
+                { id: 'all', label: `全部 ${displaySpots.length}` },
+                ...routes.map(r => ({ id: r.id, label: r.title })),
+              ] as Array<{ id: 'all' | 'R01' | 'R02'; label: string }>
             ).map(tab => {
               const active = routeFilter === tab.id;
               return (
                 <Pressable
                   key={tab.id}
                   onPress={() => setRouteFilter(tab.id)}
-                  style={[
+                  style={({ pressed }) => [
                     styles.routeTab,
                     active && styles.routeTabActive,
+                    pressed && styles.chipPressed,
                   ]}>
                   <Text
                     style={[
@@ -213,7 +335,10 @@ export function SpotSearchModal({
               <Pressable
                 key={w}
                 onPress={() => setQuery(w)}
-                style={styles.hotChip}>
+                style={({ pressed }) => [
+                  styles.hotChip,
+                  pressed && styles.chipPressed,
+                ]}>
                 <Text style={styles.hotChipText}>{w}</Text>
               </Pressable>
             ))}
@@ -240,7 +365,17 @@ export function SpotSearchModal({
                       onSelectSpot(spot);
                       onClose();
                     }}
-                    style={styles.resultRow}>
+                    style={({ pressed }) => [
+                      styles.resultRow,
+                      pressed && styles.resultRowPressed,
+                    ]}>
+                    <SpotEmblemIcon
+                      spotId={spot.id}
+                      motif={spot.motif}
+                      color={spot.stampColor}
+                      size={36}
+                      lit={done}
+                    />
                     <View style={styles.resultMain}>
                       <Text style={styles.resultTitle}>
                         {spot.houseNumber} · {spot.name}
@@ -272,7 +407,7 @@ export function SpotSearchModal({
   );
 }
 
-/** 拍照打卡隐私礼仪确认弹窗（原型示意，不伪装真实相机权限调用） */
+/** 拍照打卡隐私礼仪确认弹窗（已对齐真实 ShijiaMedia 拍照 / 相册 / 无图落章） */
 export function CheckinPrivacyModal({
   visible,
   spot,
@@ -299,11 +434,21 @@ export function CheckinPrivacyModal({
       onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.card} onPress={() => {}}>
+          <WashiTapeStrip
+            color={COLORS.washiRose}
+            width={52}
+            rotate="-4deg"
+            style={styles.cardTape}
+          />
           <View style={styles.headRow}>
             <Text style={styles.title}>
               {isStamped ? '更新打卡印记' : '打卡点亮印章'}
             </Text>
-            <Pressable hitSlop={10} onPress={onClose}>
+            <Pressable
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="关闭打卡提示"
+              onPress={onClose}>
               <Text style={styles.close}>×</Text>
             </Pressable>
           </View>
@@ -313,7 +458,7 @@ export function CheckinPrivacyModal({
               spotId={spot.id}
               motif={spot.motif}
               color={spot.stampColor}
-              size={60}
+              size={64}
               lit
             />
             <Text style={styles.stampPreviewName}>
@@ -326,27 +471,31 @@ export function CheckinPrivacyModal({
           </View>
 
           <Text style={styles.protoHint}>
-            原型预览模式：安卓端将调用系统相机 / 相册选择真实照片。
+            照片仅存本机应用沙盒，也可无图直接落章记录漫游。
           </Text>
 
-          <Pressable
-            style={[styles.fullBtn, { flexDirection: 'row', gap: 6 }]}
-            onPress={() => onConfirmStamp(spot, 'camera')}>
-            <CameraIcon size={16} color={COLORS.cream} />
-            <Text style={styles.fullBtnText}>模拟拍照并落章</Text>
-          </Pressable>
+          <GameButton
+            label="拍照并落章"
+            variant="vermilion"
+            icon={<CameraIcon size={16} color={COLORS.cream} />}
+            onPress={() => onConfirmStamp(spot, 'camera')}
+          />
 
           <View style={styles.secondaryRow}>
-            <Pressable
-              style={styles.ghostBtn}
-              onPress={() => onConfirmStamp(spot, 'album')}>
-              <Text style={styles.ghostBtnText}>从相册选图</Text>
-            </Pressable>
-            <Pressable
-              style={styles.ghostBtn}
-              onPress={() => onConfirmStamp(spot, 'skip')}>
-              <Text style={styles.ghostBtnText}>无图先打卡</Text>
-            </Pressable>
+            <GameButton
+              label="从相册选图"
+              variant="paper"
+              compact
+              onPress={() => onConfirmStamp(spot, 'album')}
+              style={styles.flexBtn}
+            />
+            <GameButton
+              label="无图先打卡"
+              variant="paper"
+              compact
+              onPress={() => onConfirmStamp(spot, 'skip')}
+              style={styles.flexBtn}
+            />
           </View>
 
           <Text style={styles.disclaimer}>{STAMP_DISCLAIMER_TEXT}</Text>
@@ -359,21 +508,31 @@ export function CheckinPrivacyModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(36, 30, 24, 0.45)',
+    backgroundColor: 'rgba(32, 26, 20, 0.48)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 18,
+    padding: 16,
   },
   card: {
     width: '100%',
-    maxWidth: 360,
-    maxHeight: '84%',
+    maxWidth: 364,
+    maxHeight: '86%',
     backgroundColor: COLORS.cream,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: COLORS.line,
+    borderRadius: RADII.panel,
+    borderWidth: 2,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 5,
+    borderBottomColor: COLORS.wood,
     padding: 16,
     gap: 10,
+    position: 'relative',
+    ...SHADOWS.floating,
+  },
+  cardTape: {
+    position: 'absolute',
+    top: -7,
+    left: 24,
+    zIndex: 2,
   },
   headRow: {
     flexDirection: 'row',
@@ -401,7 +560,7 @@ const styles = StyleSheet.create({
   },
   meta: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.slateRoof,
   },
   subHead: {
@@ -421,10 +580,10 @@ const styles = StyleSheet.create({
     color: COLORS.walnut,
   },
   noteBox: {
-    backgroundColor: '#F3ECE0',
-    borderLeftWidth: 3,
+    backgroundColor: COLORS.paperWarm,
+    borderLeftWidth: 3.5,
     borderLeftColor: COLORS.slateRoof,
-    borderRadius: 6,
+    borderRadius: 8,
     padding: 10,
   },
   noteText: {
@@ -437,11 +596,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     backgroundColor: COLORS.paper,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    borderRadius: 12,
+    borderWidth: 1.4,
+    borderColor: COLORS.woodLight,
+    borderRadius: 13,
     paddingHorizontal: 10,
-    paddingVertical: 7,
+    paddingVertical: 8,
   },
   searchInput: {
     flex: 1,
@@ -452,7 +611,7 @@ const styles = StyleSheet.create({
   clearText: {
     fontSize: 12,
     color: COLORS.vermilion,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   hotRow: {
     flexDirection: 'row',
@@ -461,9 +620,11 @@ const styles = StyleSheet.create({
   },
   routeCard: {
     backgroundColor: COLORS.paper,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: COLORS.line,
+    borderRadius: 11,
+    borderWidth: 1.3,
+    borderColor: COLORS.paperEdge,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#D2C4AC',
     padding: 9,
     gap: 2,
   },
@@ -492,6 +653,7 @@ const styles = StyleSheet.create({
   },
   routeFilterRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 6,
   },
   routeTab: {
@@ -499,16 +661,22 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 12,
     backgroundColor: COLORS.paper,
-    borderWidth: 1,
+    borderWidth: 1.2,
     borderColor: COLORS.line,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#CFC2AA',
   },
   routeTabActive: {
     backgroundColor: COLORS.slateRoof,
-    borderColor: COLORS.slateRoof,
+    borderColor: COLORS.slateDeep,
+    borderBottomColor: COLORS.brickDeep,
+  },
+  chipPressed: {
+    transform: [{ scale: 0.96 }],
   },
   routeTabText: {
     fontSize: 11.5,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.muted,
   },
   routeTabTextActive: {
@@ -516,6 +684,7 @@ const styles = StyleSheet.create({
   },
   resultCountText: {
     fontSize: 11,
+    fontWeight: '600',
     color: COLORS.muted,
   },
   resultRight: {
@@ -530,44 +699,55 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
-    backgroundColor: '#F1E9D8',
+    backgroundColor: COLORS.parchment,
+    borderWidth: 1,
+    borderColor: COLORS.paperEdge,
   },
   hotChipText: {
     fontSize: 11.5,
     color: COLORS.slateRoof,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   searchList: {
-    maxHeight: 300,
+    maxHeight: 280,
   },
   searchListInner: {
-    paddingRight: 10,
+    paddingRight: 4,
   },
   resultRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.line,
+    gap: 9,
+    paddingVertical: 9,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    backgroundColor: COLORS.paper,
+    borderWidth: 1,
+    borderColor: COLORS.paperEdge,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#D6C8B0',
+  },
+  resultRowPressed: {
+    transform: [{ scale: 0.98 }],
+    backgroundColor: COLORS.parchment,
   },
   resultMain: {
     flex: 1,
     gap: 2,
   },
   resultTitle: {
-    fontSize: 13.5,
+    fontSize: 13,
     fontWeight: '700',
     color: COLORS.brick,
   },
   resultSub: {
-    fontSize: 12,
+    fontSize: 11.5,
     color: COLORS.muted,
   },
   resultBadge: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 11.5,
+    fontWeight: '700',
     color: COLORS.vermilion,
   },
   emptyText: {
@@ -577,60 +757,32 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
   },
   stampPreview: {
-    borderWidth: 1.5,
-    borderRadius: 12,
+    borderWidth: 1.6,
+    borderBottomWidth: 3.5,
+    borderRadius: 14,
     backgroundColor: COLORS.paper,
     paddingVertical: 12,
     paddingHorizontal: 14,
     alignItems: 'center',
-    gap: 4,
-  },
-  stampPreviewWord: {
-    fontSize: 22,
-    fontWeight: '700',
-    fontFamily: SERIF_FONT,
+    gap: 6,
   },
   stampPreviewName: {
-    fontSize: 13,
+    fontSize: 13.5,
     color: COLORS.walnut,
-    fontWeight: '600',
+    fontWeight: '700',
+    textAlign: 'center',
   },
   protoHint: {
     fontSize: 11,
     color: COLORS.muted,
     textAlign: 'center',
   },
-  fullBtn: {
-    backgroundColor: COLORS.vermilion,
-    borderRadius: 20,
-    paddingVertical: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderBottomWidth: 3,
-    borderBottomColor: COLORS.vermilionDeep,
-  },
-  fullBtnText: {
-    color: COLORS.cream,
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
   secondaryRow: {
     flexDirection: 'row',
     gap: 8,
   },
-  ghostBtn: {
+  flexBtn: {
     flex: 1,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.paper,
-    paddingVertical: 8,
-    alignItems: 'center',
-  },
-  ghostBtnText: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: COLORS.brick,
   },
   disclaimer: {
     fontSize: 10.5,

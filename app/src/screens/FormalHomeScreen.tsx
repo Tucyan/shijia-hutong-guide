@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useOptionalAppData } from '../components/GamePrimitives';
 import { HutongCompass } from '../components/HutongCompass';
 import { HutongVectorMap } from '../components/HutongVectorMap';
 import {
@@ -38,7 +39,6 @@ const SERIF_FONT =
     ? 'Songti SC, STSong, Noto Serif CJK SC, SimSun, serif'
     : 'serif';
 
-const TOTAL_DISPLAY_COUNT = DISPLAY_SPOTS.length;
 const HALL_Y = HOME_SPOTS.find(spot => spot.motif === 'church')!.mapNode!.y;
 const MIN_ZOOM_FLOOR = 0.76;
 const MAX_ZOOM = 2.4;
@@ -195,6 +195,7 @@ export function FormalHomeScreen({
   onRequestCheckin,
 }: FormalHomeScreenProps) {
   const insets = useSafeAreaInsets();
+  const appData = useOptionalAppData();
   const [viewport, setViewport] = useState({ width: 390, height: 820 });
   const [player, setPlayer] = useState<{ x: number; y: number }>({
     x: MAP_WORLD.laneX,
@@ -234,26 +235,52 @@ export function FormalHomeScreen({
     return { visW: c.visW, visH: c.visH };
   }, [camera, viewport]);
 
+  const displaySpots = useMemo(() => {
+    const source =
+      appData?.spots && appData.spots.length > 0
+        ? appData.spots
+        : DISPLAY_SPOTS;
+    return source.filter(s => isDisplaySpot(s.id));
+  }, [appData?.spots]);
+
+  const displayIdSet = useMemo(
+    () => new Set(displaySpots.map(s => s.id)),
+    [displaySpots],
+  );
+
+  const routes = useMemo(
+    () =>
+      appData?.routes && appData.routes.length > 0
+        ? appData.routes
+        : HUTONG_ROUTES,
+    [appData?.routes],
+  );
+
+  const totalDisplayCount = displaySpots.length;
+
   const displayStampedIds = useMemo(
-    () => stampedIds.filter(isDisplaySpot),
-    [stampedIds],
+    () => Array.from(new Set(stampedIds.filter(id => displayIdSet.has(id)))),
+    [stampedIds, displayIdSet],
   );
 
   const selectedSpot: HutongSpot | null = useMemo(
-    () => DISPLAY_SPOTS.find(s => s.id === selectedSpotId) ?? null,
-    [selectedSpotId],
+    () => displaySpots.find(s => s.id === selectedSpotId) ?? null,
+    [displaySpots, selectedSpotId],
   );
 
-  const handleSelectSpot = useCallback((spotId: string) => {
-    if (isDisplaySpot(spotId)) {
-      setSelectedSpotId(spotId);
-    }
-  }, []);
-
-  const progressRatio = Math.min(
-    1,
-    displayStampedIds.length / TOTAL_DISPLAY_COUNT,
+  const handleSelectSpot = useCallback(
+    (spotId: string) => {
+      if (displayIdSet.has(spotId)) {
+        setSelectedSpotId(spotId);
+      }
+    },
+    [displayIdSet],
   );
+
+  const progressRatio =
+    totalDisplayCount > 0
+      ? Math.min(1, displayStampedIds.length / totalDisplayCount)
+      : 0;
 
   const stopLoop = useCallback(() => {
     if (rafRef.current != null) {
@@ -442,7 +469,7 @@ export function FormalHomeScreen({
     if (!focusedSpotId) {
       return;
     }
-    const target = DISPLAY_SPOTS.find(s => s.id === focusedSpotId);
+    const target = displaySpots.find(s => s.id === focusedSpotId);
     if (target) {
       if (target.mapNode) {
         setSelectedSpotId(target.id);
@@ -452,7 +479,7 @@ export function FormalHomeScreen({
       }
     }
     onFocusHandled?.();
-  }, [focusedSpotId, handleMiniMapJump, onFocusHandled, onOpenStory]);
+  }, [displaySpots, focusedSpotId, handleMiniMapJump, onFocusHandled, onOpenStory]);
 
   const compact = viewport.width < 385 || viewport.height < 720;
   const topPad = Math.max(insets.top, 12);
@@ -534,7 +561,7 @@ export function FormalHomeScreen({
         <View style={[styles.floating, styles.leftStack, compact && styles.narrowStack]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`打开胡同图鉴，当前进度 ${displayStampedIds.length}/${TOTAL_DISPLAY_COUNT}`}
+            accessibilityLabel={`打开胡同图鉴，当前进度 ${displayStampedIds.length}/${totalDisplayCount}`}
             hitSlop={6}
             onPress={onOpenAtlas}
             style={({ pressed }) => [
@@ -550,6 +577,9 @@ export function FormalHomeScreen({
                 ]}
               />
             </View>
+            <Text style={styles.hudProgressNum}>
+              {displayStampedIds.length}/{totalDisplayCount}
+            </Text>
             <Text style={styles.hudPlainLabel}>图鉴</Text>
           </Pressable>
 
@@ -621,7 +651,7 @@ export function FormalHomeScreen({
                   全览
                 </Text>
               </Pressable>
-              {HUTONG_ROUTES.map(r => {
+              {routes.map(r => {
                 const active = activeRouteId === r.id;
                 return (
                   <Pressable
@@ -805,12 +835,16 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   floating: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(255, 252, 245, 0.96)',
     borderRadius: 18,
+    borderWidth: 1.2,
+    borderColor: '#E8DEC8',
+    borderBottomWidth: 3,
+    borderBottomColor: '#D2C3A7',
     shadowColor: '#173B30',
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 10,
-    shadowOpacity: 0.17,
+    shadowOpacity: 0.16,
     elevation: 6,
   },
   leftStack: {
@@ -908,8 +942,8 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   progressTrack: {
-    width: 32,
-    height: 3,
+    width: 34,
+    height: 4.5,
     borderRadius: 99,
     marginTop: 2,
     backgroundColor: '#E3D8BF',
@@ -921,6 +955,13 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 99,
     backgroundColor: COLORS.gold,
+  },
+  hudProgressNum: {
+    fontSize: 8.5,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+    marginTop: 1,
+    letterSpacing: 0.2,
   },
   titleWrap: {
     alignItems: 'center',
@@ -1003,14 +1044,16 @@ const styles = StyleSheet.create({
     zIndex: 12,
   },
   popupCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.98)',
+    backgroundColor: 'rgba(255, 251, 242, 0.98)',
     borderRadius: 18,
     padding: 13,
-    borderWidth: 1,
-    borderColor: '#E2D8C2',
+    borderWidth: 1.6,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 4,
+    borderBottomColor: COLORS.wood,
     shadowColor: COLORS.walnut,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.14,
+    shadowOpacity: 0.16,
     shadowRadius: 16,
     elevation: 6,
   },

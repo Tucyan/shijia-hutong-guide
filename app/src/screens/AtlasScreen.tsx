@@ -1,15 +1,25 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BeijingJiyiSeal } from '../components/icons/FormalHomeAssets';
+import {
+  GameButton,
+  PaperTextureOverlay,
+  QuestProgressBar,
+  SoftPopIn,
+  TactileIconBtn,
+  WashiTapeStrip,
+  WoodGrainStrip,
+  WoodPlaqueHeader,
+  useOptionalAppData,
+} from '../components/GamePrimitives';
 import {
   BackArrowIcon,
   CameraIcon,
@@ -19,9 +29,9 @@ import {
 } from '../components/icons/HutongIcons';
 import { SpotPhotoPlaceholder } from '../components/SpotPhotoPlaceholder';
 import {
+  DISCLAIMER_TEXT,
   DISPLAY_SPOTS,
   EXPORT_FOOTER_TEXT,
-  HUTONG_ROUTES,
   PHOTO_PRIVACY_TIP,
   SPOT_PLACEHOLDER_COLORS,
   STAMP_DISCLAIMER_TEXT,
@@ -29,14 +39,15 @@ import {
 } from '../data/hutongPreviewData';
 import { exportCard } from '../native/media';
 import type { HutongSpot } from '../types/models';
-import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
+import {
+  COLORS,
+  RADII,
+  SERIF_FONT,
+  SHADOWS,
+  STAMP_COLOR_MAP,
+} from '../theme/tokens';
 
-const SERIF_FONT =
-  Platform.OS === 'web'
-    ? 'Songti SC, STSong, Noto Serif CJK SC, SimSun, serif'
-    : 'serif';
-
-type AtlasFilter = 'all' | 'stamped' | 'pending' | 'R01' | 'R02';
+type AtlasFilter = 'all' | 'stamped' | 'pending';
 
 interface AtlasScreenProps {
   stampedIds: string[];
@@ -53,74 +64,99 @@ function getPlaceholderColor(spotId: string): string {
 }
 
 /**
- * 2. 图鉴页（严格展示 10 处 verified 点位、独有矢量图案、无字纯色实拍占位与海报导出）
- * - 打卡状态统一交由 App 层通过 onRequestCheckin 处理
- * - 分享海报通过 ../native/media 的 exportCard(ref.current, 'share' | 'save') 截取非折叠 View
+ * 2. 胡同地点图鉴页（纯地点收集格 · 无成就章与其它收藏品）
+ * - 数据动态对齐 AppDataProvider.spots（独立预览/单测自动回退 DISPLAY_SPOTS），数量绝不写死
+ * - 每点位保留独立矢量徽章（未亮亦可清晰区分）+ 无字纯色矩形实拍占位
+ * - 点开地点后提供明确的「展开故事」按钮，无需打卡即可原地展开完整可滚动故事并收起
+ * - 路线进度已迁至「漫游中」页面
  */
 export function AtlasScreen({
   stampedIds,
   favoriteIds,
   onBack,
   onOpenSearch,
-  onOpenStory,
   onRequestCheckin,
   onNotify,
 }: AtlasScreenProps) {
   const insets = useSafeAreaInsets();
+  const { width: winWidth } = useWindowDimensions();
+  const narrow = winWidth < 370;
+  const appData = useOptionalAppData();
+
   const [filter, setFilter] = useState<AtlasFilter>('all');
   const [activeSpot, setActiveSpot] = useState<HutongSpot | null>(null);
+  const [storyExpanded, setStoryExpanded] = useState(false);
   const [posterOpen, setPosterOpen] = useState(false);
   const [exportingMode, setExportingMode] = useState<'share' | 'save' | null>(
     null,
   );
   const posterRef = useRef<View | null>(null);
 
-  const displayStampedIds = useMemo(
-    () => stampedIds.filter(isDisplaySpot),
-    [stampedIds],
-  );
-  const displayFavoriteIds = useMemo(
-    () => favoriteIds.filter(isDisplaySpot),
-    [favoriteIds],
+  useEffect(() => {
+    setStoryExpanded(false);
+  }, [activeSpot?.id]);
+
+  // 优先消费 AppDataProvider 的 verified 地点集，无 Provider 时回退 DISPLAY_SPOTS
+  const displaySpots = useMemo(() => {
+    const source =
+      appData?.spots && appData.spots.length > 0
+        ? appData.spots
+        : DISPLAY_SPOTS;
+    return source.filter(s => isDisplaySpot(s.id));
+  }, [appData?.spots]);
+
+  const displayIdSet = useMemo(
+    () => new Set(displaySpots.map(s => s.id)),
+    [displaySpots],
   );
 
-  const progress = Math.round(
-    (displayStampedIds.length / DISPLAY_SPOTS.length) * 100,
+  const displayStampedIds = useMemo(
+    () =>
+      Array.from(new Set(stampedIds.filter(id => displayIdSet.has(id)))),
+    [stampedIds, displayIdSet],
   );
+  const displayFavoriteIds = useMemo(
+    () =>
+      Array.from(new Set(favoriteIds.filter(id => displayIdSet.has(id)))),
+    [favoriteIds, displayIdSet],
+  );
+
+  const totalCount = displaySpots.length;
+  const litCount = displayStampedIds.length;
+  const pendingCount = Math.max(0, totalCount - litCount);
+  const progress =
+    totalCount > 0 ? Math.round((litCount / totalCount) * 100) : 0;
 
   const filteredSpots = useMemo(() => {
     if (filter === 'stamped') {
-      return DISPLAY_SPOTS.filter(s => displayStampedIds.includes(s.id));
+      return displaySpots.filter(s => displayStampedIds.includes(s.id));
     }
     if (filter === 'pending') {
-      return DISPLAY_SPOTS.filter(s => !displayStampedIds.includes(s.id));
+      return displaySpots.filter(s => !displayStampedIds.includes(s.id));
     }
-    if (filter === 'R01' || filter === 'R02') {
-      const route = HUTONG_ROUTES.find(r => r.id === filter);
-      return route
-        ? route.stopIds
-            .filter(isDisplaySpot)
-            .map(id => DISPLAY_SPOTS.find(s => s.id === id))
-            .filter((s): s is HutongSpot => Boolean(s))
-        : DISPLAY_SPOTS;
-    }
-    return DISPLAY_SPOTS;
-  }, [filter, displayStampedIds]);
+    return displaySpots;
+  }, [displaySpots, filter, displayStampedIds]);
 
   const nextPendingSpot =
-    DISPLAY_SPOTS.find(s => !displayStampedIds.includes(s.id)) ??
-    DISPLAY_SPOTS[0];
+    displaySpots.find(s => !displayStampedIds.includes(s.id)) ??
+    displaySpots[0] ??
+    null;
 
   const filterTabs: { id: AtlasFilter; label: string }[] = [
-    { id: 'all', label: `全部 ${DISPLAY_SPOTS.length}` },
-    { id: 'stamped', label: `已亮 ${displayStampedIds.length}` },
-    {
-      id: 'pending',
-      label: `待亮 ${DISPLAY_SPOTS.length - displayStampedIds.length}`,
-    },
-    { id: 'R01', label: '名人线' },
-    { id: 'R02', label: '声音线' },
+    { id: 'all', label: `全部 ${totalCount}` },
+    { id: 'stamped', label: `已亮 ${litCount}` },
+    { id: 'pending', label: `待亮 ${pendingCount}` },
   ];
+
+  const handleOpenSpot = (spot: HutongSpot) => {
+    setStoryExpanded(false);
+    setActiveSpot(spot);
+  };
+
+  const handleCloseSpot = () => {
+    setStoryExpanded(false);
+    setActiveSpot(null);
+  };
 
   const handleExportPoster = async (mode: 'share' | 'save') => {
     if (exportingMode !== null) {
@@ -143,100 +179,87 @@ export function AtlasScreen({
     }
   };
 
+  const activeIsLit = activeSpot
+    ? displayStampedIds.includes(activeSpot.id)
+    : false;
+  const activeAccent = activeSpot
+    ? STAMP_COLOR_MAP[activeSpot.stampColor]
+    : COLORS.vermilion;
+
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
-      {/* 顶部栏 */}
-      <View style={styles.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="返回主页"
-          onPress={onBack}
-          style={styles.iconBtn}>
-          <BackArrowIcon size={20} />
-        </Pressable>
-        <Text style={styles.topTitle}>胡同图鉴</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="搜索院落"
-          onPress={onOpenSearch}
-          style={styles.iconBtn}>
-          <SearchIcon size={18} />
-        </Pressable>
-      </View>
+      <PaperTextureOverlay opacity={0.34} />
+
+      {/* 纸木牌匾顶栏 */}
+      <WoodPlaqueHeader
+        title="胡同图鉴"
+        subtitle={`地点收集 · 共 ${totalCount} 处`}
+        left={
+          <TactileIconBtn accessibilityLabel="返回主页" onPress={onBack}>
+            <BackArrowIcon size={20} />
+          </TactileIconBtn>
+        }
+        right={
+          <TactileIconBtn accessibilityLabel="搜索院落" onPress={onOpenSearch}>
+            <SearchIcon size={18} />
+          </TactileIconBtn>
+        }
+      />
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: Math.max(insets.bottom, 16) + 84 },
+          { paddingBottom: Math.max(insets.bottom, 16) + 90 },
         ]}>
-        {/* 青灰深色成就横幅 */}
+        {/* 青灰木框地点收集进度横幅（无成就章/其它收藏品） */}
         <View style={styles.banner}>
+          <WashiTapeStrip
+            color={COLORS.washiGold}
+            width={52}
+            rotate="-8deg"
+            style={styles.bannerTape}
+          />
           <View style={styles.bannerLeft}>
             <Text style={styles.bannerTitle}>史家胡同集章志</Text>
-            <View style={styles.bannerProgressTrack}>
-              <View
-                style={[styles.bannerProgressFill, { width: `${progress}%` }]}
-              />
-            </View>
+            <QuestProgressBar
+              current={litCount}
+              total={totalCount}
+              fillColor={COLORS.ginkgoGold}
+              trackColor="rgba(255, 249, 238, 0.22)"
+              height={10}
+              showNodes
+              accessibilityLabel={`地点收集进度 ${litCount}/${totalCount}`}
+            />
             <View style={styles.bannerMetaRow}>
-              <StarIcon size={14} filled />
+              <StarIcon size={13} filled />
               <Text style={styles.bannerSub}>
-                已点亮 {displayStampedIds.length} / {DISPLAY_SPOTS.length} · 收藏{' '}
-                {displayFavoriteIds.length}
+                已点亮 {litCount} / {totalCount} · 收藏 {displayFavoriteIds.length}
               </Text>
             </View>
           </View>
-          <BeijingJiyiSeal size={52} variant="baiwen" />
+
+          <View style={styles.tallyPlaque}>
+            <Text style={styles.tallyValue}>{progress}%</Text>
+            <Text style={styles.tallyLabel}>地点进度</Text>
+          </View>
         </View>
 
-        {/* 路线成就章 */}
-        <View style={styles.routeBadgeRow}>
-          {HUTONG_ROUTES.map(route => {
-            const validStopIds = route.stopIds.filter(isDisplaySpot);
-            const doneCount = validStopIds.filter(id =>
-              displayStampedIds.includes(id),
-            ).length;
-            const complete =
-              validStopIds.length > 0 && doneCount === validStopIds.length;
-            return (
-              <Pressable
-                key={route.id}
-                onPress={() => setFilter(route.id)}
-                style={[
-                  styles.routeBadgeCard,
-                  complete && styles.routeBadgeDone,
-                ]}>
-                <View style={styles.routeBadgeTop}>
-                  <Text style={styles.routeBadgeName}>{route.title}</Text>
-                  <Text
-                    style={[
-                      styles.routeBadgeCount,
-                      complete && { color: COLORS.pine },
-                    ]}>
-                    {doneCount}/{validStopIds.length}
-                  </Text>
-                </View>
-                <Text style={styles.routeBadgeHint}>
-                  {complete ? `已获「${route.badgeLabel}」` : route.badgeLabel}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* 筛选条 */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}>
+        {/* 纯地点状态筛选条 */}
+        <View style={styles.filterTray}>
           {filterTabs.map(t => {
             const active = filter === t.id;
             return (
               <Pressable
                 key={t.id}
+                accessibilityRole="button"
+                accessibilityLabel={`筛选${t.label}`}
                 onPress={() => setFilter(t.id)}
-                style={[styles.filterPill, active && styles.filterPillActive]}>
+                style={({ pressed }) => [
+                  styles.filterPill,
+                  active && styles.filterPillActive,
+                  pressed && styles.filterPressed,
+                ]}>
                 <Text
                   style={[
                     styles.filterText,
@@ -247,10 +270,11 @@ export function AtlasScreen({
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
 
-        {/* 2 列 × 5 行精致风物卡片网格（独有矢量徽章 + 无字纯色实拍占位块） */}
+        {/* 木盒收集格（2 列响应式网格，每格含独立徽章 + 状态 + 无字纯色实拍占位） */}
         <View style={styles.woodFrame}>
+          <WoodGrainStrip height={7} style={styles.woodStripTop} />
           <View style={styles.grid}>
             {filteredSpots.map(spot => {
               const done = displayStampedIds.includes(spot.id);
@@ -260,16 +284,25 @@ export function AtlasScreen({
                   key={spot.id}
                   style={[
                     styles.cell,
+                    narrow && styles.cellNarrow,
                     done
-                      ? { borderColor: COLORS.gold, backgroundColor: '#FFFDF5' }
+                      ? [styles.cellLit, { borderColor: COLORS.gold }]
                       : styles.cellLocked,
                   ]}>
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      styles.cellCornerPin,
+                      { backgroundColor: done ? COLORS.ginkgoGold : '#C9BFA9' },
+                    ]}
+                  />
+
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${spot.houseNumber} ${spot.name} ${
                       done ? '已点亮' : '未点亮'
                     }`}
-                    onPress={() => setActiveSpot(spot)}
+                    onPress={() => handleOpenSpot(spot)}
                     style={({ pressed }) => [
                       styles.cellHeaderPress,
                       pressed && styles.cellPressed,
@@ -278,29 +311,36 @@ export function AtlasScreen({
                       spotId={spot.id}
                       motif={spot.motif}
                       color={spot.stampColor}
-                      size={62}
+                      size={narrow ? 56 : 64}
                       lit={done}
                     />
                     <Text
-                      style={[styles.cellLabel, done && { color: tint }]}
+                      style={[styles.cellHouse, done && { color: tint }]}
                       numberOfLines={1}>
                       {spot.houseNumber} · {spot.shortLabel}
                     </Text>
-                    <Text
+
+                    <View
                       style={[
-                        styles.cellStatus,
-                        done && { color: COLORS.pine },
+                        styles.statusChip,
+                        done ? styles.statusChipLit : styles.statusChipPending,
                       ]}>
-                      {done ? '已点亮' : '待打卡'}
-                    </Text>
+                      <Text
+                        style={[
+                          styles.statusChipText,
+                          done && { color: COLORS.pine },
+                        ]}>
+                        {done ? '已点亮' : '待打卡'}
+                      </Text>
+                    </View>
                   </Pressable>
 
                   {/* 实拍图无字纯色矩形占位（点击放大） */}
                   <SpotPhotoPlaceholder
                     color={getPlaceholderColor(spot.id)}
                     spotTitle={`${spot.houseNumber} · ${spot.name}`}
-                    height={38}
-                    borderRadius={7}
+                    height={narrow ? 34 : 40}
+                    borderRadius={8}
                     testID={`atlas-placeholder-${spot.id}`}
                   />
                 </View>
@@ -308,57 +348,90 @@ export function AtlasScreen({
             })}
           </View>
           {filteredSpots.length === 0 ? (
-            <Text style={styles.emptyText}>当前筛选下暂无院落</Text>
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyText}>当前筛选下暂无地点</Text>
+              <Pressable onPress={() => setFilter('all')}>
+                <Text style={styles.emptyReset}>查看全部 {totalCount} 处</Text>
+              </Pressable>
+            </View>
           ) : null}
+          <WoodGrainStrip height={6} style={styles.woodStripBottom} />
         </View>
 
         <Text style={styles.disclaimer}>{STAMP_DISCLAIMER_TEXT}</Text>
       </ScrollView>
 
-      {/* 底部双按钮栏 */}
+      {/* 底部双立体按钮栏 */}
       <View
         style={[
           styles.bottomBar,
           { paddingBottom: Math.max(insets.bottom, 12) },
         ]}>
-        <Pressable
-          style={({ pressed }) => [
-            styles.primaryAction,
-            pressed && styles.actionPressed,
-          ]}
-          onPress={() => onRequestCheckin(nextPendingSpot)}>
-          <CameraIcon size={17} color={COLORS.cream} />
-          <Text style={styles.primaryActionText}>拍照点亮印章</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.secondaryAction}
-          onPress={() => setPosterOpen(true)}>
-          <Text style={styles.secondaryActionText}>分享图鉴</Text>
-        </Pressable>
+        <GameButton
+          label="拍照点亮印章"
+          variant="vermilion"
+          disabled={!nextPendingSpot}
+          icon={<CameraIcon size={16} color={COLORS.cream} />}
+          onPress={() => {
+            if (nextPendingSpot) {
+              onRequestCheckin(nextPendingSpot);
+            }
+          }}
+          style={styles.bottomPrimary}
+        />
+        <GameButton
+          label="分享图鉴"
+          variant="paper"
+          onPress={() => setPosterOpen(true)}
+          style={styles.bottomSecondary}
+        />
       </View>
 
-      {/* 单点操作弹窗 */}
+      {/* 单地点收集卡弹窗（含明确「展开故事」原地展开/收起，无需打卡，保留无字纯色占位） */}
       <Modal
         visible={activeSpot !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setActiveSpot(null)}>
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setActiveSpot(null)}>
+        onRequestClose={handleCloseSpot}>
+        <Pressable style={styles.modalBackdrop} onPress={handleCloseSpot}>
           <Pressable style={styles.modalCard} onPress={() => {}}>
+            <WashiTapeStrip
+              color={COLORS.washiSage}
+              width={56}
+              rotate="6deg"
+              style={styles.modalTape}
+            />
             {activeSpot ? (
-              <>
+              <ScrollView
+                style={styles.modalOuterScroll}
+                contentContainerStyle={styles.modalOuterContent}
+                showsVerticalScrollIndicator={false}>
                 <View style={styles.spotSheetHead}>
                   <SpotEmblemIcon
                     spotId={activeSpot.id}
                     motif={activeSpot.motif}
                     color={activeSpot.stampColor}
-                    size={58}
-                    lit={displayStampedIds.includes(activeSpot.id)}
+                    size={62}
+                    lit={activeIsLit}
                   />
                   <View style={styles.spotSheetTitleWrap}>
+                    <View style={styles.spotBadgeLine}>
+                      <View
+                        style={[
+                          styles.inlineStateBadge,
+                          activeIsLit
+                            ? styles.statusChipLit
+                            : styles.statusChipPending,
+                        ]}>
+                        <Text
+                          style={[
+                            styles.inlineStateText,
+                            activeIsLit && { color: COLORS.pine },
+                          ]}>
+                          {activeIsLit ? '已点亮' : '未打卡 · 可读故事'}
+                        </Text>
+                      </View>
+                    </View>
                     <Text style={styles.spotSheetTitle}>
                       {activeSpot.houseNumber} · {activeSpot.name}
                     </Text>
@@ -366,8 +439,16 @@ export function AtlasScreen({
                       {activeSpot.tagline}
                     </Text>
                   </View>
+                  <Pressable
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel="关闭地点卡"
+                    onPress={handleCloseSpot}>
+                    <Text style={styles.modalClose}>×</Text>
+                  </Pressable>
                 </View>
 
+                {/* 纯色矩形无字实拍占位（点击放大） */}
                 <SpotPhotoPlaceholder
                   color={getPlaceholderColor(activeSpot.id)}
                   spotTitle={`${activeSpot.houseNumber} · ${activeSpot.name}`}
@@ -384,40 +465,95 @@ export function AtlasScreen({
                   </View>
                 ) : null}
 
+                {/* 明确的原地「展开故事」/「收起故事」按钮（无需打卡） */}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={storyExpanded ? '收起故事' : '展开故事'}
+                  accessibilityState={{ expanded: storyExpanded }}
+                  testID="atlas-toggle-story-btn"
+                  onPress={() => setStoryExpanded(prev => !prev)}
+                  style={({ pressed }) => [
+                    styles.storyToggleBtn,
+                    storyExpanded && styles.storyToggleBtnOpen,
+                    pressed && styles.storyTogglePressed,
+                  ]}>
+                  <View
+                    style={[
+                      styles.storyToggleDot,
+                      {
+                        backgroundColor: storyExpanded
+                          ? COLORS.cream
+                          : activeAccent,
+                      },
+                    ]}
+                  />
+                  <Text
+                    style={[
+                      styles.storyToggleText,
+                      storyExpanded && styles.storyToggleTextOpen,
+                    ]}>
+                    {storyExpanded ? '收起故事 ▲' : '展开故事 ▼'}
+                  </Text>
+                </Pressable>
+
+                {/* 原地展开完整可滚动故事正文 */}
+                {storyExpanded ? (
+                  <SoftPopIn style={styles.inlineStoryBox}>
+                    <View style={styles.inlineStoryHead}>
+                      <Text style={styles.inlineStoryTitle}>
+                        {activeSpot.houseNumber} · 院落故事
+                      </Text>
+                      <Text style={styles.inlineStoryMeta}>
+                        共 {activeSpot.storyPages.length} 段 · 上下滑动阅读
+                      </Text>
+                    </View>
+                    <ScrollView
+                      nestedScrollEnabled
+                      testID="atlas-inline-story-scroll"
+                      style={styles.inlineStoryScroll}
+                      contentContainerStyle={styles.inlineStoryContent}>
+                      {activeSpot.storyPages.map((para, idx) => (
+                        <Text key={idx} style={styles.inlineStoryPara}>
+                          {para}
+                        </Text>
+                      ))}
+                      <Text style={styles.inlineStoryDisclaimer}>
+                        {DISCLAIMER_TEXT}
+                      </Text>
+                    </ScrollView>
+                  </SoftPopIn>
+                ) : null}
+
                 <Text style={styles.privacyHint}>{PHOTO_PRIVACY_TIP}</Text>
 
                 <View style={styles.spotSheetBtns}>
-                  <Pressable
-                    style={styles.secondaryAction}
+                  <GameButton
+                    label="收起"
+                    variant="paper"
+                    compact
+                    onPress={handleCloseSpot}
+                    style={styles.sheetSideBtn}
+                  />
+                  <GameButton
+                    label={activeIsLit ? '再次打卡' : '拍照打卡'}
+                    variant={activeIsLit ? 'pine' : 'vermilion'}
+                    compact
+                    icon={<CameraIcon size={15} color={COLORS.cream} />}
                     onPress={() => {
                       const s = activeSpot;
-                      setActiveSpot(null);
-                      onOpenStory(s);
-                    }}>
-                    <Text style={styles.secondaryActionText}>查看介绍</Text>
-                  </Pressable>
-                  <Pressable
-                    style={styles.primaryAction}
-                    onPress={() => {
-                      const s = activeSpot;
-                      setActiveSpot(null);
+                      handleCloseSpot();
                       onRequestCheckin(s);
-                    }}>
-                    <CameraIcon size={15} color={COLORS.cream} />
-                    <Text style={styles.primaryActionText}>
-                      {displayStampedIds.includes(activeSpot.id)
-                        ? '再次打卡'
-                        : '拍照打卡'}
-                    </Text>
-                  </Pressable>
+                    }}
+                    style={styles.sheetMainBtn}
+                  />
                 </View>
-              </>
+              </ScrollView>
             ) : null}
           </Pressable>
         </Pressable>
       </Modal>
 
-      {/* 图鉴分享海报弹窗（非折叠 View，调用 exportCard 导出） */}
+      {/* 纯地点图鉴分享海报弹窗（非折叠 View，调用 exportCard 导出，无成就章） */}
       <Modal
         visible={posterOpen}
         transparent
@@ -428,12 +564,12 @@ export function AtlasScreen({
           onPress={() => setPosterOpen(false)}>
           <Pressable style={styles.posterCard} onPress={() => {}}>
             <View style={styles.posterTopRow}>
-              <Text style={styles.posterHead}>集章图鉴海报</Text>
+              <Text style={styles.posterHead}>地点图鉴海报</Text>
               <Pressable
                 hitSlop={10}
                 accessibilityLabel="关闭海报预览"
                 onPress={() => setPosterOpen(false)}>
-                <Text style={styles.posterClose}>×</Text>
+                <Text style={styles.modalClose}>×</Text>
               </Pressable>
             </View>
 
@@ -445,31 +581,28 @@ export function AtlasScreen({
               style={styles.posterCanvas}>
               <View style={styles.posterBanner}>
                 <View style={styles.posterBannerText}>
-                  <Text style={styles.posterBrand}>史家胡同 · 漫游志</Text>
+                  <Text style={styles.posterBrand}>史家胡同 · 地点图鉴</Text>
                   <Text style={styles.posterSub}>
-                    十处核验风物 · 西起东四南大街
+                    {totalCount} 处核验风物地点 · 西起东四南大街
                   </Text>
                 </View>
-                <BeijingJiyiSeal size={42} variant="baiwen" />
+                <View style={styles.posterTally}>
+                  <Text style={styles.posterTallyNum}>
+                    {litCount}/{totalCount}
+                  </Text>
+                </View>
               </View>
 
-              <View style={styles.posterProgressWrap}>
-                <View style={styles.posterProgressTrack}>
-                  <View
-                    style={[
-                      styles.posterProgressFill,
-                      { width: `${progress}%` },
-                    ]}
-                  />
-                </View>
-                <Text style={styles.posterCount}>
-                  已收集 {displayStampedIds.length} / {DISPLAY_SPOTS.length}{' '}
-                  枚原创电子章
-                </Text>
-              </View>
+              <QuestProgressBar
+                current={litCount}
+                total={totalCount}
+                fillColor={COLORS.vermilion}
+                trackColor="#E5DCC8"
+                height={7}
+              />
 
               <View style={styles.posterGrid}>
-                {DISPLAY_SPOTS.map(s => {
+                {displaySpots.map(s => {
                   const done = displayStampedIds.includes(s.id);
                   return (
                     <View
@@ -482,7 +615,7 @@ export function AtlasScreen({
                         spotId={s.id}
                         motif={s.motif}
                         color={s.stampColor}
-                        size={38}
+                        size={36}
                         lit={done}
                       />
                       <Text
@@ -498,20 +631,6 @@ export function AtlasScreen({
                 })}
               </View>
 
-              <View style={styles.posterRouteSummary}>
-                {HUTONG_ROUTES.map(route => {
-                  const validIds = route.stopIds.filter(isDisplaySpot);
-                  const doneCount = validIds.filter(id =>
-                    displayStampedIds.includes(id),
-                  ).length;
-                  return (
-                    <Text key={route.id} style={styles.posterRouteText}>
-                      {route.title} {doneCount}/{validIds.length}
-                    </Text>
-                  );
-                })}
-              </View>
-
               <View style={styles.posterFootWrap}>
                 <Text style={styles.posterFoot}>{STAMP_DISCLAIMER_TEXT}</Text>
                 <Text style={styles.posterFoot}>{EXPORT_FOOTER_TEXT}</Text>
@@ -519,34 +638,26 @@ export function AtlasScreen({
             </View>
 
             <View style={styles.posterActions}>
-              <Pressable
-                accessibilityRole="button"
+              <GameButton
+                label={exportingMode === 'save' ? '保存中…' : '保存海报'}
+                variant="paper"
+                compact
                 disabled={exportingMode !== null}
-                style={[
-                  styles.secondaryAction,
-                  exportingMode !== null && styles.disabledBtn,
-                ]}
                 onPress={() => {
                   handleExportPoster('save');
-                }}>
-                <Text style={styles.secondaryActionText}>
-                  {exportingMode === 'save' ? '保存中…' : '保存海报'}
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
+                }}
+                style={styles.sheetSideBtn}
+              />
+              <GameButton
+                label={exportingMode === 'share' ? '导出中…' : '分享海报'}
+                variant="vermilion"
+                compact
                 disabled={exportingMode !== null}
-                style={[
-                  styles.primaryAction,
-                  exportingMode !== null && styles.disabledBtn,
-                ]}
                 onPress={() => {
                   handleExportPoster('share');
-                }}>
-                <Text style={styles.primaryActionText}>
-                  {exportingMode === 'share' ? '导出中…' : '分享海报'}
-                </Text>
-              </Pressable>
+                }}
+                style={styles.sheetMainBtn}
+              />
             </View>
           </Pressable>
         </Pressable>
@@ -560,34 +671,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.paper,
   },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: COLORS.cream,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  topTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: COLORS.brick,
-    fontFamily: SERIF_FONT,
-  },
   scroll: {
     flex: 1,
   },
   content: {
     paddingHorizontal: 14,
+    paddingTop: 4,
     gap: 12,
   },
   banner: {
@@ -596,10 +685,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
     backgroundColor: COLORS.brick,
-    borderRadius: 16,
-    padding: 15,
-    borderBottomWidth: 3,
-    borderBottomColor: '#192A2A',
+    borderRadius: RADII.card,
+    paddingHorizontal: 14,
+    paddingTop: 18,
+    paddingBottom: 14,
+    borderWidth: 1.5,
+    borderColor: '#1F3434',
+    borderBottomWidth: 4,
+    borderBottomColor: COLORS.brickDeep,
+    position: 'relative',
+    ...SHADOWS.plaque,
+  },
+  bannerTape: {
+    position: 'absolute',
+    top: -7,
+    left: 22,
+    zIndex: 2,
   },
   bannerLeft: {
     flex: 1,
@@ -610,17 +711,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.cream,
     fontFamily: SERIF_FONT,
-  },
-  bannerProgressTrack: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: 'rgba(255, 249, 238, 0.2)',
-    overflow: 'hidden',
-  },
-  bannerProgressFill: {
-    height: '100%',
-    borderRadius: 4,
-    backgroundColor: COLORS.ginkgoGold,
+    letterSpacing: 0.6,
   },
   bannerMetaRow: {
     flexDirection: 'row',
@@ -629,75 +720,83 @@ const styles = StyleSheet.create({
   },
   bannerSub: {
     fontSize: 12,
-    color: '#EAE2D2',
+    color: '#EDE4D3',
+    fontWeight: '600',
   },
-  routeBadgeRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  routeBadgeCard: {
-    flex: 1,
+  tallyPlaque: {
+    minWidth: 66,
     backgroundColor: COLORS.cream,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    padding: 10,
-    gap: 3,
-  },
-  routeBadgeDone: {
-    borderColor: COLORS.pine,
-    backgroundColor: '#F1F7F2',
-  },
-  routeBadgeTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 3,
+    borderBottomColor: COLORS.goldDeep,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  routeBadgeName: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.brick,
-  },
-  routeBadgeCount: {
-    fontSize: 12,
+  tallyValue: {
+    fontSize: 18,
     fontWeight: '700',
     color: COLORS.vermilion,
+    fontFamily: SERIF_FONT,
   },
-  routeBadgeHint: {
-    fontSize: 11,
+  tallyLabel: {
+    fontSize: 9.5,
+    fontWeight: '700',
     color: COLORS.muted,
+    marginTop: 1,
   },
-  filterRow: {
+  filterTray: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.parchment,
+    borderRadius: 16,
+    borderWidth: 1.2,
+    borderColor: COLORS.line,
+    padding: 4,
     gap: 6,
-    paddingVertical: 2,
-    paddingRight: 4,
   },
   filterPill: {
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: COLORS.cream,
-    borderWidth: 1,
-    borderColor: COLORS.line,
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 7,
+    borderRadius: 12,
+    backgroundColor: 'transparent',
   },
   filterPillActive: {
     backgroundColor: COLORS.slateRoof,
-    borderColor: COLORS.slateRoof,
+    borderBottomWidth: 2.5,
+    borderBottomColor: COLORS.slateDeep,
+  },
+  filterPressed: {
+    transform: [{ scale: 0.96 }],
   },
   filterText: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
     color: COLORS.muted,
   },
   filterTextActive: {
     color: COLORS.cream,
   },
   woodFrame: {
-    backgroundColor: '#F6EEDF',
-    borderRadius: 18,
+    backgroundColor: COLORS.woodTray,
+    borderRadius: RADII.panel,
     borderWidth: 2,
-    borderColor: '#C4A882',
+    borderColor: COLORS.wood,
+    borderBottomWidth: 5,
+    borderBottomColor: COLORS.woodDeep,
     padding: 10,
+    gap: 8,
+    ...SHADOWS.card,
+  },
+  woodStripTop: {
+    opacity: 0.72,
+  },
+  woodStripBottom: {
+    opacity: 0.65,
   },
   grid: {
     flexDirection: 'row',
@@ -707,38 +806,82 @@ const styles = StyleSheet.create({
   },
   cell: {
     width: '48.6%',
-    borderRadius: 14,
-    borderWidth: 1.5,
+    borderRadius: RADII.slot,
+    borderWidth: 1.6,
+    borderBottomWidth: 3.5,
     padding: 9,
     gap: 8,
+    position: 'relative',
+  },
+  cellNarrow: {
+    width: '48.4%',
+    padding: 7,
+  },
+  cellLit: {
+    backgroundColor: '#FFFDF5',
+    borderBottomColor: COLORS.goldDeep,
+    ...SHADOWS.card,
   },
   cellLocked: {
     borderStyle: 'dashed',
-    borderColor: '#CFC4AF',
-    backgroundColor: '#F3ECE0',
+    borderColor: '#C2B49C',
+    borderBottomColor: '#AFA088',
+    backgroundColor: '#F5EFE3',
+  },
+  cellCornerPin: {
+    position: 'absolute',
+    top: 7,
+    right: 7,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    opacity: 0.75,
   },
   cellHeaderPress: {
     alignItems: 'center',
-    gap: 3,
+    gap: 4,
+    paddingTop: 2,
   },
   cellPressed: {
-    transform: [{ scale: 0.97 }],
+    transform: [{ scale: 0.96 }, { translateY: 1 }],
   },
-  cellLabel: {
+  cellHouse: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#6E6458',
+    color: COLORS.inkSoft,
   },
-  cellStatus: {
-    fontSize: 10.5,
-    fontWeight: '600',
-    color: '#9B907E',
+  statusChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 9,
+    borderWidth: 1,
+  },
+  statusChipLit: {
+    backgroundColor: '#EBF4EE',
+    borderColor: '#B5CEBD',
+  },
+  statusChipPending: {
+    backgroundColor: '#EFE8D8',
+    borderColor: '#D6CAB2',
+  },
+  statusChipText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.muted,
+  },
+  emptyBox: {
+    alignItems: 'center',
+    paddingVertical: 24,
+    gap: 6,
   },
   emptyText: {
-    textAlign: 'center',
     fontSize: 13,
     color: COLORS.muted,
-    paddingVertical: 24,
+  },
+  emptyReset: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.vermilion,
   },
   disclaimer: {
     fontSize: 11,
@@ -753,90 +896,96 @@ const styles = StyleSheet.create({
     bottom: 0,
     paddingHorizontal: 14,
     paddingTop: 10,
-    backgroundColor: 'rgba(250, 247, 237, 0.96)',
-    borderTopWidth: 1,
-    borderTopColor: COLORS.line,
+    backgroundColor: 'rgba(250, 247, 237, 0.97)',
+    borderTopWidth: 1.5,
+    borderTopColor: COLORS.paperEdge,
     flexDirection: 'row',
     gap: 10,
   },
-  primaryAction: {
-    flex: 1.25,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: COLORS.vermilion,
-    borderRadius: 22,
-    paddingVertical: 11,
-    borderBottomWidth: 3,
-    borderBottomColor: COLORS.vermilionDeep,
+  bottomPrimary: {
+    flex: 1.3,
   },
-  primaryActionText: {
-    color: COLORS.cream,
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  secondaryAction: {
+  bottomSecondary: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.cream,
-    borderRadius: 22,
-    paddingVertical: 11,
-    borderWidth: 1.2,
-    borderColor: '#CBBFA6',
-  },
-  secondaryActionText: {
-    color: COLORS.brick,
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  actionPressed: {
-    transform: [{ translateY: 1 }],
-  },
-  disabledBtn: {
-    opacity: 0.6,
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(36, 30, 24, 0.45)',
+    backgroundColor: 'rgba(32, 26, 20, 0.5)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 18,
+    padding: 16,
   },
   modalCard: {
     width: '100%',
-    maxWidth: 356,
+    maxWidth: 368,
+    maxHeight: '88%',
     backgroundColor: COLORS.cream,
-    borderRadius: 18,
-    padding: 16,
-    borderWidth: 1.5,
-    borderColor: COLORS.line,
-    gap: 12,
+    borderRadius: RADII.panel,
+    borderWidth: 2,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 5,
+    borderBottomColor: COLORS.wood,
+    position: 'relative',
+    ...SHADOWS.floating,
+  },
+  modalTape: {
+    position: 'absolute',
+    top: -7,
+    right: 30,
+    zIndex: 4,
+  },
+  modalOuterScroll: {
+    flexGrow: 0,
+  },
+  modalOuterContent: {
+    padding: 15,
+    gap: 11,
   },
   spotSheetHead: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+    alignItems: 'flex-start',
+    gap: 10,
   },
   spotSheetTitleWrap: {
     flex: 1,
     gap: 3,
   },
-  spotSheetTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.brick,
+  spotBadgeLine: {
+    flexDirection: 'row',
   },
-  spotSheetSub: {
-    fontSize: 12.5,
+  inlineStateBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 1.5,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  inlineStateText: {
+    fontSize: 10,
+    fontWeight: '700',
     color: COLORS.muted,
   },
+  spotSheetTitle: {
+    fontSize: 15.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+  },
+  spotSheetSub: {
+    fontSize: 12,
+    color: COLORS.muted,
+    lineHeight: 17,
+  },
+  modalClose: {
+    fontSize: 24,
+    lineHeight: 24,
+    color: COLORS.muted,
+    paddingHorizontal: 4,
+  },
   tipBox: {
-    backgroundColor: '#F3ECE0',
-    borderLeftWidth: 3,
+    backgroundColor: COLORS.paperWarm,
+    borderLeftWidth: 3.5,
     borderLeftColor: COLORS.slateRoof,
-    borderRadius: 6,
+    borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
     gap: 2,
@@ -851,6 +1000,91 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: COLORS.brick,
   },
+  storyToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: COLORS.parchment,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 3.5,
+    borderBottomColor: COLORS.wood,
+    paddingVertical: 10,
+  },
+  storyToggleBtnOpen: {
+    backgroundColor: COLORS.slateRoof,
+    borderColor: COLORS.slateDeep,
+    borderBottomColor: COLORS.brickDeep,
+  },
+  storyTogglePressed: {
+    transform: [{ translateY: 1.5 }, { scale: 0.98 }],
+    borderBottomWidth: 2,
+  },
+  storyToggleDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+  storyToggleText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+    letterSpacing: 0.6,
+  },
+  storyToggleTextOpen: {
+    color: COLORS.cream,
+  },
+  inlineStoryBox: {
+    backgroundColor: '#FFFDF7',
+    borderRadius: 12,
+    borderWidth: 1.4,
+    borderColor: COLORS.paperEdge,
+    overflow: 'hidden',
+  },
+  inlineStoryHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.paperWarm,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.line,
+  },
+  inlineStoryTitle: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+  },
+  inlineStoryMeta: {
+    fontSize: 10,
+    color: COLORS.muted,
+    fontWeight: '600',
+  },
+  inlineStoryScroll: {
+    maxHeight: 208,
+  },
+  inlineStoryContent: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 10,
+  },
+  inlineStoryPara: {
+    fontSize: 14,
+    lineHeight: 22.5,
+    color: COLORS.walnut,
+  },
+  inlineStoryDisclaimer: {
+    fontSize: 10.5,
+    color: '#8D8377',
+    textAlign: 'center',
+    paddingTop: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: COLORS.line,
+  },
   privacyHint: {
     fontSize: 11,
     lineHeight: 16,
@@ -860,15 +1094,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
   },
+  sheetSideBtn: {
+    flex: 1,
+  },
+  sheetMainBtn: {
+    flex: 1.35,
+  },
   posterCard: {
     width: '100%',
-    maxWidth: 344,
+    maxWidth: 348,
     backgroundColor: COLORS.cream,
-    borderRadius: 18,
+    borderRadius: RADII.panel,
     padding: 14,
-    borderWidth: 1.5,
-    borderColor: COLORS.line,
+    borderWidth: 2,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 5,
+    borderBottomColor: COLORS.wood,
     gap: 12,
+    ...SHADOWS.floating,
   },
   posterTopRow: {
     flexDirection: 'row',
@@ -881,18 +1124,12 @@ const styles = StyleSheet.create({
     color: COLORS.brick,
     fontFamily: SERIF_FONT,
   },
-  posterClose: {
-    fontSize: 22,
-    lineHeight: 22,
-    color: COLORS.muted,
-    paddingHorizontal: 4,
-  },
   posterCanvas: {
     backgroundColor: COLORS.paper,
     borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: '#C4A882',
-    padding: 14,
+    borderWidth: 1.6,
+    borderColor: COLORS.wood,
+    padding: 13,
     gap: 10,
   },
   posterBanner: {
@@ -919,25 +1156,19 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     color: '#E7DEC9',
   },
-  posterProgressWrap: {
-    gap: 5,
+  posterTally: {
+    backgroundColor: COLORS.cream,
+    borderRadius: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: COLORS.woodLight,
   },
-  posterProgressTrack: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#E5DCC8',
-    overflow: 'hidden',
-  },
-  posterProgressFill: {
-    height: '100%',
-    borderRadius: 3,
-    backgroundColor: COLORS.vermilion,
-  },
-  posterCount: {
-    fontSize: 12,
+  posterTallyNum: {
+    fontSize: 13,
     fontWeight: '700',
-    color: COLORS.brick,
-    textAlign: 'center',
+    color: COLORS.vermilion,
+    fontFamily: SERIF_FONT,
   },
   posterGrid: {
     flexDirection: 'row',
@@ -965,22 +1196,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#8D8377',
   },
-  posterRouteSummary: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 6,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: COLORS.line,
-  },
-  posterRouteText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: COLORS.slateRoof,
-  },
   posterFootWrap: {
     alignItems: 'center',
     gap: 2,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: COLORS.line,
+    paddingTop: 6,
   },
   posterFoot: {
     fontSize: 9.5,

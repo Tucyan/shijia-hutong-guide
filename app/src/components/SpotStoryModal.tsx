@@ -9,6 +9,10 @@ import {
   View,
 } from 'react-native';
 import {
+  GameButton,
+  SoftPopIn,
+} from './GamePrimitives';
+import {
   BackArrowIcon,
   HutongGateIllustration,
   StarIcon,
@@ -117,7 +121,9 @@ export function SpotStoryModal({
               </View>
             </View>
 
-            <Text style={styles.storyText}>{spot.storyPages[pageIdx]}</Text>
+            <SoftPopIn key={`${spot.id}-${pageIdx}`}>
+              <Text style={styles.storyText}>{spot.storyPages[pageIdx]}</Text>
+            </SoftPopIn>
 
             {spot.visitTip ? (
               <View style={styles.tipBox}>
@@ -142,7 +148,10 @@ export function SpotStoryModal({
                 ))}
               </View>
 
-              <Pressable
+              <GameButton
+                label={lastPage ? '读完返回' : '下一页 →'}
+                variant="vermilion"
+                compact
                 onPress={() => {
                   if (lastPage) {
                     onClose();
@@ -150,14 +159,7 @@ export function SpotStoryModal({
                     setPageIdx(pageIdx + 1);
                   }
                 }}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  pressed && styles.primaryBtnPressed,
-                ]}>
-                <Text style={styles.primaryBtnText}>
-                  {lastPage ? '读完返回' : '下一页 →'}
-                </Text>
-              </Pressable>
+              />
             </View>
 
             <Text style={styles.disclaimer}>{DISCLAIMER_TEXT}</Text>
@@ -178,12 +180,14 @@ const styles = StyleSheet.create({
   },
   sheet: {
     width: '100%',
-    maxWidth: 360,
+    maxWidth: 364,
     maxHeight: '88%',
     backgroundColor: COLORS.cream,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: COLORS.line,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 5,
+    borderBottomColor: COLORS.wood,
     overflow: 'hidden',
     shadowColor: '#241E18',
     shadowOpacity: 0.24,

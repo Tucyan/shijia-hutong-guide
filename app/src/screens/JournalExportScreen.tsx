@@ -12,6 +12,11 @@ import {
 import Svg, { Circle, Line } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  PaperTextureOverlay,
+  TactileIconBtn,
+  WoodPlaqueHeader,
+} from '../components/GamePrimitives';
+import {
   BackArrowIcon,
   HutongGateIllustration,
   StickerSvg,
@@ -197,21 +202,21 @@ export function JournalExportScreen({
 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
-      <View style={styles.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="返回手记"
-          onPress={onBack}
-          style={styles.iconBtn}>
-          <BackArrowIcon size={20} />
-        </Pressable>
-        <Text style={styles.topTitle}>手记导出</Text>
-        <View style={styles.pxBadge}>
-          <Text style={styles.pxBadgeText}>
-            {JOURNAL_EXPORT_ASPECT_RATIO} · {JOURNAL_EXPORT_PX}
-          </Text>
-        </View>
-      </View>
+      <PaperTextureOverlay opacity={0.32} />
+      <WoodPlaqueHeader
+        title="手记导出"
+        subtitle={`${JOURNAL_EXPORT_ASPECT_RATIO} · ${JOURNAL_EXPORT_PX}`}
+        left={
+          <TactileIconBtn accessibilityLabel="返回手记" onPress={onBack}>
+            <BackArrowIcon size={20} />
+          </TactileIconBtn>
+        }
+        right={
+          <View style={styles.pxBadge}>
+            <Text style={styles.pxBadgeText}>{JOURNAL_EXPORT_ASPECT_RATIO}</Text>
+          </View>
+        }
+      />
 
       <ScrollView
         style={styles.scroll}
@@ -682,20 +687,24 @@ const styles = StyleSheet.create({
   },
   segmented: {
     flexDirection: 'row',
-    backgroundColor: '#EFE8D8',
-    borderRadius: 16,
-    padding: 3,
-    gap: 4,
+    backgroundColor: COLORS.parchment,
+    borderRadius: 17,
+    borderWidth: 1.4,
+    borderColor: COLORS.woodLight,
+    padding: 4,
+    gap: 5,
   },
   segBtn: {
     flex: 1,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: 13,
     alignItems: 'center',
     gap: 1,
   },
   segBtnActive: {
     backgroundColor: COLORS.vermilion,
+    borderBottomWidth: 3,
+    borderBottomColor: COLORS.vermilionDeep,
   },
   segText: {
     fontSize: 12.5,
@@ -1064,9 +1073,11 @@ const styles = StyleSheet.create({
   /* 控件区域 */
   stickerTray: {
     backgroundColor: COLORS.cream,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.line,
+    borderRadius: 16,
+    borderWidth: 1.6,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 3.5,
+    borderBottomColor: COLORS.wood,
     padding: 12,
     gap: 8,
   },
@@ -1094,15 +1105,19 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     gap: 2,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.line,
+    paddingVertical: 7,
+    borderRadius: 13,
+    borderWidth: 1.4,
+    borderColor: COLORS.paperEdge,
+    borderBottomWidth: 3,
+    borderBottomColor: '#CEC1A8',
     backgroundColor: COLORS.paper,
   },
   stickerBtnActive: {
     borderColor: COLORS.vermilion,
+    borderBottomColor: COLORS.vermilionDeep,
     backgroundColor: '#FBEAE6',
+    transform: [{ translateY: -1 }],
   },
   stickerBtnLabel: {
     fontSize: 10,
@@ -1111,9 +1126,11 @@ const styles = StyleSheet.create({
   },
   copyCard: {
     backgroundColor: COLORS.cream,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.line,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 3.5,
+    borderBottomColor: COLORS.wood,
     padding: 12,
     gap: 6,
   },
