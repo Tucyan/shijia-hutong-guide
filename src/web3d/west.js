@@ -1,3 +1,4 @@
+import {shopRow} from './shops.js'
 import {eastOfHaoyuan} from './haoyuan.js'
 import {kindergarten} from './kindergarten.js'
 import {middleStreet} from './middle.js'
@@ -347,34 +348,7 @@ export function west(data,plate,kit,rand){
  roof(-1.73,1.82,3.31,true)
  group('shops',192.45,-1,6.45)
  masonry(-10.76,1.6,3.21);roof(-10.76,1.6,3.29)
- b(-10.53,1.54,.29,.46,3.08,.91,2)
- for(let [x,name] of [[-8.91,'驴肉火烧'],[-5.72,'烟酒茶行']]){
-  b(x,1.22,.13,2.98,2.44,.19,wood)
-  b(x,1.24,.25,2.47,2.42,.1,x<-7?red:iron)
-  b(x,3.05,.33,2.85,.68,.23,iron)
-  sign(name,x,3.06,.477,2.38,.58,cream)
-  b(x,2.47,.34,3.2,.37,.34,honey)
-  run(x-1.56,x+1.56,.18,u=>b(u,2.47,.53,.094,.195,.041,cream))
-  if(x<-7){
-   for(let j=0;j<32;j++)b(x+Math.sin(j*31)*1.07,.36+j*.058,.314,.11,.12,.04,[pink,butter,sky,chalk][j%4])
-   b(x,1.18,.34,.057,2.35,.04,wood)
-  }else run(x-1.21,x+1.21,.16,u=>b(u,1.16,.35,.058,2.3,.062,red))
- }
- b(-2.33,1.66,.137,3.47,2.95,.11,wall);cage(-3.45,2.32,.37)
- windowBay(-2.2,2.19,.246,.81,.76,wood)
- b(.62,1.4,.26,2.33,2.8,.34,honey)
- b(.62,1.18,.44,1.76,2.34,.12,iron)
- b(.62,2.71,.49,2.51,.68,.39,honey)
- sign('品味928',.61,2.73,.71,2,.54,iron)
- b(1.8,2.31,.71,.42,.45,.12,butter)
- for(let j=0;j<4;j++)b(.13+j*.31,1.27,.53,.275,1.79,.047,green)
- b(.62,.48,.57,1.82,.093,.28,honey)
- b(1.2,1.18,.6,.057,2.26,.061,honey)
- sign('CAFE',1.8,2.31,.79,.4,.17,iron)
- // Return jamb at the change of setback from the cafe to the high wall.
- b(1.56,1.69,.41,.16,3.38,.88,wood)
- b(.67,.68,.627,1.88,.106,.36,honey)
- for(let j=0;j<7;j++)b(.04+j*.178,.8,.674,.113,.11+.032*(j%3),.13,j%2?cream:glass)
+ shopRow({b,run,sign,cage,paint})
  // Two courts visible beyond the low school frontage. Keep the earlier
  // illustrative school block west of the play area, away from the markings.
  group('playground',92,-1,26.7)

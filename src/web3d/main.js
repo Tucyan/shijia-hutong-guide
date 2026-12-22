@@ -51,9 +51,10 @@ const walks={
  plan:['国赫宫俯视',121,106,29,121,0,28],
  palace:['国赫宫外观',105,4.3,-5,116,12,19],
  link:['校墙与灰瓦',92,2.1,1,102,1.9,-6],
- haoyuanWest:['车库西望好园',161.1,1.78,-2.6,155.6,2.14,-10.5],
+ haoyuanWest:['车库西望好园',161.1,1.78,.48,155.7,2.14,-6],
  northGate:['路口北望院门',184,2.27,6.6,179.8,2.15,-11],
- shops:['好园以东',186.25,1.86,2.88,189.8,1.93,-6],
+ cafe928:['品味928',191.27,1.68,-2.42,193.53,1.79,-5.92],
+ shops:['好园以东',186.1,1.78,.13,186.5,1.69,-6],
  lights:['灯笼街段',204,1.85,-.75,223,2.45,-.63],
  notices:['宣传栏与院门',267,2.35,.15,274,2.15,5]
 }
@@ -126,11 +127,11 @@ function populate(){
  }
  // Sparse, stepped overhead service lines only over the outer pavement.
  if(!plate){
-  for(const [start,end,side] of [[24,61,1],[118,186,-1],[193,258,-1],[355,397,1],[478,540,-1],[592,657,1],[681,722,-1]]){
+  for(const [start,end,side] of [[24,61,1],[118,181.95,-1],[198,258,-1],[355,397,1],[478,540,-1],[592,657,1],[681,722,-1]]){
    const batch=[]
    const spans=Math.ceil((end-start)/24)
    // Keep the utility pole off the entrance to 47, with both cable spans attached.
-   const pole=j=>start===118&&j===2?156.7:start===193&&j===1?219.8:start+(end-start)*j/spans
+   const pole=j=>start===118&&j===2?158:start===198&&j===1?219.8:start+(end-start)*j/spans
    const block=(x,y,z,w,h,d,c)=>batch.push([new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z),new T.Color(colors[c]),c])
    for(let j=0;j<=spans;j++){
     const x=pole(j),span=pole(j+1)-x,z=street(x)+side*4.05
