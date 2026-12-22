@@ -134,75 +134,244 @@ export function LockedGateSilhouette({ size = 44 }: { size?: number }) {
   );
 }
 
-/** 图鉴点亮后的原创矢量风物印章徽章 */
+/**
+ * 图鉴 10 点位独立精致矢量印章徽章（未亮状态亦保留各自独有建筑/风物轮廓，一眼可区分）
+ * - 支持传入 spotId（优先精确匹配 10 处 verified 点位）或 motif（兼容旧调用）
+ * - lit = false 时使用柔和石青/宣纸灰调与虚线外环，仍清晰区分每一处图案
+ */
 export function SpotEmblemIcon({
+  spotId,
   motif,
   color,
-  size = 50,
+  size = 56,
+  lit = true,
 }: {
+  spotId?: string;
   motif: HutongSpot['motif'];
   color: StampColor;
   size?: number;
+  lit?: boolean;
 }) {
-  const accent = STAMP_COLOR_MAP[color];
+  const accent = lit ? STAMP_COLOR_MAP[color] : '#9B907E';
+  const strokeMain = lit ? COLORS.walnut : '#7D7262';
+  const roof = lit ? COLORS.slateRoof : '#A69D8F';
+  const roofLight = lit ? '#5A7E7D' : '#BBB3A4';
+  const wall = lit ? '#EFE4CE' : '#E7E0D3';
+  const wallShade = lit ? '#DFD1B5' : '#D9D1C2';
+  const door = lit ? accent : '#B1A694';
+  const gold = lit ? COLORS.ginkgoGold : '#CBC1AF';
+  const green = lit ? COLORS.courtGreen : '#C1BBB0';
+  const greenDark = lit ? COLORS.pine : '#938A7B';
+  const verm = lit ? COLORS.vermilion : '#A99B89';
+  const indigo = lit ? COLORS.indigo : '#928B80';
+  const bg = lit ? `${accent}14` : '#EDE6D8';
+  const ringOpacity = lit ? 0.52 : 0.4;
+  const blossom = lit ? '#E89B93' : '#C8BEB0';
+
+  const resolvedKey =
+    spotId ??
+    (motif === 'school'
+      ? 'H01-P001'
+      : motif === 'mansion'
+      ? 'H01-P002'
+      : motif === 'garden'
+      ? 'H01-P003'
+      : motif === 'redgate'
+      ? 'H01-P004'
+      : motif === 'arch'
+      ? 'H01-P007'
+      : motif === 'museum'
+      ? 'H01-P011'
+      : motif === 'craft'
+      ? 'H01-P012'
+      : motif === 'theater'
+      ? 'H01-P013'
+      : motif === 'villa'
+      ? 'H01-P014'
+      : 'H01-P006');
+
   return (
-    <Svg width={size} height={size} viewBox="0 0 60 60" fill="none">
-      <Circle cx="30" cy="30" r="27" fill={`${accent}14`} stroke={accent} strokeWidth={2.2} />
-      <Circle cx="30" cy="30" r="23" stroke={accent} strokeWidth={0.8} strokeOpacity={0.5} />
-      {motif === 'school' && (
+    <Svg width={size} height={size} viewBox="0 0 64 64" fill="none">
+      <Circle
+        cx="32"
+        cy="32"
+        r="29"
+        fill={bg}
+        stroke={accent}
+        strokeWidth={lit ? 2.2 : 1.7}
+        strokeDasharray={lit ? undefined : '4 3'}
+      />
+      <Circle
+        cx="32"
+        cy="32"
+        r="25"
+        stroke={accent}
+        strokeWidth={0.85}
+        strokeOpacity={ringOpacity}
+      />
+
+      {/* H01-P001 · 59号 史家胡同小学：校门钟楼与摊开书卷 */}
+      {resolvedKey === 'H01-P001' && (
         <G>
-          <Path d="M14 27l16-10 16 10" fill={COLORS.slateRoof} stroke={COLORS.walnut} strokeWidth={1.5} strokeLinejoin="round" />
-          <Rect x="17" y="27" width="26" height="17" fill="#E8DCC5" stroke={COLORS.walnut} strokeWidth={1.4} />
-          <Rect x="25" y="31" width="10" height="13" fill={COLORS.vermilion} stroke={COLORS.walnut} strokeWidth={1.2} />
-          <Circle cx="30" cy="23" r="3" fill={COLORS.ginkgoGold} stroke={COLORS.walnut} strokeWidth={1.2} />
+          <Line x1="32" y1="10" x2="32" y2="17" stroke={strokeMain} strokeWidth={1.6} strokeLinecap="round" />
+          <Polygon points="32,10 40,12.8 32,15.5" fill={verm} stroke={strokeMain} strokeWidth={1} strokeLinejoin="round" />
+          <Path d="M13 28L32 16L51 28H13Z" fill={roof} stroke={strokeMain} strokeWidth={1.4} strokeLinejoin="round" />
+          <Rect x="16" y="28" width="32" height="16" rx="1" fill={wall} stroke={strokeMain} strokeWidth={1.3} />
+          <Rect x="19" y="31" width="5" height="6" rx="0.8" fill={roofLight} stroke={strokeMain} strokeWidth={0.9} />
+          <Rect x="40" y="31" width="5" height="6" rx="0.8" fill={roofLight} stroke={strokeMain} strokeWidth={0.9} />
+          <Rect x="27" y="31" width="10" height="13" fill={indigo} stroke={strokeMain} strokeWidth={1.2} />
+          <Circle cx="32" cy="23.5" r="3" fill={gold} stroke={strokeMain} strokeWidth={1} />
+          <Path d="M21 48Q27 45.5 32 48Q37 45.5 43 48V51.5Q37 49 32 51.5Q27 49 21 51.5Z" fill={lit ? '#FFF9EE' : '#F0EAE0'} stroke={strokeMain} strokeWidth={1.1} strokeLinejoin="round" />
+          <Line x1="32" y1="48" x2="32" y2="51.5" stroke={strokeMain} strokeWidth={1} />
         </G>
       )}
-      {motif === 'garden' && (
+
+      {/* H01-P002 · 55号 广亮大门三进院：退入式廊门与双门墩 */}
+      {resolvedKey === 'H01-P002' && (
         <G>
-          <Rect x="14" y="31" width="32" height="12" rx="1" fill="#E8DCC5" stroke={COLORS.walnut} strokeWidth={1.3} />
-          <Path d="M12 31l18-12 18 12" fill={COLORS.slateRoof} stroke={COLORS.walnut} strokeWidth={1.4} strokeLinejoin="round" />
-          <Circle cx="20" cy="24" r="6" fill={COLORS.courtGreen} stroke={COLORS.pine} strokeWidth={1.2} />
-          <Circle cx="41" cy="22" r="5.5" fill="#F2B8B0" stroke={COLORS.vermilion} strokeWidth={1.2} />
-          <Rect x="26" y="34" width="8" height="9" fill={COLORS.vermilion} />
+          <Path d="M11 26L18 18H46L53 26Z" fill={roof} stroke={strokeMain} strokeWidth={1.4} strokeLinejoin="round" />
+          <Line x1="18" y1="18" x2="46" y2="18" stroke={strokeMain} strokeWidth={2.2} strokeLinecap="round" />
+          <Circle cx="18" cy="18" r="1.5" fill={gold} />
+          <Circle cx="46" cy="18" r="1.5" fill={gold} />
+          <Rect x="15" y="26" width="34" height="20" fill={wall} stroke={strokeMain} strokeWidth={1.3} />
+          <Rect x="21" y="28" width="22" height="18" fill={wallShade} stroke={strokeMain} strokeWidth={1.1} />
+          <Rect x="25" y="31" width="14" height="15" fill={verm} stroke={strokeMain} strokeWidth={1.2} />
+          <Line x1="32" y1="31" x2="32" y2="46" stroke={strokeMain} strokeWidth={1} />
+          <Rect x="18" y="40" width="5" height="6" rx="1" fill={lit ? '#C8BFAF' : '#CFC7B8'} stroke={strokeMain} strokeWidth={1} />
+          <Rect x="41" y="40" width="5" height="6" rx="1" fill={lit ? '#C8BFAF' : '#CFC7B8'} stroke={strokeMain} strokeWidth={1} />
+          <Path d="M12 46H52L54 50H10Z" fill={lit ? '#D8CDB9' : '#D5CEC0'} stroke={strokeMain} strokeWidth={1.1} strokeLinejoin="round" />
         </G>
       )}
-      {motif === 'museum' && (
+
+      {/* H01-P003 · 53号 好园宾馆：松竹花木与门楼题匾 */}
+      {resolvedKey === 'H01-P003' && (
         <G>
-          <Path d="M11 26l19-11 19 11z" fill={COLORS.slateRoof} stroke={COLORS.walnut} strokeWidth={1.4} strokeLinejoin="round" />
-          <Rect x="15" y="26" width="30" height="18" fill="#EFE4CE" stroke={COLORS.walnut} strokeWidth={1.4} />
-          <Path d="M18 30h24" stroke={COLORS.slateRoof} strokeWidth={2} />
-          <Rect x="24" y="32" width="12" height="12" fill={COLORS.indigo} stroke={COLORS.walnut} strokeWidth={1.2} />
-          <Path d="M30 32v12" stroke="#EFE4CE" strokeWidth={1.2} />
-          <Circle cx="45" cy="40" r="6" fill={COLORS.ginkgoGold} stroke={COLORS.walnut} strokeWidth={1.2} />
-          <Path d="M43 40h4M45 38v4" stroke={COLORS.walnut} strokeWidth={1.2} strokeLinecap="round" />
+          <Circle cx="18" cy="25" r="7.5" fill={green} stroke={greenDark} strokeWidth={1.2} />
+          <Circle cx="46" cy="23" r="6.5" fill={blossom} stroke={lit ? verm : '#8F8476'} strokeWidth={1.2} />
+          <Circle cx="49" cy="29" r="3.5" fill={blossom} fillOpacity={0.85} />
+          <Path d="M15 31L32 20L49 31H15Z" fill={roof} stroke={strokeMain} strokeWidth={1.4} strokeLinejoin="round" />
+          <Rect x="19" y="31" width="26" height="17" fill={wall} stroke={strokeMain} strokeWidth={1.3} />
+          <Rect x="24" y="32.5" width="16" height="5" rx="1" fill={greenDark} stroke={strokeMain} strokeWidth={1} />
+          <Line x1="27" y1="35" x2="37" y2="35" stroke={gold} strokeWidth={1.2} strokeLinecap="round" />
+          <Rect x="27" y="39" width="10" height="9" fill={verm} stroke={strokeMain} strokeWidth={1.1} />
+          <Rect x="12" y="39" width="5.5" height="9" rx="1.2" fill={lit ? '#D8CDB9' : '#D2CABC'} stroke={strokeMain} strokeWidth={1} />
         </G>
       )}
-      {motif === 'craft' && (
+
+      {/* H01-P004 · 51号 厚重大红门：特写双扇门钉与铜铺首 */}
+      {resolvedKey === 'H01-P004' && (
         <G>
-          <Rect x="17" y="18" width="26" height="25" rx="3" fill="#FFF3DF" stroke={COLORS.walnut} strokeWidth={1.4} />
-          <Ellipse cx="26" cy="29" rx="6" ry="8" fill={COLORS.vermilion} stroke={COLORS.walnut} strokeWidth={1.3} />
-          <Rect x="24" y="19" width="4" height="3" fill={COLORS.ginkgoGold} />
-          <Line x1="26" y1="37" x2="26" y2="41" stroke={COLORS.ginkgoGold} strokeWidth={1.5} />
-          <Path d="M39 20L32 39" stroke={COLORS.walnut} strokeWidth={2.2} strokeLinecap="round" />
-          <Path d="M32 39l-2 4 4-2z" fill={COLORS.walnut} />
+          <Path d="M15 48V24Q15 12 32 12Q49 12 49 24V48" fill={wallShade} stroke={strokeMain} strokeWidth={1.5} />
+          <Rect x="20" y="21" width="24" height="27" rx="1" fill={verm} stroke={strokeMain} strokeWidth={1.4} />
+          <Line x1="32" y1="21" x2="32" y2="48" stroke={strokeMain} strokeWidth={1.4} />
+          <Circle cx="24" cy="26" r="1.1" fill={gold} />
+          <Circle cx="28" cy="26" r="1.1" fill={gold} />
+          <Circle cx="36" cy="26" r="1.1" fill={gold} />
+          <Circle cx="40" cy="26" r="1.1" fill={gold} />
+          <Circle cx="27.5" cy="35" r="2.6" fill="none" stroke={gold} strokeWidth={1.4} />
+          <Circle cx="36.5" cy="35" r="2.6" fill="none" stroke={gold} strokeWidth={1.4} />
+          <Rect x="13" y="48" width="38" height="3.5" rx="1" fill={lit ? '#CFC4B0' : '#CBC2B2'} stroke={strokeMain} strokeWidth={1} />
+          <Path d="M46 15Q52 14 51 20Q46 20 46 15Z" fill={gold} stroke={strokeMain} strokeWidth={1} />
         </G>
       )}
-      {motif === 'theater' && (
+
+      {/* H01-P006 · 47号 戒欺书室：宽幅匾额与对称六角窗 */}
+      {resolvedKey === 'H01-P006' && (
         <G>
-          <Rect x="14" y="18" width="32" height="24" rx="2" fill="#4A1F1A" stroke={COLORS.walnut} strokeWidth={1.4} />
-          <Path d="M14 18c4 10 8 15 16 15s12-5 16-15" fill={COLORS.vermilion} stroke={COLORS.walnut} strokeWidth={1.2} />
-          <Circle cx="30" cy="26" r="4.2" fill={COLORS.ginkgoGold} stroke={COLORS.walnut} strokeWidth={1.2} />
-          <Rect x="17" y="37" width="26" height="5" fill="#B57B4C" />
+          <Path d="M10 29L20 20H44L54 29H10Z" fill={roof} stroke={strokeMain} strokeWidth={1.4} strokeLinejoin="round" />
+          <Rect x="13" y="29" width="38" height="19" fill={wall} stroke={strokeMain} strokeWidth={1.3} />
+          <Rect x="22" y="16.5" width="20" height="8" rx="1.2" fill={lit ? '#FFF9EE' : '#ECE6DA'} stroke={indigo} strokeWidth={1.4} />
+          <Line x1="26" y1="20.5" x2="38" y2="20.5" stroke={indigo} strokeWidth={1.5} strokeLinecap="round" />
+          <Polygon points="19,34 22,36 22,40 19,42 16,40 16,36" fill={indigo} fillOpacity={0.22} stroke={strokeMain} strokeWidth={1} />
+          <Polygon points="45,34 48,36 48,40 45,42 42,40 42,36" fill={indigo} fillOpacity={0.22} stroke={strokeMain} strokeWidth={1} />
+          <Rect x="27" y="34" width="10" height="14" fill={indigo} stroke={strokeMain} strokeWidth={1.2} />
+          <Line x1="11" y1="48" x2="53" y2="48" stroke={strokeMain} strokeWidth={1.8} strokeLinecap="round" />
         </G>
       )}
-      {!['school', 'garden', 'museum', 'craft', 'theater'].includes(motif) && (
+
+      {/* H01-P007 · 45号 微更新垂花门：双垂莲吊柱与嫩芽新叶 */}
+      {resolvedKey === 'H01-P007' && (
         <G>
-          <Path d="M13 28l17-12 17 12z" fill={COLORS.slateRoof} stroke={COLORS.walnut} strokeWidth={1.4} strokeLinejoin="round" />
-          <Rect x="17" y="28" width="26" height="16" fill="#EFE4CE" stroke={COLORS.walnut} strokeWidth={1.4} />
-          <Rect x="25" y="31" width="10" height="13" fill={accent} stroke={COLORS.walnut} strokeWidth={1.2} />
-          <Circle cx="28" cy="37.5" r="1" fill={COLORS.ginkgoGold} />
-          <Circle cx="32" cy="37.5" r="1" fill={COLORS.ginkgoGold} />
-          <Circle cx="18" cy="21" r="4" fill={COLORS.ginkgoGold} fillOpacity={0.85} />
+          <Path d="M12 24Q32 10 52 24L49 28H15Z" fill={roof} stroke={strokeMain} strokeWidth={1.4} strokeLinejoin="round" />
+          <Rect x="18" y="28" width="28" height="4" fill={greenDark} stroke={strokeMain} strokeWidth={1} />
+          {/* 两侧垂莲柱吊头 */}
+          <Line x1="21" y1="32" x2="21" y2="37" stroke={strokeMain} strokeWidth={2} />
+          <Circle cx="21" cy="38.5" r="2.6" fill={gold} stroke={strokeMain} strokeWidth={1.1} />
+          <Line x1="43" y1="32" x2="43" y2="37" stroke={strokeMain} strokeWidth={2} />
+          <Circle cx="43" cy="38.5" r="2.6" fill={gold} stroke={strokeMain} strokeWidth={1.1} />
+          {/* 倒挂楣子与门框 */}
+          <Rect x="25" y="32" width="14" height="16" fill={wall} stroke={strokeMain} strokeWidth={1.2} />
+          <Rect x="27" y="35" width="10" height="13" fill={greenDark} stroke={strokeMain} strokeWidth={1.1} />
+          <Line x1="14" y1="48" x2="50" y2="48" stroke={strokeMain} strokeWidth={1.6} strokeLinecap="round" />
+          <Path d="M32 51Q28 48 28 44Q32 45 32 51M32 51Q36 48 36 44Q32 45 32 51" fill={green} stroke={greenDark} strokeWidth={1} strokeLinejoin="round" />
+        </G>
+      )}
+
+      {/* H01-P011 · 24号 史家胡同博物馆：声景弧波与四合院沙盘 */}
+      {resolvedKey === 'H01-P011' && (
+        <G>
+          <Path d="M12 22Q8 28 12 34" stroke={verm} strokeWidth={1.6} strokeLinecap="round" fill="none" />
+          <Path d="M52 22Q56 28 52 34" stroke={verm} strokeWidth={1.6} strokeLinecap="round" fill="none" />
+          <Path d="M16 27L32 16L48 27H16Z" fill={roof} stroke={strokeMain} strokeWidth={1.4} strokeLinejoin="round" />
+          <Rect x="19" y="27" width="26" height="15" fill={wall} stroke={strokeMain} strokeWidth={1.3} />
+          <Rect x="27" y="30" width="10" height="12" fill={indigo} stroke={strokeMain} strokeWidth={1.1} />
+          <Line x1="32" y1="30" x2="32" y2="42" stroke={wall} strokeWidth={1.1} />
+          {/* 底部微缩沙盘格 */}
+          <Polygon points="15,49 22,44 42,44 49,49" fill={gold} fillOpacity={lit ? 0.45 : 0.7} stroke={strokeMain} strokeWidth={1.1} strokeLinejoin="round" />
+          <Line x1="25" y1="46.5" x2="39" y2="46.5" stroke={strokeMain} strokeWidth={0.9} />
+          <Line x1="32" y1="44" x2="32" y2="49" stroke={strokeMain} strokeWidth={0.9} />
+        </G>
+      )}
+
+      {/* H01-P012 · 22号 文创社：手作灯笼、毛笔与印泥角 */}
+      {resolvedKey === 'H01-P012' && (
+        <G>
+          <Rect x="16" y="18" width="32" height="30" rx="4" fill={lit ? '#FFF4E0' : '#ECE6DA'} stroke={strokeMain} strokeWidth={1.4} />
+          <Ellipse cx="27" cy="31" rx="7" ry="9" fill={verm} stroke={strokeMain} strokeWidth={1.3} />
+          <Line x1="20" y1="31" x2="34" y2="31" stroke={gold} strokeWidth={1} strokeOpacity={0.7} />
+          <Rect x="24.5" y="20" width="5" height="2.8" fill={gold} stroke={strokeMain} strokeWidth={0.9} />
+          <Rect x="24.5" y="39.5" width="5" height="2.4" fill={gold} stroke={strokeMain} strokeWidth={0.9} />
+          <Line x1="27" y1="42" x2="27" y2="46" stroke={gold} strokeWidth={1.5} strokeLinecap="round" />
+          <Path d="M43 21L35 41" stroke={strokeMain} strokeWidth={2.5} strokeLinecap="round" />
+          <Path d="M35 41L33 45L37.5 42.5Z" fill={strokeMain} />
+          <Rect x="39" y="14" width="6" height="6" rx="1" fill={verm} stroke={strokeMain} strokeWidth={0.9} />
+        </G>
+      )}
+
+      {/* H01-P013 · 20号 北京人艺发祥地：舞台红幕与海棠花 */}
+      {resolvedKey === 'H01-P013' && (
+        <G>
+          <Rect x="14" y="18" width="36" height="27" rx="2.5" fill={lit ? '#42201C' : '#857B6E'} stroke={strokeMain} strokeWidth={1.4} />
+          <Path d="M14 18C18 30 23 36 32 36C41 36 46 30 50 18Z" fill={verm} stroke={strokeMain} strokeWidth={1.2} strokeLinejoin="round" />
+          <Circle cx="32" cy="27" r="4.5" fill={gold} stroke={strokeMain} strokeWidth={1.1} />
+          <Rect x="16" y="42" width="32" height="6" rx="1" fill={lit ? '#B57B4C' : '#B5AB9B'} stroke={strokeMain} strokeWidth={1.2} />
+          {/* 五瓣海棠花徽记 */}
+          <G transform="translate(46 21)">
+            <Circle cx="0" cy="-3.2" r="2.2" fill={blossom} stroke={strokeMain} strokeWidth={0.7} />
+            <Circle cx="3" cy="-1" r="2.2" fill={blossom} stroke={strokeMain} strokeWidth={0.7} />
+            <Circle cx="1.9" cy="2.6" r="2.2" fill={blossom} stroke={strokeMain} strokeWidth={0.7} />
+            <Circle cx="-1.9" cy="2.6" r="2.2" fill={blossom} stroke={strokeMain} strokeWidth={0.7} />
+            <Circle cx="-3" cy="-1" r="2.2" fill={blossom} stroke={strokeMain} strokeWidth={0.7} />
+            <Circle cx="0" cy="0" r="1.4" fill={gold} />
+          </G>
+        </G>
+      )}
+
+      {/* H01-P014 · 11号 历史建筑：西洋式山花楼房与中式倒座房 */}
+      {resolvedKey === 'H01-P014' && (
+        <G>
+          {/* 二层西式楼房 */}
+          <Polygon points="14,26 28,15 42,26" fill={indigo} stroke={strokeMain} strokeWidth={1.3} strokeLinejoin="round" />
+          <Rect x="16" y="26" width="24" height="22" fill={wall} stroke={strokeMain} strokeWidth={1.3} />
+          <Path d="M20 35V31A3 3 0 0 1 26 31V35Z" fill={indigo} fillOpacity={lit ? 0.85 : 0.6} stroke={strokeMain} strokeWidth={0.9} />
+          <Path d="M30 35V31A3 3 0 0 1 36 31V35Z" fill={indigo} fillOpacity={lit ? 0.85 : 0.6} stroke={strokeMain} strokeWidth={0.9} />
+          <Rect x="25" y="40" width="6" height="8" fill={door} stroke={strokeMain} strokeWidth={1} />
+          <Line x1="16" y1="37.5" x2="40" y2="37.5" stroke={strokeMain} strokeWidth={1.1} />
+          {/* 毗邻低矮中式倒座房 */}
+          <Polygon points="40,35 50,31 53,36 40,36" fill={roof} stroke={strokeMain} strokeWidth={1.2} strokeLinejoin="round" />
+          <Rect x="40" y="36" width="11" height="12" fill={wallShade} stroke={strokeMain} strokeWidth={1.2} />
+          <Rect x="43" y="40" width="4.5" height="4.5" fill={roofLight} stroke={strokeMain} strokeWidth={0.8} />
+          <Line x1="12" y1="48" x2="53" y2="48" stroke={strokeMain} strokeWidth={1.6} strokeLinecap="round" />
         </G>
       )}
     </Svg>
