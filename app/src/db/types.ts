@@ -117,6 +117,8 @@ export interface UserMarkRecord {
   isFavorite: boolean;
   isVisited: boolean;
   note: string;
+  /** 图鉴多照片相册（按用户排序，首张为封面；独立持久化，删除后不复活） */
+  photoUris: string[];
   updatedAt: string;
 }
 

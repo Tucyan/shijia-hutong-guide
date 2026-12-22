@@ -53,6 +53,7 @@ export interface AppDataRepository {
   setFavorite(poiId: string, isFavorite: boolean): Promise<UserMarkRecord>;
   setVisited(poiId: string, isVisited: boolean): Promise<UserMarkRecord>;
   setPoiNote(poiId: string, note: string): Promise<UserMarkRecord>;
+  setPoiPhotos(poiId: string, photoUris: string[]): Promise<UserMarkRecord>;
   recordStamp(input: RecordStampInput): Promise<StampRecord>;
   listStamps(poiId?: string): Promise<StampRecord[]>;
   getLatestStampByPoi(): Promise<Record<string, StampRecord>>;

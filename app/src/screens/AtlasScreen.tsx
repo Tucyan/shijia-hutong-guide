@@ -28,7 +28,11 @@ import {
   StarIcon,
 } from '../components/icons/HutongIcons';
 import { PaperHintGlyph } from '../components/icons/MapArtwork';
-import { SpotPhotoPlaceholder } from '../components/SpotPhotoPlaceholder';
+import {
+  SpotCoverThumbnail,
+  SpotPhotoManager,
+} from '../components/SpotPhotoGallery';
+import type { AddPoiPhotoResult, PoiPhotoMoveDirection } from '../integration';
 import {
   DISCLAIMER_TEXT,
   DISPLAY_SPOTS,
@@ -53,6 +57,18 @@ type AtlasFilter = 'all' | 'stamped' | 'pending';
 interface AtlasScreenProps {
   stampedIds: string[];
   favoriteIds: string[];
+  /** 可选外部覆盖图鉴地点照片表（独立测试或无 Provider 时使用） */
+  photosByPoi?: Record<string, string[]>;
+  onAddPhoto?: (
+    spotId: string,
+    source: 'camera' | 'album',
+  ) => Promise<AddPoiPhotoResult>;
+  onDeletePhoto?: (spotId: string, photoUri: string) => Promise<void>;
+  onMovePhoto?: (
+    spotId: string,
+    index: number,
+    direction: PoiPhotoMoveDirection,
+  ) => Promise<void>;
   /** 从体素世界内打开时为 true：所有打卡入口须回到街景拍照验证，不可绕过 */
   requireVoxelPhoto?: boolean;
   onBack: () => void;
@@ -76,6 +92,10 @@ function getPlaceholderColor(spotId: string): string {
 export function AtlasScreen({
   stampedIds,
   favoriteIds,
+  photosByPoi: photosByPoiProp,
+  onAddPhoto,
+  onDeletePhoto,
+  onMovePhoto,
   requireVoxelPhoto = false,
   onBack,
   onOpenSearch,
@@ -183,9 +203,64 @@ export function AtlasScreen({
     }
   };
 
+  const effectivePhotosByPoi = photosByPoiProp ?? appData?.photosByPoi ?? {};
+
+  const handleSpotAddPhoto = async (
+    spotId: string,
+    source: 'camera' | 'album',
+  ): Promise<AddPoiPhotoResult> => {
+    if (onAddPhoto) {
+      return onAddPhoto(spotId, source);
+    }
+    if (!appData) {
+      throw new Error('当前独立预览未接入本地存储，无法添加照片');
+    }
+    const spot = displaySpots.find(item => item.id === spotId);
+    if (!requireVoxelPhoto && spot && !displayStampedIds.includes(spotId)) {
+      const result = await appData.stampSpot(spot, source);
+      if (result.status === 'cancelled') {
+        return {status: 'cancelled', reason: result.reason};
+      }
+      return {status: 'added', photoUri: result.record?.photoUri ?? undefined};
+    }
+    return appData.addPoiPhoto(spotId, source);
+  };
+
+  const handleSpotDeletePhoto = async (
+    spotId: string,
+    photoUri: string,
+  ): Promise<void> => {
+    if (onDeletePhoto) {
+      await onDeletePhoto(spotId, photoUri);
+      return;
+    }
+    if (!appData) {
+      throw new Error('当前独立预览未接入本地存储，无法删除照片');
+    }
+    await appData.deletePoiPhoto(spotId, photoUri);
+  };
+
+  const handleSpotMovePhoto = async (
+    spotId: string,
+    index: number,
+    direction: PoiPhotoMoveDirection,
+  ): Promise<void> => {
+    if (onMovePhoto) {
+      await onMovePhoto(spotId, index, direction);
+      return;
+    }
+    if (!appData) {
+      throw new Error('当前独立预览未接入本地存储，无法调整顺序');
+    }
+    await appData.movePoiPhoto(spotId, index, direction);
+  };
+
   const activeIsLit = activeSpot
     ? displayStampedIds.includes(activeSpot.id)
     : false;
+  const activePhotos = activeSpot
+    ? effectivePhotosByPoi[activeSpot.id] ?? []
+    : [];
   const activeAccent = activeSpot
     ? STAMP_COLOR_MAP[activeSpot.stampColor]
     : COLORS.vermilion;
@@ -339,14 +414,22 @@ export function AtlasScreen({
                     </View>
                   </Pressable>
 
-                  {/* 实拍图无字纯色矩形占位（点击放大） */}
-                  <SpotPhotoPlaceholder
-                    color={getPlaceholderColor(spot.id)}
-                    spotTitle={`${spot.houseNumber} · ${spot.name}`}
-                    height={narrow ? 34 : 40}
-                    borderRadius={8}
-                    testID={`atlas-placeholder-${spot.id}`}
-                  />
+                  {/* 有照片显示真实封面（首张）；删光/无图恢复无字纯色矩形占位 */}
+                  {(() => {
+                    const spotPhotos = effectivePhotosByPoi[spot.id] ?? [];
+                    return (
+                      <SpotCoverThumbnail
+                        coverUri={spotPhotos[0] ?? null}
+                        photoCount={spotPhotos.length}
+                        placeholderColor={getPlaceholderColor(spot.id)}
+                        spotTitle={`${spot.houseNumber} · ${spot.name}`}
+                        height={narrow ? 34 : 40}
+                        borderRadius={8}
+                        testID={`atlas-placeholder-${spot.id}`}
+                        onPress={() => handleOpenSpot(spot)}
+                      />
+                    );
+                  })()}
                 </View>
               );
             })}
@@ -452,14 +535,23 @@ export function AtlasScreen({
                   </Pressable>
                 </View>
 
-                {/* 纯色矩形无字实拍占位（点击放大） */}
-                <SpotPhotoPlaceholder
-                  color={getPlaceholderColor(activeSpot.id)}
+                {/* 地点多照片管理（未打卡也可编辑；删光恢复纯色占位；支持大图/排序/设封面/确认删除） */}
+                <SpotPhotoManager
+                  spotId={activeSpot.id}
                   spotTitle={`${activeSpot.houseNumber} · ${activeSpot.name}`}
-                  height={92}
-                  showCaption
-                  borderRadius={10}
-                  testID="atlas-modal-placeholder"
+                  placeholderColor={getPlaceholderColor(activeSpot.id)}
+                  photos={activePhotos}
+                  isStamped={activeIsLit}
+                  requireVoxelPhoto={requireVoxelPhoto}
+                  onAddPhoto={source =>
+                    handleSpotAddPhoto(activeSpot.id, source)
+                  }
+                  onDeletePhoto={uri =>
+                    handleSpotDeletePhoto(activeSpot.id, uri)
+                  }
+                  onMovePhoto={(index, direction) =>
+                    handleSpotMovePhoto(activeSpot.id, index, direction)
+                  }
                 />
 
                 {activeSpot.visitTip ? (

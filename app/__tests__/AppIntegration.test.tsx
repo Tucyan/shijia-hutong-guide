@@ -435,16 +435,27 @@ describe('AppDataProvider：无旧路线注入、双向自由漫游、持久化�
       expect(latestCtx.favoriteIds).toEqual(['H01-P011']);
       await expect(latestCtx.toggleFavorite('H01-P009')).rejects.toThrow();
 
-      // 打卡：无图、拍照、重复点击 busy 防抖、取消、权限拒绝
+      // 打卡：多图、拍照、重复点击 busy 防抖、取消、权限拒绝
       const museum = latestCtx.spots.find(s => s.id === 'H01-P011')!;
       const theater = latestCtx.spots.find(s => s.id === 'H01-P013')!;
 
-      let skipRes!: Awaited<ReturnType<typeof latestCtx.stampSpot>>;
       await act(async () => {
-        skipRes = await latestCtx.stampSpot(museum, 'skip');
+        await latestCtx.stampSpot(museum, 'album', {photoUri: 'file:///a.jpg'});
+        await latestCtx.stampSpot(museum, 'album', {photoUri: 'file:///b.jpg'});
       });
-      expect(skipRes.status).toBe('stamped');
-      expect(skipRes.photoUsed).toBe(false);
+      expect(latestCtx.photosByPoi[museum.id]).toEqual(['file:///a.jpg','file:///b.jpg']);
+      await act(async () => { await latestCtx.movePoiPhoto(museum.id, 1, 'cover'); });
+      expect(latestCtx.photosByPoi[museum.id][0]).toBe('file:///b.jpg');
+      await act(async () => { await latestCtx.deletePoiPhoto(museum.id, 'file:///b.jpg'); });
+      expect(latestCtx.stampedIds).toContain(museum.id);
+      expect(latestCtx.photosByPoi[museum.id]).toEqual(['file:///a.jpg']);
+      await act(async () => { await latestCtx.deletePoiPhoto(museum.id, 'file:///a.jpg'); });
+      expect(latestCtx.stampedIds).not.toContain(museum.id);
+      expect(latestCtx.favoriteIds).toContain(museum.id);
+      expect(latestCtx.latestStampByPoi[museum.id]).toBeUndefined();
+      await act(async () => {
+        await latestCtx.stampSpot(museum, 'album', {photoUri: 'file:///c.jpg'});
+      });
 
       let camRes!: Awaited<ReturnType<typeof latestCtx.stampSpot>>;
       await act(async () => {
@@ -467,7 +478,7 @@ describe('AppDataProvider：无旧路线注入、双向自由漫游、持久化�
         firstPromise = latestCtx.stampSpot(museum, 'camera');
       });
       await act(async () => {
-        secondRes = await latestCtx.stampSpot(museum, 'skip');
+        secondRes = await latestCtx.stampSpot(museum, 'album');
       });
       expect(secondRes.status).toBe('cancelled');
       expect(secondRes.reason).toBe('busy');
@@ -609,6 +620,7 @@ describe('App 外壳：初始化恢复与 Android 返回键', () => {
       setFavorite: (id, fav) => realRepo.setFavorite(id, fav),
       setVisited: (id, vis) => realRepo.setVisited(id, vis),
       setPoiNote: (id, note) => realRepo.setPoiNote(id, note),
+      setPoiPhotos: (id, photoUris) => realRepo.setPoiPhotos(id, photoUris),
       recordStamp: input => realRepo.recordStamp(input),
       listStamps: id => realRepo.listStamps(id),
       getLatestStampByPoi: () => realRepo.getLatestStampByPoi(),

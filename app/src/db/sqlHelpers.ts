@@ -240,12 +240,34 @@ export function mapPoiRow(row: SqlRow): PoiRecord {
   };
 }
 
+export function normalizePhotoUriList(input: unknown): string[] {
+  if (!Array.isArray(input)) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of input) {
+    if (typeof item !== 'string') {
+      continue;
+    }
+    const trimmed = item.trim();
+    if (!trimmed || seen.has(trimmed)) {
+      continue;
+    }
+    seen.add(trimmed);
+    out.push(trimmed);
+  }
+  return out;
+}
+
 export function mapUserMarkRow(row: SqlRow): UserMarkRecord {
+  const parsedPhotos = safeParseJson<unknown>(row.photo_uris_json, []);
   return {
     poiId: asStr(row.poi_id),
     isFavorite: asNum(row.is_favorite) === 1,
     isVisited: asNum(row.is_visited) === 1,
     note: asStr(row.note),
+    photoUris: normalizePhotoUriList(parsedPhotos),
     updatedAt: asStr(row.updated_at),
   };
 }

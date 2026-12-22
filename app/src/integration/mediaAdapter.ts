@@ -85,14 +85,14 @@ export function createDefaultMediaAdapter(): MediaAdapter {
       try {
         return await capturePhoto();
       } catch (err) {
-        throw classifyMediaError(err, '拍照失败，请改用相册选图或无图打卡');
+        throw classifyMediaError(err, '拍照失败，请改用相册选图');
       }
     },
     async pickFromAlbum(): Promise<LocalMediaAsset | null> {
       try {
         return await pickFromAlbum();
       } catch (err) {
-        throw classifyMediaError(err, '相册选图失败，请稍后重试或无图打卡');
+        throw classifyMediaError(err, '相册选图失败，请稍后重试');
       }
     },
     async saveToSandbox(

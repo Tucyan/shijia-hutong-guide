@@ -36,7 +36,7 @@ export type AspectRatioId = '3:4' | '1:1' | '9:16';
 
 export type StickerId = 'ginkgo' | 'persimmon' | 'gate' | 'cat' | 'seal';
 
-export type StampSource = 'camera' | 'album' | 'skip';
+export type StampSource = 'camera' | 'album';
 
 export interface JournalPhotoMeta {
   uri: string;

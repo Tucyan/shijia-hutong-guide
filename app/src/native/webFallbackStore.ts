@@ -9,6 +9,7 @@ import {
   mapRouteRow,
   mapStampRow,
   mapUserMarkRow,
+  normalizePhotoUriList,
   nowIsoTimestamp,
   parsePoiRefUri,
   safeParseJson,
@@ -40,6 +41,9 @@ import type {
 } from '../types/models';
 
 const STORAGE_KEY = 'shijia_hutong_web_db_v1';
+const IDB_NAME = 'shijia_hutong_web_db';
+const IDB_STORE = 'kv';
+const IDB_KEY = 'state_v1';
 
 interface WebStorageShape {
   userMarks: Record<string, UserMarkRecord>;
@@ -59,6 +63,8 @@ interface WebStorageShape {
   }>;
   journalMedia: JournalMediaItem[];
   journalStickers: Record<string, StickerId[]>;
+  /** 一次性旧打卡照片入册迁移标记；为 true 后永不重新回填，确保删除不复活 */
+  atlasPhotoMigrated?: boolean;
 }
 
 function emptyUserState(): WebStorageShape {
@@ -68,46 +74,256 @@ function emptyUserState(): WebStorageShape {
     journalEntries: [],
     journalMedia: [],
     journalStickers: {},
+    atlasPhotoMigrated: true,
   };
 }
 
-function readLocalStorage(): WebStorageShape {
-  try {
-    const ls = (
-      globalThis as { localStorage?: { getItem(k: string): string | null } }
-    ).localStorage;
-    if (!ls) {
-      return emptyUserState();
-    }
-    const raw = ls.getItem(STORAGE_KEY);
-    if (!raw) {
-      return emptyUserState();
-    }
-    const parsed = JSON.parse(raw) as Partial<WebStorageShape>;
-    return {
-      userMarks: parsed.userMarks ?? {},
-      stampRecords: Array.isArray(parsed.stampRecords) ? parsed.stampRecords : [],
-      journalEntries: Array.isArray(parsed.journalEntries)
-        ? parsed.journalEntries
-        : [],
-      journalMedia: Array.isArray(parsed.journalMedia) ? parsed.journalMedia : [],
-      journalStickers: parsed.journalStickers ?? {},
-    };
-  } catch {
+function normalizeUserState(parsed: Partial<WebStorageShape> | null): WebStorageShape {
+  if (!parsed || typeof parsed !== 'object') {
     return emptyUserState();
+  }
+  const rawMarks =
+    parsed.userMarks && typeof parsed.userMarks === 'object'
+      ? parsed.userMarks
+      : {};
+  const normalizedMarks: Record<string, UserMarkRecord> = {};
+  for (const [poiId, mark] of Object.entries(rawMarks)) {
+    if (!mark || typeof mark !== 'object') continue;
+    normalizedMarks[poiId] = {
+      poiId: typeof mark.poiId === 'string' && mark.poiId ? mark.poiId : poiId,
+      isFavorite: Boolean(mark.isFavorite),
+      isVisited: Boolean(mark.isVisited),
+      note: typeof mark.note === 'string' ? mark.note : '',
+      photoUris: normalizePhotoUriList(
+        (mark as Partial<UserMarkRecord>).photoUris,
+      ).filter(uri => !isBlobUri(uri)),
+      updatedAt:
+        typeof mark.updatedAt === 'string' && mark.updatedAt
+          ? mark.updatedAt
+          : nowIsoTimestamp(),
+    };
+  }
+  return {
+    userMarks: normalizedMarks,
+    stampRecords: Array.isArray(parsed.stampRecords) ? parsed.stampRecords : [],
+    journalEntries: Array.isArray(parsed.journalEntries)
+      ? parsed.journalEntries
+      : [],
+    journalMedia: Array.isArray(parsed.journalMedia) ? parsed.journalMedia : [],
+    journalStickers:
+      parsed.journalStickers && typeof parsed.journalStickers === 'object'
+        ? parsed.journalStickers
+        : {},
+    atlasPhotoMigrated: parsed.atlasPhotoMigrated === true,
+  };
+}
+
+function isBlobUri(uri: string): boolean {
+  return /^blob:/i.test(uri.trim());
+}
+
+function assertPersistableWebPhotoUri(uri: string): string {
+  const trimmed = uri.trim();
+  if (!trimmed) {
+    throw new Error('图片地址不能为空');
+  }
+  if (isBlobUri(trimmed)) {
+    throw new Error('临时 blob 图片链接刷新后会失效，请重新选择图片后再保存');
+  }
+  return trimmed;
+}
+
+function cloneUserState(state: WebStorageShape): WebStorageShape {
+  return JSON.parse(JSON.stringify(state)) as WebStorageShape;
+}
+
+interface MinimalIdbRequest<T = unknown> {
+  result: T;
+  error: { message?: string; name?: string } | null;
+  onsuccess: (() => void) | null;
+  onerror: (() => void) | null;
+}
+
+interface MinimalIdbOpenRequest extends MinimalIdbRequest<MinimalIdbDatabase> {
+  onupgradeneeded: (() => void) | null;
+}
+
+interface MinimalIdbStore {
+  get(key: string): MinimalIdbRequest<unknown>;
+  put(value: unknown, key: string): MinimalIdbRequest<unknown>;
+}
+
+interface MinimalIdbTx {
+  objectStore(name: string): MinimalIdbStore;
+  oncomplete: (() => void) | null;
+  onerror: (() => void) | null;
+  onabort: (() => void) | null;
+  error: { message?: string; name?: string } | null;
+}
+
+interface MinimalIdbDatabase {
+  objectStoreNames: { contains(name: string): boolean };
+  createObjectStore(name: string): unknown;
+  transaction(storeName: string, mode: 'readonly' | 'readwrite'): MinimalIdbTx;
+  close(): void;
+}
+
+function getIndexedDbFactory(): { open(name: string, version?: number): MinimalIdbOpenRequest } | null {
+  const idb = (
+    globalThis as {
+      indexedDB?: { open?(name: string, version?: number): MinimalIdbOpenRequest };
+    }
+  ).indexedDB;
+  if (!idb || typeof idb.open !== 'function') {
+    return null;
+  }
+  return idb as { open(name: string, version?: number): MinimalIdbOpenRequest };
+}
+
+function openWebIdb(): Promise<MinimalIdbDatabase> {
+  const factory = getIndexedDbFactory();
+  if (!factory) {
+    return Promise.reject(new Error('IndexedDB unavailable'));
+  }
+  return new Promise((resolve, reject) => {
+    let req: MinimalIdbOpenRequest;
+    try {
+      req = factory.open(IDB_NAME, 1);
+    } catch (err) {
+      reject(err);
+      return;
+    }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () =>
+      reject(new Error(req.error?.message || '无法打开浏览器本地存储'));
+  });
+}
+
+async function readIndexedDbState(): Promise<{
+  available: boolean;
+  data: Partial<WebStorageShape> | null;
+}> {
+  if (!getIndexedDbFactory()) {
+    return { available: false, data: null };
+  }
+  let db: MinimalIdbDatabase | null = null;
+  try {
+    db = await openWebIdb();
+    const raw = await new Promise<unknown>((resolve, reject) => {
+      const tx = db!.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () =>
+        reject(new Error(req.error?.message || '读取本地存储失败'));
+    });
+    if (raw && typeof raw === 'object') {
+      return { available: true, data: raw as Partial<WebStorageShape> };
+    }
+    return { available: true, data: null };
+  } catch {
+    return { available: false, data: null };
+  } finally {
+    try {
+      db?.close();
+    } catch {
+      // ignore close error
+    }
   }
 }
 
-function writeLocalStorage(state: WebStorageShape): void {
+async function writeIndexedDbState(state: WebStorageShape): Promise<void> {
+  const db = await openWebIdb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(state, IDB_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => {
+        const errName = tx.error?.name ?? '';
+        const msg =
+          errName === 'QuotaExceededError'
+            ? '浏览器本地存储空间不足，照片未能保存，请删除部分照片后重试'
+            : tx.error?.message || '浏览器本地存储写入失败，本次更改未保存';
+        reject(new Error(msg));
+      };
+      tx.onabort = () => {
+        const errName = tx.error?.name ?? '';
+        const msg =
+          errName === 'QuotaExceededError'
+            ? '浏览器本地存储空间不足，照片未能保存，请删除部分照片后重试'
+            : tx.error?.message || '浏览器本地存储写入中止，本次更改未保存';
+        reject(new Error(msg));
+      };
+    });
+  } finally {
+    try {
+      db.close();
+    } catch {
+      // ignore close error
+    }
+  }
+}
+
+function getLocalStorage(): {
+  getItem(k: string): string | null;
+  setItem(k: string, v: string): void;
+} | null {
   try {
     const ls = (
-      globalThis as { localStorage?: { setItem(k: string, v: string): void } }
+      globalThis as {
+        localStorage?: {
+          getItem(k: string): string | null;
+          setItem(k: string, v: string): void;
+        };
+      }
     ).localStorage;
-    if (ls) {
-      ls.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (ls && typeof ls.getItem === 'function' && typeof ls.setItem === 'function') {
+      return ls;
     }
   } catch {
-    // ignore storage quota errors in restricted web previews
+    // ignore restricted storage access
+  }
+  return null;
+}
+
+function readLocalStorageRaw(): Partial<WebStorageShape> | null {
+  const ls = getLocalStorage();
+  if (!ls) {
+    return null;
+  }
+  try {
+    const raw = ls.getItem(STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+    return JSON.parse(raw) as Partial<WebStorageShape>;
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalStorageOrThrow(state: WebStorageShape): void {
+  const ls = getLocalStorage();
+  if (!ls) {
+    return;
+  }
+  try {
+    ls.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    const name =
+      typeof err === 'object' && err !== null && 'name' in err
+        ? String((err as { name?: unknown }).name ?? '')
+        : '';
+    if (/QuotaExceeded/i.test(name)) {
+      throw new Error('浏览器本地存储空间不足，照片未能保存，请删除部分照片后重试');
+    }
+    throw new Error('浏览器本地存储写入失败，本次更改未保存');
   }
 }
 
@@ -226,6 +442,7 @@ function decodeSqlLiteral(raw: string): string | number | null {
  */
 export class WebFallbackDataStore {
   private initialized = false;
+  private useIndexedDb = false;
   private hutongs: HutongOverviewRecord[] = [];
   private pois: PoiRecord[] = [];
   private routes: Array<Omit<RouteRecord, 'stops'>> = [];
@@ -251,15 +468,86 @@ export class WebFallbackDataStore {
       tip: typeof r.tip === 'string' ? r.tip : null,
     }));
 
-    // 非破坏初始化：保留已存在的用户收藏/打卡/手记数据
+    // 非破坏初始化：优先从 IndexedDB 读取，其次迁移旧 localStorage 数据
     if (!this.initialized) {
-      this.userState = readLocalStorage();
+      const idbResult = await readIndexedDbState();
+      this.useIndexedDb = idbResult.available;
+      let loadedFromLegacyLs = false;
+      let raw: Partial<WebStorageShape> | null = idbResult.data;
+      if (!raw) {
+        raw = readLocalStorageRaw();
+        if (raw) {
+          loadedFromLegacyLs = true;
+        }
+      }
+      this.userState = normalizeUserState(raw);
+      const migrated = this.migrateLegacyStampPhotosOnce();
+      this.userState.stampRecords = this.userState.stampRecords.filter(
+        stamp => stamp.photoUri?.trim() && this.userState.userMarks[stamp.poiId]?.photoUris.length,
+      );
       this.initialized = true;
+      if (migrated || (this.useIndexedDb && loadedFromLegacyLs)) {
+        try {
+          await this.persistState(this.userState);
+        } catch {
+          // 启动迁移持久化失败时不阻断页面加载，但保留内存状态供用户清理后保存
+        }
+      }
     }
   }
 
-  private persist(): void {
-    writeLocalStorage(this.userState);
+  /**
+   * 一次性迁移旧版 Web 数据中的打卡照片到图鉴相册（排除失效 blob: URL）。
+   * 完成后置 atlasPhotoMigrated=true，后续删除操作不会复活已删照片。
+   */
+  private migrateLegacyStampPhotosOnce(): boolean {
+    if (this.userState.atlasPhotoMigrated) {
+      return false;
+    }
+    const sortedStamps = [...this.userState.stampRecords].sort((a, b) =>
+      b.stampedAt.localeCompare(a.stampedAt),
+    );
+    const now = nowIsoTimestamp();
+    for (const stamp of sortedStamps) {
+      const uri = stamp.photoUri?.trim() ?? '';
+      if (!uri || isBlobUri(uri)) continue;
+      if (!this.pois.some(p => p.id === stamp.poiId)) continue;
+      const existing = this.userState.userMarks[stamp.poiId] ?? {
+        poiId: stamp.poiId,
+        isFavorite: false,
+        isVisited: true,
+        note: '',
+        photoUris: [],
+        updatedAt: now,
+      };
+      if (!existing.photoUris.includes(uri)) {
+        existing.photoUris = [...existing.photoUris, uri];
+      }
+      this.userState.userMarks[stamp.poiId] = existing;
+    }
+    this.userState.atlasPhotoMigrated = true;
+    return true;
+  }
+
+  private async persistState(state: WebStorageShape): Promise<void> {
+    if (this.useIndexedDb) {
+      await writeIndexedDbState(state);
+      return;
+    }
+    writeLocalStorageOrThrow(state);
+  }
+
+  private async commitMutation<T>(mutate: () => T): Promise<T> {
+    const prevSnapshot = cloneUserState(this.userState);
+    let result: T;
+    try {
+      result = mutate();
+      await this.persistState(this.userState);
+      return result;
+    } catch (err) {
+      this.userState = prevSnapshot;
+      throw err;
+    }
   }
 
   async getHealth(): Promise<RepoHealth> {
@@ -404,11 +692,15 @@ export class WebFallbackDataStore {
   }
 
   async getUserMark(poiId: string): Promise<UserMarkRecord | null> {
-    return this.userState.userMarks[poiId] ?? null;
+    const mark = this.userState.userMarks[poiId];
+    return mark ? { ...mark, photoUris: [...mark.photoUris] } : null;
   }
 
   async listUserMarks(): Promise<UserMarkRecord[]> {
-    return Object.values(this.userState.userMarks);
+    return Object.values(this.userState.userMarks).map(m => ({
+      ...m,
+      photoUris: [...m.photoUris],
+    }));
   }
 
   private assertPoiExists(poiId: string): void {
@@ -417,9 +709,11 @@ export class WebFallbackDataStore {
     }
   }
 
-  private upsertMark(
+  private applyMarkPatch(
     poiId: string,
-    patch: Partial<Pick<UserMarkRecord, 'isFavorite' | 'isVisited' | 'note'>>,
+    patch: Partial<
+      Pick<UserMarkRecord, 'isFavorite' | 'isVisited' | 'note' | 'photoUris'>
+    >,
   ): UserMarkRecord {
     this.assertPoiExists(poiId);
     const prev = this.userState.userMarks[poiId] ?? {
@@ -427,28 +721,49 @@ export class WebFallbackDataStore {
       isFavorite: false,
       isVisited: false,
       note: '',
+      photoUris: [],
       updatedAt: nowIsoTimestamp(),
     };
+    const nextPhotoUris =
+      patch.photoUris !== undefined
+        ? normalizePhotoUriList(patch.photoUris).map(assertPersistableWebPhotoUri)
+        : [...prev.photoUris];
     const next: UserMarkRecord = {
       ...prev,
-      ...patch,
+      isFavorite: patch.isFavorite ?? prev.isFavorite,
+      isVisited: patch.isVisited ?? prev.isVisited,
+      note: patch.note ?? prev.note,
+      photoUris: nextPhotoUris,
       updatedAt: nowIsoTimestamp(),
     };
     this.userState.userMarks[poiId] = next;
-    this.persist();
-    return next;
+    return { ...next, photoUris: [...next.photoUris] };
   }
 
   async setFavorite(poiId: string, isFavorite: boolean): Promise<UserMarkRecord> {
-    return this.upsertMark(poiId, { isFavorite });
+    return this.commitMutation(() => this.applyMarkPatch(poiId, { isFavorite }));
   }
 
   async setVisited(poiId: string, isVisited: boolean): Promise<UserMarkRecord> {
-    return this.upsertMark(poiId, { isVisited });
+    return this.commitMutation(() => this.applyMarkPatch(poiId, { isVisited }));
   }
 
   async setPoiNote(poiId: string, note: string): Promise<UserMarkRecord> {
-    return this.upsertMark(poiId, { note });
+    return this.commitMutation(() => this.applyMarkPatch(poiId, { note }));
+  }
+
+  async setPoiPhotos(
+    poiId: string,
+    photoUris: string[],
+  ): Promise<UserMarkRecord> {
+    return this.commitMutation(() => {
+      const photos = normalizePhotoUriList(photoUris);
+      if (photos.length) return this.applyMarkPatch(poiId, { photoUris: photos });
+      this.userState.stampRecords = this.userState.stampRecords.filter(
+        stamp => stamp.poiId !== poiId,
+      );
+      return this.applyMarkPatch(poiId, { photoUris: [], isVisited: false });
+    });
   }
 
   async recordStamp(input: RecordStampInput): Promise<StampRecord> {
@@ -466,23 +781,33 @@ export class WebFallbackDataStore {
     }
     const cleanPhoto =
       input.photoUri && input.photoUri.trim().length > 0
-        ? input.photoUri.trim()
+        ? assertPersistableWebPhotoUri(input.photoUri)
         : null;
-    const record: StampRecord = {
-      id: input.id ?? generateId('stamp'),
-      poiId: input.poiId,
-      photoUri: cleanPhoto,
-      caption: input.caption ?? '',
-      stampColor: input.stampColor,
-      stampedAt: input.stampedAt ?? nowIsoTimestamp(),
-      lat: hasCoords ? input.lat! : null,
-      lng: hasCoords ? input.lng! : null,
-      geoSource,
-    };
-    this.userState.stampRecords.push(record);
-    this.upsertMark(input.poiId, { isVisited: true });
-    this.persist();
-    return record;
+    return this.commitMutation(() => {
+      if (!cleanPhoto) throw new Error('至少需要一张照片才能打卡');
+      const record: StampRecord = {
+        id: input.id ?? generateId('stamp'),
+        poiId: input.poiId,
+        photoUri: cleanPhoto,
+        caption: input.caption ?? '',
+        stampColor: input.stampColor,
+        stampedAt: input.stampedAt ?? nowIsoTimestamp(),
+        lat: hasCoords ? input.lat! : null,
+        lng: hasCoords ? input.lng! : null,
+        geoSource,
+      };
+      this.userState.stampRecords.push(record);
+      const existingPhotos = this.userState.userMarks[input.poiId]?.photoUris ?? [];
+      const nextPhotos = existingPhotos.includes(cleanPhoto)
+        ? existingPhotos
+        : [...existingPhotos, cleanPhoto];
+      this.applyMarkPatch(input.poiId, {
+        isVisited: true,
+        photoUris: nextPhotos,
+      });
+
+      return record;
+    });
   }
 
   async listStamps(poiId?: string): Promise<StampRecord[]> {
@@ -515,13 +840,14 @@ export class WebFallbackDataStore {
   }
 
   async deleteStamp(id: string): Promise<boolean> {
-    const before = this.userState.stampRecords.length;
-    this.userState.stampRecords = this.userState.stampRecords.filter(
-      s => s.id !== id,
-    );
-    const changed = this.userState.stampRecords.length !== before;
-    if (changed) this.persist();
-    return changed;
+    const exists = this.userState.stampRecords.some(s => s.id === id);
+    if (!exists) return false;
+    await this.commitMutation(() => {
+      this.userState.stampRecords = this.userState.stampRecords.filter(
+        s => s.id !== id,
+      );
+    });
+    return true;
   }
 
   async saveJournalEntry(input: SaveJournalInput): Promise<JournalRecord> {
@@ -531,71 +857,72 @@ export class WebFallbackDataStore {
     }
     const now = nowIsoTimestamp();
     const id = input.id ?? generateId('journal');
-    const existing = this.userState.journalEntries.find(e => e.id === id);
-    const entry = {
-      id,
-      title: cleanTitle,
-      body: input.body,
-      routeId: input.routeId ?? null,
-      moodTags: [...(input.moodTags ?? [])],
-      weatherTag: input.weatherTag ?? null,
-      templateId: input.templateId ?? 'editorial_paper',
-      aspectRatio: input.aspectRatio ?? '3:4',
-      visitDate: input.visitDate ?? todayDateString(),
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-    };
+    await this.commitMutation(() => {
+      const existing = this.userState.journalEntries.find(e => e.id === id);
+      const entry = {
+        id,
+        title: cleanTitle,
+        body: input.body,
+        routeId: input.routeId ?? null,
+        moodTags: [...(input.moodTags ?? [])],
+        weatherTag: input.weatherTag ?? null,
+        templateId: input.templateId ?? 'editorial_paper',
+        aspectRatio: input.aspectRatio ?? '3:4',
+        visitDate: input.visitDate ?? todayDateString(),
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+      };
 
-    if (existing) {
-      this.userState.journalEntries = this.userState.journalEntries.map(e =>
-        e.id === id ? entry : e,
+      if (existing) {
+        this.userState.journalEntries = this.userState.journalEntries.map(e =>
+          e.id === id ? entry : e,
+        );
+      } else {
+        this.userState.journalEntries = [entry, ...this.userState.journalEntries];
+      }
+
+      // 重建关联媒体与无图点位引用
+      this.userState.journalMedia = this.userState.journalMedia.filter(
+        m => m.entryId !== id,
       );
-    } else {
-      this.userState.journalEntries = [entry, ...this.userState.journalEntries];
-    }
+      const newMedia: JournalMediaItem[] = [];
+      let order = 1;
+      const photoPoiSet = new Set<string>();
+      for (const ph of input.photos ?? []) {
+        const uri = ph.photoUri.trim();
+        if (!uri) continue;
+        if (ph.poiId) photoPoiSet.add(ph.poiId);
+        newMedia.push({
+          id: generateId('jmedia'),
+          entryId: id,
+          poiId: ph.poiId ?? null,
+          photoUri: uri,
+          caption: ph.caption ?? '',
+          sortOrder: order,
+          isPhoto: isPhotoMediaUri(uri),
+        });
+        order += 1;
+      }
+      for (const poiId of input.poiIds ?? []) {
+        if (photoPoiSet.has(poiId)) continue;
+        if (!this.pois.some(p => p.id === poiId)) continue;
+        newMedia.push({
+          id: generateId('jref'),
+          entryId: id,
+          poiId,
+          photoUri: makePoiRefUri(poiId),
+          caption: 'poi_link',
+          sortOrder: order,
+          isPhoto: false,
+        });
+        order += 1;
+      }
+      this.userState.journalMedia.push(...newMedia);
 
-    // 重建关联媒体与无图点位引用
-    this.userState.journalMedia = this.userState.journalMedia.filter(
-      m => m.entryId !== id,
-    );
-    const newMedia: JournalMediaItem[] = [];
-    let order = 1;
-    const photoPoiSet = new Set<string>();
-    for (const ph of input.photos ?? []) {
-      const uri = ph.photoUri.trim();
-      if (!uri) continue;
-      if (ph.poiId) photoPoiSet.add(ph.poiId);
-      newMedia.push({
-        id: generateId('jmedia'),
-        entryId: id,
-        poiId: ph.poiId ?? null,
-        photoUri: uri,
-        caption: ph.caption ?? '',
-        sortOrder: order,
-        isPhoto: isPhotoMediaUri(uri),
-      });
-      order += 1;
-    }
-    for (const poiId of input.poiIds ?? []) {
-      if (photoPoiSet.has(poiId)) continue;
-      if (!this.pois.some(p => p.id === poiId)) continue;
-      newMedia.push({
-        id: generateId('jref'),
-        entryId: id,
-        poiId,
-        photoUri: makePoiRefUri(poiId),
-        caption: 'poi_link',
-        sortOrder: order,
-        isPhoto: false,
-      });
-      order += 1;
-    }
-    this.userState.journalMedia.push(...newMedia);
-
-    if (input.stickers) {
-      this.userState.journalStickers[id] = [...input.stickers];
-    }
-    this.persist();
+      if (input.stickers) {
+        this.userState.journalStickers[id] = [...input.stickers];
+      }
+    });
 
     const saved = await this.getJournalEntry(id);
     if (!saved) {
@@ -638,17 +965,18 @@ export class WebFallbackDataStore {
   }
 
   async deleteJournalEntry(id: string): Promise<boolean> {
-    const before = this.userState.journalEntries.length;
-    this.userState.journalEntries = this.userState.journalEntries.filter(
-      e => e.id !== id,
-    );
-    this.userState.journalMedia = this.userState.journalMedia.filter(
-      m => m.entryId !== id,
-    );
-    delete this.userState.journalStickers[id];
-    const changed = this.userState.journalEntries.length !== before;
-    if (changed) this.persist();
-    return changed;
+    const exists = this.userState.journalEntries.some(e => e.id === id);
+    if (!exists) return false;
+    await this.commitMutation(() => {
+      this.userState.journalEntries = this.userState.journalEntries.filter(
+        e => e.id !== id,
+      );
+      this.userState.journalMedia = this.userState.journalMedia.filter(
+        m => m.entryId !== id,
+      );
+      delete this.userState.journalStickers[id];
+    });
+    return true;
   }
 
   /**

@@ -56,6 +56,15 @@ export interface StampSpotResult {
   record?: StampRecord;
 }
 
+export interface AddPoiPhotoResult {
+  status: 'added' | 'cancelled';
+  reason?: 'user_cancelled' | 'busy';
+  photoUri?: string;
+  photoUris?: string[];
+}
+
+export type PoiPhotoMoveDirection = 'left' | 'right' | 'cover';
+
 export interface AppDataContextValue {
   loading: boolean;
   ready: boolean;
@@ -83,6 +92,8 @@ export interface AppDataContextValue {
   /** SQLite 持久化的收藏 verified 点位 ID */
   favoriteIds: string[];
   marks: UserMarkRecord[];
+  /** SQLite / Web 持久化的各图鉴地点多照片列表（首张为封面） */
+  photosByPoi: Record<string, string[]>;
   /** SQLite 持久化的用户手记（无演示示例） */
   journalEntries: JournalEntry[];
   /** 操作 */
@@ -98,6 +109,17 @@ export interface AppDataContextValue {
   getSpotDetail: (poiId: string) => Promise<PoiDetailResult | null>;
   toggleFavorite: (poiId: string) => Promise<boolean>;
   savePoiNote: (poiId: string, note: string) => Promise<UserMarkRecord>;
+  savePoiPhotos: (poiId: string, photoUris: string[]) => Promise<UserMarkRecord>;
+  addPoiPhoto: (
+    poiId: string,
+    source: 'camera' | 'album',
+  ) => Promise<AddPoiPhotoResult>;
+  deletePoiPhoto: (poiId: string, photoUri: string) => Promise<string[]>;
+  movePoiPhoto: (
+    poiId: string,
+    index: number,
+    direction: PoiPhotoMoveDirection,
+  ) => Promise<string[]>;
   stampSpot: (
     spot: HutongSpot,
     source: StampSource,
@@ -135,6 +157,7 @@ export function AppDataProvider({
   const mountedRef = useRef(true);
   const initSeqRef = useRef(0);
   const favBusyRef = useRef(new Set<string>());
+  const photoBusyRef = useRef(new Set<string>());
   const stampBusyRef = useRef(false);
 
   useEffect(() => {
@@ -355,6 +378,123 @@ export function AppDataProvider({
     [refreshStatsAndMarks],
   );
 
+  const savePoiPhotos = useCallback(
+    async (poiId: string, photoUris: string[]): Promise<UserMarkRecord> => {
+      if (!isDisplaySpotId(poiId)) {
+        throw new Error('该院落暂未纳入可管理的核验图鉴范围');
+      }
+      const saved = await repoRef.current.setPoiPhotos(poiId, photoUris);
+      await refreshStatsAndMarks();
+      return saved;
+    },
+    [refreshStatsAndMarks],
+  );
+
+  const addPoiPhoto = useCallback(
+    async (
+      poiId: string,
+      source: 'camera' | 'album',
+    ): Promise<AddPoiPhotoResult> => {
+      if (!isDisplaySpotId(poiId)) {
+        throw new Error('该院落暂未纳入可管理的核验图鉴范围');
+      }
+      if (photoBusyRef.current.has(poiId)) {
+        return { status: 'cancelled', reason: 'busy' };
+      }
+      photoBusyRef.current.add(poiId);
+      try {
+        const asset =
+          source === 'camera'
+            ? await mediaRef.current.capturePhoto()
+            : await mediaRef.current.pickFromAlbum();
+        if (!asset || !asset.uri || !asset.uri.trim()) {
+          return { status: 'cancelled', reason: 'user_cancelled' };
+        }
+        let persistedUri = asset.uri.trim();
+        if (/^blob:/i.test(persistedUri)) {
+          const converted = await mediaRef.current.saveToSandbox(
+            persistedUri,
+            'atlas',
+          );
+          persistedUri = converted.uri.trim();
+        }
+        const existing = await repoRef.current.getUserMark(poiId);
+        const currentPhotos = existing?.photoUris ?? [];
+        const nextPhotos = currentPhotos.includes(persistedUri)
+          ? currentPhotos
+          : [...currentPhotos, persistedUri];
+        const saved = await repoRef.current.setPoiPhotos(poiId, nextPhotos);
+        await refreshStatsAndMarks();
+        return {
+          status: 'added',
+          photoUri: persistedUri,
+          photoUris: saved.photoUris,
+        };
+      } catch (err) {
+        if (err instanceof MediaAdapterError) {
+          throw err;
+        }
+        throw err instanceof Error
+          ? err
+          : new Error('添加照片失败，请稍后重试');
+      } finally {
+        photoBusyRef.current.delete(poiId);
+      }
+    },
+    [refreshStatsAndMarks],
+  );
+
+  const deletePoiPhoto = useCallback(
+    async (poiId: string, photoUri: string): Promise<string[]> => {
+      if (!isDisplaySpotId(poiId)) {
+        throw new Error('该院落暂未纳入可管理的核验图鉴范围');
+      }
+      const existing = await repoRef.current.getUserMark(poiId);
+      const currentPhotos = existing?.photoUris ?? [];
+      const nextPhotos = currentPhotos.filter(uri => uri !== photoUri);
+      // 清空相册时仓库同步撤销该地点打卡，不删除手记及磁盘原件
+      const saved = await repoRef.current.setPoiPhotos(poiId, nextPhotos);
+      await refreshStatsAndMarks();
+      return saved.photoUris;
+    },
+    [refreshStatsAndMarks],
+  );
+
+  const movePoiPhoto = useCallback(
+    async (
+      poiId: string,
+      index: number,
+      direction: PoiPhotoMoveDirection,
+    ): Promise<string[]> => {
+      if (!isDisplaySpotId(poiId)) {
+        throw new Error('该院落暂未纳入可管理的核验图鉴范围');
+      }
+      const existing = await repoRef.current.getUserMark(poiId);
+      const nextPhotos = [...(existing?.photoUris ?? [])];
+      if (index < 0 || index >= nextPhotos.length) {
+        return nextPhotos;
+      }
+      if (direction === 'left' && index > 0) {
+        const tmp = nextPhotos[index - 1];
+        nextPhotos[index - 1] = nextPhotos[index];
+        nextPhotos[index] = tmp;
+      } else if (direction === 'right' && index < nextPhotos.length - 1) {
+        const tmp = nextPhotos[index + 1];
+        nextPhotos[index + 1] = nextPhotos[index];
+        nextPhotos[index] = tmp;
+      } else if (direction === 'cover' && index > 0) {
+        const [target] = nextPhotos.splice(index, 1);
+        nextPhotos.unshift(target);
+      } else {
+        return nextPhotos;
+      }
+      const saved = await repoRef.current.setPoiPhotos(poiId, nextPhotos);
+      await refreshStatsAndMarks();
+      return saved.photoUris;
+    },
+    [refreshStatsAndMarks],
+  );
+
   const stampSpot = useCallback(
     async (
       spot: HutongSpot,
@@ -370,23 +510,28 @@ export function AppDataProvider({
       stampBusyRef.current = true;
       try {
         let photoUri: string | null = null;
-        if (source === 'camera' || source === 'album') {
-          if (options.photoUri && options.photoUri.trim()) {
-            photoUri = options.photoUri.trim();
-          } else {
-            const asset =
-              source === 'camera'
-                ? await mediaRef.current.capturePhoto()
-                : await mediaRef.current.pickFromAlbum();
-            if (!asset || !asset.uri || !asset.uri.trim()) {
-              return {
-                status: 'cancelled',
-                photoUsed: false,
-                reason: 'user_cancelled',
-              };
-            }
-            photoUri = asset.uri.trim();
+        if (options.photoUri && options.photoUri.trim()) {
+          photoUri = options.photoUri.trim();
+        } else {
+          const asset =
+            source === 'camera'
+              ? await mediaRef.current.capturePhoto()
+              : await mediaRef.current.pickFromAlbum();
+          if (!asset || !asset.uri || !asset.uri.trim()) {
+            return {
+              status: 'cancelled',
+              photoUsed: false,
+              reason: 'user_cancelled',
+            };
           }
+          photoUri = asset.uri.trim();
+        }
+        if (photoUri && /^blob:/i.test(photoUri)) {
+          const converted = await mediaRef.current.saveToSandbox(
+            photoUri,
+            'stamp',
+          );
+          photoUri = converted.uri.trim();
         }
 
         const record = await repoRef.current.recordStamp({
@@ -487,6 +632,16 @@ export function AppDataProvider({
     [spots],
   );
 
+  const photosByPoi = useMemo<Record<string, string[]>>(() => {
+    const map: Record<string, string[]> = {};
+    for (const mark of marks) {
+      if (isDisplaySpotId(mark.poiId) && Array.isArray(mark.photoUris) && mark.photoUris.length > 0) {
+        map[mark.poiId] = mark.photoUris;
+      }
+    }
+    return map;
+  }, [marks]);
+
   const emptyRoutes = useMemo<HutongRoute[]>(() => [], []);
 
   const value = useMemo<AppDataContextValue>(
@@ -510,6 +665,7 @@ export function AppDataProvider({
       latestStampByPoi,
       favoriteIds,
       marks,
+      photosByPoi,
       journalEntries,
       retryInit: runHydrate,
       refreshAll: runHydrate,
@@ -519,6 +675,10 @@ export function AppDataProvider({
       getSpotDetail,
       toggleFavorite,
       savePoiNote,
+      savePoiPhotos,
+      addPoiPhoto,
+      deletePoiPhoto,
+      movePoiPhoto,
       stampSpot,
       deleteStamp,
       saveJournalEntry,
@@ -543,6 +703,7 @@ export function AppDataProvider({
       latestStampByPoi,
       favoriteIds,
       marks,
+      photosByPoi,
       journalEntries,
       runHydrate,
       selectRoamSpot,
@@ -551,6 +712,10 @@ export function AppDataProvider({
       getSpotDetail,
       toggleFavorite,
       savePoiNote,
+      savePoiPhotos,
+      addPoiPhoto,
+      deletePoiPhoto,
+      movePoiPhoto,
       stampSpot,
       deleteStamp,
       saveJournalEntry,

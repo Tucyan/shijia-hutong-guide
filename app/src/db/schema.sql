@@ -92,12 +92,13 @@ CREATE TABLE IF NOT EXISTS route_stops (
   PRIMARY KEY (route_id, stop_order)
 );
 
--- 扩展表 5：收藏与院落短笔记（user_marks · EXT-01）
+-- 扩展表 5：收藏、院落短笔记与图鉴多照片相册（user_marks · EXT-01）
 CREATE TABLE IF NOT EXISTS user_marks (
   poi_id TEXT PRIMARY KEY REFERENCES pois(id) ON DELETE RESTRICT,
   is_favorite INTEGER NOT NULL DEFAULT 0 CHECK (is_favorite IN (0,1)),
   is_visited INTEGER NOT NULL DEFAULT 0 CHECK (is_visited IN (0,1)),
   note TEXT NOT NULL DEFAULT '',
+  photo_uris_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(photo_uris_json) = 1),
   updated_at TEXT NOT NULL CHECK (updated_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*')
 );
 

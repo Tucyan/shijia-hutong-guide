@@ -374,7 +374,7 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     });
   });
 
-  test('CheckinPrivacyModal uses real capture/album/skip copy without mock wording', () => {
+  test('CheckinPrivacyModal uses real capture/album copy without mock wording', () => {
     const spot = DISPLAY_SPOTS[0];
     let renderer!: ReactTestRenderer.ReactTestRenderer;
     act(() => {
@@ -391,7 +391,7 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     const text = collectText(renderer);
     expect(text).toContain('拍照并落章');
     expect(text).toContain('从相册选图');
-    expect(text).toContain('无图先打卡');
+    expect(text).not.toContain('无图先打卡');
     expect(text).not.toContain('模拟拍照');
     expect(text).not.toContain('原型预览模式');
   });

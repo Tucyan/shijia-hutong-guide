@@ -1,8 +1,10 @@
 export {
   AppDataProvider,
   useAppData,
+  type AddPoiPhotoResult,
   type AppDataContextValue,
   type AppDataProviderProps,
+  type PoiPhotoMoveDirection,
   type StampSpotResult,
 } from './AppDataProvider';
 export {

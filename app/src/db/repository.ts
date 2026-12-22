@@ -11,6 +11,7 @@ import {
   mapRouteRow,
   mapStampRow,
   mapUserMarkRow,
+  normalizePhotoUriList,
   nowIsoTimestamp,
   parsePoiRefUri,
   safeParseJson,
@@ -101,6 +102,8 @@ export class DataRepository {
       await db.exec(stmt);
     }
 
+    await this.migrateUserMarksPhotoColumn(db);
+
     await db.transaction(async () => {
       for (const stmt of splitSqlStatements(SEED_SQL)) {
         if (/^PRAGMA\s+/i.test(stmt)) {
@@ -114,6 +117,57 @@ export class DataRepository {
   }
 
   /**
+   * 非破坏迁移：兼容旧版 8 表数据库（user_marks 尚无 photo_uris_json 字段）。
+   * - 仅当列缺失时执行 ALTER TABLE，并一次性将已有 stamp_records 的有效照片按最新优先迁入相册。
+   * - 后续启动检测到列已存在则跳过迁移，确保用户从图鉴删除过的打卡照片永不复活。
+   */
+  private async migrateUserMarksPhotoColumn(db: SqliteExecutor): Promise<void> {
+    const columns = await db.all<SqlRow>('PRAGMA table_info(user_marks)');
+    const hasColumn = columns.some(
+      col => String(col.name ?? '') === 'photo_uris_json',
+    );
+    if (hasColumn) {
+      return;
+    }
+
+    await db.transaction(async () => {
+      await db.exec(
+        "ALTER TABLE user_marks ADD COLUMN photo_uris_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(photo_uris_json) = 1)",
+      );
+
+      const stampRows = await db.all<SqlRow>(
+        'SELECT poi_id, photo_uri FROM stamp_records WHERE photo_uri IS NOT NULL AND length(trim(photo_uri)) > 0 ORDER BY stamped_at DESC, id DESC',
+      );
+      const photosByPoi = new Map<string, string[]>();
+      for (const row of stampRows) {
+        const poiId = String(row.poi_id ?? '').trim();
+        const uri = typeof row.photo_uri === 'string' ? row.photo_uri.trim() : '';
+        if (!poiId || !uri) {
+          continue;
+        }
+        const list = photosByPoi.get(poiId) ?? [];
+        if (!list.includes(uri)) {
+          list.push(uri);
+          photosByPoi.set(poiId, list);
+        }
+      }
+
+      const migratedAt = nowIsoTimestamp();
+      for (const [poiId, uris] of photosByPoi.entries()) {
+        await db.run(
+          `
+          INSERT INTO user_marks (poi_id, is_favorite, is_visited, note, photo_uris_json, updated_at)
+          VALUES (?, 0, 1, '', ?, ?)
+          ON CONFLICT(poi_id) DO UPDATE SET
+            photo_uris_json = excluded.photo_uris_json
+          `,
+          [poiId, JSON.stringify(uris), migratedAt],
+        );
+      }
+    });
+  }
+
+  /**
    * 允许在升级或调试时手动重新执行非破坏式 seed upsert，验证用户数据不被覆盖。
    */
   async reseedNonDestructive(): Promise<void> {
@@ -124,6 +178,7 @@ export class DataRepository {
     }
     const db = this.executor!;
     await db.exec('PRAGMA foreign_keys = ON');
+    await this.migrateUserMarksPhotoColumn(db);
     await db.transaction(async () => {
       for (const stmt of splitSqlStatements(SEED_SQL)) {
         if (/^PRAGMA\s+/i.test(stmt)) {
@@ -388,7 +443,7 @@ export class DataRepository {
     `);
     const placeholders = VERIFIED_DISPLAY_POI_IDS.map(() => '?').join(',');
     const stampedRows = await db.all<SqlRow>(
-      `SELECT COUNT(DISTINCT poi_id) AS cnt FROM stamp_records WHERE poi_id IN (${placeholders})`,
+      `SELECT COUNT(DISTINCT poi_id) AS cnt FROM stamp_records WHERE photo_uri IS NOT NULL AND poi_id IN (${placeholders})`,
       [...VERIFIED_DISPLAY_POI_IDS],
     );
     const favRows = await db.all<SqlRow>(
@@ -396,7 +451,7 @@ export class DataRepository {
       [...VERIFIED_DISPLAY_POI_IDS],
     );
     const stampTotalRows = await db.all<SqlRow>(
-      'SELECT COUNT(*) AS cnt FROM stamp_records',
+      'SELECT COUNT(*) AS cnt FROM stamp_records WHERE photo_uri IS NOT NULL',
     );
     const journalRows = await db.all<SqlRow>(
       'SELECT COUNT(*) AS cnt FROM journal_entries',
@@ -441,7 +496,9 @@ export class DataRepository {
 
   private async upsertUserMark(
     poiId: string,
-    patch: Partial<Pick<UserMarkRecord, 'isFavorite' | 'isVisited' | 'note'>>,
+    patch: Partial<
+      Pick<UserMarkRecord, 'isFavorite' | 'isVisited' | 'note' | 'photoUris'>
+    >,
   ): Promise<UserMarkRecord> {
     const db = this.executor!;
     const existingRows = await db.all<SqlRow>(
@@ -452,21 +509,33 @@ export class DataRepository {
     const isFavorite = patch.isFavorite ?? existing?.isFavorite ?? false;
     const isVisited = patch.isVisited ?? existing?.isVisited ?? false;
     const note = patch.note ?? existing?.note ?? '';
+    const photoUris =
+      patch.photoUris !== undefined
+        ? normalizePhotoUriList(patch.photoUris)
+        : existing?.photoUris ?? [];
     const updatedAt = nowIsoTimestamp();
 
     await db.run(
       `
-      INSERT INTO user_marks (poi_id, is_favorite, is_visited, note, updated_at)
-      VALUES (?, ?, ?, ?, ?)
+      INSERT INTO user_marks (poi_id, is_favorite, is_visited, note, photo_uris_json, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(poi_id) DO UPDATE SET
         is_favorite = excluded.is_favorite,
         is_visited = excluded.is_visited,
         note = excluded.note,
+        photo_uris_json = excluded.photo_uris_json,
         updated_at = excluded.updated_at
       `,
-      [poiId, isFavorite ? 1 : 0, isVisited ? 1 : 0, note, updatedAt],
+      [
+        poiId,
+        isFavorite ? 1 : 0,
+        isVisited ? 1 : 0,
+        note,
+        JSON.stringify(photoUris),
+        updatedAt,
+      ],
     );
-    return { poiId, isFavorite, isVisited, note, updatedAt };
+    return { poiId, isFavorite, isVisited, note, photoUris, updatedAt };
   }
 
   async setFavorite(poiId: string, isFavorite: boolean): Promise<UserMarkRecord> {
@@ -493,6 +562,23 @@ export class DataRepository {
     return this.upsertUserMark(poiId, { note });
   }
 
+  async setPoiPhotos(
+    poiId: string,
+    photoUris: string[],
+  ): Promise<UserMarkRecord> {
+    await this.ensureReady();
+    if (this.webFallback) {
+      return this.webFallback.setPoiPhotos(poiId, photoUris);
+    }
+    const photos = normalizePhotoUriList(photoUris);
+    if (photos.length) return this.upsertUserMark(poiId, { photoUris: photos });
+    const db = this.executor!;
+    return db.transaction(async () => {
+      await db.run('DELETE FROM stamp_records WHERE poi_id = ?', [poiId]);
+      return this.upsertUserMark(poiId, { photoUris: [], isVisited: false });
+    });
+  }
+
   async recordStamp(input: RecordStampInput): Promise<StampRecord> {
     await this.ensureReady();
     if (this.webFallback) {
@@ -504,6 +590,7 @@ export class DataRepository {
       input.photoUri && input.photoUri.trim().length > 0
         ? input.photoUri.trim()
         : null;
+    if (!cleanPhoto) throw new Error('至少需要一张照片才能打卡');
     const caption = input.caption ?? '';
     const stampedAt = input.stampedAt ?? nowIsoTimestamp();
     const geoSource = input.geoSource ?? 'none';
@@ -529,7 +616,23 @@ export class DataRepository {
           geoSource,
         ],
       );
-      await this.upsertUserMark(input.poiId, { isVisited: true });
+      // 打卡照片自动追加至该地点图鉴相册（保留已有顺序与封面；用户后续删除不会复活）
+      const existingRows = await db.all<SqlRow>(
+        'SELECT * FROM user_marks WHERE poi_id = ? LIMIT 1',
+        [input.poiId],
+      );
+      const existingPhotos =
+        existingRows.length > 0
+          ? mapUserMarkRow(existingRows[0]).photoUris
+          : [];
+      const nextPhotos = existingPhotos.includes(cleanPhoto)
+        ? existingPhotos
+        : [...existingPhotos, cleanPhoto];
+      await this.upsertUserMark(input.poiId, {
+        isVisited: true,
+        photoUris: nextPhotos,
+      });
+
     });
 
     return {
@@ -552,11 +655,11 @@ export class DataRepository {
     }
     const rows = poiId
       ? await this.executor!.all<SqlRow>(
-          'SELECT * FROM stamp_records WHERE poi_id = ? ORDER BY stamped_at DESC',
+          'SELECT * FROM stamp_records WHERE photo_uri IS NOT NULL AND poi_id = ? ORDER BY stamped_at DESC',
           [poiId],
         )
       : await this.executor!.all<SqlRow>(
-          'SELECT * FROM stamp_records ORDER BY stamped_at DESC',
+          'SELECT * FROM stamp_records WHERE photo_uri IS NOT NULL ORDER BY stamped_at DESC',
         );
     return rows.map(mapStampRow);
   }
@@ -584,7 +687,7 @@ export class DataRepository {
       return this.webFallback.getStampedPoiIds(options);
     }
     const rows = await this.executor!.all<SqlRow>(
-      'SELECT DISTINCT poi_id FROM stamp_records ORDER BY poi_id ASC',
+      'SELECT DISTINCT poi_id FROM stamp_records WHERE photo_uri IS NOT NULL ORDER BY poi_id ASC',
     );
     return rows
       .map(r => String(r.poi_id ?? ''))

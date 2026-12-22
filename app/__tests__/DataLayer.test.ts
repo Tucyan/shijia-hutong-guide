@@ -273,6 +273,28 @@ describe('SQLite 8 表 DataRepository（node:sqlite 实测）', () => {
   });
 });
 
+test('旧库升级保留有图打卡，忽略旧无图印章，删空后重开不复活', async () => {
+  const db = createNodeSqliteExecutor();
+  await db.exec(SCHEMA_SQL.replace(/^  photo_uris_json .+$/m, ''));
+  await db.exec(SEED_SQL);
+  const id = 'H01-P011';
+  await db.exec(`
+    INSERT INTO stamp_records(id,poi_id,photo_uri,stamp_color,stamped_at) VALUES
+    ('first','H01-P011','file:///a.jpg','pine','2026-12-21'),
+    ('next','H01-P011','file:///b.jpg','pine','2026-12-22'),
+    ('skip','H01-P013',NULL,'pine','2026-12-22');
+  `);
+  const store = new DataRepository(db);
+  await store.init();
+  expect(await store.getStampedPoiIds()).toEqual([id]);
+  expect((await store.getUserMark(id))?.photoUris).toEqual(['file:///b.jpg','file:///a.jpg']);
+  await store.setPoiPhotos(id, []);
+  const reopened = new DataRepository(db);
+  await reopened.init();
+  expect(await reopened.getStampedPoiIds()).toEqual([]);
+  expect((await reopened.getUserMark(id))?.photoUris).toEqual([]);
+});
+
 describe('Web 回退存储与 SQLite 一致性校验', () => {
   test('WebFallbackDataStore 解析自同一份 seed.sql 且支持 CRUD', async () => {
     const sqlRepo = new DataRepository(createNodeSqliteExecutor());
@@ -290,11 +312,28 @@ describe('Web 回退存储与 SQLite 一致性校验', () => {
     const webVerified = await webStore.listPois();
     expect(webVerified.map(p => p.id)).toEqual(sqlVerified.map(p => p.id));
 
+    for (const store of [sqlRepo, webStore]) {
+      const poiId = 'H01-P002';
+      await expect(store.recordStamp({poiId, stampColor: 'pine', photoUri: ' '})).rejects.toThrow('照片');
+      await store.setFavorite(poiId, true);
+      await store.recordStamp({poiId, stampColor: 'pine', photoUri: 'file:///1.jpg'});
+      await store.recordStamp({poiId, stampColor: 'pine', photoUri: 'file:///2.jpg'});
+      await store.setPoiPhotos(poiId, ['file:///2.jpg', 'file:///1.jpg']);
+      expect((await store.getUserMark(poiId))?.photoUris[0]).toBe('file:///2.jpg');
+      await store.setPoiPhotos(poiId, ['file:///1.jpg']);
+      expect(await store.getStampedPoiIds()).toContain(poiId);
+      await store.setPoiPhotos(poiId, []);
+      await store.init();
+      expect(await store.getStampedPoiIds()).not.toContain(poiId);
+      expect(await store.listStamps(poiId)).toHaveLength(0);
+      expect(await store.getUserMark(poiId)).toMatchObject({isFavorite:true,isVisited:false,photoUris:[]});
+    }
     await webStore.setFavorite('H01-P013', true);
     await webStore.recordStamp({
       poiId: 'H01-P013',
       stampColor: 'pine',
       caption: '海棠院儿',
+      photoUri: 'file:///theater.jpg',
     });
     const entry = await webStore.saveJournalEntry({
       title: 'Web 预览手记',

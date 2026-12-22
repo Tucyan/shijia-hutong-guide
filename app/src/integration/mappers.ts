@@ -360,9 +360,6 @@ export function resolveStampSourceLabel(source: StampSource): string {
       return '拍照打卡';
     case 'album':
       return '相册选图';
-    case 'skip':
-    default:
-      return '无图打卡';
   }
 }
 

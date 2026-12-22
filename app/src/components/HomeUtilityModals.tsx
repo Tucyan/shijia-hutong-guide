@@ -364,7 +364,7 @@ export function SpotSearchModal({
   );
 }
 
-/** 拍照打卡隐私礼仪确认弹窗（已对齐真实 ShijiaMedia 拍照 / 相册 / 无图落章） */
+/** 拍照打卡隐私礼仪确认弹窗（已对齐真实 ShijiaMedia 拍照 / 相册） */
 export function CheckinPrivacyModal({
   visible,
   spot,
@@ -376,7 +376,7 @@ export function CheckinPrivacyModal({
   spot: HutongSpot | null;
   isStamped: boolean;
   onClose: () => void;
-  onConfirmStamp: (spot: HutongSpot, source: 'camera' | 'album' | 'skip') => void;
+  onConfirmStamp: (spot: HutongSpot, source: 'camera' | 'album') => void;
 }) {
   if (!spot) {
     return null;
@@ -435,7 +435,7 @@ export function CheckinPrivacyModal({
           </View>
 
           <Text style={styles.protoHint}>
-            照片仅存本机应用沙盒，也可无图直接落章记录漫游。
+            至少保留一张照片才能点亮印章。删除最后一张照片将取消打卡。
           </Text>
 
           <GameButton
@@ -451,13 +451,6 @@ export function CheckinPrivacyModal({
               variant="paper"
               compact
               onPress={() => onConfirmStamp(spot, 'album')}
-              style={styles.flexBtn}
-            />
-            <GameButton
-              label="无图先打卡"
-              variant="paper"
-              compact
-              onPress={() => onConfirmStamp(spot, 'skip')}
               style={styles.flexBtn}
             />
           </View>
