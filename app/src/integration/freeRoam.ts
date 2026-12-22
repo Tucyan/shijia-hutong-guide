@@ -6,7 +6,8 @@ import type {
 } from '../types/models';
 import { isDisplaySpotId } from './mappers';
 
-export type FreeRoamStep = 'east' | 'west' | 'forward' | 'backward';
+/** 单向沿街步进指令（仅允许向东前进；禁止倒退/换向/循环） */
+export type FreeRoamStep = 'east' | 'forward';
 
 /** 西→东严格顺序的 verified 10 点 ID（含 47/45/11 号，不含 42 号） */
 export const FREE_ROAM_WEST_TO_EAST_IDS: readonly string[] = [
@@ -39,26 +40,22 @@ export function sortSpotsWestToEast(
     });
 }
 
-/** 按指定东西方向返回 verified 十点 */
+/** 始终按西→东顺序返回 verified 十点（不允许换向倒排） */
 export function orderSpotsForDirection(
   spots: readonly HutongSpot[],
-  direction: RoamDirection,
+  _direction: RoamDirection = 'west_to_east',
 ): HutongSpot[] {
-  const westToEast = sortSpotsWestToEast(spots);
-  return direction === 'east_to_west'
-    ? [...westToEast].reverse()
-    : westToEast;
+  return sortSpotsWestToEast(spots);
 }
 
 function buildState(
-  direction: RoamDirection,
   orderedIds: string[],
   currentSpotId: string | null,
 ): FreeRoamState {
   if (orderedIds.length === 0) {
     return {
       mode: 'free_street',
-      direction,
+      direction: 'west_to_east',
       orderedSpotIds: [],
       currentSpotId: null,
       currentIndex: -1,
@@ -73,16 +70,16 @@ function buildState(
   const currentIndex = orderedIds.indexOf(resolvedId);
   return {
     mode: 'free_street',
-    direction,
+    direction: 'west_to_east',
     orderedSpotIds: orderedIds,
     currentSpotId: resolvedId,
     currentIndex,
-    canStepPrev: currentIndex > 0,
+    canStepPrev: false,
     canStepNext: currentIndex >= 0 && currentIndex < orderedIds.length - 1,
   };
 }
 
-/** 构建东西双向自由漫游初始状态（默认西→东全十点，不含旧路线/选线/成就） */
+/** 构建西→东单向自由漫游初始状态（西口起点 59 号，不含旧路线/选线/成就） */
 export function createFreeRoamState(
   spots: readonly HutongSpot[],
   options: {
@@ -90,28 +87,31 @@ export function createFreeRoamState(
     initialSpotId?: string | null;
   } = {},
 ): FreeRoamState {
-  const direction: RoamDirection = options.direction ?? 'west_to_east';
-  const orderedIds = orderSpotsForDirection(spots, direction).map(s => s.id);
+  const orderedIds = sortSpotsWestToEast(spots).map(s => s.id);
   const preferredId =
-    options.initialSpotId && isDisplaySpotId(options.initialSpotId)
+    options.initialSpotId &&
+    isDisplaySpotId(options.initialSpotId) &&
+    orderedIds.includes(options.initialSpotId)
       ? options.initialSpotId
       : orderedIds[0] ?? null;
-  return buildState(direction, orderedIds, preferredId);
+  return buildState(orderedIds, preferredId);
 }
 
-/** 切换行进方向（保留当前停留的院落锚点，不跳回起点） */
+/**
+ * 方向锁定为西→东：拒绝换向或倒排，原样返回单向状态。
+ */
 export function setFreeRoamDirection(
   state: FreeRoamState,
-  direction: RoamDirection,
+  _direction: RoamDirection,
 ): FreeRoamState {
-  if (state.direction === direction) {
-    return state;
-  }
-  const reversed = [...state.orderedSpotIds].reverse();
-  return buildState(direction, reversed, state.currentSpotId);
+  return buildState(state.orderedSpotIds, state.currentSpotId);
 }
 
-/** 跳转选中任意 verified 点位（忽略非展示点位） */
+/**
+ * 单向推进选中 verified 点位：
+ * - 忽略非展示点位
+ * - 禁止向西倒退至 currentIndex 之前的点位
+ */
 export function selectFreeRoamSpot(
   state: FreeRoamState,
   spotId: string | null,
@@ -119,45 +119,38 @@ export function selectFreeRoamSpot(
   if (!spotId || !isDisplaySpotId(spotId)) {
     return state;
   }
-  if (!state.orderedSpotIds.includes(spotId)) {
+  const targetIndex = state.orderedSpotIds.indexOf(spotId);
+  if (targetIndex < 0) {
+    return state;
+  }
+  if (state.currentIndex >= 0 && targetIndex < state.currentIndex) {
     return state;
   }
   if (state.currentSpotId === spotId) {
     return state;
   }
-  return buildState(state.direction, state.orderedSpotIds, spotId);
+  return buildState(state.orderedSpotIds, spotId);
 }
 
 /**
- * 双向沿街单步移动：
- * - 'forward' / 'backward'：沿当前 direction（西→东 或 东→西）前进/后退
- * - 'east' / 'west'：按物理方位始终向东（index 增大）或向西（index 减小）
- * 到东西口边界自动停住（不悄悄回环）
+ * 单向西→东单步前进：
+ * - 仅响应 'forward' / 'east'
+ * - 到达当前核验东端（11号）后停住，不倒退、不换向、不循环
  */
 export function stepFreeRoamState(
   state: FreeRoamState,
-  step: FreeRoamStep,
+  step: FreeRoamStep | string,
 ): FreeRoamState {
-  const { orderedSpotIds, currentIndex, direction } = state;
+  const { orderedSpotIds, currentIndex } = state;
   if (orderedSpotIds.length === 0 || currentIndex < 0) {
     return state;
   }
-  let delta = 0;
-  if (step === 'forward') {
-    delta = 1;
-  } else if (step === 'backward') {
-    delta = -1;
-  } else if (step === 'east') {
-    delta = direction === 'west_to_east' ? 1 : -1;
-  } else if (step === 'west') {
-    delta = direction === 'west_to_east' ? -1 : 1;
+  if (step !== 'forward' && step !== 'east') {
+    return state;
   }
-  const nextIndex = Math.max(
-    0,
-    Math.min(orderedSpotIds.length - 1, currentIndex + delta),
-  );
+  const nextIndex = Math.min(orderedSpotIds.length - 1, currentIndex + 1);
   if (nextIndex === currentIndex) {
     return state;
   }
-  return buildState(direction, orderedSpotIds, orderedSpotIds[nextIndex]);
+  return buildState(orderedSpotIds, orderedSpotIds[nextIndex]);
 }

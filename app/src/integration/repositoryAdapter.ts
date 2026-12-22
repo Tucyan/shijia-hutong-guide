@@ -72,7 +72,7 @@ export interface HydratedAppSnapshot {
   spots: HutongSpot[];
   /** 对外不再注入旧推荐路线，恒为空数组（保留字段兼容） */
   routes: HutongRoute[];
-  /** 东西双向自由漫游初始状态 */
+  /** 西→东单向自由漫游初始状态 */
   roamState: FreeRoamState;
   /** 历史手记中仍保留非空 route_id 的条数（只读兼容统计，不注入路线对象） */
   legacyRouteHistoryCount: number;
@@ -195,5 +195,5 @@ export async function searchDisplaySpotsFromRepo(
     .filter(p => p.factStatus === 'verified' && isDisplaySpotId(p.id))
     .map(mapPoiRecordToHutongSpot);
 
-  return orderSpotsForDirection(mapped, options.direction ?? 'west_to_east');
+  return orderSpotsForDirection(mapped, 'west_to_east');
 }

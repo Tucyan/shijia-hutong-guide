@@ -28,7 +28,6 @@ import {
   createFreeRoamState,
   orderSpotsForDirection,
   selectFreeRoamSpot,
-  setFreeRoamDirection,
   stepFreeRoamState,
   type FreeRoamStep,
 } from './freeRoam';
@@ -68,10 +67,10 @@ export interface AppDataContextValue {
   spots: HutongSpot[];
   /** 对外不再注入任何旧路线，恒为空数组（保留字段兼容） */
   routes: HutongRoute[];
-  /** 自由漫游模式与东西双向状态 */
+  /** 西→东单向自由漫游模式与状态（禁止换向/倒退/循环） */
   roamMode: RoamMode;
   roamDirection: RoamDirection;
-  /** 按当前 roamDirection 排列的 verified 全十点 */
+  /** 严格按西→东排列的 verified 全十点 */
   freeRoamSpots: HutongSpot[];
   roamState: FreeRoamState;
   /** 历史手记中仍保留非空 route_id 的条数（只读统计，不注入路线） */
@@ -89,15 +88,12 @@ export interface AppDataContextValue {
   /** 操作 */
   retryInit: () => Promise<void>;
   refreshAll: () => Promise<void>;
-  setRoamDirection: (direction: RoamDirection) => void;
-  toggleRoamDirection: () => void;
   selectRoamSpot: (spotId: string | null) => void;
   stepRoamSpot: (step: FreeRoamStep) => string | null;
   searchSpots: (
     query: string,
-    /** @deprecated 保留签名兼容；已暂停主题路线，不再按旧路线过滤 */
+    /** @deprecated 保留签名兼容；已取消推荐路线与筛选 */
     routeId?: 'R01' | 'R02' | 'all',
-    options?: { direction?: RoamDirection },
   ) => Promise<HutongSpot[]>;
   getSpotDetail: (poiId: string) => Promise<PoiDetailResult | null>;
   toggleFavorite: (poiId: string) => Promise<boolean>;
@@ -196,7 +192,7 @@ export function AppDataProvider({
       setSpots(snapshot.spots);
       setRoamState(prev =>
         createFreeRoamState(snapshot.spots, {
-          direction: prev.direction,
+          direction: 'west_to_east',
           initialSpotId: prev.currentSpotId ?? snapshot.roamState.currentSpotId,
         }),
       );
@@ -274,24 +270,6 @@ export function AppDataProvider({
     setLatestStampByPoi(filteredLatest);
   }, []);
 
-  const setRoamDirection = useCallback((direction: RoamDirection) => {
-    setRoamState(prev => {
-      const next = setFreeRoamDirection(prev, direction);
-      roamStateRef.current = next;
-      return next;
-    });
-  }, []);
-
-  const toggleRoamDirection = useCallback(() => {
-    setRoamState(prev => {
-      const nextDir: RoamDirection =
-        prev.direction === 'west_to_east' ? 'east_to_west' : 'west_to_east';
-      const next = setFreeRoamDirection(prev, nextDir);
-      roamStateRef.current = next;
-      return next;
-    });
-  }, []);
-
   const selectRoamSpot = useCallback((spotId: string | null) => {
     if (!spotId || !isDisplaySpotId(spotId)) {
       return;
@@ -316,11 +294,10 @@ export function AppDataProvider({
     async (
       query: string,
       _routeId: 'R01' | 'R02' | 'all' = 'all',
-      options: { direction?: RoamDirection } = {},
     ): Promise<HutongSpot[]> => {
       return searchDisplaySpotsFromRepo(repoRef.current, {
         q: query,
-        direction: options.direction ?? roamStateRef.current.direction,
+        direction: 'west_to_east',
       });
     },
     [],
@@ -506,8 +483,8 @@ export function AppDataProvider({
   }, []);
 
   const freeRoamSpots = useMemo(
-    () => orderSpotsForDirection(spots, roamState.direction),
-    [spots, roamState.direction],
+    () => orderSpotsForDirection(spots, 'west_to_east'),
+    [spots],
   );
 
   const emptyRoutes = useMemo<HutongRoute[]>(() => [], []);
@@ -536,8 +513,6 @@ export function AppDataProvider({
       journalEntries,
       retryInit: runHydrate,
       refreshAll: runHydrate,
-      setRoamDirection,
-      toggleRoamDirection,
       selectRoamSpot,
       stepRoamSpot,
       searchSpots,
@@ -570,8 +545,6 @@ export function AppDataProvider({
       marks,
       journalEntries,
       runHydrate,
-      setRoamDirection,
-      toggleRoamDirection,
       selectRoamSpot,
       stepRoamSpot,
       searchSpots,

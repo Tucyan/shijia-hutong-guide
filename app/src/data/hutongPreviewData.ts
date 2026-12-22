@@ -15,7 +15,7 @@ export type { HutongSpot, RoamDirection };
  *   含 47 号（P006）、45 号（P007）、11 号（P014），不含 42 号（P009），
  *   作为图鉴、搜索、首页互动、自由漫游与分享海报的唯一展示集合
  * - 地图锚点仅落位有 OSM 节点或地块参考点的院落，其余点位绝不伪造坐标
- * - 暂时取消所有推荐路线、主题线、选线与成就；统一采用东西双向沿街自由漫游
+ * - 取消所有推荐路线、路线章与路线筛选；统一西→东单向沿街自由漫游（东段资料不全待后续，禁止换向/倒退/循环）
  * - 争议条目采用证据最充分的主流说法，详情底注保留灰色小字免责声明
  * - 当前无随包录音文件，所有条目 hasAudio = false，界面不展示音频按钮
  */
@@ -58,6 +58,8 @@ export const VOXEL_DISCLAIMER_TEXT = '示意沙盘 · 非测绘复原';
 export const EXPORT_FOOTER_TEXT = '史家胡同漫游志 · 电子纪念卡';
 export const PHOTO_PRIVACY_TIP =
   '拍照礼仪：请勿对准住户正门私密空间、院内生活区或小学生拍摄；课程版仅作本地预览与记录。';
+export const EAST_PENDING_NOTE =
+  '仅西→东单向漫游 · 东段资料不全，待后续补充';
 export const PHOTO_PLACEHOLDER_HINT = '实拍图待补 · 轻触纯色块可放大查看';
 
 /** 按西→东距离（m）映射至细长纵轴世界坐标（下西→上东） */
@@ -389,18 +391,16 @@ export const DISPLAY_SPOTS: HutongSpot[] = DISPLAY_SPOT_IDS.map(id =>
   HUTONG_SPOTS.find(spot => spot.id === id),
 ).filter((spot): spot is HutongSpot => Boolean(spot));
 
-/** 沿街双向自由漫游配置（替代旧主题线/选线/成就） */
+/** 沿街单向（西→东）自由漫游配置（替代旧主题线/选线/路线章） */
 export const FREE_ROAM_MODE = 'free_street' as const;
 export const FREE_ROAM_SPOT_IDS = DISPLAY_SPOT_IDS;
 export const FREE_ROAM_SPOTS: HutongSpot[] = DISPLAY_SPOTS;
 
-/** 按东西方向返回 verified 全十点（默认西→东） */
+/** 严格按西→东返回 verified 全十点（不允许换向或倒退） */
 export function getOrderedDisplaySpots(
-  direction: RoamDirection = 'west_to_east',
+  _direction: RoamDirection = 'west_to_east',
 ): HutongSpot[] {
-  return direction === 'east_to_west'
-    ? [...DISPLAY_SPOTS].reverse()
-    : [...DISPLAY_SPOTS];
+  return [...DISPLAY_SPOTS];
 }
 
 /** 图鉴 10 点位实拍图纯色占位色板（无字纯色矩形，待替换为核验授权实拍图） */

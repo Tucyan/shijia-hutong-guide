@@ -1,7 +1,6 @@
 import {
   DISPLAY_SPOT_IDS,
   DISPLAY_SPOTS,
-  HUTONG_ROUTES,
   HUTONG_SPOTS,
   isDisplaySpot,
 } from '../data/hutongPreviewData';
@@ -58,17 +57,8 @@ const VALID_MOTIFS: ReadonlySet<HutongSpot['motif']> = new Set([
   'villa',
 ]);
 
-const ROUTE_BADGE_LABELS: Record<'R01' | 'R02', string> = {
-  R01: '宅院章',
-  R02: '京声章',
-};
-
 const referenceSpotMap = new Map<string, HutongSpot>(
   HUTONG_SPOTS.map(spot => [spot.id, spot]),
-);
-
-const previewRouteMap = new Map<string, HutongRoute>(
-  HUTONG_ROUTES.map(route => [route.id, route]),
 );
 
 /**
@@ -215,33 +205,13 @@ export function mapPoiRecordToHutongSpot(poi: PoiRecord): HutongSpot {
 }
 
 /**
- * 将 SQLite RouteRecord 映射为 UI 通用的 HutongRoute，仅保留 verified 十点站点
- * @deprecated 当前已暂停推荐路线，对外不再注入旧路线；仅保留函数签名兼容历史测试
+ * 已取消推荐路线与路线章，保留空返回以兼容既有调用签名。
+ * @deprecated 当前产品不提供推荐路线
  */
-export function mapRouteRecordToHutongRoute(route: RouteRecord): HutongRoute | null {
-  if (route.id !== 'R01' && route.id !== 'R02') {
-    return null;
-  }
-  const preview = previewRouteMap.get(route.id);
-  const stopIds = filterDisplaySpotIds(route.stops.map(s => s.poiId));
-  const stopTips: Record<string, string> = {};
-  for (const stop of route.stops) {
-    if (isDisplaySpotId(stop.poiId) && stop.tip && stop.tip.trim()) {
-      stopTips[stop.poiId] = stop.tip.trim();
-    }
-  }
-  return {
-    id: route.id,
-    title: preview?.title ?? route.title,
-    subtitle: preview?.subtitle ?? route.theme,
-    badgeLabel: preview?.badgeLabel ?? ROUTE_BADGE_LABELS[route.id],
-    stopIds,
-    alongTip: route.highlightNote || preview?.alongTip,
-    distanceM: route.distanceM,
-    estimatedWalkMin: route.estimatedWalkMin,
-    estimatedVisitMin: route.estimatedVisitMin,
-    stopTips,
-  };
+export function mapRouteRecordToHutongRoute(
+  _route: RouteRecord,
+): HutongRoute | null {
+  return null;
 }
 
 /**
