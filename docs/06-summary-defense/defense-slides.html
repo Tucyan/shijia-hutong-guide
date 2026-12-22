@@ -469,8 +469,8 @@
             <div class="card gold">
               <h3>产品核心目的</h3>
               <ul>
-                <li><strong>辅助游览</strong>：地图、路线与文字讲稿</li>
-                <li><strong>情绪价值</strong>：独立图标打卡与手账</li>
+                <li><strong>辅助游览</strong>：地图、单向漫游与讲稿</li>
+                <li><strong>情绪价值</strong>：独立图标、读故事与手账</li>
                 <li><strong>社交价值</strong>：模板一键导出分享图</li>
               </ul>
             </div>
@@ -478,7 +478,7 @@
           <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;">
             <div>
               <strong>整体风格与部署定位：</strong>
-              轻治愈<strong>小游戏风</strong>界面，面向安卓移动设备设计；课程阶段采用<strong>离线优先</strong>架构（不依赖外网和地图 API 密钥），云端同步等上线期能力留待后续版本，本期不扩张。
+              全局轻治愈<strong>小游戏风</strong>界面，面向安卓移动设备设计；<strong>取消推荐路线、路线章与路线筛选</strong>，改为<strong>仅西向东单向沿街漫游</strong>（东段资料不全待后续，不允许换向倒退或循环）；课程阶段采用<strong>离线优先</strong>架构，云端能力留待后续版本。
             </div>
             <span class="pill pill-ok">Offline-First · 安卓模拟器验收</span>
           </div>
@@ -510,7 +510,7 @@
             <div class="spot-tile"><div class="spot-color" style="background:#7E8FA5;"></div><strong>11 号</strong> · 历史楼<br><span style="color:var(--muted);">西洋山花与倒座</span></div>
           </div>
           <p style="margin:0;font-size:clamp(10.5px,0.95vw,13px);color:var(--muted);">
-            <strong>说明：</strong>上方色块对应 App 内无字<strong>纯色矩形实拍占位</strong>（轻触可放大预览 1×/1.5×/2×）；其余 5 处存在资料缺口或门牌争议（如 32 号），仅保留在底图参照与资料档案中，不进入图鉴、搜索、手记和海报导出。
+            <strong>说明：</strong>图鉴严格限定以上 10 处已核验点位（<strong>含 47、45、11 号，不含 42 号</strong>），色块对应无字<strong>纯色矩形实拍占位</strong>（可放大 1×/1.5×/2×），<strong>无需打卡即可原地展开/收起故事</strong>；其余 5 处仅留底图参照。
           </p>
         </div>
         <div class="slide-foot"><span>史家胡同 · 漫游志 · 调研与数据</span><span>3 / 9</span></div>
@@ -524,12 +524,12 @@
           <div class="cols-5" style="height:68%;">
             <div class="phone-card">
               <div class="phone-top">1. 主页</div>
-              <div class="phone-mid">全屏俯视 2.5D<br>建筑矢量地图<br><br>保留 15 处参照<br>概览 · 搜索 · 路线</div>
+              <div class="phone-mid">全屏俯视 2.5D<br>建筑矢量地图<br><br>保留 15 处参照<br>概览 · 搜索</div>
               <div class="phone-foot red">进入漫游 →</div>
             </div>
             <div class="phone-card">
               <div class="phone-top">2. 图鉴</div>
-              <div class="phone-mid">核验 10 点列表<br>独立原创图标<br><br>纯色实拍占位<br>拍照 / 相册打卡</div>
+              <div class="phone-mid">核验 10 点各独立图标<br>无路线章 / 无筛选条<br><br>原地展开/收起故事<br>无需打卡 · 纯色占位</div>
               <div class="phone-foot">导出图鉴长图</div>
             </div>
             <div class="phone-card">
@@ -539,7 +539,7 @@
             </div>
             <div class="phone-card">
               <div class="phone-top">4. 漫游中</div>
-              <div class="phone-mid">离线体素 3D 沙盘<br>2.5D 自动降级<br><br>西→东路线引导<br>文字讲解稿可读</div>
+              <div class="phone-mid">离线体素 3D 沙盘<br>2.5D 自动降级<br><br>仅西向东单向漫游<br>文字讲解稿可读</div>
               <div class="phone-foot">本期不做录音</div>
             </div>
             <div class="phone-card">
@@ -549,7 +549,7 @@
             </div>
           </div>
           <div class="card gold" style="padding:8px 14px;text-align:center;">
-            <strong>课程必做全覆盖：</strong>胡同概览（主页弹窗） · 点位列表与详情（图鉴 + 弹层） · 两条西向东推荐路线（主页 + 漫游中） · 名称/门牌搜索（主页 / 图鉴）
+            <strong>与原始课程要求对照：</strong>概览 / 10 点列表故事 / 搜索全覆盖；推荐路线已取消并改为仅西向东单向沿街漫游（东段待后续，禁止换向倒退或循环；答辩如实说明，不记为已验收推荐路线）
           </div>
         </div>
         <div class="slide-foot"><span>史家胡同 · 漫游志 · 五页面架构</span><span>4 / 9</span></div>
@@ -583,12 +583,12 @@
               </p>
             </div>
             <div class="card red">
-              <h3>本期四项明确取舍</h3>
+              <h3>本期明确取舍</h3>
               <ul>
-                <li><strong>录音不做：</strong>无授权音频素材与真机环境，移除播放按钮，保留完整可读文字讲解稿。</li>
-                <li><strong>实拍仅纯色矩形：</strong>授权照片未齐全前不混用外链，点击纯色占位可放大预览。</li>
-                <li><strong>安卓仅模拟器：</strong>无实体手机，课程验收与演示统一使用 Pixel 9a 模拟器。</li>
-                <li><strong>不扩张云端：</strong>云端同步 API、微信 SDK 与商店合规留在后续上线期。</li>
+                <li><strong>取消路线、路线章与路线筛选：</strong>改为仅西向东单向沿街漫游（东段待后续，不允许换向倒退或循环），保留课程原始路线要求与偏离说明。</li>
+                <li><strong>图鉴免打卡读故事：</strong>核验 10 点（含 47/45/11，不含 42）各独立图标，原地展开/收起故事。</li>
+                <li><strong>录音不做 / 纯色占位：</strong>无音频按钮保留文字稿；实拍未齐统一纯色矩形可放大。</li>
+                <li><strong>仅模拟器 / 不扩云端：</strong>安卓验收用 Pixel 9a 模拟器；云同步等留待上线期。</li>
               </ul>
             </div>
           </div>
@@ -607,8 +607,7 @@
               <ul>
                 <li><strong>hutongs：</strong>胡同区位、长度、交通、礼仪与规则</li>
                 <li><strong>pois：</strong>15 处候选（10 核验），独立状态枚举</li>
-                <li><strong>routes：</strong>两条西向东主题路线（距离未测留空）</li>
-                <li><strong>route_stops：</strong>有序站点与微花园沿途提示</li>
+                <li><strong>routes / route_stops：</strong>仅作结构兼容保留，UI 不启用</li>
               </ul>
             </div>
             <div class="card gold">
@@ -640,11 +639,11 @@
               <tr><th style="width:10%;">顺序</th><th style="width:20%;">演示页面</th><th>计划现场操作要点</th><th style="width:18%;">当前状态</th></tr>
             </thead>
             <tbody>
-              <tr><td><strong>①</strong></td><td>主页（地图）</td><td>打开胡同概览与礼仪 → 关键词搜索 → 切换路线 → 点开 24 号院落卡片</td><td><span class="pill pill-wait">已编码 · 待模拟器验</span></td></tr>
-              <tr><td><strong>②</strong></td><td>图鉴（10 点）</td><td>展示 10 个独立图标 → 点击纯色占位放大 2× → 相册/跳过打卡落章</td><td><span class="pill pill-wait">已编码 · 待模拟器验</span></td></tr>
-              <tr><td><strong>③</strong></td><td>漫游中（沙盘）</td><td>打开离线体素 3D（或展示 2.5D 自动降级）→ 阅读文字讲解稿（无音频按钮）</td><td><span class="pill pill-wait">已编码 · 待模拟器验</span></td></tr>
+              <tr><td><strong>①</strong></td><td>主页（地图）</td><td>打开胡同概览与礼仪 → 关键词搜索（无筛选条） → 点开 24 号院落卡片</td><td><span class="pill pill-wait">核心已编 · 待清理/验</span></td></tr>
+              <tr><td><strong>②</strong></td><td>图鉴（10 点）</td><td>展示 10 个独立图标（含 47/45/11，不含 42）→ <strong>不打卡原地展开/收起故事</strong> → 纯色占位放大</td><td><span class="pill pill-wait">核心已编 · 待清理/验</span></td></tr>
+              <tr><td><strong>③</strong></td><td>漫游中（沙盘）</td><td>仅西向东单向沿街漫游（禁换向倒退/循环）+ 离线体素 3D / 2.5D 降级 → 阅读文字讲解稿</td><td><span class="pill pill-wait">待收口与新版验</span></td></tr>
               <tr><td><strong>④</strong></td><td>手记 &amp; 导出页</td><td>新建一条图文手记 → 切换报刊/拍立得 3:4 模板 → 复制文案与导出分享</td><td><span class="pill pill-wait">已编码 · 待模拟器验</span></td></tr>
-              <tr><td><strong>⑤</strong></td><td>离线与持久化</td><td>飞行模式浏览 → 彻底关闭应用后重开，核对打卡与手记是否保留</td><td><span class="pill pill-wait">待模拟器实测</span></td></tr>
+              <tr><td><strong>⑤</strong></td><td>离线与持久化</td><td>重启前已验 Release 飞行模式首页（旧 UI）；最新版离线浏览与杀进程重开待测</td><td><span class="pill pill-wait">旧首页已验·新版待测</span></td></tr>
             </tbody>
           </table>
           <div class="card accent" style="padding:10px 14px;">
@@ -663,17 +662,17 @@
             <div class="card accent">
               <h3>测试覆盖准备</h3>
               <ul>
-                <li><strong>6 份 Jest 测试文件：</strong>覆盖 8 表约束、10 点过滤、10 个独立图标、纯色占位放大、手记 CRUD 与地图门牌对齐</li>
+                <li><strong>Jest 测试文件（--runInBand 串行）：</strong>覆盖 8 表约束、10 点过滤、10 个独立图标、纯色占位放大、手记 CRUD 与地图门牌对齐</li>
                 <li><strong>Day 3/4 模拟器测试清单：</strong>飞行模式、拒绝权限、重启持久化、导出分享与 3D 降级</li>
-                <li><span class="pill pill-wait">待执行</span> 受限终端执行测试遇权限拦截，待本地终端与 Pixel 9a 实测回填</li>
+                <li><span class="pill pill-wait">旧首页已验</span> 重启前已验 Release 飞行模式首页（旧 UI）；最新版与测试结果待实测回填</li>
               </ul>
             </div>
             <div class="card red">
               <h3>初审发现的已知问题</h3>
               <ul>
-                <li><strong>路线站点小幅差异：</strong>SQL 种子与静态预览文件的两条路线站点不完全一致，联调前统一</li>
-                <li><strong>字段默认值残留：</strong>建表脚本音频类型默认值未改，但种子已显式覆盖且路径全为空（低风险）</li>
-                <li><strong>无实测路线距离：</strong>暂未实地步行测距，数据库严格留空</li>
+                <li><strong>旧筛选/路线与双向控件待收口：</strong>部分代码仍留状态筛选条、推荐路线卡片或双向换向/倒退逻辑，待后续清理</li>
+                <li><strong>课程原始路线要求偏离：</strong>取消推荐路线改为仅西向东单向沿街漫游（东段待后续，禁换向倒退/循环），答辩主动说明不计作已验收路线</li>
+                <li><strong>无实测距离 / 音频默认值残留：</strong>距离耗时保持为空；建表默认值已被种子覆盖（低风险）</li>
               </ul>
             </div>
           </div>
@@ -702,10 +701,10 @@
           </div>
           <div style="background:rgba(255,250,240,0.12);border:1px solid rgba(255,250,240,0.3);border-radius:14px;padding:18px 20px;font-size:clamp(12px,1.1vw,15px);line-height:1.85;">
             <strong style="color:#fae1aa;font-size:clamp(14px,1.35vw,18px);display:block;margin-bottom:6px;">问答准备要点（5 分钟）</strong>
-            • 为何保留 15 条但图鉴只放 10 点？<br>
-            • 为何本期不做录音、实拍用纯色块？<br>
-            • 无真机条件下如何确保演示稳定？<br>
-            • 哪些代码已实现、哪些仍待实测？
+            • 为何取消推荐路线，改为仅西向东单向沿街漫游？<br>
+            • 为何保留 15 条但图鉴只放 10 点（不含 42）？<br>
+            • 为何免打卡读故事、无录音、实拍纯色块？<br>
+            • 哪些代码已实现、哪些仍待清理与实测？
           </div>
         </div>
         <div class="slide-foot"><span>史家胡同 · 漫游志 · 机器人学院 软件2401B</span><span>9 / 9</span></div>

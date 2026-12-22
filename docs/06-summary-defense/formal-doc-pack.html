@@ -414,7 +414,7 @@
         <div class="kpi"><strong>8 处</strong><span>具备公开地图坐标点位</span></div>
       </div>
       <ul>
-        <li><strong>空间边界清楚</strong>：位于北京市东城区朝阳门街道，西起东四南大街，东至朝阳门南小街，东西走向规整，适合围绕一条主街构建俯视矢量地图、两条西向东推荐路线与体素 3D 示意街景。</li>
+        <li><strong>空间边界清楚</strong>：位于北京市东城区朝阳门街道，西起东四南大街，东至朝阳门南小街，东西走向规整，适合围绕一条主街构建俯视矢量地图、仅西向东单向沿街漫游与体素 3D 示意街景（东段资料不全待后续补全）。</li>
         <li><strong>文化层次集中</strong>：涵盖 59 号小学、51/53/55 号近现代宅院、45 号微更新垂花门、24 号史家胡同博物馆（声音展厅与微缩沙盘）、20 号北京人艺发祥地以及 11 号中西合璧历史建筑。</li>
         <li><strong>资料纠偏价值突出</strong>：公开信息中存在不少门牌与人物误传（如 20 号常被误传为老舍故居、47 号与 32 号说法冲突等），系统通过多源比对将争议留在备注说明中，只把扎实资料放入游客主界面。</li>
       </ul>
@@ -449,18 +449,18 @@
       </div>
 
       <h2>1.4 核心功能列表与优先级</h2>
-      <p>整体界面采用轻治愈<strong>小游戏风</strong>，规划<strong>主页、图鉴、手记、漫游中、手记导出页</strong>五个核心页面，完整覆盖课程必做的胡同概览、点位列表与详情、推荐路线、关键词搜索四项基础功能，并加入电子打卡、手记和离线体素示意街景。</p>
+      <p>整体界面采用全局轻治愈<strong>小游戏风</strong>，规划<strong>主页、图鉴、手记、漫游中、手记导出页</strong>五个核心页面。最新口径已<strong>取消推荐路线、路线章与路线筛选</strong>，改为<strong>仅西向东单向沿街漫游（东段资料不全待后续，不允许换向倒退或循环）</strong>；图鉴仅放已核验 10 点且可<strong>无需打卡原地展开/收起故事</strong>。</p>
       <table>
         <thead>
           <tr><th style="width:12%;">优先级</th><th style="width:20%;">功能模块</th><th style="width:15%;">所在页面</th><th>主要功能说明</th><th style="width:16%;">当前状态</th></tr>
         </thead>
         <tbody>
           <tr><td>必做</td><td>胡同概览</td><td>主页弹窗</td><td>展示区位、长度、起源、地铁接驳、24 号馆规则与社区礼仪</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
-          <tr><td>必做</td><td>点位列表与详情</td><td>图鉴 / 弹层</td><td>仅展示已核验的 10 处点位，每处配独立图标；实拍图位为纯色矩形占位</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
-          <tr><td>必做</td><td>推荐路线与地图</td><td>主页 / 漫游中</td><td>俯视 2.5D 地图（保留 15 处参照）与两条西向东路线，未测距不填估算值</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
-          <tr><td>必做</td><td>关键词搜索</td><td>主页 / 图鉴</td><td>按名称、别名或门牌本地查询已核验 10 点，支持空状态与一键清空</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
+          <tr><td>必做</td><td>点位列表与故事</td><td>图鉴 / 弹层</td><td>仅放已核验 10 点（含 47/45/11，不含 42），独立图标，原地展开/收起故事无需打卡</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
+          <tr><td>调整项</td><td>仅西向东单向漫游</td><td>主页 / 漫游中</td><td>原课程要求为 1–2 条推荐路线；现已取消推荐路线与路线章，改为仅西向东单向沿街漫游（东段待后续，禁换向倒退/循环；不记为已验收推荐路线）</td><td><span class="tag tag-pending">待答辩说明</span></td></tr>
+          <tr><td>必做</td><td>关键词搜索</td><td>主页 / 图鉴</td><td>按名称、别名或门牌本地查询已核验 10 点，不设分类/状态筛选条</td><td><span class="tag tag-pending">并行清理中</span></td></tr>
           <tr><td>必做</td><td>导航与异常处理</td><td>全部页面</td><td>五页面往返与安卓返回键、初始化失败重试、权限拒绝提示、空状态兜底</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
-          <tr><td>特色</td><td>电子打卡图鉴</td><td>图鉴</td><td>原创矢量印章、拍照/相册/跳过打卡、隐私提示、图鉴长图导出</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
+          <tr><td>特色</td><td>可选电子打卡</td><td>图鉴</td><td>原创矢量印章（无路线章）、拍照/相册/跳过打卡、隐私提示、图鉴长图导出</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
           <tr><td>特色</td><td>漫游手记与导出</td><td>手记 / 导出页</td><td>图文手记增删改查、心情标签、贴纸；2 套 3:4 模板导出与复制配文</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
           <tr><td>特色</td><td>离线体素 3D 沙盘</td><td>漫游中</td><td>内置离线街景页，拦截外网请求；出错或超时自动切到 2.5D 等距视图</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
           <tr><td>不做</td><td>录音讲解播放</td><td>—</td><td>无授权录音素材且无真机环境，本期不做音频播放，保留文字讲解稿</td><td><span class="tag tag-off">本期不做</span></td></tr>
@@ -487,10 +487,10 @@
       <h2>1.6 本期范围取舍说明</h2>
       <p>结合 5 天实训时间与现有条件，小组明确了四项取舍原则，保证作品真实稳定：</p>
       <ul>
-        <li><strong>图鉴精简为 10 个已核验点位</strong>：保留 15 条候选用于底图参照，互动流程仅放事实已核实的 10 处点位，并为每处绘制独立矢量图标。</li>
-        <li><strong>实拍图位统一用纯色矩形占位</strong>：避免在授权未齐全时混用网络图片，支持点击放大查看，后续迭代再逐张替换为合规实拍照片。</li>
-        <li><strong>录音本期不做、路线不做估算</strong>：取消音频播放按钮，保留完整可读文字讲解稿；路线分段距离与耗时未实地步行测量，数据库严格留空。</li>
-        <li><strong>仅使用安卓模拟器、不扩张云端</strong>：当前无实体手机，课程测试与演示均在安卓模拟器（Pixel 9a）完成；云端同步等上线期功能本期不开发。</li>
+        <li><strong>图鉴精简为 10 个已核验点位</strong>：保留 15 条候选用于底图参照，图鉴与互动只放事实已核实的 10 处点位（含 47、45、11 号，不含 42 号），各独立设计矢量图标，<strong>无需打卡即可原地展开/收起故事</strong>。</li>
+        <li><strong>取消推荐路线、路线章与路线筛选</strong>：围绕单条 726 米主街改为<strong>仅西向东单向沿街漫游（东段资料不全待后续，不允许换向倒退或循环）</strong>；文档中保留课程原始推荐路线要求并说明偏离风险，不把单向沿街漫游计为已验收推荐路线。</li>
+        <li><strong>实拍纯色占位、录音不做</strong>：授权实拍未齐前统一用无字纯色矩形占位（可点击放大）；取消音频播放按钮，保留完整可读文字讲解稿，未测距不填估算值。</li>
+        <li><strong>仅用安卓模拟器、不扩张云端</strong>：当前无实体手机，课程测试与演示均在安卓模拟器（Pixel 9a）完成；云端同步等上线期功能本期不开发。</li>
       </ul>
 
       <h2>1.7 五天迭代进度安排</h2>
@@ -500,8 +500,8 @@
         </thead>
         <tbody>
           <tr><td>第 1 天</td><td>调研、定位与设计</td><td>胡同对比与半页摘要、15 处候选资料整理、8 表结构设计、初版五屏线框与分工</td></tr>
-          <tr><td>第 2 天</td><td>编码与文档同步</td><td>客户端工程、8 表种子、原生模块、小游戏风五页面（10 点图标与纯色占位）、正式文档包与离线幻灯片</td></tr>
-          <tr><td>第 3 天</td><td>模拟器集成联调</td><td>在 Pixel 9a 模拟器运行核心流程、10 点核对、搜索与路线统一、3D/2.5D 降级验证与问题修复</td></tr>
+          <tr><td>第 2 天</td><td>编码与文档同步</td><td>客户端工程、8 表种子、原生模块、全局小游戏风五页面（10 点图标、原地展开故事与纯色占位）、正式文档包与离线幻灯片（重启前已验旧 UI Release 飞行模式首页）</td></tr>
+          <tr><td>第 3 天</td><td>模拟器集成联调</td><td>清理残留旧筛选/路线/双向控件，在 Pixel 9a 模拟器运行最新版核心流程、10 点原地展开故事、搜索、仅西向东单向沿街漫游与 3D/2.5D 降级验证</td></tr>
           <tr><td>第 4 天</td><td>系统测试与打包</td><td>飞行模式全离线测试、权限拒绝与重启持久化验证、APK 打包与体积记录、用户手册定稿</td></tr>
           <tr><td>第 5 天</td><td>演练与正式答辩</td><td>模拟器演示彩排、9 页离线幻灯片展示、14:30–15:30 正式答辩、回填总结报告与最终归档</td></tr>
         </tbody>
@@ -536,11 +536,11 @@
           <rect x="28" y="38" width="114" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
           <text x="85" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">1. 主页（矢量地图）</text>
           <rect x="155" y="38" width="114" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
-          <text x="212" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">2. 图鉴（10点打卡）</text>
+          <text x="212" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">2. 图鉴（10点故事）</text>
           <rect x="282" y="38" width="114" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
           <text x="339" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">3. 手记（图文记录）</text>
           <rect x="409" y="38" width="118" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
-          <text x="468" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">4. 漫游中（3D/讲稿）</text>
+          <text x="468" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">4. 漫游中（仅西向东）</text>
           <rect x="540" y="38" width="112" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
           <text x="596" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">5. 手记导出页</text>
 
@@ -622,7 +622,7 @@
       </div>
 
       <div class="box warn">
-        <strong>实现与验收区分：</strong>上述分层代码、原生模块与离线资源均已完成编写；目前仍待在安卓模拟器（Pixel 9a）完成实际运行、飞行模式、导出分享与打包体积验证。云端同步服务预留在仓库抽象接口之外，本期不接入网络后端。
+        <strong>实现与验收区分：</strong>重启前已在安卓模拟器（Pixel 9a）验证 <strong>Release 飞行模式首页（但为旧 UI）</strong>；最新版界面、旧筛选/路线/双向控件收口、全流程离线操作、导出分享与打包体积仍待验证。云端同步服务预留在仓库抽象接口之外，本期不接入网络后端。
       </div>
 
       <div class="page-footer">
@@ -647,7 +647,7 @@
         <tbody>
           <tr><td><strong>hutongs</strong><br><span class="mini-note">核心表 1</span></td><td><code>id</code></td><td>胡同名称、英文名、区县街道、官方与地图长度、门牌规律、起源说明、起止范围、地铁接驳、参观礼仪、声景主题、核验日期</td><td>长度大于 0；JSON 字段合法性检查；标准日期格式</td></tr>
           <tr><td><strong>pois</strong><br><span class="mini-note">核心表 2</span></td><td><code>id</code></td><td>归属胡同、名称、别名、新旧门牌、南北侧、类型、经纬度与相对米数、保护级别、开放类型与说明、简介、故事、建筑特点、备注、来源列表、图片与讲稿字段、模型键、印章设计键</td><td>三项状态字段独立枚举；缺坐标点位强制经纬度为空；<code>audio_path</code> 全为空</td></tr>
-          <tr><td><strong>routes</strong><br><span class="mini-note">核心表 3</span></td><td><code>id</code></td><td>推荐路线标题、主题、总距离、预估步行与参观耗时、亮点说明、成就印章键</td><td>未实测前距离与耗时允许并保持为空，不填估算值</td></tr>
+          <tr><td><code>routes</code><br><span class="mini-note">核心表 3 · 兼容留档</span></td><td><code>id</code></td><td>历史调研路线标题、主题、距离、耗时与成就印章键（UI 已取消推荐路线与路线章，仅保留表结构兼容）</td><td>未实测前距离与耗时留空，不进入当前界面</td></tr>
           <tr><td><strong>route_stops</strong><br><span class="mini-note">核心表 4</span></td><td><code>(route_id, stop_order)</code></td><td>路线站点序号、关联点位 ID、沿途看点提示（微花园说明写入提示栏，不单建虚假点位）</td><td>序号大于 0；按西向东顺序排列</td></tr>
           <tr><td><strong>user_marks</strong><br><span class="mini-note">扩展表 5</span></td><td><code>poi_id</code></td><td>是否收藏、是否到访、个人短笔记、更新时间</td><td>外键设为<strong>限制删除</strong>，保护用户记录不被重置</td></tr>
           <tr><td><strong>stamp_records</strong><br><span class="mini-note">扩展表 6</span></td><td><code>id</code></td><td>点位 ID、本地沙盒照片路径、配文、印章色系（朱红/靛青/赭石/松墨）、盖章时间、可选定位坐标与来源</td><td>外键限制删除；定位来源与坐标联合校验</td></tr>
@@ -677,13 +677,13 @@
           <tr><td><code>getHutongOverview()</code></td><td>主页概览弹窗</td><td>读取胡同主信息、交通距离说明、24 号馆规则与社区礼仪</td></tr>
           <tr><td><code>listPois({ q, routeId })</code></td><td>图鉴、搜索、漫游中</td><td>默认仅返回已核验 10 点；搜索关键词做参数化绑定并转义通配符</td></tr>
           <tr><td><code>getPoiDetail(id)</code></td><td>介绍卡片与详情</td><td>点位详情、关联路线前后站、收藏与最新打卡记录；无效 ID 返回空态</td></tr>
-          <tr><td><code>listRoutes()</code></td><td>主页、漫游中、手记</td><td>返回两条推荐路线及西向东有序站点（默认仅展示已核验站点）</td></tr>
+          <tr><td><code>listRoutes()</code></td><td>底层兼容（未启用）</td><td>保留历史调研路线查询兼容；当前界面改由 <code>freeRoam.ts</code> 收口为仅西向东单向沿街漫游（禁换向倒退/循环）</td></tr>
           <tr><td><code>recordStamp()</code> / <code>saveJournalEntry()</code></td><td>图鉴、手记、导出页</td><td>写入用户扩展表并返回最新记录，供页面刷新及重启后恢复</td></tr>
         </tbody>
       </table>
 
       <div class="box warn" style="margin-top:8px;">
-        <strong>已知一致性待办：</strong>静态预览文件与 SQL 种子文件在两条推荐路线的站点列表上存在小幅差异（数据库种子为 R01：59/55/53/51/47，R02：45/24/22/20/11；静态预览文件另在 R01 包含 20 号、在 R02 包含 53 号并少 11 号）。后续联调前会统一为同一口径，运行态以本地数据库为准。
+        <strong>历史路线数据说明：</strong>界面已取消推荐路线与路线章，底层静态预览与 SQL 种子文件留存的历史路线站点清单虽略有差异，但不再参与当前主流程交互；后续如需恢复主题路线，再统一为同一数据来源。
       </div>
 
       <div class="page-footer">
@@ -699,8 +699,8 @@
         <span>《史家胡同 · 漫游志》软件工程课程设计</span>
       </div>
 
-      <h2>2.7 五个核心页面布局示意（轻治愈小游戏风）</h2>
-      <p>不同于传统的底部五栏导航，应用去掉了厚重的常驻底栏，采用全屏地图与轻悬浮控件，把全部功能收拢进<strong>主页、图鉴、手记、漫游中、手记导出页</strong>五个页面。页内弹层承接胡同概览、关键词搜索、院落故事、拍照确认和纯色块放大预览。</p>
+      <h2>2.7 五个核心页面布局示意（全局轻治愈小游戏风）</h2>
+      <p>应用去掉了厚重的常驻底栏，采用全屏地图与轻悬浮控件，把全部功能收拢进<strong>主页、图鉴、手记、漫游中、手记导出页</strong>五个页面；<strong>不设推荐路线、路线章与筛选条</strong>。页内弹层承接胡同概览、关键词搜索、院落故事、可选拍照确认和纯色块放大预览。</p>
 
       <div class="grid-5">
         <div class="wireframe-phone">
@@ -724,7 +724,7 @@
               <div style="background:#7d95ab;height:20px;border-radius:3px;"></div>
               <div style="background:#d4a564;height:20px;border-radius:3px;"></div>
             </div>
-            <div style="text-align:center;font-size:6.1pt;">独立矢量图标<br>纯色实拍占位（可放大）<br>非官方实体印章</div>
+            <div style="text-align:center;font-size:6.1pt;">独立图标 · 无筛选<br>原地展开/收起故事<br>无需打卡 · 可选印章</div>
           </div>
           <div class="wf-btn">导出图鉴长图</div>
         </div>
@@ -750,9 +750,9 @@
           <div class="wf-body">
             <div style="text-align:center;font-size:5.9pt;color:#805712;">示意沙盘 · 非测绘复原</div>
             <div style="background:#e3ecea;border-radius:4px;height:40px;display:flex;align-items:center;justify-content:center;color:#243c3c;font-weight:700;font-size:6.4pt;">离线体素 3D 街景<br>（失败切 2.5D）</div>
-            <div style="text-align:center;font-size:6.1pt;">文字讲解稿可读<br>（本期无录音按钮）</div>
+            <div style="text-align:center;font-size:6.1pt;">仅西向东单向漫游<br>（禁换向/倒退/循环）</div>
           </div>
-          <div class="wf-btn">上站 · 打卡 · 下站</div>
+          <div class="wf-btn">打卡 · 向东 →（东段待续）</div>
         </div>
 
         <div class="wireframe-phone">
@@ -808,7 +808,7 @@
           <tr><th style="width:24%;">模板名称</th><th style="width:12%;">画幅</th><th>版式元素与适用场景</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>京城报刊特刊</strong></td><td>3:4 竖版</td><td>宣纸底色、衬线大标题、迷你路线与打卡点位标签，适合图文漫游记录分享</td></tr>
+          <tr><td><strong>京城报刊特刊</strong></td><td>3:4 竖版</td><td>宣纸底色、衬线大标题、关联核验点位与打卡标签，适合图文漫游记录分享</td></tr>
           <tr><td><strong>拍立得手账碎片</strong></td><td>3:4 竖版</td><td>留白相框、日期戳、心情胶囊标签与小贴纸装饰，适合单次打卡或轻快游记</td></tr>
         </tbody>
       </table>
@@ -828,7 +828,7 @@
       </div>
 
       <h2>2.11 图鉴唯一展示数据集（已核验 10 处点位）</h2>
-      <p>应用底图保留 15 条候选参照，而图鉴、搜索、互动路线、手记关联与导出海报统一限定为以下 <strong>10 处已核验点位</strong>。每处均绘制了独立原创矢量图标；实拍图位本期统一采用无字纯色矩形占位，轻触可放大预览。</p>
+      <p>应用底图保留 15 条候选参照，而图鉴、搜索、仅西向东单向沿街漫游、手记关联与导出海报统一限定为以下 <strong>10 处已核验点位</strong>（<strong>含 47、45、11 号，不含 42 号</strong>）。每处各独立设计矢量图标，<strong>无需打卡即可原地展开/收起故事</strong>；实拍图位统一采用无字纯色矩形占位，轻触可放大预览。</p>
       <table>
         <thead>
           <tr><th style="width:9%;">门牌</th><th style="width:22%;">点位名称</th><th style="width:15%;">类型</th><th style="width:22%;">独立图标意象</th><th style="width:11%;">纯色占位</th><th style="width:21%;">开放与参观提示</th></tr>
@@ -848,19 +848,16 @@
       </table>
       <p class="mini-note">未进入图鉴的 5 处候选（50 号、41 号、42 号、32 号、8 号）因来源单一、旧门牌地块边界待查或归属存在冲突，仅保留在底图参照与资料档案中，不进入游客交互主流程。</p>
 
-      <h2>2.12 地图坐标与推荐路线口径</h2>
+      <h2>2.12 地图坐标与仅西向东单向沿街漫游口径</h2>
       <div class="grid-2">
         <div class="box">
           <h3>空间落位原则</h3>
           <p>地图数据源自 OpenStreetMap 公开节点与地块面中心，仅对有明确依据的 8 处点位做示意落位（面中心不代表院门入口）。其余 7 处点位在数据库中保持为空，界面不编造坐标，以文字和区间条提示位置顺序。</p>
         </div>
         <div class="box">
-          <h3>两条西向东主题路线</h3>
-          <ul>
-            <li><strong>名人宅院线</strong>：聚焦近现代宅院门楼与历史人物记忆（沿街由西向东游览）。</li>
-            <li><strong>声音更新线</strong>：聚焦社区微更新、博物馆老城声音与戏剧文化（沿途微花园作为提示说明）。</li>
-          </ul>
-          <p class="mini-note" style="margin:0;">分段步行距离与耗时暂未实地测量，界面不做虚构估算。</p>
+          <h3>仅西向东单向沿街漫游</h3>
+          <p style="margin:0 0 3px;">已取消主题推荐路线、路线成就章与路线筛选，改为围绕史家胡同主街的<strong>仅西向东单向沿街漫游</strong>（<strong>东段资料不全待后续，不允许换向、倒退或循环回起点</strong>），覆盖已核验 10 处点位。</p>
+          <p class="mini-note" style="margin:0;">注：此调整偏离课程原始“推荐路线”要求，不记为已验收推荐路线；步行距离与耗时未实测留空。</p>
         </div>
       </div>
 
@@ -944,28 +941,28 @@
             <td><strong>1. 主页</strong><br><span class="mini-note">俯视矢量地图</span></td>
             <td>启动应用后默认进入</td>
             <td>
-              地图采用<strong>上东下西、左北右南</strong>方向布局，保留沿街 15 处门牌作参照。可拖动、缩放查看街段或切换推荐路线；左上角可前往「图鉴」「手记」，顶部打开「胡同概览」与「搜索」，底部点击「进入漫游」打开漫游页。轻点已核验院落可查看名称、简介、文字讲稿与打卡入口。
+              地图采用<strong>上东下西、左北右南</strong>方向布局，保留沿街 15 处门牌作参照。可拖动、缩放查看街段；左上角前往「图鉴」「手记」，顶部打开「胡同概览」与「搜索」，底部点击「进入漫游」打开漫游页。轻点已核验院落可查看名称、简介、文字讲稿与可选打卡入口。
             </td>
           </tr>
           <tr>
-            <td><strong>2. 图鉴</strong><br><span class="mini-note">10 点与电子打卡</span></td>
+            <td><strong>2. 图鉴</strong><br><span class="mini-note">10 点与故事展开</span></td>
             <td>主页左上「图鉴」</td>
             <td>
-              集中展示已核验的 <strong>10 处院落</strong>（59、55、53、51、47、45、24、22、20、11 号），每处配独立原创矢量图标，顶部显示当前打卡进度（分母为 10）。点击<strong>纯色矩形实拍占位</strong>可打开放大预览并切换 1× / 1.5× / 2× 倍率；点击打卡支持拍照、从相册选图或跳过配图完成落章，也可点击导出图鉴长图。
+              集中展示已核验的 <strong>10 处院落</strong>（59、55、53、51、47、45、24、22、20、11 号；不含 42 号），每处配独立原创矢量图标，不设路线章与筛选条。点开任意院落后<strong>无需打卡即可原地展开/收起完整故事</strong>。点击<strong>纯色矩形实拍占位</strong>可放大 1× / 1.5× / 2×；也支持可选拍照/相册/跳过打卡及导出图鉴长图。
             </td>
           </tr>
           <tr>
             <td><strong>3. 手记</strong><br><span class="mini-note">图文漫步记录</span></td>
             <td>主页左上「手记」</td>
             <td>
-              支持新建、编辑和删除个人手记。可填写标题与正文、选择关联路线和已核验点位、添加心情标签与装饰贴纸，并从相机或相册加入本地照片。删除时配有二次确认弹窗，所有记录保存在本地数据库中，退出重启不会丢失。
+              支持新建、编辑和删除个人手记。可填写标题与正文、选择关联的已核验点位、添加心情标签与装饰贴纸，并从相机或相册加入本地照片。删除时配有二次确认弹窗，所有记录保存在本地数据库中，退出重启不会丢失。
             </td>
           </tr>
           <tr>
-            <td><strong>4. 漫游中</strong><br><span class="mini-note">体素 3D 与讲稿</span></td>
+            <td><strong>4. 漫游中</strong><br><span class="mini-note">仅西向东单向</span></td>
             <td>主页底部「进入漫游」</td>
             <td>
-              可拖动旋转、缩放胡同体素风格街景，在两条西向东推荐路线中切换当前站点，点击查看院落介绍与完整<strong>文字讲解稿</strong>。本期<strong>不提供录音播放功能</strong>，界面无音频按钮。若模拟器无法渲染 3D，应用会自动切换到 2.5D 等距矢量视图，照常支持选点阅读。
+              可拖动旋转、缩放胡同体素风格街景，沿史家胡同主街<strong>仅按西向东单向推进</strong>浏览 10 处已核验院落（<strong>东段资料不全待后续，不允许换向、倒退或循环回起点</strong>），并阅读<strong>文字讲解稿</strong>。本期<strong>不提供推荐路线切换、路线筛选与录音播放</strong>，界面无音频按钮；无法渲染 3D 时自动切至 2.5D 等距矢量视图。
             </td>
           </tr>
           <tr>
@@ -982,8 +979,8 @@
       <div class="box accent">
         <p style="margin:0;">
           <strong>第一步：</strong>打开主页，查看「胡同概览」了解地铁接驳与 24 号馆规则，用搜索框查找感兴趣的院落；<br>
-          <strong>第二步：</strong>进入「漫游中」沿推荐路线自西向东浏览示意沙盘和文字讲解稿；<br>
-          <strong>第三步：</strong>在「图鉴」里逐点打卡（支持相册或跳过配图），点亮 10 处独立图标与原创电子印章；<br>
+          <strong>第二步：</strong>进入「漫游中」沿主街仅西向东单向漫游（东段待后续，禁止换向倒退或循环），浏览示意沙盘和文字讲解稿；<br>
+          <strong>第三步：</strong>在「图鉴」里直接展开/收起任意院落故事（无需打卡），也可按兴趣打卡点亮 10 处独立原创印章；<br>
           <strong>第四步：</strong>在「手记」写下当日感受，进入「手记导出页」挑一套 3:4 模板，复制文案并导出分享图片。
         </p>
       </div>
@@ -1078,12 +1075,13 @@
         </thead>
         <tbody>
           <tr><td>胡同调研与资料核验</td><td>1 条具体胡同、≥10 处核验点位</td><td><span class="tag tag-coded">资料已完成</span></td><td>7 条胡同比选中史家胡同 93 分居首；15 处候选整理完成，10 处必要事实已核验（另 7 处待补坐标）</td></tr>
-          <tr><td>五页面界面与交互</td><td>主页/图鉴/手记/漫游中/导出页</td><td><span class="tag tag-coded">已编码·待验</span></td><td>统一小游戏风；图鉴仅放核验 10 点并各配独立矢量图标；实拍图位为纯色矩形占位</td></tr>
+          <tr><td>五页面界面与交互</td><td>主页/图鉴/手记/漫游中/导出页</td><td><span class="tag tag-pending">核心已编·待收口</span></td><td>全局小游戏风；图鉴仅放核验 10 点（含 47/45/11，不含 42）独立图标、原地展开/收起故事无需打卡；取消路线/路线章/筛选（少量旧控件待清理）</td></tr>
+          <tr><td>仅西向东单向漫游</td><td>替代原推荐路线（存在偏离）</td><td><span class="tag tag-pending">待收口·待验收</span></td><td>仅西向东推进，东段待后续，禁换向倒退或循环；偏离课程原始“推荐路线”要求，不记为已验收推荐路线</td></tr>
           <tr><td>本地 8 表数据库</td><td>离线存储与非破坏更新</td><td><span class="tag tag-coded">已编码·待验</span></td><td>建表脚本、幂等种子、数据仓库与异常重试已实现；需在模拟器验证重启持久化</td></tr>
           <tr><td>原生媒体与导出分享</td><td>拍照、相册、沙盒与海报导出</td><td><span class="tag tag-coded">已编码·待验</span></td><td>通过 Kotlin 原生模块封装相机、选图、复制文案、存相册和系统分享</td></tr>
           <tr><td>离线体素 3D 沙盘</td><td>离线加载与 2.5D 降级</td><td><span class="tag tag-coded">已编码·待验</span></td><td>内置街景资源、外网拦截、8 秒超时与出错降级已实现；模拟器帧率待测</td></tr>
           <tr><td>录音讲解播放</td><td>原规划音频播报</td><td><span class="tag tag-off">本期不做</span></td><td>无录音素材、无真机条件，已取消音频按钮，保留文字讲解稿</td></tr>
-          <tr><td>测试与安装包构建</td><td>单元测试、模拟器测试、APK</td><td><span class="tag tag-pending">待执行</span></td><td>已写 6 份 Jest 测试文件；当前受限环境无法执行命令，待正常终端与 Pixel 9a 实测</td></tr>
+          <tr><td>测试与安装包构建</td><td>单元测试、模拟器测试、APK</td><td><span class="tag tag-pending">旧首页已验·待测</span></td><td>重启前已验 Release 飞行模式首页（旧 UI）；Jest 测试需用 <code>--runInBand</code> 串行运行，最新版待 Pixel 9a 实测</td></tr>
           <tr><td>课程文档与答辩材料</td><td>≤10 页文档包 + 答辩幻灯片</td><td><span class="tag tag-coded">初稿已完成</span></td><td>已生成可打印 10 页 A4 文档包 HTML 与 9 页离线答辩幻灯片，待实测数据回填</td></tr>
         </tbody>
       </table>
@@ -1114,7 +1112,8 @@
 
       <h2>4.3 静态审查发现的真实问题</h2>
       <ul>
-        <li><strong>路线站点小幅不一致（待统一）</strong>：SQLite 种子文件与静态预览文件在两条推荐路线的站点清单上存在差异，数据库种子为 R01（59/55/53/51/47）与 R02（45/24/22/20/11），而静态预览文件多处交叉了一处点位且 R02 少了 11 号。后续联调前会统一为同一常量来源。</li>
+        <li><strong>旧筛选/路线与双向控件待清理</strong>：静态抽查可见前序代码仍保留状态筛选条、推荐路线卡片或初版双向换向/倒退逻辑，需待后续代码收口后再做全流程复核。</li>
+        <li><strong>历史路线数据差异（未入界面）</strong>：静态预览与 SQL 种子留存的历史路线站点清单不完全一致，因当前已取消推荐路线界面，暂不影响使用，留档备查。</li>
         <li><strong>数据库字段默认值残留（低风险）</strong>：建表脚本中音频类型列的默认值仍为早期方案字符串，但种子脚本已显式写入并把路径全部留空，界面也无音频按钮，不影响使用。</li>
         <li><strong>测试执行环境受限</strong>：文档整理所在终端执行单元测试命令遇到权限拦截，需要回到正常本地终端补跑 6 份测试文件及类型检查并保存真实结果。</li>
       </ul>
@@ -1138,11 +1137,12 @@
           <tr><th style="width:22%;">类别</th><th>具体未完成项</th><th style="width:24%;">当前处理方式</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>坐标与路线测量</strong></td><td>7 处候选点位缺少公开精确坐标节点；两条推荐路线的分段步行距离与耗时未经实地测量</td><td>数据库严格保持为空，界面不编造坐标和估算分钟数</td></tr>
+          <tr><td><strong>坐标与步行测量</strong></td><td>7 处候选点位缺少公开精确坐标节点；单街分段步行距离与耗时未经实地测量</td><td>数据库严格保持为空，界面不编造坐标和估算分钟数</td></tr>
+          <tr><td><strong>课程原始路线偏离</strong></td><td>已取消推荐路线、路线章与路线筛选，改为仅西向东单向沿街漫游（东段待后续，禁换向倒退或循环）</td><td>已在决策记录中保留原始课程要求与风险说明，不记为已验收推荐路线</td></tr>
           <tr><td><strong>线下档案核查</strong></td><td>32 号与 47 号门牌归属争议缺《东城区地名志》原件对照；个别院落旧门牌边界与文创社营业时间待查</td><td>存在归属争议的 32 号不进入图鉴；其余争议点位底注灰色免责声明</td></tr>
           <tr><td><strong>实拍图与音频</strong></td><td>大部分院落缺少已登记授权实拍照片；本期未录制讲解音频</td><td>实拍图位统一以无字纯色矩形占位；不做录音播放，保留文字讲解稿</td></tr>
-          <tr><td><strong>安卓模拟器验收</strong></td><td>尚未在 Pixel 9a 模拟器完成冷启动、飞行模式、权限拒绝、持久化、导出分享与 APK 体积实测</td><td>第 3–4 天按集成与系统测试计划逐项执行并回填真实记录</td></tr>
-          <tr><td><strong>单元测试执行</strong></td><td>6 份 Jest 测试文件已编写，尚未在正常终端完成实际运行</td><td>在本地开发终端执行并补录结果</td></tr>
+          <tr><td><strong>安卓模拟器验收</strong></td><td>重启前已验证 Release 飞行模式首页（但为旧 UI）；最新版冷启动、飞行模式全流程、权限拒绝、持久化、导出分享与 APK 体积待测</td><td>待按集成与系统测试计划对最新版逐项执行并回填真实记录</td></tr>
+          <tr><td><strong>单元测试执行</strong></td><td>Jest 测试文件已编写，尚未在当前轮次执行</td><td>在本地开发终端以 <code>--runInBand</code> 串行执行并补录结果</td></tr>
         </tbody>
       </table>
 

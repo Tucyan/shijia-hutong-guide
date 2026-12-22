@@ -17,10 +17,10 @@
 ## 3. 原生能力、隐私与降级规范
 
 - **语音播报（`FUNC-AUDIO-01` · 本期已裁剪不做，[ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md) 2026-12-22 续记）**：当前无录音素材且无真机环境，本期**取消录音文件播放与界面音频按钮**，保留 `audio_script` 文字讲解稿可读；`seed.sql` 兼容保留 `audio_kind='recorded_audio'`、`audio_path=NULL`（`schema.sql` `DEFAULT` 仍为 `'tts_script'`，暂不改动）。
-- **图鉴数据集与实拍占位**：`app/src/data/hutongPreviewData.ts` 保留 15 条 `HUTONG_SPOTS` 供地图参照，并导出 `DISPLAY_SPOTS: HutongSpot[]` 与 `isDisplaySpot(id: string): boolean` 严格限定为调研表 `verified` 的 10 处点位（`P001/002/003/004/006/007/011/012/013/014`）；图鉴每点配备独立矢量图标（`SpotEmblemIcon`），实拍图位统一采用无字纯色矩形（`SpotPhotoPlaceholder`，点击放大预览）。
+- **图鉴数据集、单向漫游与实拍占位（[ADR-006](../01-research/adr-006-free-roam-cancel-routes-filters.md)）**：`app/src/data/hutongPreviewData.ts` 保留 15 条 `HUTONG_SPOTS` 供地图参照及原有类型/路线兼容，并导出 `DISPLAY_SPOTS: HutongSpot[]` 与 `isDisplaySpot(id: string): boolean` 严格限定为调研表 `verified` 的 10 处点位（`P001/002/003/004/006/007/011/012/013/014`，**含 47/45/11 号，不含 42 号**）；`app/src/integration/freeRoam.ts` 待按最终口径收敛为**仅西向东单向沿街漫游（东段资料不全待后续，不允许换向倒退或循环）**。UI 层面取消推荐路线、路线章与路线筛选；图鉴每点各独立设计矢量图标（`SpotEmblemIcon`）、支持**原地展开/收起故事无需打卡**，实拍图位统一采用无字纯色矩形（`SpotPhotoPlaceholder`，点击放大预览）。
 - **体素资产与原生模块**：项目内原生能力通过 Kotlin 包 `ShijiaNativePackage` 提供（`ShijiaSqliteModule` / `ShijiaMediaModule` / `ShijiaVoxelWebViewManager`），零新增第三方 Maven/npm 原生依赖。`ShijiaVoxelWebView` 加载 `file:///android_asset/web3d/index.html` 并拦截外网请求（返回 403），加载失败/WebGL 异常/8 秒超时自动降级至 `VoxelFallback2D`。
 - **拍照、相册与导出（`FUNC-STAMP-01` / `FUNC-JOURNAL-01`）**：通过 `ShijiaMedia` 动态调用 `CAMERA` / `FileProvider` / `ACTION_GET_CONTENT` / `MediaStore` / `ClipboardManager` 实现拍照、相册选图、私有沙盒保存、复制文案与 `captureAndExportView` 保存/系统分享。拍照前展示活态社区与未成年人隐私提醒，照片仅存本地沙盒。
 - **安卓验证边界**：无真机，课程期安卓验证与演示**仅使用模拟器（AVD `Pixel_9a`）**；Web 预览仅用于 UI 调优，不能替代模拟器验收。
-- **UI 与无障碍**：**5 个核心页面（主页 / 图鉴 / 手记 / 漫游中 / 手记导出页）** 共用宣纸米白/青灰砖瓦/朱漆门红主题变量，状态同时用文字表达；检查常见竖屏（360×800~412×915）、空态、加载、错误重试与图片单次兜底。
+- **UI 与无障碍**：**5 个核心页面（主页 / 图鉴 / 手记 / 漫游中 / 手记导出页）** 全局共用轻治愈小游戏风宣纸米白/青灰砖瓦/朱漆门红主题变量，状态同时用文字表达；检查常见竖屏（360×800~412×915）、空态、加载、错误重试与图片单次兜底。
 - **UI 浏览器预览（不侵入安卓工程）**：`app/` 提供独立 `vite.config.ts` / `index.html` / `src/main.web.tsx`（`react-native-web` + `vite` 仅放 `devDependencies`，不改动 `android/`、`metro.config.js`、`babel.config.js` 或 `index.js`），通过 `npm run web` 热更新预览共用 `src/` 组件与 `react-native-svg` 资产。**Web 预览仅用于调 UI/交互，不能替代安卓真机或 `Pixel_9a` 模拟器验收**（SQLite、相机、`view-shot`、录音播报 `FUNC-AUDIO-01`、WebGL 3D `IT-09` 均以安卓实测为准）。
 - **阶段检查**：未实施的扩展明确标明，按 [验收清单](../04-process/quality-gates.md) 留证，不以静态草图或降级演示代替运行态验收。
