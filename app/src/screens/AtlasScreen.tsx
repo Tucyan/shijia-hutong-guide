@@ -291,10 +291,7 @@ export function AtlasScreen({
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: Math.max(insets.bottom, 16) + 90 },
-        ]}
+        contentContainerStyle={styles.content}
       >
         {/* 青灰木框地点收集进度横幅（无成就章/其它收藏品） */}
         <View style={styles.banner}>
@@ -810,6 +807,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
+    paddingBottom: 16,
     paddingHorizontal: 14,
     paddingTop: 4,
     gap: 12,
@@ -1025,15 +1023,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   bottomBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     paddingHorizontal: 14,
-    paddingTop: 10,
-    backgroundColor: 'rgba(250, 247, 237, 0.97)',
-    borderTopWidth: 1.5,
-    borderTopColor: COLORS.paperEdge,
+    paddingTop: 8,
     flexDirection: 'row',
     gap: 10,
   },

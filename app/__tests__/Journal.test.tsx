@@ -445,6 +445,26 @@ describe('JournalScreen', () => {
 });
 
 describe('JournalExportScreen', () => {
+  test('未关联院落的分享图不自动盖上博物馆门牌', () => {
+    let renderer!: ReactTestRenderer.ReactTestRenderer;
+    act(() => {
+      renderer = ReactTestRenderer.create(
+        <JournalExportScreen
+          entry={createSampleEntry({ poiIds: [], body: '树影落在墙上' })}
+          onBack={jest.fn()}
+          onUpdateEntry={jest.fn()}
+          onNotify={jest.fn()}
+        />,
+      );
+    });
+
+    expect(collectText(renderer)).not.toContain('24号 · 博物馆');
+    act(() => {
+      findPressableByLabel(renderer, '切换拍立得手账模板').props.onPress();
+    });
+    expect(collectText(renderer)).not.toContain('24号 · 博物馆');
+  });
+
   test('提供两套 3:4 模板、真实配图预览、贴纸更新且无原型提示', () => {
     const onUpdateEntry = jest.fn();
     let renderer!: ReactTestRenderer.ReactTestRenderer;

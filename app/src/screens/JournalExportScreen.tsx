@@ -38,7 +38,6 @@ import {
   filterDisplayPoiIds,
   formatDateDot,
   getDisplaySpotById,
-  getDisplaySpots,
   getEntryPrimaryPhotoUri,
   normalizeTemplateId,
   toggleStickerSelection,
@@ -99,11 +98,7 @@ export function JournalExportScreen({
     [entry.poiIds],
   );
 
-  const displaySpots = useMemo(() => getDisplaySpots(), []);
-  const primarySpot =
-    linkedSpots[0] ??
-    displaySpots.find(s => s.id === 'H01-P011') ??
-    displaySpots[0];
+  const primarySpot = linkedSpots[0];
   const accent = primarySpot
     ? STAMP_COLOR_MAP[primarySpot.stampColor]
     : COLORS.vermilion;
@@ -191,12 +186,7 @@ export function JournalExportScreen({
     }
   };
 
-  const routeDots =
-    linkedSpots.length >= 2
-      ? linkedSpots.slice(0, 5)
-      : primarySpot
-      ? [primarySpot]
-      : [];
+  const routeDots = linkedSpots.slice(0, 5);
 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
@@ -209,19 +199,11 @@ export function JournalExportScreen({
             <BackArrowIcon size={20} />
           </TactileIconBtn>
         }
-        right={
-          <View style={styles.pxBadge}>
-            <Text style={styles.pxBadgeText}>{JOURNAL_EXPORT_ASPECT_RATIO}</Text>
-          </View>
-        }
       />
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: Math.max(insets.bottom, 16) + 86 },
-        ]}>
+        contentContainerStyle={styles.content}>
         {/* 两套精致 3:4 模板切换 */}
         <View style={styles.segmented}>
           {JOURNAL_TEMPLATE_OPTIONS.map(t => {
@@ -231,18 +213,12 @@ export function JournalExportScreen({
                 key={t.id}
                 accessibilityRole="button"
                 accessibilityLabel={`切换${t.label}模板`}
+                accessibilityState={{ selected: active }}
                 onPress={() => selectTemplate(t.id)}
                 style={[styles.segBtn, active && styles.segBtnActive]}>
                 <Text
                   style={[styles.segText, active && styles.segTextActive]}>
                   {t.label}
-                </Text>
-                <Text
-                  style={[
-                    styles.segSub,
-                    active && styles.segSubActive,
-                  ]}>
-                  {t.subtitle}
                 </Text>
               </Pressable>
             );
@@ -449,26 +425,21 @@ export function JournalExportScreen({
                   {/* 经过院落轨迹 + 贴纸印章行 */}
                   <View style={styles.editorialMetaBand}>
                     <View style={styles.routeTrackBox}>
-                      {routeDots.length > 0 ? (
+                      {routeDots.length > 1 ? (
                         <View>
                           <Svg width="100%" height={18} viewBox="0 0 220 18">
-                            {routeDots.length > 1 ? (
-                              <Line
-                                x1="14"
-                                y1="9"
-                                x2="206"
-                                y2="9"
-                                stroke={COLORS.slateRoof}
-                                strokeWidth={1.6}
-                                strokeDasharray="4 3"
-                              />
-                            ) : null}
+                            <Line
+                              x1="14"
+                              y1="9"
+                              x2="206"
+                              y2="9"
+                              stroke={COLORS.slateRoof}
+                              strokeWidth={1.6}
+                              strokeDasharray="4 3"
+                            />
                             {routeDots.map((spot, idx) => {
                               const cx =
-                                routeDots.length === 1
-                                  ? 110
-                                  : 14 +
-                                    (idx * 192) / (routeDots.length - 1);
+                                14 + (idx * 192) / (routeDots.length - 1);
                               const isLast = idx === routeDots.length - 1;
                               return (
                                 <Circle
@@ -561,19 +532,7 @@ export function JournalExportScreen({
 
         {/* 分享文案预览 */}
         <View style={styles.copyCard}>
-          <View style={styles.copyHead}>
-            <Text style={styles.trayLabel}>分享文案预览</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="复制文案预览"
-              hitSlop={8}
-              disabled={busyAction !== null}
-              onPress={handleCopy}>
-              <Text style={styles.copyLink}>
-                {busyAction === 'copy' ? '复制中…' : '复制文案'}
-              </Text>
-            </Pressable>
-          </View>
+          <Text style={styles.trayLabel}>分享文案预览</Text>
           <Text style={styles.copyBody}>{shareCopy}</Text>
         </View>
       </ScrollView>
@@ -662,22 +621,12 @@ const styles = StyleSheet.create({
     color: COLORS.brick,
     fontFamily: SERIF_FONT,
   },
-  pxBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    backgroundColor: '#EFE6D2',
-  },
-  pxBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.slateRoof,
-  },
   scroll: {
     flex: 1,
   },
   content: {
     paddingHorizontal: 14,
+    paddingBottom: 16,
     gap: 12,
   },
   segmented: {
@@ -691,6 +640,8 @@ const styles = StyleSheet.create({
   },
   segBtn: {
     flex: 1,
+    minHeight: 36,
+    justifyContent: 'center',
     paddingVertical: 8,
     borderRadius: 13,
     alignItems: 'center',
@@ -708,13 +659,6 @@ const styles = StyleSheet.create({
   },
   segTextActive: {
     color: COLORS.cream,
-  },
-  segSub: {
-    fontSize: 10,
-    color: COLORS.muted,
-  },
-  segSubActive: {
-    color: '#FBE5E0',
   },
   canvasStage: {
     alignItems: 'center',
@@ -1129,31 +1073,14 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 6,
   },
-  copyHead: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  copyLink: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.vermilion,
-  },
   copyBody: {
     fontSize: 12,
     lineHeight: 19,
     color: COLORS.walnut,
   },
   bottomBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     paddingHorizontal: 14,
-    paddingTop: 10,
-    backgroundColor: 'rgba(250, 247, 237, 0.96)',
-    borderTopWidth: 1,
-    borderTopColor: COLORS.line,
+    paddingTop: 8,
     flexDirection: 'row',
     gap: 8,
   },
