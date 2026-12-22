@@ -5,6 +5,7 @@ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swi
 try{
  const p=await browser.newPage({viewport:{width:1024,height:600},offline:true})
  const errors=[]
+ p.on('console',m=>{if(m.text().startsWith('boxes '))console.log(m.text())})
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await p.addInitScript(()=>{window.out=[];window.ReactNativeWebView={postMessage:s=>out.push(JSON.parse(s))}})
@@ -32,6 +33,23 @@ try{
  console.log(survey)
  assert(Math.abs(survey.porch[0]-survey.step[0])<.01)
  assert(survey.north[0]<survey.south[0]&&survey.north[1]<survey.south[1]&&survey.south[0]<survey.studio)
+ const dorm=await p.evaluate(()=>{
+  const {scene,models,places}=DATA
+  const blocks=models['union-dorm'][0]
+  const body=blocks.find(v=>v[3]>50&&v[5]>10)
+  const gate=models[places['yard-41'][0]][0]
+  const westPost=gate.find(v=>v[3]===.55&&v[4]===2.66)
+  const leaf=gate.find(v=>v[3]===.089&&v[5]===.128)
+  const items=scene.instances.filter(i=>i.assetId==='union-dorm')
+  const x=items[0].position[0]
+  return {count:items.length,start:x-body[3]/2,end:x+body[3]/2,depth:body[5],
+   roof:Math.max(...blocks.map(v=>v[1]+v[4]/2)),hotel:scene.frontages['yard-41'][0],
+   setback:westPost[2]-leaf[2],old:scene.instances.some(i=>i.assetId==='osm-44'||
+    i.assetId?.startsWith('lane-')&&i.position[0]>278&&i.position[0]<333&&i.position[2]<-8&&i.position[2]>-25)}
+ })
+ console.log(dorm)
+ assert(dorm.count===1&&!dorm.old&&dorm.start>275&&dorm.start<281&&dorm.end<dorm.hotel)
+ assert(dorm.end-dorm.start>48&&dorm.depth>12&&dorm.roof>12&&dorm.roof<14&&dorm.setback>2)
  await p.mouse.click(514,300)
  assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P003')
  await p.click('#walk')
@@ -45,13 +63,14 @@ try{
  a=await shot('fly')
  await move('e')
  assert(!a.equals(await shot('above')))
- for(let n of [59,47,45,24,22,20,11]){
+ for(let n of [59,47,45,41,24,22,20,11]){
  await p.selectOption('#jump','yard-'+n)
  await shot('gate-'+n)
+ if(n===41)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P008')
  if(n===24)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P011')
  if(n===47)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P006')
  }
- for(const key of ['seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
+ for(const key of ['dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
   await p.selectOption('#jump',key)
   await p.waitForFunction(()=>document.getElementById('info').textContent.includes('街景示意'))
   assert.equal(await p.inputValue('#jump'),key)
@@ -73,6 +92,12 @@ try{
  await p.setViewportSize({width:390,height:844})
  await p.selectOption('#jump','yard-47')
  await shot('mobile-47')
+ await p.selectOption('#jump','yard-41')
+ await shot('mobile-41')
+ const beforeHotel=await p.evaluate(()=>out.length)
+ await p.mouse.click(195,422)
+ assert((await p.evaluate(()=>out.length))>beforeHotel)
+ assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P008')
  await p.selectOption('#jump','yard-24')
  await shot('mobile')
  const beforeClick=await p.evaluate(()=>out.length)

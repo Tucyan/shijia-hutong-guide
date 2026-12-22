@@ -4,7 +4,9 @@ import {gate47} from './gate47.js'
 // are anchors. Intervening widths and setbacks are illustrative.
 export function west(data,plate,kit,rand){
  const {models,scene,places,colors}=data
+ const brickTones=data.brickTones=new Set()
  const paint=c=>colors.push('#'+c)-1
+ const brickTone=c=>{const m=paint(c);brickTones.add(m);return m}
  const [chalk,cream,iron,blue,glass,wall,brick,lemon,butter,honey,wood,green,red,pink,sky,tar]=
  'fff9e8 e1ceaf 263140 315481 48647b b8bbc0 c47155 f2e4a2 edb63c c88548 77442c 315d45 a73520 d28a93 739aba 343339'.split(' ').map(paint)
  const both=[-1,1]
@@ -258,12 +260,27 @@ export function west(data,plate,kit,rand){
   // Use a separate seed so brick variation here cannot change unrelated lane houses.
   let seed=35
   rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
-  middleStreet({scene,plate,axis,b,part,paint,sign,run,masonry,roof,windowBay,cage,planter,
-   select:n=>model=yard(n),create:(id,x,side=-1)=>{group(id,x,side,6.09);return model}})
+  middleStreet({scene,plate,axis,b,part,paint,brickTone,sign,run,masonry,roof,windowBay,cage,planter,
+   bike:(m,x,z)=>kit.tools(m[0]).bike(x,z),select:n=>model=yard(n),create:(id,x,side=-1)=>{group(id,x,side,6.09);return model}})
  }
  if(plate){middle();return}
  scene.instances=scene.instances.filter(i=>{
   if(i.assetId==='boundary'&&i.position[0]>=202&&i.position[0]<=204&&i.position[2]<0)return false
+  if(i.assetId==='lane-3'&&i.position[0]===350&&i.position[2]<0&&i.position[2]>-15){
+   // Trim only this rear roof edge where the hotel courtyard now begins.
+   const [boxes,parts]=models[i.assetId]
+   i.assetId='hotel-east-house'
+   models[i.assetId]=[boxes.flatMap(v=>{
+    const front=v[2]+v[5]/2,back=Math.max(-4.23,v[2]-v[5]/2)
+    return front<=back?[]:[[v[0],v[1],(front+back)/2,v[3],v[4],front-back,v[6],v[7]]]
+   }),parts.filter(c=>c.position[2]>-4.23)]
+  }
+  if(i.assetId==='osm-44')return false // same north-side footprint as the dorm
+  if(i.position){
+   const [u,,v]=i.position
+   if(u>260&&u<346&&v< -8&&v> -16&&/^(lane-|boundary|prop-)/.test(i.assetId))return false
+   if(u>=333&&u<=357&&v< -16&&v> -39&&/^(lane-|prop-)/.test(i.assetId))return false
+  }
   if(i.assetId==='osm-41')return false // replaced below using the full footprint
   if(i.assetId==='osm-12')return false // superseded by the H-shaped mass
   if(i.instanceId==='yard-50')return false
@@ -564,15 +581,6 @@ export function west(data,plate,kit,rand){
  kit.tools(model[0]).bike(-5.6,1)
 
  // From the café looking east. South-side local X points west.
- group('north-row',232.5)
- masonry(-9.56,9.56,3.18);roof(-9.56,9.56,3.26)
- for(let x of [-8,-5,-2,2,5,8]){
-  windowBay(x,2.12,.15,1.38,.81,wood)
-  cage(x+1,2.34,.31)
-  if(x<4)planter(x,.62)
- }
- b(0,1.25,.13,1.61,2.5,.18,red)
- for(let t of both)part('lantern',t*.91,2.5,.52,.66)
  group('south-row',226.5,1,5.04)
  b(10.75,1.84,-1.8,31.5,3.68,3.61,wall)
  b(10.75,.33,.01,31.5,.65,.13,2);roof(-5,26.5,3.74)
@@ -600,8 +608,7 @@ export function west(data,plate,kit,rand){
  masonry(-37,-24,3.2);roof(-37,-24,3.25)
  // OSM way 636389240 has no number. Its long axis agrees with the marked block.
  // Use the midpoint of its north edge, not the label or vertex mean.
- for(const [id,s,x,width,depth] of [['flats-north',-1,237,25,7.22],
-   ['flats-west',1,213,29,7.22],['residential-east',1,262.865,48.57,12.28]]){
+ for(const [id,s,x,width,depth] of [['flats-west',1,213,29,7.22],['residential-east',1,262.865,48.57,12.28]]){
   group(id,x,s,12)
   if(id==='flats-west'){
    Object.assign(scene.instances.at(-1),{position:[213,0,6.72],yawDeg:180})

@@ -1,6 +1,8 @@
+import {westOfDorm} from './dormWest.js'
+import {dormitory,hotelX,courtOffset} from './dormitory.js'
 // FUNC-VOXEL-01. Viewer coordinates: +x is right when facing a facade.
 // At the museum +x therefore points WEST. Only the street skin is replaced.
-export function middleStreet({scene,plate,axis,b,part,paint,sign,run,masonry,roof,windowBay,cage,planter,select,create}){
+export function middleStreet({scene,plate,axis,b,part,paint,brickTone,sign,run,masonry,roof,windowBay,cage,planter,select,create,bike}){
  if(plate&&![22,24,41].includes(plate))return
  const [cream,red,wine,jade,blue,gold,wood,dark,iron,glass,ash,white,rose,leaf]=
  'eee8d9 b73321 722524 20634f 23528b edbc63 996038 261f21 424b56 324953 929da6 f6edd6 c8564b 69783d'.split(' ').map(paint)
@@ -284,41 +286,89 @@ export function middleStreet({scene,plate,axis,b,part,paint,sign,run,masonry,roo
  }
  function hotel(){
   cut(41,-4.59)
-  const brown=paint('624a42'),cap=paint('702e29'),brick=paint('983e32')
-  masonry(-9.5,-1.69,2.42,brown,0,.41)
-  b(-5.6,2.47,-.14,7.82,.18,.64,cap)
-  // Visible red-brick return beneath the projecting enclosed balcony.
-  masonry(-9.5,-3.15,6.24,brick,-2.14,2.45)
-  for(const u of [-8.33,-5.86])windowBay(u,4.21,-2.06,1.63,1.77,iron,2)
-  b(-3.13,4.21,-1.76,.075,1.66,.78,glass)
-  b(-4.14,4.56,-1.76,1.97,3.35,.79,cream)
-  windowBay(-4.14,4.21,-1.34,1.96,1.66,iron,3)
-  b(-6.32,6.28,-3.32,6.46,.13,2.62,iron)
-  b(0,.023,-.21,4.29,.057,1.53,10)
-  for(const t of sides){
-   const x=t*1.86
-   b(x,1.39,-.38,.56,2.78,1.09,brown)
-   for(let j=0;j<3;j++)b(x,2.63+j*.105,-.38,.69-j*.061,.109,1.22-j*.079,cap)
-   b(t*.786,1.09,-.833,1.563,2.18,.108,dark)
-   for(let j=0;j<13;j++){
-    const h=2.58-.36*(j/12)**2
-    b(t*(.067+j*.12),h/2,-.764,.114,h,.081,wood,.74+j%3*.046)
+  const brown=brickTone('70544a'),cap=paint('702e29')
+  if(!plate){
+   // Keep the existing courtyard intact and clear of the dorm's east gable.
+   const rear=select(41)
+   for(const v of rear[0])v[0]+=courtOffset
+   for(const v of rear[1])v.position[0]+=courtOffset
+   const [z,angle]=axis(hotelX)
+   scene.frontages['yard-41']=[hotelX,0,z-6.09]
+   scene.instances.find(i=>i.instanceId==='yard-41').yawDeg=angle
+  }
+  const oak=paint('633f30'),sand=brickTone('977867'),bronze=paint('382b28')
+  function pier(x,z,w,d){
+   b(x,1.33,z,w,2.66,d,brown)
+   for(let t of sides){
+    b(x+t*(w/2-.042),1.33,z+d/2,.084,2.66,.069,oak)
+    b(x+t*w/2,1.33,z-d/2+.043,.067,2.66,.086,oak)
    }
-   for(let y of [.51,1.34,2.09])b(t*.79,y,-.713,1.59,.047,.041,dark)
-   b(t*.12,1.04,-.66,.067,.143,.09,iron)
+   for(let j=0;j<25;j++){
+    const y=.053+j*.106
+    for(let l=-1;l<=1;l++){
+     const span=w/3
+     b(x+l*span,y,z+d/2+.011,span-.009,.099,.021,brown,.93+((j+l+3)*5%7)*.033)
+    }
+    for(let t of sides)run(-d/2,d/2,.24,(u,k,a)=>b(x+t*(w/2+.013),y,z+u,.029,.098,a-.009,brown,.92+(j+k)%4*.054))
+   }
+   for(let [j,v] of [.07,.16,.26,.33,.21,.1].entries())
+    b(x,2.689+j*.081,z,w+v,.084,d+v,j===2?wine:cap,.84+j*.061)
   }
-  b(1.86,1.75,.205,.73,.615,.073,wood)
-  b(1.86,1.75,.25,.683,.563,.027,cream)
-  sign('车辆出入',1.89,1.88,.285,.66,.226,iron)
-  sign('禁止停车',1.89,1.62,.285,.66,.226,iron)
-  masonry(2.14,6.25,3.04,brown,0,4.59)
-  for(let j=0;j<4;j++)b(4.17,3.095+j*.105,-1.94,4.49,.101,5.29,14,1+j*.046)
-  for(const x of [2.79,3.52]){
-   b(x,1.81,.09,.739,1.99,.138,14)
-   b(x,1.81,.174,.61,1.83,.046,dark)
-   for(let j=-1;j<=1;j++)lattice(x,1.81+j*.586,.21,.47,.554,iron)
+  // Splayed brick return from the forward left post to the recessed leaves.
+  const back=-1.23
+  pier(-5.65,1.02,.55,.56)
+  pier(-1.965,-.94,.65,.72)
+  pier(1.99,-.71,.71,1.33)
+  run(-5.64,-1.97,.162,(u,j,d)=>{
+   const z=1.02-(u+5.65)*.534
+   b(u,1.264,z,d+.003,2.53,.344,brown)
+   b(u,2.57,z,d+.003,.149,.422,cap)
+   for(let k=0;k<17;k++)b(u,.075+k*.148,z+.18,d-.004,.141,.038,brown,.9+(j+k)%5*.042)
+  })
+  b(-5.89,1.15,.494,.18,2.3,1.22,2)
+  b(-5.89,2.36,.494,.26,.13,1.22,1)
+  b(-5.65,1.37,1.331,.26,.155,.041,wood)
+  // Forecourt stops behind the existing curb.
+  for(let j=0;j<5;j++)run(-5.45,2.35,.76,(u,k,d)=>{
+   b(u,.049,-1.016+j*.683,d-.01,.091,.675,ash,.91+(j+k)%3*.022)
+  })
+  b(.09,.074,back+.03,3.44,.064,.28,2)
+  for(const t of sides){
+   for(let j=0;j<18;j++){
+    const u=(j+.5)/18,x=t*u*1.635
+    const h=2.45+.44*(1+Math.cos(Math.PI*u))/2
+    b(x,h/2+.054,back,.089,h,.128,oak,.84+j%5*.056)
+    b(x,h+.059,back,.094,.048,.16,bronze)
+   }
+   for(const y of [.56,1.31,2.18]){
+    b(t*.819,y,back+.087,1.628,.062,.049,bronze)
+    for(let j=0;j<13;j++)b(t*(.062+j*.124),y,back+.122,.031,.032,.027,iron)
+   }
+   b(t*.027,1.49,back+.097,.041,2.86,.044,bronze)
+   b(t*.148,1.135,back+.123,.124,.158,.054,bronze)
+   for(let k of sides)b(t*.148+k*.049,1.107,back+.172,.027,.116,.037,iron)
+   b(t*.148,1.05,back+.172,.111,.027,.037,iron)
   }
-  b(3.15,.79,.143,1.65,.091,.33,14)
+  b(1.99,1.86,.031,.696,.64,.079,wood)
+  b(1.99,1.86,.081,.652,.6,.03,cream)
+  sign('车辆出入',2.018,2,.119,.619,.22,iron)
+  sign('禁止停车',2.018,1.72,.119,.619,.22,iron)
+  // The guardroom window wraps around its projecting corner.
+  masonry(2.35,6.25,3.04,sand,-.59,4)
+  for(let j=0;j<4;j++)b(4.17,3.095+j*.105,-1.73,4.49,.101,5.69,14,1+j*.046)
+  b(4.215,.48,.03,1.865,.96,1.352,sand)
+  b(4.215,1.978,.048,1.85,2.17,1.275,bronze)
+  for(let y of [.96,2.94])b(4.214,y,.086,2.029,.112,1.47,14)
+  for(let t of sides){
+   const u=4.215+t*.455
+   b(u,1.944,.693,.749,1.72,.061,cream,.75)
+   for(let j=-1;j<=1;j++)lattice(u,1.944+j*.55,.746,.64,.533,bronze)
+   b(4.215+t*.943,1.944,.049,.062,1.72,1.03,cream,.75)
+   for(let j=-3;j<=3;j++)b(4.215+t*.989,1.944,.05+j*.148,.046,1.72,.034,bronze)
+   for(let j=-1;j<=1;j++)b(4.215+t*.989,1.944+j*.55,.05,.046,.042,1.077,bronze)
+   b(4.215+t*.927,.48,.68,.079,.96,.078,oak)
+  }
+  b(6.18,1.5,-.297,.14,3.0,.65,sand)
   b(7.83,1.43,-.19,3.16,2.86,.41,ash)
   for(let j=0;j<6;j++){
    b(6.6+j*.49,2.53,.026,.31,.101,.034,iron)
@@ -326,10 +376,13 @@ export function middleStreet({scene,plate,axis,b,part,paint,sign,run,masonry,roo
   }
   for(let x of [6.82,7.69])b(x,1.83,.153,.8,.74,.34,iron)
   for(let j=0;j<3;j++)b(6.51+j*.09,.8,.133,.076,1.6,.088,2)
-  planter(-7.85,.54)
+  planter(-6.68,.6)
+  planter(6.99,.65)
  }
  if(!plate||plate===41)hotel()
  if(plate)return
+ dormitory({create,b,paint,brickTone,part,run,planter,bike})
+ westOfDorm({create,b,paint,part,run,masonry,roof,planter,bike})
  scene.instances=scene.instances.filter(i=>{
   if(!i.position)return true
   const [x,,z]=i.position

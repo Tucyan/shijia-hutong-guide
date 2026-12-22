@@ -22,6 +22,15 @@ export function gate47({model,b,run,paint,sign,masonry,roof,cage,planter,plate})
  b(6.67,1.32,-1.8,4.72,2.64,3.6,ash)
  b(6.67,.27,0,4.72,.54,.11,2)
  roof(4.31,9.03,2.72)
+ if(!plate){
+  for(const x of [5.26,7.62]){
+   b(x,1.92,.084,1.1,.87,.123,red)
+   b(x,1.92,.16,.975,.783,.046,shadow)
+   for(let j=-3;j<=3;j++)b(x+j*.137,1.92,.203,.026,.78,.041,jade,.69)
+   for(const t of sides)b(x,1.92+t*.285,.202,.96,.027,.045,jade,.69)
+  }
+  cage(6.45,2.07,.31)
+ }
  function grille(x,y,z,w,h){
   const step=w/6
   for(let row=0;row<=Math.round(h/.024);row++){

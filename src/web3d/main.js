@@ -1,3 +1,4 @@
+import {courtOffset,hotelX} from './dormitory.js'
 import * as T from 'three'
 import {autumn} from './autumn.js'
 const plate=Number(location.hash.match(/^#plate=(\d+)/)?.[1])||0
@@ -22,12 +23,20 @@ for(let id of entries){
 }
 for(let [id,name] of [['west','西口'],['east','东口']])jump.add(new Option(name,id))
 const walks={
+ dormplan:['宿舍楼俯视',305,57,0,305,0,-9],
+ dormeast:['宿舍楼东端向西',340.45,2.25,1.15,331.4,5.42,-6.54],
+ dormwest:['宿舍楼西端向东',270.96,2.02,-.72,278.88,4.43,-6],
+ grilles:['灰砖高窗与花格罩',272.05,1.84,-2.03,266.17,2.06,-6],
+ lowgate:['小门与双层花格罩',231.52,1.83,-0.93,233.15,1.68,-6],
+ to47:['西望47号院',224.31,1.83,.61,216.61,2.24,-5.21],
+ dormface:['宿舍楼临街面',298,7.55,4.06,306,6.45,-7.8],
+ redgate:['酒店门前回望',331.14,1.64,1.56,336.35,1.5,-6],
  seniors:['35号全国妇联老年之家',398.45,1.94,2.64,399.3,2.17,-6],
  museum:['24号博物馆正面',406.65,1.93,-1.35,406.24,2.27,6],
  studio:['博物馆与文创社',404.2,2.19,-2.87,411.11,2.02,6],
  crossing:['博物馆对街俯视',404.15,24,1,404.15,0,0],
  mural:['33号与墙画',420.43,1.76,1.21,420.38,1.9,-6],
- hotel:['红墙酒店与宿舍楼东侧',288.14,1.78,-.25,285.31,1.98,-6],
+ hotel:['红墙酒店与宿舍楼东侧',hotelX+2.61,1.73,.94,hotelX+.14,1.5,-6],
  schoolwest:['小学西侧',30,2.4,2.93,37,2.79,-6],
  courts:['小学双球场',91,47,1,91,0,-25],
  turn:['丁字路口俯视',186,39,9,186,0,8],
@@ -90,7 +99,7 @@ function populate(){
  function add([boxes,parts],matrix,batch){
   for(let [x,y,z,w,h,d,m,s] of boxes){
    let mm=new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z).premultiply(matrix)
-   batch.push([mm,new T.Color(colors[m]).multiplyScalar(s*s),m])
+   batch.push([mm,new T.Color(colors[m]).multiplyScalar(s*s),DATA.brickTones.has(m)?19:m])
   }
   for(let c of parts)add(components[c.componentId],matrix.clone().multiply(transform(c.position,c.yawDeg,c.scale??1)),batch)
  }
@@ -110,7 +119,7 @@ function populate(){
  }
  // Sparse, stepped overhead service lines only over the outer pavement.
  if(!plate){
-  for(const [start,end,side] of [[24,61,1],[118,181,-1],[193,258,-1],[235,306,-1],[355,397,1],[478,540,-1],[592,657,1],[681,722,-1]]){
+  for(const [start,end,side] of [[24,61,1],[118,181,-1],[193,258,-1],[355,397,1],[478,540,-1],[592,657,1],[681,722,-1]]){
    const batch=[]
    const spans=Math.ceil((end-start)/24)
    // Keep the utility pole off the entrance to 47, with both cable spans attached.
@@ -224,10 +233,10 @@ function focus(id,notify=false){
   selected=uid;jump.value=id;setMode('fly')
   const instance=scene.instances.find(i=>i.instanceId===uid)
   const local=transform(site[uid],instance.yawDeg,1)
-  const put=(x,y,z)=>new V(x,y,z).applyMatrix4(local)
+  const put=(x,y,z)=>new V(x+(n===41?courtOffset:0),y,z).applyMatrix4(local)
   const [eye,target]={
     24:[[.87,1.83,-4.26],[-.2,1.78,-11.5]],
-    41:[[-1.78,2.22,-2.14],[.69,1.8,-11.4]],
+    41:[[-1.78,2.22,-4.79],[.69,1.8,-11.4]],
     55:[[1.66,1.69,-2.34],[.1,1.43,-6.42]],
     11:[[3.84,2.04,-4.49],[0,3.1,-13.06]]
   }[n]
@@ -247,7 +256,10 @@ function focus(id,notify=false){
    const wide=Math.max(1,1.17/camera.aspect)*(id==='yard-59'?1.23:1)
    pos.set(x-3.55*t*Math.min(1.35,wide),3.19,street(x)+(camera.aspect<.8?1.92:3.12)*t)
   }
-  if(id==='yard-24'){
+  if(id==='yard-41'){
+   pos.set(x+(camera.aspect<.8?.04:2.6),mode==='fly'?2.13:1.68,street(x)+(camera.aspect<.8?3.39:1.53))
+   aim(x,1.76,z-.8)
+  }else if(id==='yard-24'){
    pos.set(x-.35,mode==='fly'?2.11:1.68,street(x)-(camera.aspect<.8?3.46:1.61))
    aim(x-.79,2.24,z)
   }else if(id==='yard-47'){
