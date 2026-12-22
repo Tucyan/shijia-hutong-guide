@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -13,17 +13,21 @@ import { BeijingJiyiSeal } from '../components/icons/FormalHomeAssets';
 import {
   BackArrowIcon,
   CameraIcon,
-  LockedGateSilhouette,
   SearchIcon,
   SpotEmblemIcon,
   StarIcon,
 } from '../components/icons/HutongIcons';
+import { SpotPhotoPlaceholder } from '../components/SpotPhotoPlaceholder';
 import {
+  DISPLAY_SPOTS,
   EXPORT_FOOTER_TEXT,
   HUTONG_ROUTES,
-  HUTONG_SPOTS,
+  PHOTO_PRIVACY_TIP,
+  SPOT_PLACEHOLDER_COLORS,
   STAMP_DISCLAIMER_TEXT,
+  isDisplaySpot,
 } from '../data/hutongPreviewData';
+import { exportCard } from '../native/media';
 import type { HutongSpot } from '../types/models';
 import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
 
@@ -44,8 +48,14 @@ interface AtlasScreenProps {
   onNotify: (msg: string) => void;
 }
 
+function getPlaceholderColor(spotId: string): string {
+  return SPOT_PLACEHOLDER_COLORS[spotId] ?? '#B8AE9E';
+}
+
 /**
- * 2. 图鉴页（整合 POI 列表、收藏进度、路线成就章与拍照打卡）
+ * 2. 图鉴页（严格展示 10 处 verified 点位、独有矢量图案、无字纯色实拍占位与海报导出）
+ * - 打卡状态统一交由 App 层通过 onRequestCheckin 处理
+ * - 分享海报通过 ../native/media 的 exportCard(ref.current, 'share' | 'save') 截取非折叠 View
  */
 export function AtlasScreen({
   stampedIds,
@@ -60,37 +70,78 @@ export function AtlasScreen({
   const [filter, setFilter] = useState<AtlasFilter>('all');
   const [activeSpot, setActiveSpot] = useState<HutongSpot | null>(null);
   const [posterOpen, setPosterOpen] = useState(false);
+  const [exportingMode, setExportingMode] = useState<'share' | 'save' | null>(
+    null,
+  );
+  const posterRef = useRef<View | null>(null);
 
-  const progress = Math.round((stampedIds.length / HUTONG_SPOTS.length) * 100);
+  const displayStampedIds = useMemo(
+    () => stampedIds.filter(isDisplaySpot),
+    [stampedIds],
+  );
+  const displayFavoriteIds = useMemo(
+    () => favoriteIds.filter(isDisplaySpot),
+    [favoriteIds],
+  );
+
+  const progress = Math.round(
+    (displayStampedIds.length / DISPLAY_SPOTS.length) * 100,
+  );
 
   const filteredSpots = useMemo(() => {
     if (filter === 'stamped') {
-      return HUTONG_SPOTS.filter(s => stampedIds.includes(s.id));
+      return DISPLAY_SPOTS.filter(s => displayStampedIds.includes(s.id));
     }
     if (filter === 'pending') {
-      return HUTONG_SPOTS.filter(s => !stampedIds.includes(s.id));
+      return DISPLAY_SPOTS.filter(s => !displayStampedIds.includes(s.id));
     }
     if (filter === 'R01' || filter === 'R02') {
       const route = HUTONG_ROUTES.find(r => r.id === filter);
       return route
         ? route.stopIds
-            .map(id => HUTONG_SPOTS.find(s => s.id === id))
+            .filter(isDisplaySpot)
+            .map(id => DISPLAY_SPOTS.find(s => s.id === id))
             .filter((s): s is HutongSpot => Boolean(s))
-        : HUTONG_SPOTS;
+        : DISPLAY_SPOTS;
     }
-    return HUTONG_SPOTS;
-  }, [filter, stampedIds]);
+    return DISPLAY_SPOTS;
+  }, [filter, displayStampedIds]);
 
   const nextPendingSpot =
-    HUTONG_SPOTS.find(s => !stampedIds.includes(s.id)) ?? HUTONG_SPOTS[0];
+    DISPLAY_SPOTS.find(s => !displayStampedIds.includes(s.id)) ??
+    DISPLAY_SPOTS[0];
 
   const filterTabs: { id: AtlasFilter; label: string }[] = [
-    { id: 'all', label: `全部 ${HUTONG_SPOTS.length}` },
-    { id: 'stamped', label: `已亮 ${stampedIds.length}` },
-    { id: 'pending', label: `待亮 ${HUTONG_SPOTS.length - stampedIds.length}` },
+    { id: 'all', label: `全部 ${DISPLAY_SPOTS.length}` },
+    { id: 'stamped', label: `已亮 ${displayStampedIds.length}` },
+    {
+      id: 'pending',
+      label: `待亮 ${DISPLAY_SPOTS.length - displayStampedIds.length}`,
+    },
     { id: 'R01', label: '名人线' },
     { id: 'R02', label: '声音线' },
   ];
+
+  const handleExportPoster = async (mode: 'share' | 'save') => {
+    if (exportingMode !== null) {
+      return;
+    }
+    if (!posterRef.current) {
+      onNotify('海报视图尚未准备就绪，请稍后重试');
+      return;
+    }
+    try {
+      setExportingMode(mode);
+      await exportCard(posterRef.current, mode);
+      onNotify(mode === 'share' ? '已调起图鉴海报分享' : '图鉴海报已保存');
+    } catch (err) {
+      const reason =
+        err instanceof Error && err.message ? `：${err.message}` : '';
+      onNotify(`${mode === 'share' ? '分享' : '保存'}失败${reason}`);
+    } finally {
+      setExportingMode(null);
+    }
+  };
 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
@@ -119,7 +170,7 @@ export function AtlasScreen({
           styles.content,
           { paddingBottom: Math.max(insets.bottom, 16) + 84 },
         ]}>
-        {/* 青灰深色成就横幅（呼应 05-game-stamps.jpg + 白文印） */}
+        {/* 青灰深色成就横幅 */}
         <View style={styles.banner}>
           <View style={styles.bannerLeft}>
             <Text style={styles.bannerTitle}>史家胡同集章志</Text>
@@ -131,8 +182,8 @@ export function AtlasScreen({
             <View style={styles.bannerMetaRow}>
               <StarIcon size={14} filled />
               <Text style={styles.bannerSub}>
-                已点亮 {stampedIds.length} / {HUTONG_SPOTS.length} · 收藏{' '}
-                {favoriteIds.length}
+                已点亮 {displayStampedIds.length} / {DISPLAY_SPOTS.length} · 收藏{' '}
+                {displayFavoriteIds.length}
               </Text>
             </View>
           </View>
@@ -142,10 +193,12 @@ export function AtlasScreen({
         {/* 路线成就章 */}
         <View style={styles.routeBadgeRow}>
           {HUTONG_ROUTES.map(route => {
-            const doneCount = route.stopIds.filter(id =>
-              stampedIds.includes(id),
+            const validStopIds = route.stopIds.filter(isDisplaySpot);
+            const doneCount = validStopIds.filter(id =>
+              displayStampedIds.includes(id),
             ).length;
-            const complete = doneCount === route.stopIds.length;
+            const complete =
+              validStopIds.length > 0 && doneCount === validStopIds.length;
             return (
               <Pressable
                 key={route.id}
@@ -161,7 +214,7 @@ export function AtlasScreen({
                       styles.routeBadgeCount,
                       complete && { color: COLORS.pine },
                     ]}>
-                    {doneCount}/{route.stopIds.length}
+                    {doneCount}/{validStopIds.length}
                   </Text>
                 </View>
                 <Text style={styles.routeBadgeHint}>
@@ -196,47 +249,67 @@ export function AtlasScreen({
           })}
         </ScrollView>
 
-        {/* 3 列原创矢量印章木框网格 */}
+        {/* 2 列 × 5 行精致风物卡片网格（独有矢量徽章 + 无字纯色实拍占位块） */}
         <View style={styles.woodFrame}>
           <View style={styles.grid}>
             {filteredSpots.map(spot => {
-              const done = stampedIds.includes(spot.id);
+              const done = displayStampedIds.includes(spot.id);
               const tint = STAMP_COLOR_MAP[spot.stampColor];
               return (
-                <Pressable
+                <View
                   key={spot.id}
-                  onPress={() => setActiveSpot(spot)}
-                  style={({ pressed }) => [
+                  style={[
                     styles.cell,
                     done
                       ? { borderColor: COLORS.gold, backgroundColor: '#FFFDF5' }
                       : styles.cellLocked,
-                    pressed && styles.cellPressed,
                   ]}>
-                  {done ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${spot.houseNumber} ${spot.name} ${
+                      done ? '已点亮' : '未点亮'
+                    }`}
+                    onPress={() => setActiveSpot(spot)}
+                    style={({ pressed }) => [
+                      styles.cellHeaderPress,
+                      pressed && styles.cellPressed,
+                    ]}>
                     <SpotEmblemIcon
+                      spotId={spot.id}
                       motif={spot.motif}
                       color={spot.stampColor}
-                      size={52}
+                      size={62}
+                      lit={done}
                     />
-                  ) : (
-                    <LockedGateSilhouette size={46} />
-                  )}
-                  <Text
-                    style={[styles.cellLabel, done && { color: tint }]}
-                    numberOfLines={1}>
-                    {spot.houseNumber.replace('号', '')}{' '}
-                    {done ? spot.shortLabel : ''}
-                  </Text>
-                  {!done ? (
-                    <Text style={styles.cellSub} numberOfLines={1}>
-                      {spot.shortLabel}
+                    <Text
+                      style={[styles.cellLabel, done && { color: tint }]}
+                      numberOfLines={1}>
+                      {spot.houseNumber} · {spot.shortLabel}
                     </Text>
-                  ) : null}
-                </Pressable>
+                    <Text
+                      style={[
+                        styles.cellStatus,
+                        done && { color: COLORS.pine },
+                      ]}>
+                      {done ? '已点亮' : '待打卡'}
+                    </Text>
+                  </Pressable>
+
+                  {/* 实拍图无字纯色矩形占位（点击放大） */}
+                  <SpotPhotoPlaceholder
+                    color={getPlaceholderColor(spot.id)}
+                    spotTitle={`${spot.houseNumber} · ${spot.name}`}
+                    height={38}
+                    borderRadius={7}
+                    testID={`atlas-placeholder-${spot.id}`}
+                  />
+                </View>
               );
             })}
           </View>
+          {filteredSpots.length === 0 ? (
+            <Text style={styles.emptyText}>当前筛选下暂无院落</Text>
+          ) : null}
         </View>
 
         <Text style={styles.disclaimer}>{STAMP_DISCLAIMER_TEXT}</Text>
@@ -279,11 +352,13 @@ export function AtlasScreen({
               <>
                 <View style={styles.spotSheetHead}>
                   <SpotEmblemIcon
+                    spotId={activeSpot.id}
                     motif={activeSpot.motif}
                     color={activeSpot.stampColor}
-                    size={54}
+                    size={58}
+                    lit={displayStampedIds.includes(activeSpot.id)}
                   />
-                  <View style={{ flex: 1, gap: 2 }}>
+                  <View style={styles.spotSheetTitleWrap}>
                     <Text style={styles.spotSheetTitle}>
                       {activeSpot.houseNumber} · {activeSpot.name}
                     </Text>
@@ -292,6 +367,24 @@ export function AtlasScreen({
                     </Text>
                   </View>
                 </View>
+
+                <SpotPhotoPlaceholder
+                  color={getPlaceholderColor(activeSpot.id)}
+                  spotTitle={`${activeSpot.houseNumber} · ${activeSpot.name}`}
+                  height={92}
+                  showCaption
+                  borderRadius={10}
+                  testID="atlas-modal-placeholder"
+                />
+
+                {activeSpot.visitTip ? (
+                  <View style={styles.tipBox}>
+                    <Text style={styles.tipHead}>参观提示</Text>
+                    <Text style={styles.tipText}>{activeSpot.visitTip}</Text>
+                  </View>
+                ) : null}
+
+                <Text style={styles.privacyHint}>{PHOTO_PRIVACY_TIP}</Text>
 
                 <View style={styles.spotSheetBtns}>
                   <Pressable
@@ -312,7 +405,7 @@ export function AtlasScreen({
                     }}>
                     <CameraIcon size={15} color={COLORS.cream} />
                     <Text style={styles.primaryActionText}>
-                      {stampedIds.includes(activeSpot.id)
+                      {displayStampedIds.includes(activeSpot.id)
                         ? '再次打卡'
                         : '拍照打卡'}
                     </Text>
@@ -324,7 +417,7 @@ export function AtlasScreen({
         </Pressable>
       </Modal>
 
-      {/* 图鉴长图导出预览 */}
+      {/* 图鉴分享海报弹窗（非折叠 View，调用 exportCard 导出） */}
       <Modal
         visible={posterOpen}
         transparent
@@ -334,45 +427,127 @@ export function AtlasScreen({
           style={styles.modalBackdrop}
           onPress={() => setPosterOpen(false)}>
           <Pressable style={styles.posterCard} onPress={() => {}}>
-            <Text style={styles.posterHead}>史家胡同 · 集章图鉴长图预览</Text>
-            <View style={styles.posterCanvas}>
-              <View style={styles.posterMiniGrid}>
-                {HUTONG_SPOTS.slice(0, 15).map(s => {
-                  const done = stampedIds.includes(s.id);
+            <View style={styles.posterTopRow}>
+              <Text style={styles.posterHead}>集章图鉴海报</Text>
+              <Pressable
+                hitSlop={10}
+                accessibilityLabel="关闭海报预览"
+                onPress={() => setPosterOpen(false)}>
+                <Text style={styles.posterClose}>×</Text>
+              </Pressable>
+            </View>
+
+            {/* collapsable={false} 保障安卓端 ViewShot 完整截取 */}
+            <View
+              ref={posterRef}
+              collapsable={false}
+              testID="atlas-poster-canvas"
+              style={styles.posterCanvas}>
+              <View style={styles.posterBanner}>
+                <View style={styles.posterBannerText}>
+                  <Text style={styles.posterBrand}>史家胡同 · 漫游志</Text>
+                  <Text style={styles.posterSub}>
+                    十处核验风物 · 西起东四南大街
+                  </Text>
+                </View>
+                <BeijingJiyiSeal size={42} variant="baiwen" />
+              </View>
+
+              <View style={styles.posterProgressWrap}>
+                <View style={styles.posterProgressTrack}>
+                  <View
+                    style={[
+                      styles.posterProgressFill,
+                      { width: `${progress}%` },
+                    ]}
+                  />
+                </View>
+                <Text style={styles.posterCount}>
+                  已收集 {displayStampedIds.length} / {DISPLAY_SPOTS.length}{' '}
+                  枚原创电子章
+                </Text>
+              </View>
+
+              <View style={styles.posterGrid}>
+                {DISPLAY_SPOTS.map(s => {
+                  const done = displayStampedIds.includes(s.id);
                   return (
                     <View
                       key={s.id}
                       style={[
-                        styles.posterDot,
-                        done && {
-                          backgroundColor: STAMP_COLOR_MAP[s.stampColor],
-                          borderColor: STAMP_COLOR_MAP[s.stampColor],
-                        },
+                        styles.posterItem,
+                        done && styles.posterItemDone,
                       ]}>
+                      <SpotEmblemIcon
+                        spotId={s.id}
+                        motif={s.motif}
+                        color={s.stampColor}
+                        size={38}
+                        lit={done}
+                      />
                       <Text
                         style={[
-                          styles.posterDotText,
-                          done && { color: COLORS.cream },
-                        ]}>
-                        {done ? s.stampWord.slice(0, 1) : '·'}
+                          styles.posterItemLabel,
+                          done && { color: STAMP_COLOR_MAP[s.stampColor] },
+                        ]}
+                        numberOfLines={1}>
+                        {s.houseNumber}
                       </Text>
                     </View>
                   );
                 })}
               </View>
-              <Text style={styles.posterCount}>
-                已收集 {stampedIds.length} / {HUTONG_SPOTS.length} 枚原创电子章
-              </Text>
-              <Text style={styles.posterFoot}>{EXPORT_FOOTER_TEXT}</Text>
+
+              <View style={styles.posterRouteSummary}>
+                {HUTONG_ROUTES.map(route => {
+                  const validIds = route.stopIds.filter(isDisplaySpot);
+                  const doneCount = validIds.filter(id =>
+                    displayStampedIds.includes(id),
+                  ).length;
+                  return (
+                    <Text key={route.id} style={styles.posterRouteText}>
+                      {route.title} {doneCount}/{validIds.length}
+                    </Text>
+                  );
+                })}
+              </View>
+
+              <View style={styles.posterFootWrap}>
+                <Text style={styles.posterFoot}>{STAMP_DISCLAIMER_TEXT}</Text>
+                <Text style={styles.posterFoot}>{EXPORT_FOOTER_TEXT}</Text>
+              </View>
             </View>
-            <Pressable
-              style={styles.primaryAction}
-              onPress={() => {
-                setPosterOpen(false);
-                onNotify('原型模式：真机将通过 ViewShot 导出高清图鉴长图');
-              }}>
-              <Text style={styles.primaryActionText}>保存长图（原型示意）</Text>
-            </Pressable>
+
+            <View style={styles.posterActions}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={exportingMode !== null}
+                style={[
+                  styles.secondaryAction,
+                  exportingMode !== null && styles.disabledBtn,
+                ]}
+                onPress={() => {
+                  handleExportPoster('save');
+                }}>
+                <Text style={styles.secondaryActionText}>
+                  {exportingMode === 'save' ? '保存中…' : '保存海报'}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={exportingMode !== null}
+                style={[
+                  styles.primaryAction,
+                  exportingMode !== null && styles.disabledBtn,
+                ]}
+                onPress={() => {
+                  handleExportPoster('share');
+                }}>
+                <Text style={styles.primaryActionText}>
+                  {exportingMode === 'share' ? '导出中…' : '分享海报'}
+                </Text>
+              </Pressable>
+            </View>
           </Pressable>
         </Pressable>
       </Modal>
@@ -498,7 +673,7 @@ const styles = StyleSheet.create({
     paddingRight: 4,
   },
   filterPill: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 16,
     backgroundColor: COLORS.cream,
@@ -531,32 +706,39 @@ const styles = StyleSheet.create({
     rowGap: 10,
   },
   cell: {
-    width: '31.5%',
-    aspectRatio: 0.9,
-    borderRadius: 12,
+    width: '48.6%',
+    borderRadius: 14,
     borderWidth: 1.5,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
+    padding: 9,
+    gap: 8,
   },
   cellLocked: {
     borderStyle: 'dashed',
     borderColor: '#CFC4AF',
     backgroundColor: '#F3ECE0',
   },
+  cellHeaderPress: {
+    alignItems: 'center',
+    gap: 3,
+  },
   cellPressed: {
     transform: [{ scale: 0.97 }],
   },
   cellLabel: {
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: '700',
-    color: '#8D8377',
+    color: '#6E6458',
   },
-  cellSub: {
-    fontSize: 10,
-    color: '#A19686',
+  cellStatus: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    color: '#9B907E',
+  },
+  emptyText: {
+    textAlign: 'center',
+    fontSize: 13,
+    color: COLORS.muted,
+    paddingVertical: 24,
   },
   disclaimer: {
     fontSize: 11,
@@ -578,7 +760,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   primaryAction: {
-    flex: 1.35,
+    flex: 1.25,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -612,27 +794,34 @@ const styles = StyleSheet.create({
   actionPressed: {
     transform: [{ translateY: 1 }],
   },
+  disabledBtn: {
+    opacity: 0.6,
+  },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(36, 30, 24, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    padding: 18,
   },
   modalCard: {
     width: '100%',
-    maxWidth: 340,
+    maxWidth: 356,
     backgroundColor: COLORS.cream,
     borderRadius: 18,
     padding: 16,
     borderWidth: 1.5,
     borderColor: COLORS.line,
-    gap: 14,
+    gap: 12,
   },
   spotSheetHead: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+  },
+  spotSheetTitleWrap: {
+    flex: 1,
+    gap: 3,
   },
   spotSheetTitle: {
     fontSize: 15,
@@ -643,66 +832,163 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: COLORS.muted,
   },
+  tipBox: {
+    backgroundColor: '#F3ECE0',
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.slateRoof,
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    gap: 2,
+  },
+  tipHead: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+  },
+  tipText: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: COLORS.brick,
+  },
+  privacyHint: {
+    fontSize: 11,
+    lineHeight: 16,
+    color: COLORS.muted,
+  },
   spotSheetBtns: {
     flexDirection: 'row',
     gap: 10,
   },
   posterCard: {
     width: '100%',
-    maxWidth: 320,
+    maxWidth: 344,
     backgroundColor: COLORS.cream,
     borderRadius: 18,
-    padding: 16,
+    padding: 14,
     borderWidth: 1.5,
     borderColor: COLORS.line,
     gap: 12,
   },
+  posterTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   posterHead: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
     color: COLORS.brick,
-    textAlign: 'center',
     fontFamily: SERIF_FONT,
+  },
+  posterClose: {
+    fontSize: 22,
+    lineHeight: 22,
+    color: COLORS.muted,
+    paddingHorizontal: 4,
   },
   posterCanvas: {
     backgroundColor: COLORS.paper,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.line,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#C4A882',
     padding: 14,
     gap: 10,
-    alignItems: 'center',
   },
-  posterMiniGrid: {
-    width: '100%',
+  posterBanner: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  posterDot: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1.2,
-    borderColor: '#CFC4AF',
-    backgroundColor: '#EFE8D8',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    backgroundColor: COLORS.brick,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
-  posterDotText: {
-    fontSize: 14,
+  posterBannerText: {
+    flex: 1,
+    gap: 2,
+  },
+  posterBrand: {
+    fontSize: 15,
     fontWeight: '700',
-    color: '#A19686',
+    color: COLORS.cream,
     fontFamily: SERIF_FONT,
   },
+  posterSub: {
+    fontSize: 10.5,
+    color: '#E7DEC9',
+  },
+  posterProgressWrap: {
+    gap: 5,
+  },
+  posterProgressTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#E5DCC8',
+    overflow: 'hidden',
+  },
+  posterProgressFill: {
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: COLORS.vermilion,
+  },
   posterCount: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '700',
     color: COLORS.brick,
+    textAlign: 'center',
+  },
+  posterGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 6,
+  },
+  posterItem: {
+    width: '18.6%',
+    alignItems: 'center',
+    paddingVertical: 5,
+    paddingHorizontal: 2,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E0D6C1',
+    backgroundColor: '#F3ECE0',
+    gap: 2,
+  },
+  posterItemDone: {
+    borderColor: COLORS.gold,
+    backgroundColor: '#FFFDF5',
+  },
+  posterItemLabel: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: '#8D8377',
+  },
+  posterRouteSummary: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingVertical: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: COLORS.line,
+  },
+  posterRouteText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.slateRoof,
+  },
+  posterFootWrap: {
+    alignItems: 'center',
+    gap: 2,
   },
   posterFoot: {
-    fontSize: 10.5,
+    fontSize: 9.5,
     color: COLORS.muted,
+    textAlign: 'center',
+  },
+  posterActions: {
+    flexDirection: 'row',
+    gap: 10,
   },
 });

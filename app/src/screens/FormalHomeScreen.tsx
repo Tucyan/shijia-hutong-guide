@@ -24,8 +24,11 @@ import {
   TujianColorIcon,
 } from '../components/icons/FormalHomeAssets';
 import {
+  DISPLAY_SPOTS,
   HOME_SPOTS,
+  HUTONG_ROUTES,
   MAP_WORLD,
+  isDisplaySpot,
   type HutongSpot,
 } from '../data/hutongPreviewData';
 import { COLORS } from '../theme/tokens';
@@ -35,7 +38,7 @@ const SERIF_FONT =
     ? 'Songti SC, STSong, Noto Serif CJK SC, SimSun, serif'
     : 'serif';
 
-const TOTAL_DISPLAY_COUNT = 15;
+const TOTAL_DISPLAY_COUNT = DISPLAY_SPOTS.length;
 const HALL_Y = HOME_SPOTS.find(spot => spot.motif === 'church')!.mapNode!.y;
 const MIN_ZOOM_FLOOR = 0.76;
 const MAX_ZOOM = 2.4;
@@ -199,6 +202,8 @@ export function FormalHomeScreen({
   });
   const [camera, setCamera] = useState({ x: 40, y: 980, scale: 0.85 });
   const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
+  const [activeRouteId, setActiveRouteId] = useState<'R01' | 'R02' | null>(null);
+  const [routeBarOpen, setRouteBarOpen] = useState(false);
   const [popupHeight, setPopupHeight] = useState(156);
 
   const velRef = useRef({ vx: 0, vy: 0 });
@@ -229,12 +234,26 @@ export function FormalHomeScreen({
     return { visW: c.visW, visH: c.visH };
   }, [camera, viewport]);
 
+  const displayStampedIds = useMemo(
+    () => stampedIds.filter(isDisplaySpot),
+    [stampedIds],
+  );
+
   const selectedSpot: HutongSpot | null = useMemo(
-    () => HOME_SPOTS.find(s => s.id === selectedSpotId) ?? null,
+    () => DISPLAY_SPOTS.find(s => s.id === selectedSpotId) ?? null,
     [selectedSpotId],
   );
 
-  const progressRatio = Math.min(1, stampedIds.length / TOTAL_DISPLAY_COUNT);
+  const handleSelectSpot = useCallback((spotId: string) => {
+    if (isDisplaySpot(spotId)) {
+      setSelectedSpotId(spotId);
+    }
+  }, []);
+
+  const progressRatio = Math.min(
+    1,
+    displayStampedIds.length / TOTAL_DISPLAY_COUNT,
+  );
 
   const stopLoop = useCallback(() => {
     if (rafRef.current != null) {
@@ -423,15 +442,17 @@ export function FormalHomeScreen({
     if (!focusedSpotId) {
       return;
     }
-    const target = HOME_SPOTS.find(s => s.id === focusedSpotId);
+    const target = DISPLAY_SPOTS.find(s => s.id === focusedSpotId);
     if (target) {
-      setSelectedSpotId(target.id);
       if (target.mapNode) {
+        setSelectedSpotId(target.id);
         handleMiniMapJump(target.mapNode.x, target.mapNode.y);
+      } else {
+        onOpenStory(target);
       }
     }
     onFocusHandled?.();
-  }, [focusedSpotId, handleMiniMapJump, onFocusHandled]);
+  }, [focusedSpotId, handleMiniMapJump, onFocusHandled, onOpenStory]);
 
   const compact = viewport.width < 385 || viewport.height < 720;
   const topPad = Math.max(insets.top, 12);
@@ -479,7 +500,8 @@ export function FormalHomeScreen({
       {/* 全屏细长比例 2.5D 建筑矢量地图（支持单指拖动、双指缩放、摇杆与小地图漫游） */}
       <HutongVectorMap
         selectedSpotId={selectedSpotId}
-        onSelectSpot={setSelectedSpotId}
+        activeRouteId={activeRouteId}
+        onSelectSpot={handleSelectSpot}
         playerX={player.x}
         playerY={player.y}
         scale={camera.scale}
@@ -512,7 +534,7 @@ export function FormalHomeScreen({
         <View style={[styles.floating, styles.leftStack, compact && styles.narrowStack]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`打开胡同图鉴，当前进度 ${stampedIds.length}/${TOTAL_DISPLAY_COUNT}`}
+            accessibilityLabel={`打开胡同图鉴，当前进度 ${displayStampedIds.length}/${TOTAL_DISPLAY_COUNT}`}
             hitSlop={6}
             onPress={onOpenAtlas}
             style={({ pressed }) => [
@@ -565,7 +587,67 @@ export function FormalHomeScreen({
               style={[styles.quickPillBtn, compact && styles.smallPill]}>
               <Text style={styles.quickPillText}>搜索</Text>
             </Pressable>
+            <View style={styles.quickPillSep} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="切换路线高亮"
+              hitSlop={4}
+              onPress={() => setRouteBarOpen(open => !open)}
+              style={[styles.quickPillBtn, compact && styles.smallPill]}>
+              <Text
+                style={[
+                  styles.quickPillText,
+                  (routeBarOpen || activeRouteId !== null) && {
+                    color: COLORS.vermilion,
+                  },
+                ]}>
+                路线
+              </Text>
+            </Pressable>
           </View>
+          {routeBarOpen ? (
+            <View style={styles.routePopRow}>
+              <Pressable
+                onPress={() => setActiveRouteId(null)}
+                style={[
+                  styles.routePopChip,
+                  activeRouteId === null && styles.routePopChipActive,
+                ]}>
+                <Text
+                  style={[
+                    styles.routePopText,
+                    activeRouteId === null && styles.routePopTextActive,
+                  ]}>
+                  全览
+                </Text>
+              </Pressable>
+              {HUTONG_ROUTES.map(r => {
+                const active = activeRouteId === r.id;
+                return (
+                  <Pressable
+                    key={r.id}
+                    onPress={() => setActiveRouteId(active ? null : r.id)}
+                    style={[
+                      styles.routePopChip,
+                      active && {
+                        backgroundColor:
+                          r.id === 'R02' ? COLORS.pine : COLORS.vermilion,
+                        borderColor:
+                          r.id === 'R02' ? COLORS.pine : COLORS.vermilionDeep,
+                      },
+                    ]}>
+                    <Text
+                      style={[
+                        styles.routePopText,
+                        active && styles.routePopTextActive,
+                      ]}>
+                      {r.id === 'R01' ? '名人' : '声音'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.rightStack}>
@@ -691,11 +773,12 @@ export function FormalHomeScreen({
               onPress={() => onRequestCheckin(selectedSpot)}
               style={({ pressed }) => [
                 styles.stampActionBtn,
-                stampedIds.includes(selectedSpot.id) && styles.stampActionDone,
+                displayStampedIds.includes(selectedSpot.id) &&
+                  styles.stampActionDone,
                 pressed && styles.stampActionPressed,
               ]}>
               <Text style={styles.stampActionText}>
-                {stampedIds.includes(selectedSpot.id) ? '已打卡' : '打卡'}
+                {displayStampedIds.includes(selectedSpot.id) ? '已打卡' : '打卡'}
               </Text>
             </Pressable>
           </View>
@@ -883,6 +966,31 @@ const styles = StyleSheet.create({
     width: 1,
     height: 11,
     backgroundColor: '#D6CCB9',
+  },
+  routePopRow: {
+    marginTop: 5,
+    flexDirection: 'row',
+    gap: 4,
+  },
+  routePopChip: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 10,
+    backgroundColor: COLORS.paper,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+  },
+  routePopChipActive: {
+    backgroundColor: COLORS.slateRoof,
+    borderColor: COLORS.slateRoof,
+  },
+  routePopText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: COLORS.muted,
+  },
+  routePopTextActive: {
+    color: COLORS.cream,
   },
   rightStack: {
     width: 46,

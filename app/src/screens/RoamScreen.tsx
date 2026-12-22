@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -12,18 +13,21 @@ import Svg, {
   Ellipse,
   G,
   Line,
-  Path,
   Polygon,
   Rect,
   Text as SvgText,
 } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackArrowIcon, SpeakerIcon } from '../components/icons/HutongIcons';
+import { BackArrowIcon } from '../components/icons/HutongIcons';
+import { VoxelErrorBoundary } from '../components/VoxelErrorBoundary';
 import {
+  DISPLAY_SPOTS,
   HUTONG_ROUTES,
-  HUTONG_SPOTS,
+  PHOTO_PRIVACY_TIP,
   VOXEL_DISCLAIMER_TEXT,
+  isDisplaySpot,
 } from '../data/hutongPreviewData';
+import { VoxelView } from '../native/VoxelView';
 import type { HutongSpot } from '../types/models';
 import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
 
@@ -44,7 +48,7 @@ interface RoamScreenProps {
   onChangeRoute: (routeId: 'R01' | 'R02') => void;
 }
 
-/** 等距体素风胡同示意地块（无汽车、黄叶秋景、呼应 03-game-voxel.jpg） */
+/** 等距体素风胡同示意地块（2.5D 降级视图 · 无汽车、黄叶秋景） */
 function VoxelDioramaSvg({
   zone,
   selectedId,
@@ -113,7 +117,6 @@ function VoxelDioramaSvg({
         <Polygon points="160,130 218,98 270,126 212,158" fill="#2E4E52" stroke={COLORS.walnut} strokeWidth={1.3} />
         <Polygon points="160,130 212,158 212,172 160,144" fill="#D9CEBB" stroke={COLORS.walnut} strokeWidth={1} />
         <Polygon points="212,158 270,126 270,140 212,172" fill="#C4B8A4" stroke={COLORS.walnut} strokeWidth={1} />
-        {/* 朱漆大门与庭院暖灯 */}
         <Polygon points="196,151 208,158 208,170 196,163" fill={COLORS.vermilion} stroke={COLORS.walnut} strokeWidth={1} />
         <Circle cx="218" cy="134" r="4" fill={COLORS.ginkgoGold} fillOpacity={0.9} />
       </G>
@@ -126,7 +129,7 @@ function VoxelDioramaSvg({
         <Polygon points="266,129 278,136 278,144 266,137" fill={COLORS.vermilion} />
       </G>
 
-      {/* 秋景银杏黄冠为主 + 少量绿色（符合秋景规范） */}
+      {/* 秋景银杏黄冠为主 + 少量绿色 */}
       <G>
         <Circle cx="110" cy="84" r="13" fill="#EBB24A" stroke="#9B6E18" strokeWidth={1} />
         <Circle cx="118" cy="76" r="10" fill="#F4CA6E" />
@@ -136,7 +139,7 @@ function VoxelDioramaSvg({
         <Circle cx="308" cy="138" r="11" fill="#E5A63B" stroke="#9B6E18" strokeWidth={1} />
       </G>
 
-      {/* 街边自行车示意（保留自行车，无汽车） */}
+      {/* 街边自行车示意（无汽车） */}
       <G stroke={COLORS.walnut} strokeWidth={1.1} fill="none">
         <Circle cx="222" cy="176" r="3" />
         <Circle cx="230" cy="172" r="3" />
@@ -184,7 +187,10 @@ function VoxelDioramaSvg({
 }
 
 /**
- * 4. 漫游中页（体素 3D 沙盘 / 2.5D 降级示意 + 路线引导 + 录音文件播报降级）
+ * 4. 漫游中页（2.5D 示意降级视图 + 离线体素 3D 沙盘入口 + 路线导览）
+ * - 使用原生组契约：import { VoxelView } from '../native/VoxelView'（props: { spotId, onClose }）
+ * - 通过 VoxelErrorBoundary 捕获异常并自动降级回 2.5D 等距矢量沙盘
+ * - 已移除音频播放按钮，直接呈现核准参观提示与隐私礼仪
  */
 export function RoamScreen({
   initialSpotId,
@@ -200,28 +206,61 @@ export function RoamScreen({
   const activeRoute =
     HUTONG_ROUTES.find(r => r.id === routeId) ?? HUTONG_ROUTES[1];
 
-  const [zone, setZone] = useState<CameraZone>('all');
-  const [viewMode, setViewMode] = useState<'3d' | '2.5d'>('2.5d');
-  const [spotId, setSpotId] = useState<string>(
-    initialSpotId ?? activeRoute.stopIds[0] ?? 'H01-P011',
+  const activeStopIds = useMemo(
+    () => activeRoute.stopIds.filter(isDisplaySpot),
+    [activeRoute],
   );
-  const [audioExpanded, setAudioExpanded] = useState(false);
+
+  const displayStampedIds = useMemo(
+    () => stampedIds.filter(isDisplaySpot),
+    [stampedIds],
+  );
+
+  const resolvedInitialSpotId =
+    initialSpotId && isDisplaySpot(initialSpotId)
+      ? initialSpotId
+      : activeStopIds[0] ?? DISPLAY_SPOTS[0].id;
+
+  const [zone, setZone] = useState<CameraZone>('all');
+  const [voxelOpen, setVoxelOpen] = useState(false);
+  const [voxelFallbackMsg, setVoxelFallbackMsg] = useState<string | null>(null);
+  const [spotId, setSpotId] = useState<string>(resolvedInitialSpotId);
 
   const selectedSpot = useMemo(
-    () => HUTONG_SPOTS.find(s => s.id === spotId) ?? HUTONG_SPOTS[10],
+    () =>
+      DISPLAY_SPOTS.find(s => s.id === spotId) ??
+      DISPLAY_SPOTS.find(s => s.id === 'H01-P011') ??
+      DISPLAY_SPOTS[0],
     [spotId],
   );
 
-  const routeIdx = activeRoute.stopIds.indexOf(selectedSpot.id);
-  const isStamped = stampedIds.includes(selectedSpot.id);
+  const routeIdx = activeStopIds.indexOf(selectedSpot.id);
+  const isStamped = displayStampedIds.includes(selectedSpot.id);
   const accent = STAMP_COLOR_MAP[selectedSpot.stampColor];
 
   const stepRoute = (delta: number) => {
-    const list = activeRoute.stopIds;
-    const cur = list.indexOf(selectedSpot.id);
-    const nextIdx = cur === -1 ? 0 : (cur + delta + list.length) % list.length;
-    setSpotId(list[nextIdx]);
+    if (activeStopIds.length === 0) {
+      return;
+    }
+    const cur = activeStopIds.indexOf(selectedSpot.id);
+    const nextIdx =
+      cur === -1 ? 0 : (cur + delta + activeStopIds.length) % activeStopIds.length;
+    setSpotId(activeStopIds[nextIdx]);
   };
+
+  const handleOpenVoxel = useCallback(() => {
+    setVoxelFallbackMsg(null);
+    setVoxelOpen(true);
+  }, []);
+
+  const handleCloseVoxel = useCallback(() => {
+    setVoxelOpen(false);
+  }, []);
+
+  const handleVoxelError = useCallback(() => {
+    setVoxelOpen(false);
+    setVoxelFallbackMsg('离线 3D 沙盘暂不可用，已自动切换为 2.5D 等距示意视图。');
+  }, []);
 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
@@ -240,11 +279,11 @@ export function RoamScreen({
         </View>
 
         <Pressable
-          onPress={() => setViewMode(m => (m === '3d' ? '2.5d' : '3d'))}
+          accessibilityRole="button"
+          accessibilityLabel="打开离线 3D 沙盘"
+          onPress={handleOpenVoxel}
           style={styles.modeBtn}>
-          <Text style={styles.modeBtnText}>
-            {viewMode === '3d' ? '3D' : '2.5D'}
-          </Text>
+          <Text style={styles.modeBtnText}>3D 沙盘</Text>
         </Pressable>
       </View>
 
@@ -258,12 +297,15 @@ export function RoamScreen({
         <View style={styles.routeSwitchRow}>
           {HUTONG_ROUTES.map(r => {
             const active = r.id === activeRoute.id;
+            const validIds = r.stopIds.filter(isDisplaySpot);
             return (
               <Pressable
                 key={r.id}
                 onPress={() => {
                   onChangeRoute(r.id);
-                  setSpotId(r.stopIds[0]);
+                  if (validIds.length > 0) {
+                    setSpotId(validIds[0]);
+                  }
                 }}
                 style={[styles.routeChip, active && styles.routeChipActive]}>
                 <Text
@@ -271,26 +313,78 @@ export function RoamScreen({
                     styles.routeChipText,
                     active && styles.routeChipTextActive,
                   ]}>
-                  {r.title}
+                  {r.title}（{validIds.length}站）
                 </Text>
               </Pressable>
             );
           })}
         </View>
 
-        {/* 体素示意沙盘画布 */}
+        {/* 路线站点进度条（严格西 → 东） */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.stopStrip}>
+          {activeStopIds.map((id, idx) => {
+            const stop = DISPLAY_SPOTS.find(s => s.id === id);
+            if (!stop) {
+              return null;
+            }
+            const selected = stop.id === selectedSpot.id;
+            const done = displayStampedIds.includes(stop.id);
+            return (
+              <Pressable
+                key={stop.id}
+                onPress={() => setSpotId(stop.id)}
+                style={[
+                  styles.stopPill,
+                  done && styles.stopPillDone,
+                  selected && styles.stopPillActive,
+                ]}>
+                <Text
+                  style={[
+                    styles.stopPillText,
+                    done && !selected && { color: COLORS.pine },
+                    selected && styles.stopPillTextActive,
+                  ]}>
+                  {idx + 1}.{stop.houseNumber}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {voxelFallbackMsg ? (
+          <View style={styles.fallbackNotice}>
+            <Text style={styles.fallbackNoticeText}>{voxelFallbackMsg}</Text>
+          </View>
+        ) : null}
+
+        {/* 2.5D 等距示意沙盘画布（降级默认视图 + 3D 入口） */}
         <View style={styles.stageCard}>
-          <VoxelDioramaSvg zone={zone} selectedId={selectedSpot.id} onPick={setSpotId} />
-          <View style={styles.stageNote}>
+          <VoxelDioramaSvg
+            zone={zone}
+            selectedId={selectedSpot.id}
+            onPick={id => {
+              if (isDisplaySpot(id)) {
+                setSpotId(id);
+              }
+            }}
+          />
+          <View style={styles.stageFooter}>
             <Text style={styles.stageNoteText}>
-              {viewMode === '3d'
-                ? '安卓端将载入 dist-web3d 离线 Three.js 沙盘'
-                : '当前为 2.5D 等距矢量降级视图（WebGL 不可用时自动切换）'}
+              当前为 2.5D 等距矢量降级视图（无 WebGL 时自动保底）
             </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={handleOpenVoxel}
+              style={styles.voxelEntryBtn}>
+              <Text style={styles.voxelEntryText}>进入 3D</Text>
+            </Pressable>
           </View>
         </View>
 
-        {/* 视角段切换（呼应 03-game-voxel.jpg） */}
+        {/* 视角段切换 */}
         <View style={styles.zoneWrap}>
           {(
             [
@@ -324,55 +418,47 @@ export function RoamScreen({
           </View>
         ) : null}
 
-        {/* 底部选中院落与录音播报卡片 */}
+        {/* 底部选中院落与参观/隐私提示卡片（无音频按钮） */}
         <View style={styles.dockCard}>
           <View style={styles.dockHead}>
             <View style={[styles.dot, { backgroundColor: accent }]} />
-            <View style={{ flex: 1 }}>
+            <View style={styles.dockTitleWrap}>
               <Text style={styles.dockTitle}>
                 已选中：{selectedSpot.houseNumber} · {selectedSpot.name}
               </Text>
               <Text style={styles.dockSub}>
                 {routeIdx >= 0
-                  ? `${activeRoute.title} 第 ${routeIdx + 1}/${activeRoute.stopIds.length} 站`
+                  ? `${activeRoute.title} 第 ${routeIdx + 1}/${activeStopIds.length} 站`
                   : selectedSpot.tagline}
               </Text>
             </View>
           </View>
 
-          {/* 录音文件播报条（诚实降级） */}
-          <Pressable
-            onPress={() => setAudioExpanded(p => !p)}
-            style={styles.audioBar}>
-            <SpeakerIcon size={16} color={COLORS.slateRoof} />
-            <Text style={styles.audioBarText} numberOfLines={1}>
-              {selectedSpot.hasAudio
-                ? '播放录音讲解'
-                : '录音播报（暂无随包录音，点击读文字讲稿）'}
-            </Text>
-          </Pressable>
-
-          {audioExpanded ? (
-            <View style={styles.scriptBox}>
-              <Text style={styles.scriptText}>{selectedSpot.audioScript}</Text>
+          {selectedSpot.visitTip ? (
+            <View style={styles.tipBox}>
+              <Text style={styles.tipHead}>参观提示</Text>
+              <Text style={styles.tipText}>{selectedSpot.visitTip}</Text>
             </View>
           ) : null}
 
+          <Text style={styles.privacyText}>{PHOTO_PRIVACY_TIP}</Text>
+
           <View style={styles.actionRow}>
-            <Pressable
-              style={styles.stepBtn}
-              onPress={() => stepRoute(-1)}>
+            <Pressable style={styles.stepBtn} onPress={() => stepRoute(-1)}>
               <Text style={styles.stepBtnText}>上一站</Text>
             </Pressable>
             <Pressable
               style={styles.primaryBtn}
               onPress={() => onOpenStory(selectedSpot)}>
-              <Text style={styles.primaryBtnText}>去看看</Text>
+              <Text style={styles.primaryBtnText}>查看介绍</Text>
             </Pressable>
             <Pressable
               style={[
                 styles.stepBtn,
-                isStamped && { borderColor: COLORS.pine, backgroundColor: '#F1F7F2' },
+                isStamped && {
+                  borderColor: COLORS.pine,
+                  backgroundColor: '#F1F7F2',
+                },
               ]}
               onPress={() => onRequestCheckin(selectedSpot)}>
               <Text
@@ -389,6 +475,34 @@ export function RoamScreen({
           </View>
         </View>
       </ScrollView>
+
+      {/* 原生离线体素 3D 入口（带错误边界自动降级回 2.5D） */}
+      <Modal
+        visible={voxelOpen}
+        animationType="fade"
+        onRequestClose={handleCloseVoxel}>
+        <View style={styles.voxelModalRoot}>
+          <VoxelErrorBoundary
+            onError={handleVoxelError}
+            fallback={
+              <View style={styles.voxelFallbackScreen}>
+                <Text style={styles.voxelFallbackTitle}>
+                  离线 3D 沙盘暂不可用
+                </Text>
+                <Text style={styles.voxelFallbackBody}>
+                  已准备 2.5D 等距矢量示意视图，点击返回即可继续漫游。
+                </Text>
+                <Pressable
+                  style={styles.voxelFallbackBtn}
+                  onPress={handleVoxelError}>
+                  <Text style={styles.voxelFallbackBtnText}>返回 2.5D 视图</Text>
+                </Pressable>
+              </View>
+            }>
+            <VoxelView spotId={selectedSpot.id} onClose={handleCloseVoxel} />
+          </VoxelErrorBoundary>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -435,13 +549,13 @@ const styles = StyleSheet.create({
     color: COLORS.brick,
   },
   modeBtn: {
-    minWidth: 46,
+    minWidth: 64,
     height: 38,
     borderRadius: 12,
     backgroundColor: COLORS.slateRoof,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
   },
   modeBtnText: {
     color: COLORS.cream,
@@ -450,7 +564,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 14,
-    gap: 12,
+    gap: 10,
   },
   routeSwitchRow: {
     flexDirection: 'row',
@@ -458,7 +572,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   routeChip: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
     backgroundColor: COLORS.cream,
@@ -470,12 +584,52 @@ const styles = StyleSheet.create({
     borderColor: COLORS.vermilionDeep,
   },
   routeChipText: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '600',
     color: COLORS.muted,
   },
   routeChipTextActive: {
     color: COLORS.cream,
+  },
+  stopStrip: {
+    gap: 6,
+    paddingHorizontal: 2,
+  },
+  stopPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    backgroundColor: COLORS.cream,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+  },
+  stopPillDone: {
+    borderColor: COLORS.pine,
+    backgroundColor: '#F1F7F2',
+  },
+  stopPillActive: {
+    backgroundColor: COLORS.slateRoof,
+    borderColor: COLORS.slateRoof,
+  },
+  stopPillText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.muted,
+  },
+  stopPillTextActive: {
+    color: COLORS.cream,
+  },
+  fallbackNotice: {
+    backgroundColor: '#F3ECE0',
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.ochre,
+    borderRadius: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  fallbackNoticeText: {
+    fontSize: 11.5,
+    color: COLORS.brick,
   },
   stageCard: {
     borderRadius: 20,
@@ -484,15 +638,30 @@ const styles = StyleSheet.create({
     backgroundColor: '#F4ECDC',
     overflow: 'hidden',
   },
-  stageNote: {
+  stageFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
     backgroundColor: 'rgba(36, 44, 44, 0.08)',
     paddingVertical: 6,
     paddingHorizontal: 12,
   },
   stageNoteText: {
+    flex: 1,
     fontSize: 10.5,
     color: COLORS.brick,
-    textAlign: 'center',
+  },
+  voxelEntryBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+    backgroundColor: COLORS.slateRoof,
+  },
+  voxelEntryText: {
+    color: COLORS.cream,
+    fontSize: 11,
+    fontWeight: '700',
   },
   zoneWrap: {
     alignSelf: 'center',
@@ -543,6 +712,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  dockTitleWrap: {
+    flex: 1,
+    gap: 2,
+  },
   dot: {
     width: 10,
     height: 10,
@@ -558,35 +731,29 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.muted,
   },
-  audioBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: COLORS.paper,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  audioBarText: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.slateRoof,
-  },
-  scriptBox: {
+  tipBox: {
     backgroundColor: '#F3ECE0',
     borderLeftWidth: 3,
     borderLeftColor: COLORS.slateRoof,
     borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 8,
+    gap: 2,
   },
-  scriptText: {
-    fontSize: 12.5,
-    lineHeight: 19,
-    color: COLORS.walnut,
+  tipHead: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+  },
+  tipText: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: COLORS.brick,
+  },
+  privacyText: {
+    fontSize: 11,
+    lineHeight: 16,
+    color: COLORS.muted,
   },
   actionRow: {
     flexDirection: 'row',
@@ -618,6 +785,41 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     color: COLORS.cream,
     fontSize: 13,
+    fontWeight: '700',
+  },
+  voxelModalRoot: {
+    flex: 1,
+    backgroundColor: '#F4ECDC',
+  },
+  voxelFallbackScreen: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    gap: 12,
+  },
+  voxelFallbackTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+  },
+  voxelFallbackBody: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: COLORS.muted,
+    textAlign: 'center',
+  },
+  voxelFallbackBtn: {
+    marginTop: 4,
+    backgroundColor: COLORS.vermilion,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 20,
+  },
+  voxelFallbackBtnText: {
+    color: COLORS.cream,
+    fontSize: 13.5,
     fontWeight: '700',
   },
 });
