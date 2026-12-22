@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -59,9 +59,20 @@ const SERIF_FONT =
     ? 'Songti SC, STSong, Noto Serif CJK SC, SimSun, serif'
     : 'serif';
 
+export interface JournalDraftSeed {
+  key: number;
+  photoUri: string;
+  poiId?: string | null;
+  title?: string;
+  source?: 'camera' | 'album';
+}
+
 interface JournalScreenProps {
   entries: JournalEntry[];
   stampedIds: string[];
+  /** 可选：从体素拍照预览「写入手记」预填的新手记草稿 */
+  initialDraftSeed?: JournalDraftSeed | null;
+  onInitialDraftConsumed?: () => void;
   onBack: () => void;
   onSaveEntry: (entry: JournalEntry) => void;
   onDeleteEntry: (entryId: string) => void;
@@ -75,6 +86,8 @@ interface JournalScreenProps {
 export function JournalScreen({
   entries,
   stampedIds,
+  initialDraftSeed = null,
+  onInitialDraftConsumed,
   onBack,
   onSaveEntry,
   onDeleteEntry,
@@ -102,6 +115,49 @@ export function JournalScreen({
   );
   const [draftPhotoBroken, setDraftPhotoBroken] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<JournalEntry | null>(null);
+  const consumedSeedKeyRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!initialDraftSeed || consumedSeedKeyRef.current === initialDraftSeed.key) {
+      return;
+    }
+    consumedSeedKeyRef.current = initialDraftSeed.key;
+    const validPoiIds =
+      initialDraftSeed.poiId &&
+      filterDisplayPoiIds([initialDraftSeed.poiId]).length > 0
+        ? [initialDraftSeed.poiId]
+        : [];
+    const baseDraft = createEmptyJournalDraft(validPoiIds);
+    const trimmedUri = initialDraftSeed.photoUri.trim();
+    const nextDraft: JournalEntryExtended = trimmedUri
+      ? {
+          ...withEntryPhoto(
+            baseDraft,
+            trimmedUri,
+            initialDraftSeed.source ?? 'camera',
+          ),
+          title: initialDraftSeed.title ?? '',
+          poiIds: validPoiIds,
+          photos: [
+            {
+              uri: trimmedUri,
+              source: initialDraftSeed.source ?? 'camera',
+              poiId: validPoiIds[0] ?? null,
+            },
+          ],
+        }
+      : {
+          ...baseDraft,
+          title: initialDraftSeed.title ?? '',
+          poiIds: validPoiIds,
+        };
+    setErrorMsg('');
+    setPhotoError('');
+    setDraftPhotoBroken(false);
+    setIsEditingExisting(false);
+    setDraft(nextDraft);
+    onInitialDraftConsumed?.();
+  }, [initialDraftSeed, onInitialDraftConsumed]);
 
   const visibleEntries = useMemo(
     () => filterJournalEntries(entries, searchQuery),

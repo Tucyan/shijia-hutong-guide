@@ -53,6 +53,8 @@ type AtlasFilter = 'all' | 'stamped' | 'pending';
 interface AtlasScreenProps {
   stampedIds: string[];
   favoriteIds: string[];
+  /** 从体素世界内打开时为 true：所有打卡入口须回到街景拍照验证，不可绕过 */
+  requireVoxelPhoto?: boolean;
   onBack: () => void;
   onOpenSearch: () => void;
   onOpenStory: (spot: HutongSpot) => void;
@@ -74,6 +76,7 @@ function getPlaceholderColor(spotId: string): string {
 export function AtlasScreen({
   stampedIds,
   favoriteIds,
+  requireVoxelPhoto = false,
   onBack,
   onOpenSearch,
   onRequestCheckin,
@@ -369,7 +372,7 @@ export function AtlasScreen({
           { paddingBottom: Math.max(insets.bottom, 12) },
         ]}>
         <GameButton
-          label="拍照点亮印章"
+          label={requireVoxelPhoto ? '回街景拍照打卡' : '拍照点亮印章'}
           variant="vermilion"
           disabled={!nextPendingSpot}
           icon={<CameraIcon size={16} color={COLORS.cream} />}
@@ -542,7 +545,11 @@ export function AtlasScreen({
                       color={COLORS.muted}
                     />
                   </View>
-                  <Text style={styles.privacyHint}>{PHOTO_PRIVACY_TIP}</Text>
+                  <Text style={styles.privacyHint}>
+                    {requireVoxelPhoto
+                      ? '体素内打卡须回到街景对准拍照验证，命中后方可落章。'
+                      : PHOTO_PRIVACY_TIP}
+                  </Text>
                 </View>
 
                 <View style={styles.spotSheetBtns}>
@@ -554,8 +561,14 @@ export function AtlasScreen({
                     style={styles.sheetSideBtn}
                   />
                   <GameButton
-                    label={activeIsLit ? '再次打卡' : '拍照打卡'}
-                    variant={activeIsLit ? 'pine' : 'vermilion'}
+                    label={
+                      requireVoxelPhoto
+                        ? '去拍照验证'
+                        : activeIsLit
+                        ? '再次打卡'
+                        : '拍照打卡'
+                    }
+                    variant={activeIsLit && !requireVoxelPhoto ? 'pine' : 'vermilion'}
                     compact
                     icon={<CameraIcon size={15} color={COLORS.cream} />}
                     onPress={() => {

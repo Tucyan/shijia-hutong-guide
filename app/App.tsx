@@ -34,11 +34,19 @@ import {
 import { AtlasScreen } from './src/screens/AtlasScreen';
 import {
   FormalHomeScreen,
+  roamProgressToPlayerY,
   type HomeRoamSnapshot,
 } from './src/screens/FormalHomeScreen';
 import { JournalExportScreen } from './src/screens/JournalExportScreen';
-import { JournalScreen } from './src/screens/JournalScreen';
-import { RoamScreen } from './src/screens/RoamScreen';
+import {
+  JournalScreen,
+  type JournalDraftSeed,
+} from './src/screens/JournalScreen';
+import {
+  RoamScreen,
+  type StoryOpenOptions,
+  type VoxelCaptureTrigger,
+} from './src/screens/RoamScreen';
 import { COLORS } from './src/theme/tokens';
 import type {
   AppScreen,
@@ -122,9 +130,20 @@ function AppShell() {
   const [screen, setScreen] = useState<AppScreen>('home');
   const [roamSpotId, setRoamSpotId] = useState<string | null>(null);
   const [roamStartProgress, setRoamStartProgress] = useState<number>(0);
+  const latestRoamProgressRef = useRef<number>(0);
   const [homeSnapshot, setHomeSnapshot] = useState<HomeRoamSnapshot | null>(
     null,
   );
+  /** 体素世界内直达的叠加页（保持 RoamScreen 挂载，返回保留位置与同一份 SQLite 进度） */
+  const [voxelOverlay, setVoxelOverlay] = useState<
+    'none' | 'atlas' | 'journal' | 'export'
+  >('none');
+  const [voxelCaptureTrigger, setVoxelCaptureTrigger] =
+    useState<VoxelCaptureTrigger | null>(null);
+  const [voxelJournalSeed, setVoxelJournalSeed] =
+    useState<JournalDraftSeed | null>(null);
+  const captureTriggerSeqRef = useRef(0);
+  const journalSeedSeqRef = useRef(0);
   const [focusedHomeSpotId, setFocusedHomeSpotId] = useState<string | null>(
     null,
   );
@@ -136,6 +155,9 @@ function AppShell() {
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [storySpot, setStorySpot] = useState<HutongSpot | null>(null);
+  const [storyFromVoxel, setStoryFromVoxel] = useState<boolean>(false);
+  const [storyShowAudioPlaceholder, setStoryShowAudioPlaceholder] =
+    useState<boolean>(false);
   const [checkinSpot, setCheckinSpot] = useState<HutongSpot | null>(null);
 
   const [toast, setToast] = useState<string | null>(null);
@@ -185,16 +207,30 @@ function AppShell() {
   );
 
   const handleOpenStory = useCallback(
-    (spot: HutongSpot) => {
+    (spot: HutongSpot, options?: StoryOpenOptions) => {
       const valid = resolveDisplaySpot(spot);
       if (!valid) {
         notify('该院落暂未纳入核验图鉴范围');
         return;
       }
+      const inVoxel = Boolean(options?.fromVoxel || screen === 'roam');
+      setStoryFromVoxel(inVoxel);
+      setStoryShowAudioPlaceholder(Boolean(options?.showAudioPlaceholder));
       setStorySpot(valid);
     },
-    [resolveDisplaySpot, notify],
+    [resolveDisplaySpot, notify, screen],
   );
+
+  const requestVoxelCapture = useCallback((targetSpotId: string | null) => {
+    setStorySpot(null);
+    setCheckinSpot(null);
+    setVoxelOverlay('none');
+    captureTriggerSeqRef.current += 1;
+    setVoxelCaptureTrigger({
+      key: captureTriggerSeqRef.current,
+      targetSpotId,
+    });
+  }, []);
 
   const handleRequestCheckin = useCallback(
     (spot: HutongSpot) => {
@@ -203,10 +239,55 @@ function AppShell() {
         notify('该院落暂未纳入核验打卡范围');
         return;
       }
+      // 体素世界内（含其打开的图鉴/详情）所有打卡入口不可绕过拍照验证
+      if (screen === 'roam') {
+        requestVoxelCapture(valid.id);
+        return;
+      }
       setCheckinSpot(valid);
     },
-    [resolveDisplaySpot, notify],
+    [resolveDisplaySpot, notify, screen, requestVoxelCapture],
   );
+
+  const handleConfirmVoxelStamp = useCallback(
+    async (spot: HutongSpot, photoUri: string) => {
+      const valid = resolveDisplaySpot(spot);
+      if (!valid) {
+        throw new Error('该院落暂未纳入核验打卡范围');
+      }
+      const alreadyStamped = stampedIds.includes(valid.id);
+      const res = await stampSpot(valid, 'camera', { photoUri });
+      if (res.status === 'cancelled') {
+        throw new Error('未能完成打卡保存，请重试');
+      }
+      notify(
+        alreadyStamped
+          ? `${valid.houseNumber}已更新打卡（街景拍照）`
+          : `已点亮 ${valid.houseNumber} · ${valid.stampWord}印（街景拍照）`,
+      );
+    },
+    [resolveDisplaySpot, stampedIds, stampSpot, notify],
+  );
+
+  const handleWriteCaptureToJournal = useCallback(
+    (photoUri: string, spot: HutongSpot | null) => {
+      const validSpot = spot ? resolveDisplaySpot(spot) : null;
+      journalSeedSeqRef.current += 1;
+      setVoxelJournalSeed({
+        key: journalSeedSeqRef.current,
+        photoUri,
+        poiId: validSpot?.id ?? null,
+        title: validSpot ? `漫步 · ${validSpot.houseNumber}` : '',
+        source: 'camera',
+      });
+      setVoxelOverlay('journal');
+    },
+    [resolveDisplaySpot],
+  );
+
+  const handlePlayGuidePlaceholder = useCallback(() => {
+    notify('录音待提供');
+  }, [notify]);
 
   const handleToggleFavorite = useCallback(
     (spot: HutongSpot) => {
@@ -314,10 +395,17 @@ function AppShell() {
     [deleteJournalEntry, notify],
   );
 
-  const handleExportEntry = useCallback((entryId: string) => {
-    setExportEntryId(entryId);
-    setScreen('export');
-  }, []);
+  const handleExportEntry = useCallback(
+    (entryId: string) => {
+      setExportEntryId(entryId);
+      if (screen === 'roam') {
+        setVoxelOverlay('export');
+      } else {
+        setScreen('export');
+      }
+    },
+    [screen],
+  );
 
   const activeExportEntry = useMemo(() => {
     if (exportEntryId) {
@@ -334,10 +422,15 @@ function AppShell() {
 
   // 若导出页关联的手记已被删除且无其他手记，自动回退至手记列表
   useEffect(() => {
-    if (ready && screen === 'export' && !activeExportEntry) {
-      setScreen('journal');
+    if (!ready || activeExportEntry) {
+      return;
     }
-  }, [ready, screen, activeExportEntry]);
+    if (screen === 'export') {
+      setScreen('journal');
+    } else if (screen === 'roam' && voxelOverlay === 'export') {
+      setVoxelOverlay('journal');
+    }
+  }, [ready, screen, voxelOverlay, activeExportEntry]);
 
   const handleSearchSelect = useCallback(
     (spot: HutongSpot) => {
@@ -365,13 +458,16 @@ function AppShell() {
       startProgress = 0,
       snapshot?: HomeRoamSnapshot,
     ) => {
-      // 直接根据首页角色当前世界纵向位置进入体素 3D 世界（不固定西口、不吸附最近点）
+      // 两边只同步东西位置，不固定西口、不吸附建筑、不经过 2.5D 选站页
       const validSpotId = spotId && isDisplaySpotId(spotId) ? spotId : null;
       const clampedProgress = Number.isFinite(startProgress)
         ? Math.max(0, Math.min(1, startProgress))
         : 0;
       setRoamSpotId(validSpotId);
       setRoamStartProgress(clampedProgress);
+      latestRoamProgressRef.current = clampedProgress;
+      setVoxelOverlay('none');
+      setVoxelCaptureTrigger(null);
       if (snapshot) {
         setHomeSnapshot(snapshot);
       }
@@ -383,7 +479,57 @@ function AppShell() {
     [selectRoamSpot],
   );
 
-  // Android 物理/手势返回键处理：先关弹层，再退子页，首页交给系统默认行为
+  const handleRoamProgress = useCallback((nextProgress: number) => {
+    if (!Number.isFinite(nextProgress)) {
+      return;
+    }
+    const clamped = Math.max(0, Math.min(1, nextProgress));
+    latestRoamProgressRef.current = Math.max(
+      latestRoamProgressRef.current,
+      clamped,
+    );
+  }, []);
+
+  const handleExitRoam = useCallback(
+    (finalProgress?: number) => {
+      const resolved =
+        typeof finalProgress === 'number' && Number.isFinite(finalProgress)
+          ? Math.max(
+              latestRoamProgressRef.current,
+              Math.max(0, Math.min(1, finalProgress)),
+            )
+          : latestRoamProgressRef.current;
+      latestRoamProgressRef.current = resolved;
+      // 退出时只同步东西位置回首页地图（若未移动则原样保留视野）
+      setHomeSnapshot(prev => {
+        if (!prev) {
+          return prev;
+        }
+        if (Math.abs(resolved - roamStartProgress) <= 1e-5) {
+          return prev;
+        }
+        const nextPlayerY = roamProgressToPlayerY(resolved);
+        const deltaY = nextPlayerY - prev.playerY;
+        return {
+          ...prev,
+          playerY: nextPlayerY,
+          camera: {
+            ...prev.camera,
+            y: prev.camera.y + deltaY,
+          },
+        };
+      });
+      setVoxelOverlay('none');
+      setStorySpot(null);
+      setStoryFromVoxel(false);
+      setStoryShowAudioPlaceholder(false);
+      setCheckinSpot(null);
+      setScreen('home');
+    },
+    [roamStartProgress],
+  );
+
+  // Android 物理/手势返回键处理：先关弹层，再退叠加页/子页，首页交给系统默认行为
   useEffect(() => {
     if (typeof BackHandler?.addEventListener !== 'function') {
       return undefined;
@@ -395,6 +541,8 @@ function AppShell() {
       }
       if (storySpot !== null) {
         setStorySpot(null);
+        setStoryFromVoxel(false);
+        setStoryShowAudioPlaceholder(false);
         return true;
       }
       if (searchOpen) {
@@ -403,6 +551,18 @@ function AppShell() {
       }
       if (overviewOpen) {
         setOverviewOpen(false);
+        return true;
+      }
+      if (screen === 'roam') {
+        if (voxelOverlay === 'export') {
+          setVoxelOverlay('journal');
+          return true;
+        }
+        if (voxelOverlay !== 'none') {
+          setVoxelOverlay('none');
+          return true;
+        }
+        handleExitRoam();
         return true;
       }
       if (screen === 'export') {
@@ -418,7 +578,15 @@ function AppShell() {
     return () => {
       sub?.remove?.();
     };
-  }, [checkinSpot, storySpot, searchOpen, overviewOpen, screen]);
+  }, [
+    checkinSpot,
+    storySpot,
+    searchOpen,
+    overviewOpen,
+    screen,
+    voxelOverlay,
+    handleExitRoam,
+  ]);
 
   const activeStorySpot = useMemo(
     () => resolveDisplaySpot(storySpot),
@@ -501,14 +669,67 @@ function AppShell() {
       )}
 
       {screen === 'roam' && (
-        <RoamScreen
-          initialSpotId={roamSpotId ?? null}
-          startProgress={roamStartProgress}
-          stampedIds={stampedIds}
-          onBack={() => setScreen('home')}
-          onOpenStory={handleOpenStory}
-          onRequestCheckin={handleRequestCheckin}
-        />
+        <View style={styles.root}>
+          <RoamScreen
+            initialSpotId={roamSpotId ?? null}
+            startProgress={roamStartProgress}
+            stampedIds={stampedIds}
+            onBack={handleExitRoam}
+            onOpenStory={handleOpenStory}
+            onRequestCheckin={handleRequestCheckin}
+            onProgress={handleRoamProgress}
+            onOpenAtlas={() => setVoxelOverlay('atlas')}
+            onOpenJournal={() => setVoxelOverlay('journal')}
+            onConfirmVoxelStamp={handleConfirmVoxelStamp}
+            onWriteCaptureToJournal={handleWriteCaptureToJournal}
+            onNotify={notify}
+            captureTrigger={voxelCaptureTrigger}
+            onCaptureTriggerConsumed={() => setVoxelCaptureTrigger(null)}
+          />
+
+          {voxelOverlay === 'atlas' && (
+            <View style={StyleSheet.absoluteFill}>
+              <AtlasScreen
+                stampedIds={stampedIds}
+                favoriteIds={favoriteIds}
+                requireVoxelPhoto
+                onBack={() => setVoxelOverlay('none')}
+                onOpenSearch={() => setSearchOpen(true)}
+                onOpenStory={spot =>
+                  handleOpenStory(spot, { fromVoxel: true })
+                }
+                onRequestCheckin={handleRequestCheckin}
+                onNotify={notify}
+              />
+            </View>
+          )}
+
+          {voxelOverlay === 'journal' && (
+            <View style={StyleSheet.absoluteFill}>
+              <JournalScreen
+                entries={journalEntries}
+                stampedIds={stampedIds}
+                initialDraftSeed={voxelJournalSeed}
+                onInitialDraftConsumed={() => setVoxelJournalSeed(null)}
+                onBack={() => setVoxelOverlay('none')}
+                onSaveEntry={handleSaveEntry}
+                onDeleteEntry={handleDeleteEntry}
+                onExportEntry={handleExportEntry}
+              />
+            </View>
+          )}
+
+          {voxelOverlay === 'export' && activeExportEntry ? (
+            <View style={StyleSheet.absoluteFill}>
+              <JournalExportScreen
+                entry={activeExportEntry}
+                onBack={() => setVoxelOverlay('journal')}
+                onUpdateEntry={handleSaveEntry}
+                onNotify={notify}
+              />
+            </View>
+          ) : null}
+        </View>
       )}
 
       {screen === 'export' && activeExportEntry ? (
@@ -547,11 +768,25 @@ function AppShell() {
         isStamped={
           activeStorySpot ? stampedIds.includes(activeStorySpot.id) : false
         }
-        onClose={() => setStorySpot(null)}
+        showAudioPlaceholder={storyShowAudioPlaceholder}
+        onPlayGuidePlaceholder={handlePlayGuidePlaceholder}
+        requireVoxelPhoto={storyFromVoxel}
+        onClose={() => {
+          setStorySpot(null);
+          setStoryFromVoxel(false);
+          setStoryShowAudioPlaceholder(false);
+        }}
         onToggleFavorite={handleToggleFavorite}
         onRequestCheckin={spot => {
+          const fromVoxel = storyFromVoxel;
           setStorySpot(null);
-          handleRequestCheckin(spot);
+          setStoryFromVoxel(false);
+          setStoryShowAudioPlaceholder(false);
+          if (fromVoxel) {
+            requestVoxelCapture(spot.id);
+          } else {
+            handleRequestCheckin(spot);
+          }
         }}
       />
       <CheckinPrivacyModal

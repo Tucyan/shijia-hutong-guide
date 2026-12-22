@@ -31,6 +31,7 @@ import {
   PaperHintGlyph,
   getMapPlacementForSpot,
 } from '../components/icons/MapArtwork';
+import { VoxelCaptureModal } from '../components/VoxelCaptureModal';
 import { VoxelErrorBoundary } from '../components/VoxelErrorBoundary';
 import {
   DISPLAY_SPOTS,
@@ -53,14 +54,33 @@ import {
 
 type CameraZone = 'west' | 'east' | 'all';
 
+export interface VoxelCaptureResult {
+  uri: string;
+  poiId: string | null;
+  reason?: string;
+}
+
+export interface VoxelCaptureTrigger {
+  key: number;
+  targetSpotId: string | null;
+}
+
 type VoxelViewWithProgressProps = React.ComponentProps<typeof VoxelView> & {
   startProgress?: number;
   onProgress?: (progress: number) => void;
+  onNearbyChange?: (id: string | null) => void;
+  captureRequest?: number;
+  onCapture?: (result: VoxelCaptureResult) => void;
 };
 
-/** 复用原生组 VoxelView 新增的可选 startProgress / onProgress 契约（不改动 native/ 目录） */
+/** 复用底层组 VoxelView 契约（不改动 native/ 目录） */
 const VoxelViewWithProgress =
   VoxelView as React.ComponentType<VoxelViewWithProgressProps>;
+
+export interface StoryOpenOptions {
+  fromVoxel?: boolean;
+  showAudioPlaceholder?: boolean;
+}
 
 const LANE_TOP_BOUND = MAP_WORLD.eastY + 8;
 const LANE_BOTTOM_BOUND = MAP_WORLD.westY + 10;
@@ -84,10 +104,25 @@ interface RoamScreenProps {
   /** 进入漫游时的归一化位置（0 西口 ~ 1 东口），来自首页角色当前世界纵向坐标，不吸附最近点 */
   startProgress?: number;
   stampedIds: string[];
-  onBack: () => void;
-  onOpenStory: (spot: HutongSpot) => void;
+  onBack: (finalProgress?: number) => void;
+  onOpenStory: (spot: HutongSpot, options?: StoryOpenOptions) => void;
   onRequestCheckin: (spot: HutongSpot) => void;
   onProgress?: (progress: number) => void;
+  /** 体素世界内直达图鉴 / 手记（保持 RoamScreen 挂载，返回保留位置） */
+  onOpenAtlas?: () => void;
+  onOpenJournal?: () => void;
+  /** 体素拍照命中后确认打卡（直接写入真实 photoUri 至 SQLite） */
+  onConfirmVoxelStamp?: (
+    spot: HutongSpot,
+    photoUri: string,
+  ) => Promise<void> | void;
+  /** 体素拍照成片写入手记（命中或未命中均可保存真实成片） */
+  onWriteCaptureToJournal?: (photoUri: string, spot: HutongSpot | null) => void;
+  /** 统一提示（如点击预留「播放讲解」提示「录音待提供」） */
+  onNotify?: (msg: string) => void;
+  /** 外部（如体素内图鉴/详情）触发的一次性拍照验证请求 */
+  captureTrigger?: VoxelCaptureTrigger | null;
+  onCaptureTriggerConsumed?: () => void;
 }
 
 /** 等距体素风胡同示意地块（2.5D 降级视图 · 无汽车、黄叶秋景） */
@@ -243,6 +278,13 @@ export function RoamScreen({
   onOpenStory,
   onRequestCheckin,
   onProgress,
+  onOpenAtlas,
+  onOpenJournal,
+  onConfirmVoxelStamp,
+  onWriteCaptureToJournal,
+  onNotify,
+  captureTrigger = null,
+  onCaptureTriggerConsumed,
 }: RoamScreenProps) {
   const insets = useSafeAreaInsets();
   const { width: winWidth } = useWindowDimensions();
@@ -322,10 +364,52 @@ export function RoamScreen({
   const [voxelFailed, setVoxelFailed] = useState(false);
   const [voxelFallbackMsg, setVoxelFallbackMsg] = useState<string | null>(null);
   const [currentProgress, setCurrentProgress] = useState<number>(entryProgress);
-  const [hasUserSelectedSpot, setHasUserSelectedSpot] = useState<boolean>(
-    Boolean(initialSpotId && displayIdSet.has(initialSpotId)),
-  );
+  const currentProgressRef = useRef<number>(entryProgress);
+  const [nearbySpotId, setNearbySpotId] = useState<string | null>(null);
+  const [tappedSpotId, setTappedSpotId] = useState<string | null>(null);
   const [spotId, setSpotId] = useState<string>(resolvedInitialSpotId);
+  const [captureRequest, setCaptureRequest] = useState<number>(0);
+  const [captureSubmitting, setCaptureSubmitting] = useState<boolean>(false);
+  const [inlineToast, setInlineToast] = useState<string | null>(null);
+  const inlineToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+  const pendingTargetSpotIdRef = useRef<string | null>(null);
+  const lastCaptureTargetSpotIdRef = useRef<string | null>(null);
+  const consumedTriggerKeyRef = useRef<number | null>(null);
+  const [capturePreview, setCapturePreview] = useState<{
+    photoUri: string | null;
+    matchedSpot: HutongSpot | null;
+    missReason: string | null;
+  } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (inlineToastTimerRef.current) {
+        clearTimeout(inlineToastTimerRef.current);
+        inlineToastTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const showNotice = useCallback(
+    (msg: string) => {
+      onNotify?.(msg);
+      setInlineToast(msg);
+      if (inlineToastTimerRef.current) {
+        clearTimeout(inlineToastTimerRef.current);
+      }
+      inlineToastTimerRef.current = setTimeout(() => {
+        setInlineToast(prev => (prev === msg ? null : prev));
+      }, 2200);
+    },
+    [onNotify],
+  );
+
+  // 预留「播放讲解」：用户最终明确仅提示「录音待提供」，绝不播放音频或调用 TTS
+  const handlePlayGuidePlaceholder = useCallback(() => {
+    showNotice('录音待提供');
+  }, [showNotice]);
 
   useEffect(() => {
     if (!displayIdSet.has(spotId) && orderedSpotIds.length > 0) {
@@ -333,12 +417,31 @@ export function RoamScreen({
     }
   }, [orderedSpotIds, displayIdSet, spotId]);
 
-  const selectedSpot = useMemo(
-    () =>
-      orderedSpots.find(s => s.id === spotId) ??
-      orderedSpots[0],
-    [orderedSpots, spotId],
+  const spotById = useMemo(
+    () => new Map<string, HutongSpot>(orderedSpots.map(s => [s.id, s])),
+    [orderedSpots],
   );
+
+  const selectedSpot = useMemo(
+    () => spotById.get(spotId) ?? orderedSpots[0],
+    [orderedSpots, spotById, spotId],
+  );
+
+  const nearbySpot = useMemo(
+    () => (nearbySpotId ? spotById.get(nearbySpotId) ?? null : null),
+    [nearbySpotId, spotById],
+  );
+
+  const tappedSpot = useMemo(
+    () => (tappedSpotId ? spotById.get(tappedSpotId) ?? null : null),
+    [spotById, tappedSpotId],
+  );
+
+  /** 体素 HUD 卡片仅在靠近有模型建筑或点选了 verified 建筑时显示，绝不吸附玩家位置 */
+  const voxelCardSpot = nearbySpot ?? tappedSpot;
+  const voxelCardAccent = voxelCardSpot
+    ? STAMP_COLOR_MAP[voxelCardSpot.stampColor]
+    : COLORS.vermilion;
 
   const currentIdx = selectedSpot ? orderedSpotIds.indexOf(selectedSpot.id) : -1;
   const totalStops = orderedSpotIds.length;
@@ -352,7 +455,7 @@ export function RoamScreen({
     ? STAMP_COLOR_MAP[selectedSpot.stampColor]
     : COLORS.vermilion;
 
-  // 接收体素 3D 进度回调（仅允许西→东单向推进，不倒退、不循环）
+  // 接收体素 3D 进度回调（两边只同步东西位置，单向西→东不倒退、不循环、不吸附建筑）
   const handleVoxelProgress = useCallback(
     (nextRaw: number) => {
       if (!Number.isFinite(nextRaw)) {
@@ -362,32 +465,171 @@ export function RoamScreen({
       setCurrentProgress(prev => {
         const next = Math.max(prev, clamped);
         if (next !== prev) {
+          currentProgressRef.current = next;
           onProgress?.(next);
-          if (!hasUserSelectedSpot) {
-            const nearest = findNearestDisplaySpot(next);
-            if (nearest && displayIdSet.has(nearest.id)) {
-              setSpotId(nearest.id);
-            }
-          }
         }
         return next;
       });
     },
-    [displayIdSet, findNearestDisplaySpot, hasUserSelectedSpot, onProgress],
+    [onProgress],
   );
 
-  // 接收体素 3D 内点击地标回调（白名单校验，更新浮层「介绍 / 打卡」目标）
+  // 接收底层 onNearbyChange（仅放行 verified 10 点，离开范围传 null）
+  const handleVoxelNearbyChange = useCallback(
+    (nextId: string | null) => {
+      if (!nextId) {
+        setNearbySpotId(null);
+        return;
+      }
+      if (!displayIdSet.has(nextId)) {
+        setNearbySpotId(null);
+        return;
+      }
+      setNearbySpotId(nextId);
+      setSpotId(nextId);
+    },
+    [displayIdSet],
+  );
+
+  // 接收体素 3D 内点击地标回调（白名单校验，仅弹出建筑交互卡片，不改变玩家位置）
   const handleVoxelSelectSpot = useCallback(
     (targetId: string) => {
       if (!displayIdSet.has(targetId)) {
         return;
       }
-      setHasUserSelectedSpot(true);
+      setTappedSpotId(targetId);
       setSpotId(targetId);
       appData?.selectRoamSpot?.(targetId);
     },
     [appData, displayIdSet],
   );
+
+  const triggerVoxelCapture = useCallback(
+    (targetSpotId: string | null) => {
+      const validTarget =
+        targetSpotId && displayIdSet.has(targetSpotId) ? targetSpotId : null;
+      pendingTargetSpotIdRef.current = validTarget;
+      lastCaptureTargetSpotIdRef.current = validTarget;
+      setCapturePreview(null);
+      setCaptureRequest(prev => prev + 1);
+    },
+    [displayIdSet],
+  );
+
+  // 响应从体素内图鉴/详情等入口发起的拍照验证请求（不可绕过）
+  useEffect(() => {
+    if (
+      !captureTrigger ||
+      consumedTriggerKeyRef.current === captureTrigger.key
+    ) {
+      return;
+    }
+    consumedTriggerKeyRef.current = captureTrigger.key;
+    if (voxelFailed) {
+      showNotice('当前 3D 沙盘不可用，暂无法执行体素拍照验证');
+      onCaptureTriggerConsumed?.();
+      return;
+    }
+    triggerVoxelCapture(captureTrigger.targetSpotId);
+    onCaptureTriggerConsumed?.();
+  }, [
+    captureTrigger,
+    onCaptureTriggerConsumed,
+    showNotice,
+    triggerVoxelCapture,
+    voxelFailed,
+  ]);
+
+  // 接收底层 onCapture（真实成片 + 命中核验 POI + 未命中原因）
+  const handleVoxelCapture = useCallback(
+    (result: VoxelCaptureResult) => {
+      const rawUri = typeof result?.uri === 'string' ? result.uri.trim() : '';
+      const rawPoiId =
+        typeof result?.poiId === 'string' && result.poiId.trim()
+          ? result.poiId.trim()
+          : null;
+      const hitSpot =
+        rawPoiId && displayIdSet.has(rawPoiId)
+          ? spotById.get(rawPoiId) ?? null
+          : null;
+      const requiredTargetId = pendingTargetSpotIdRef.current;
+      pendingTargetSpotIdRef.current = null;
+      const targetSpot = requiredTargetId
+        ? spotById.get(requiredTargetId) ?? null
+        : null;
+
+      let matchedSpot: HutongSpot | null = null;
+      let missReason: string | null = null;
+
+      if (!rawUri) {
+        missReason = result?.reason?.trim() || '未获取到有效成片，请重拍重试';
+      } else if (requiredTargetId) {
+        if (hitSpot && hitSpot.id === requiredTargetId) {
+          matchedSpot = hitSpot;
+        } else if (hitSpot) {
+          missReason = `当前拍到的是${hitSpot.houseNumber}，未命中目标${
+            targetSpot?.houseNumber ?? ''
+          }`;
+        } else {
+          missReason =
+            result?.reason?.trim() ||
+            `未命中目标${targetSpot?.houseNumber ?? '建筑'}，请对准正脸重试`;
+        }
+      } else if (hitSpot) {
+        matchedSpot = hitSpot;
+      } else {
+        missReason =
+          result?.reason?.trim() || '未命中已核验建筑，请对准建筑正脸重试';
+      }
+
+      setCapturePreview({
+        photoUri: rawUri || null,
+        matchedSpot,
+        missReason,
+      });
+    },
+    [displayIdSet, spotById],
+  );
+
+  const handleConfirmCaptureCheckin = useCallback(
+    (spot: HutongSpot, photoUri: string) => {
+      if (!displayIdSet.has(spot.id) || !photoUri.trim() || captureSubmitting) {
+        return;
+      }
+      setCaptureSubmitting(true);
+      Promise.resolve(onConfirmVoxelStamp?.(spot, photoUri))
+        .then(() => {
+          setCapturePreview(null);
+        })
+        .catch(err => {
+          const msg =
+            err instanceof Error && err.message.trim()
+              ? err.message.trim()
+              : '打卡保存失败，请重试';
+          showNotice(msg);
+        })
+        .finally(() => {
+          setCaptureSubmitting(false);
+        });
+    },
+    [captureSubmitting, displayIdSet, onConfirmVoxelStamp, showNotice],
+  );
+
+  const handleWriteCaptureJournal = useCallback(
+    (photoUri: string, spot: HutongSpot | null) => {
+      setCapturePreview(null);
+      onWriteCaptureToJournal?.(photoUri, spot);
+    },
+    [onWriteCaptureToJournal],
+  );
+
+  const handleRetakeCapture = useCallback(() => {
+    triggerVoxelCapture(lastCaptureTargetSpotIdRef.current);
+  }, [triggerVoxelCapture]);
+
+  const handleCloseVoxel = useCallback(() => {
+    onBack(currentProgressRef.current);
+  }, [onBack]);
 
   // 降级视图内仅允许向东前进（禁止倒退、换向或循环）
   const advanceEastTo = useCallback(
@@ -396,7 +638,6 @@ export function RoamScreen({
       if (targetIdx < 0 || targetIdx < currentIdx) {
         return;
       }
-      setHasUserSelectedSpot(true);
       setSpotId(targetId);
       appData?.selectRoamSpot?.(targetId);
     },
@@ -408,7 +649,6 @@ export function RoamScreen({
       return;
     }
     const nextId = orderedSpotIds[currentIdx + 1];
-    setHasUserSelectedSpot(true);
     setSpotId(nextId);
     appData?.stepRoamSpot?.('east');
   };
@@ -442,65 +682,135 @@ export function RoamScreen({
             </View>
           }>
           <VoxelViewWithProgress
-            spotId={selectedSpot?.id ?? orderedSpotIds[0] ?? 'H01-P001'}
+            spotId={
+              voxelCardSpot?.id ?? selectedSpot?.id ?? orderedSpotIds[0] ?? 'H01-P001'
+            }
             startProgress={entryProgress}
             onProgress={handleVoxelProgress}
             onSelectSpot={handleVoxelSelectSpot}
-            onClose={onBack}
+            onNearbyChange={handleVoxelNearbyChange}
+            captureRequest={captureRequest}
+            onCapture={handleVoxelCapture}
+            onClose={handleCloseVoxel}
           />
         </VoxelErrorBoundary>
 
-        {/* 轻量悬浮底栏：保持介绍与打卡可达，不遮挡主体体素漫游视野 */}
-        {selectedSpot ? (
-          <View
-            pointerEvents="box-none"
-            style={[
-              styles.voxelOverlayDockWrap,
-              { paddingBottom: Math.max(insets.bottom, 12) },
-            ]}>
-            <View style={styles.voxelOverlayDock}>
-              <View style={styles.voxelDockMeta}>
-                <View style={styles.voxelDockTitleRow}>
-                  <View style={[styles.dot, { backgroundColor: accent }]} />
-                  <Text style={styles.voxelDockTitle} numberOfLines={1}>
-                    {selectedSpot.houseNumber} · {selectedSpot.name}
-                  </Text>
-                </View>
-                <Text style={styles.voxelDockSub} numberOfLines={1}>
-                  {isAtEastEnd
-                    ? '已至核验东端 · 东段资料不全，待后续补充'
-                    : EAST_PENDING_NOTE}
+        {/* 游戏化简洁浮层：pointerEvents="box-none" 不挡手势，无左右彩条提示 */}
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.voxelHudWrap,
+            { paddingBottom: Math.max(insets.bottom, 12) },
+          ]}>
+          {isAtEastEnd ? (
+            <View pointerEvents="none" style={styles.voxelEastEndPill}>
+              <Text style={styles.voxelEastEndText}>
+                已至核验东端 · 东段资料不全，待后续补充
+              </Text>
+            </View>
+          ) : null}
+
+          {voxelCardSpot ? (
+            <View
+              testID="voxel-nearby-card"
+              style={styles.voxelNearbyCard}>
+              <View style={styles.voxelNearbyTop}>
+                <View
+                  style={[styles.dot, { backgroundColor: voxelCardAccent }]}
+                />
+                <Text style={styles.voxelNearbyTitle} numberOfLines={1}>
+                  {voxelCardSpot.houseNumber} · {voxelCardSpot.shortLabel}
                 </Text>
+                {tappedSpotId && !nearbySpotId ? (
+                  <Pressable
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="收起建筑卡片"
+                    onPress={() => setTappedSpotId(null)}>
+                    <Text style={styles.voxelCardClose}>×</Text>
+                  </Pressable>
+                ) : null}
               </View>
-              <View style={styles.voxelDockActions}>
+              <View style={styles.voxelNearbyBtns}>
                 <GameButton
                   label="介绍"
                   variant="paper"
                   compact
                   accessibilityLabel="查看介绍"
-                  onPress={() => onOpenStory(selectedSpot)}
+                  onPress={() =>
+                    onOpenStory(voxelCardSpot, {
+                      fromVoxel: true,
+                      showAudioPlaceholder: true,
+                    })
+                  }
+                  style={styles.voxelNearbyBtn}
                 />
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={isStamped ? '已打卡' : '打卡'}
-                  onPress={() => onRequestCheckin(selectedSpot)}
+                  accessibilityLabel="播放讲解"
+                  onPress={handlePlayGuidePlaceholder}
                   style={({ pressed }) => [
-                    styles.stepBtn,
-                    isStamped && styles.stepBtnDone,
+                    styles.voxelAudioBtn,
                     pressed && styles.cardPressed,
                   ]}>
-                  <Text
-                    style={[
-                      styles.stepBtnText,
-                      isStamped && { color: COLORS.pine },
-                    ]}>
-                    {isStamped ? '已打卡' : '打卡'}
-                  </Text>
+                  <Text style={styles.voxelAudioBtnText}>播放讲解</Text>
                 </Pressable>
               </View>
             </View>
+          ) : null}
+
+          {/* 直达快捷栏：手记 / 图鉴 / 拍照（简洁紧凑，留白通畅不挡手势） */}
+          <View pointerEvents="box-none" style={styles.voxelShortcutRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="打开图鉴"
+              onPress={() => onOpenAtlas?.()}
+              style={({ pressed }) => [
+                styles.voxelPillBtn,
+                pressed && styles.cardPressed,
+              ]}>
+              <Text style={styles.voxelPillBtnText}>图鉴</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="打开手记"
+              onPress={() => onOpenJournal?.()}
+              style={({ pressed }) => [
+                styles.voxelPillBtn,
+                pressed && styles.cardPressed,
+              ]}>
+              <Text style={styles.voxelPillBtnText}>手记</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="拍照打卡"
+              onPress={() => triggerVoxelCapture(null)}
+              style={({ pressed }) => [
+                styles.voxelCaptureBtn,
+                pressed && styles.cardPressed,
+              ]}>
+              <Text style={styles.voxelCaptureBtnText}>拍照</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {inlineToast && !onNotify ? (
+          <View pointerEvents="none" style={styles.voxelInlineToastWrap}>
+            <Text style={styles.voxelInlineToastText}>{inlineToast}</Text>
           </View>
         ) : null}
+
+        <VoxelCaptureModal
+          visible={capturePreview !== null}
+          photoUri={capturePreview?.photoUri ?? null}
+          matchedSpot={capturePreview?.matchedSpot ?? null}
+          missReason={capturePreview?.missReason ?? null}
+          submitting={captureSubmitting}
+          onClose={() => setCapturePreview(null)}
+          onRetake={handleRetakeCapture}
+          onConfirmCheckin={handleConfirmCaptureCheckin}
+          onWriteJournal={handleWriteCaptureJournal}
+        />
       </View>
     );
   }
@@ -514,7 +824,9 @@ export function RoamScreen({
         title="漫游降级"
         subtitle={VOXEL_DISCLAIMER_TEXT}
         left={
-          <TactileIconBtn accessibilityLabel="返回主页" onPress={onBack}>
+          <TactileIconBtn
+            accessibilityLabel="返回主页"
+            onPress={() => onBack(currentProgressRef.current)}>
             <BackArrowIcon size={20} />
           </TactileIconBtn>
         }
@@ -779,53 +1091,148 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F4ECDC',
   },
-  voxelOverlayDockWrap: {
+  voxelHudWrap: {
     position: 'absolute',
     left: 12,
     right: 12,
     bottom: 0,
+    gap: 8,
+    alignItems: 'center',
     zIndex: 20,
   },
-  voxelOverlayDock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
+  voxelEastEndPill: {
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 12,
     backgroundColor: 'rgba(255, 249, 238, 0.94)',
+    borderWidth: 1,
+    borderColor: COLORS.paperEdge,
+  },
+  voxelEastEndText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.slateRoof,
+  },
+  voxelNearbyCard: {
+    width: '100%',
+    maxWidth: 320,
+    backgroundColor: 'rgba(255, 249, 238, 0.96)',
     borderRadius: RADII.card,
-    borderWidth: 1.4,
+    borderWidth: 1.5,
     borderColor: COLORS.woodLight,
     borderBottomWidth: 3.5,
     borderBottomColor: COLORS.wood,
     paddingHorizontal: 12,
     paddingVertical: 9,
+    gap: 8,
     ...SHADOWS.card,
   },
-  voxelDockMeta: {
-    flex: 1,
-    gap: 2,
-  },
-  voxelDockTitleRow: {
+  voxelNearbyTop: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  voxelDockTitle: {
+  voxelNearbyTitle: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
     color: COLORS.brick,
     fontFamily: SERIF_FONT,
   },
-  voxelDockSub: {
-    fontSize: 10.5,
-    color: COLORS.slateRoof,
-    fontWeight: '600',
+  voxelCardClose: {
+    fontSize: 18,
+    lineHeight: 18,
+    color: COLORS.muted,
+    paddingHorizontal: 2,
   },
-  voxelDockActions: {
+  voxelNearbyBtns: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
+  },
+  voxelNearbyBtn: {
+    flex: 1,
+  },
+  voxelAudioBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    backgroundColor: COLORS.parchment,
+    borderWidth: 1.3,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 3,
+    borderBottomColor: '#C8B89A',
+  },
+  voxelAudioBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+  },
+  voxelShortcutRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  voxelPillBtn: {
+    minWidth: 68,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 249, 238, 0.95)',
+    borderWidth: 1.4,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 3,
+    borderBottomColor: COLORS.wood,
+    ...SHADOWS.card,
+  },
+  voxelPillBtnText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+  },
+  voxelCaptureBtn: {
+    minWidth: 84,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: 20,
+    backgroundColor: COLORS.vermilion,
+    borderWidth: 1.3,
+    borderColor: COLORS.vermilionDeep,
+    borderBottomWidth: 3.5,
+    borderBottomColor: COLORS.vermilionDeep,
+    ...SHADOWS.card,
+  },
+  voxelCaptureBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.cream,
+  },
+  voxelInlineToastWrap: {
+    position: 'absolute',
+    left: 24,
+    right: 24,
+    top: 64,
+    alignItems: 'center',
+    zIndex: 40,
+  },
+  voxelInlineToastText: {
+    backgroundColor: 'rgba(36, 44, 44, 0.92)',
+    color: COLORS.cream,
+    fontSize: 12.5,
+    fontWeight: '600',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 16,
+    overflow: 'hidden',
   },
   root: {
     flex: 1,

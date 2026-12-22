@@ -35,6 +35,12 @@ interface SpotStoryModalProps {
   spot: HutongSpot | null;
   isFavorite: boolean;
   isStamped: boolean;
+  /** 仅体素内附近有模型建筑详情启用：显示预留「播放讲解」按钮（绝不播放或 TTS） */
+  showAudioPlaceholder?: boolean;
+  /** 体素内打开时点击「播放讲解」的回调（只提示「录音待提供」） */
+  onPlayGuidePlaceholder?: () => void;
+  /** 体素内打开时打卡不可绕过拍照验证 */
+  requireVoxelPhoto?: boolean;
   onClose: () => void;
   onToggleFavorite: (spot: HutongSpot) => void;
   onRequestCheckin: (spot: HutongSpot) => void;
@@ -43,13 +49,16 @@ interface SpotStoryModalProps {
 /**
  * 院落故事绘本弹窗（主页 / 图鉴 / 漫游中共用）
  * - 展示核准介绍文案、参观提示与隐私礼仪提醒
- * - 已按版本要求移除音频播放按钮
+ * - 普通地图不展示音频按钮；体素内可按需显示预留「播放讲解」（只提示「录音待提供」，绝不播放或 TTS）
  */
 export function SpotStoryModal({
   visible,
   spot,
   isFavorite,
   isStamped,
+  showAudioPlaceholder = false,
+  onPlayGuidePlaceholder,
+  requireVoxelPhoto = false,
   onClose,
   onToggleFavorite,
   onRequestCheckin,
@@ -96,13 +105,23 @@ export function SpotStoryModal({
               <Pressable
                 onPress={() => onRequestCheckin(spot)}
                 accessibilityRole="button"
-                accessibilityLabel={isStamped ? '已打卡' : '去打卡'}
+                accessibilityLabel={
+                  requireVoxelPhoto
+                    ? '去拍照打卡'
+                    : isStamped
+                    ? '已打卡'
+                    : '去打卡'
+                }
                 style={[
                   styles.heroStampChip,
-                  isStamped && { backgroundColor: COLORS.pine },
+                  isStamped && !requireVoxelPhoto && { backgroundColor: COLORS.pine },
                 ]}>
                 <Text style={styles.heroStampText}>
-                  {isStamped ? '已打卡' : '打卡'}
+                  {requireVoxelPhoto
+                    ? '拍照打卡'
+                    : isStamped
+                    ? '已打卡'
+                    : '打卡'}
                 </Text>
               </Pressable>
             </View>
@@ -121,6 +140,27 @@ export function SpotStoryModal({
                 </Text>
               </View>
             </View>
+
+            {showAudioPlaceholder ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="播放讲解"
+                onPress={() => onPlayGuidePlaceholder?.()}
+                style={({ pressed }) => [
+                  styles.audioPlaceholderBtn,
+                  pressed && styles.primaryBtnPressed,
+                ]}>
+                <Text style={styles.audioPlaceholderText}>
+                  播放讲解 · 录音待提供
+                </Text>
+              </Pressable>
+            ) : null}
+
+            {requireVoxelPhoto ? (
+              <Text style={styles.voxelCheckinHint}>
+                体素内打卡须回到街景对准拍照验证
+              </Text>
+            ) : null}
 
             <SoftPopIn key={`${spot.id}-${pageIdx}`}>
               <Text style={styles.storyText}>{spot.storyPages[pageIdx]}</Text>
@@ -299,6 +339,27 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     fontFamily: SERIF_FONT,
+  },
+  audioPlaceholderBtn: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 12,
+    backgroundColor: COLORS.parchment,
+    borderWidth: 1.2,
+    borderColor: COLORS.paperEdge,
+    borderBottomWidth: 2.5,
+    borderBottomColor: COLORS.woodLight,
+  },
+  audioPlaceholderText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+  },
+  voxelCheckinHint: {
+    fontSize: 11.5,
+    color: COLORS.muted,
+    fontWeight: '600',
   },
   storyText: {
     fontSize: 15,

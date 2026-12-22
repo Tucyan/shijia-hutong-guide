@@ -12,6 +12,9 @@ let mockLastVoxelProps: {
   startProgress?: number;
   onProgress?: (progress: number) => void;
   onSelectSpot?: (spotId: string) => void;
+  onNearbyChange?: (id: string | null) => void;
+  captureRequest?: number;
+  onCapture?: (result: { uri: string; poiId: string | null; reason?: string }) => void;
   onClose: () => void;
 } | null = null;
 
@@ -507,9 +510,14 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     expect(directText).not.toContain('名人宅院线');
     expect(directText).not.toContain('声音更新线');
     expect(directText).not.toContain('上一站');
-    expect(directText).toContain('东段资料不全');
+    expect(directText).toContain('图鉴');
+    expect(directText).toContain('手记');
+    expect(directText).toContain('拍照');
 
-    // 浮层保持「介绍」与「打卡」可达
+    // 靠近有模型的建筑后，浮层显示「介绍」与预留「播放讲解」（无绕过直接打卡按钮）
+    act(() => {
+      mockLastVoxelProps!.onNearbyChange?.('H01-P011');
+    });
     act(() => {
       renderer.root
         .findByProps({ accessibilityLabel: '查看介绍' })
@@ -518,16 +526,15 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     expect(onOpenStory).toHaveBeenCalledTimes(1);
     expect(isDisplaySpot(onOpenStory.mock.calls[0][0].id)).toBe(true);
 
-    const checkinBtn = renderer.root.findAll(
-      n =>
-        typeof n.props?.onPress === 'function' &&
-        (n.props.accessibilityLabel === '打卡' ||
-          n.props.accessibilityLabel === '已打卡'),
-    )[0];
+    // 底部「拍照打卡」触发递增 captureRequest（不直接弹免拍打卡）
+    expect(mockLastVoxelProps!.captureRequest).toBe(0);
     act(() => {
-      checkinBtn.props.onPress();
+      renderer.root
+        .findByProps({ accessibilityLabel: '拍照打卡' })
+        .props.onPress();
     });
-    expect(onRequestCheckin).toHaveBeenCalledTimes(1);
+    expect(mockLastVoxelProps!.captureRequest).toBe(1);
+    expect(onRequestCheckin).toHaveBeenCalledTimes(0);
 
     // 进度回调仅单向向东推进，忽略向西倒退与异常值
     act(() => {
@@ -545,15 +552,23 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
       mockLastVoxelProps!.onSelectSpot?.('H01-P009');
     });
     act(() => {
+      mockLastVoxelProps!.onNearbyChange?.(null);
       mockLastVoxelProps!.onSelectSpot?.('H01-P013');
     });
     expect(collectText(renderer)).toContain('20号');
 
-    // 关闭体素直接回调 onBack 返回主页
+    // 关闭体素直接回调 onBack 并回传最新进度（只同步东西位置）
     act(() => {
       mockLastVoxelProps!.onClose();
     });
     expect(onBack).toHaveBeenCalledTimes(1);
+    expect(onBack).toHaveBeenCalledWith(0.68);
+
+    // 接近核验东端时显示「东段资料不全」简洁提示
+    act(() => {
+      mockLastVoxelProps!.onProgress?.(0.995);
+    });
+    expect(collectText(renderer)).toContain('东段资料不全');
 
     act(() => {
       renderer.unmount();

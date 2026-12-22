@@ -689,7 +689,7 @@ describe('App 外壳：初始化恢复与 Android 返回键', () => {
       });
       expect(collectText(renderer)).not.toContain('史家胡同集章志');
 
-      // 直接从首页进入漫游（体素视图），打开「查看介绍」弹层后 BackHandler 先关弹层，再退回主页
+      // 直接从首页进入漫游（体素视图），从体素内打开「图鉴」→ 不可绕过拍照；BackHandler 先关图鉴/手记叠加层，再退回主页
       act(() => {
         findPressableByLabel(renderer, '进入漫游').props.onPress();
       });
@@ -697,10 +697,21 @@ describe('App 外壳：初始化恢复与 Android 返回键', () => {
       expect(collectText(renderer)).not.toContain('2.5D 等距降级视图');
 
       act(() => {
-        findPressableByLabel(renderer, '查看介绍').props.onPress();
+        findPressableByLabel(renderer, '打开图鉴').props.onPress();
       });
+      expect(collectText(renderer)).toContain('回街景拍照打卡');
+      expect(collectText(renderer)).not.toContain('无图先打卡');
       act(() => {
-        expect(backCallback!()).toBe(true); // 先关闭介绍弹窗
+        expect(backCallback!()).toBe(true); // 先关闭体素内图鉴叠加层
+      });
+      expect(collectText(renderer)).toContain('示意沙盘 · 非测绘复原');
+
+      act(() => {
+        findPressableByLabel(renderer, '打开手记').props.onPress();
+      });
+      expect(collectText(renderer)).toContain('漫游手记');
+      act(() => {
+        expect(backCallback!()).toBe(true); // 先关闭体素内手记叠加层
       });
       expect(collectText(renderer)).toContain('示意沙盘 · 非测绘复原');
 
