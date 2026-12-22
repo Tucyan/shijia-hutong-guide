@@ -2,7 +2,7 @@
 
 依照 [ADR-007](../01-research/adr-007-atlas-photos-sharing.md)，图鉴按地点管理个人照片，首图作封面，无图才显示纯色占位。手记承担照片创作与分享。照片顺序由 user_marks.photo_uris_json 保存。普通图鉴添加首图点亮印章，体素打卡还须命中目标。相册删空时在同一事务中撤销该地点打卡，保留收藏和手记。
 
-> **状态**：设计说明书（对应已确认的 **史家胡同 + 可部署上线的安卓移动 App：`React Native + TypeScript`（Offline-First）**；五页面架构、全局小游戏风 UI 及最新取消推荐路线/路线章/路线筛选、改为仅西向东单向沿街漫游（东段资料不全待后续，不允许换向倒退或循环）见 [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md) 与 [ADR-006](../01-research/adr-006-free-roam-cancel-routes-filters.md)）。  
+> **状态**：设计说明书（对应已确认的 **史家胡同 + 可部署上线的安卓移动 App：`React Native + TypeScript`（Offline-First）**；五页面架构、全局小游戏风 UI ，概览提供一条推荐走法，不设路线章与筛选、改为仅西向东单向沿街漫游（东段资料不全待后续，不允许换向倒退或循环）见 [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md) 与 [ADR-008](../01-research/adr-008-overview-walk.md)）。
 > **提交规范**：对应课程设计说明书要求（2–4 页 A4：系统架构简图、数据库/数据结构、核心界面原型）。
 
 ---
@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS pois (
   )
 );
 
--- 核心表 3：推荐路线（routes，2 条；逐段距离未实测前可存 NULL）
+-- 核心表 3：推荐路线（routes，R03 展示，R01/R02 保留；逐段距离未实测前可存 NULL）
 CREATE TABLE IF NOT EXISTS routes (
   id TEXT PRIMARY KEY,
   hutong_id TEXT NOT NULL REFERENCES hutongs(id),
@@ -201,7 +201,7 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 | `getHutongOverview()` | 读取胡同主信息、交通与礼仪（`FUNC-CORE-01`） | 失败时给出可读重试页 |
 | `listPois({ q, category, access, includeUnverified })` | 筛选与关键词搜索（`FUNC-CORE-02/04`），默认仅返回 `verified` 10 点 | 参数化 SQL `LIKE`，转义通配符防异常 |
 | `getPoiDetail(id)` | 详情 + 关联路线上下站 + 打卡/收藏状态 | 无效 ID 返回友好空态 |
-| `listRoutes({ includeUnverified })` | **兼容保留（UI 已取消推荐路线）**：返回历史调研 `R01/R02` 供底层兼容，界面改由 `freeRoam.ts` 提供仅西向东单向沿街漫游（不允许换向倒退或循环） | 逐段距离/耗时未实测存 `NULL`，含微花园 `tip` |
+| `listRoutes({ includeUnverified })` | 概览仅展示 R03，六站关联已核验 POI，R01/R02 保留历史引用 | 未实测距离和耗时留空 |
 | `AudioGuideService` | **本期不做**（`FUNC-AUDIO-01` 已裁剪） | 无录音文件、界面无音频按钮，保留 `audio_script` 文字稿 |
 | `ShijiaMedia`（`capturePhoto` / `pickFromAlbum` / `exportCard`） | 复制照片至沙盒、写 `stamp_records`、卡片保存相册与系统分享（`FUNC-STAMP-01` / `FUNC-JOURNAL-01`） | 拒绝权限/取消返回空或提示不崩溃 |
 | `ShijiaVoxelWebView`（`postMessage`） | 两边**只同步东西位置**（`startProgress` / `onProgress`，`0` 西口、`1` 东口），来回切换保存，**不吸附建筑、不固定西口、不经过 2.5D 选站页**，直入离线 `file:///android_asset/web3d/index.html`（拦截外网返回 403）；新增 `onNearbyChange` / `captureRequest` / `onCapture` 支撑附近建筑交互与拍照打卡命中校验 | 仅加载失败/WebGL 异常/8s 超时自动降级 `VoxelFallback2D`；体素内直达手记/图鉴/打卡且共享 SQLite 进度；体素内所有打卡入口不可绕过拍照验证；HUD 不挡手势、无左右彩条提示 |
@@ -210,7 +210,7 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 
 ## 3. 正式五页面信息架构与界面原型（Day 2 更新 · [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md) + [ADR-006](../01-research/adr-006-free-roam-cancel-routes-filters.md)）
 
-> 现行产品为**全局竖屏轻治愈小游戏风 · 5 个核心页面**（去常驻底部 5-Tab 栏、取消推荐路线/路线章/路线筛选）：**主页 / 图鉴 / 手记 / 漫游中 / 手记导出页**。旧版底部 5-Tab ASCII 线框已归档至 [day1-5tab-persona-tts-baseline.md](archive/day1-5tab-persona-tts-baseline.md)。
+> 现行产品为**全局竖屏轻治愈小游戏风 · 5 个核心页面**（去常驻底部 5-Tab 栏、概览提供一条推荐走法，不设路线章与筛选）：**主页 / 图鉴 / 手记 / 漫游中 / 手记导出页**。旧版底部 5-Tab ASCII 线框已归档至 [day1-5tab-persona-tts-baseline.md](archive/day1-5tab-persona-tts-baseline.md)。
 
 - **正式首页草图**：[formal-home-sketch.jpg](formal-home-sketch.jpg) · [说明](formal-home-sketch.md)
 - **正式首页高保真（定稿）**：[极简 2.5D 建筑矢量地图版（上东下西、左北右南）](formal-home-hifi-map.jpg) · [点选院落三段式卡片弹窗态](formal-home-hifi-popup.jpg)
@@ -256,7 +256,7 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
                            +-----------------------+
 ```
 
-> **课程 4 项必做覆盖核验**：`FUNC-CORE-01`（胡同概览）→ 主页轻 HUD 弹窗；`FUNC-CORE-02`（POI 列表与详情）→ 图鉴 10 点列表（原地展开/收起故事无需打卡）+ 主页/漫游中弹窗；`FUNC-CORE-03`（原始要求：推荐路线）→ **已偏离（[ADR-006](../01-research/adr-006-free-roam-cancel-routes-filters.md)）**：取消推荐路线、路线章与路线筛选，改为「漫游中」仅西向东单向沿街漫游（东段资料不全待后续，不允许换向倒退或循环），**不得记为已验收推荐路线**；`FUNC-CORE-04`（名称搜索）→ 主页/图鉴关键词搜索（无筛选条）。
+> **课程 4 项必做** · `FUNC-CORE-01` 主页概览，`FUNC-CORE-02` 图鉴十点与详情，`FUNC-CORE-03` [概览六站推荐走法](../01-research/adr-008-overview-walk.md)，`FUNC-CORE-04` 主页和图鉴搜索。
 
 ---
 
