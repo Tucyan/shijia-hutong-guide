@@ -1,10 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutChangeEvent,
-  Modal,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -24,13 +22,11 @@ import {
   TujianColorIcon,
 } from '../components/icons/FormalHomeAssets';
 import {
-  DISCLAIMER_TEXT,
   HUTONG_SPOTS,
-  INITIAL_STAMPED_IDS,
   MAP_WORLD,
   type HutongSpot,
 } from '../data/hutongPreviewData';
-import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
+import { COLORS } from '../theme/tokens';
 
 const SERIF_FONT =
   Platform.OS === 'web'
@@ -166,9 +162,31 @@ function computeSmartPopupPlacement(
   return best;
 }
 
-type ActivePanel = 'story' | 'tujian' | 'shouji' | 'roam' | null;
+export interface FormalHomeScreenProps {
+  stampedIds: string[];
+  focusedSpotId?: string | null;
+  onFocusHandled?: () => void;
+  onOpenAtlas: () => void;
+  onOpenJournal: () => void;
+  onOpenRoam: (spotId: string | null) => void;
+  onOpenOverview: () => void;
+  onOpenSearch: () => void;
+  onOpenStory: (spot: HutongSpot) => void;
+  onRequestCheckin: (spot: HutongSpot) => void;
+}
 
-export function FormalHomeScreen() {
+export function FormalHomeScreen({
+  stampedIds,
+  focusedSpotId,
+  onFocusHandled,
+  onOpenAtlas,
+  onOpenJournal,
+  onOpenRoam,
+  onOpenOverview,
+  onOpenSearch,
+  onOpenStory,
+  onRequestCheckin,
+}: FormalHomeScreenProps) {
   const insets = useSafeAreaInsets();
   const [viewport, setViewport] = useState({ width: 390, height: 820 });
   const [player, setPlayer] = useState<{ x: number; y: number }>({
@@ -177,11 +195,7 @@ export function FormalHomeScreen() {
   });
   const [camera, setCamera] = useState({ x: 40, y: 980, scale: 0.85 });
   const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
-  const [stampedIds, setStampedIds] = useState<string[]>(INITIAL_STAMPED_IDS);
-  const [panel, setPanel] = useState<ActivePanel>(null);
-  const [storyPage, setStoryPage] = useState(0);
   const [popupHeight, setPopupHeight] = useState(156);
-  const [toast, setToast] = useState<string | null>(null);
 
   const velRef = useRef({ vx: 0, vy: 0 });
   const rafRef = useRef<number | null>(null);
@@ -388,36 +402,26 @@ export function FormalHomeScreen() {
     }
   };
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => {
-      setToast(prev => (prev === msg ? null : prev));
-    }, 2000);
-  };
-
-  const handleToggleStamp = (spot: HutongSpot) => {
-    setStampedIds(prev => {
-      if (prev.includes(spot.id)) {
-        showToast(`${spot.houseNumber}已在图鉴中点亮`);
-        return prev;
+  useEffect(() => {
+    if (!focusedSpotId) {
+      return;
+    }
+    const target = HUTONG_SPOTS.find(s => s.id === focusedSpotId);
+    if (target) {
+      setSelectedSpotId(target.id);
+      if (target.mapNode) {
+        handleMiniMapJump(target.mapNode.x, target.mapNode.y);
       }
-      showToast(`已点亮 ${spot.houseNumber} · ${spot.stampWord}印`);
-      return [...prev, spot.id];
-    });
-  };
-
-  const openStory = (spotId: string) => {
-    setSelectedSpotId(spotId);
-    setStoryPage(0);
-    setPanel('story');
-  };
+    }
+    onFocusHandled?.();
+  }, [focusedSpotId, handleMiniMapJump, onFocusHandled]);
 
   const topPad = Math.max(insets.top, 12);
   const bottomPad = Math.max(insets.bottom, 34);
 
   const popupCardW = Math.min(242, Math.max(198, viewport.width - 36));
   const popupPos = useMemo(() => {
-    if (!selectedSpot || panel !== null) {
+    if (!selectedSpot) {
       return null;
     }
     const anchorX = selectedSpot.mapNode
@@ -441,7 +445,6 @@ export function FormalHomeScreen() {
     );
   }, [
     selectedSpot,
-    panel,
     camera.x,
     camera.y,
     camera.scale,
@@ -458,10 +461,7 @@ export function FormalHomeScreen() {
       {/* 全屏细长比例 2.5D 建筑矢量地图（支持单指拖动、双指缩放、摇杆与小地图漫游） */}
       <HutongVectorMap
         selectedSpotId={selectedSpotId}
-        onSelectSpot={id => {
-          setSelectedSpotId(id);
-          setStoryPage(0);
-        }}
+        onSelectSpot={id => setSelectedSpotId(id)}
         playerX={player.x}
         playerY={player.y}
         scale={camera.scale}
@@ -471,7 +471,7 @@ export function FormalHomeScreen() {
         onZoomAt={applyZoomAt}
       />
 
-      {/* 顶部 HUD：左右对称平衡（左：图鉴/手记无框图标 · 中：标题 · 右：红印/小地图） */}
+      {/* 顶部 HUD：左右对称平衡（左：图鉴/手记无框图标 · 中：标题与概览/搜索 · 右：红印/小地图） */}
       <View
         pointerEvents="box-none"
         style={[styles.topHud, { paddingTop: topPad + 8 }]}>
@@ -480,7 +480,7 @@ export function FormalHomeScreen() {
             accessibilityRole="button"
             accessibilityLabel={`打开胡同图鉴，当前进度 ${stampedIds.length}/${TOTAL_DISPLAY_COUNT}`}
             hitSlop={6}
-            onPress={() => setPanel('tujian')}
+            onPress={onOpenAtlas}
             style={({ pressed }) => [
               styles.hudPlainBtn,
               pressed && styles.hudPlainBtnPressed,
@@ -501,7 +501,7 @@ export function FormalHomeScreen() {
             accessibilityRole="button"
             accessibilityLabel="打开漫游手记"
             hitSlop={6}
-            onPress={() => setPanel('shouji')}
+            onPress={onOpenJournal}
             style={({ pressed }) => [
               styles.hudPlainBtn,
               pressed && styles.hudPlainBtnPressed,
@@ -511,8 +511,27 @@ export function FormalHomeScreen() {
           </Pressable>
         </View>
 
-        <View style={styles.titleWrap} pointerEvents="none">
+        <View style={styles.titleWrap} pointerEvents="box-none">
           <Text style={styles.title}>史家胡同</Text>
+          <View style={styles.quickPillRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="查看胡同概览"
+              hitSlop={4}
+              onPress={onOpenOverview}
+              style={styles.quickPillBtn}>
+              <Text style={styles.quickPillText}>概览</Text>
+            </Pressable>
+            <View style={styles.quickPillSep} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="搜索院落"
+              hitSlop={4}
+              onPress={onOpenSearch}
+              style={styles.quickPillBtn}>
+              <Text style={styles.quickPillText}>搜索</Text>
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.rightStack}>
@@ -534,7 +553,7 @@ export function FormalHomeScreen() {
       <View
         pointerEvents="box-none"
         style={[styles.leftControlGroup, { bottom: bottomPad + 44 }]}>
-        {!(selectedSpot && panel === null) ? (
+        {!selectedSpot ? (
           <View pointerEvents="none" style={styles.compassInGroup}>
             <HutongCompass size={54} />
           </View>
@@ -545,7 +564,7 @@ export function FormalHomeScreen() {
       <View
         pointerEvents="box-none"
         style={[styles.rightControlGroup, { bottom: bottomPad + 44 }]}>
-        {!(selectedSpot && panel === null) ? (
+        {!selectedSpot ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="回到当前位置"
@@ -568,14 +587,14 @@ export function FormalHomeScreen() {
         />
       </View>
 
-      {/* 底部居中主按钮：进入漫游（维持原底部锚点） */}
+      {/* 底部居中主按钮：进入漫游（进入第 4 页：漫游中） */}
       <View
         pointerEvents="box-none"
         style={[styles.roamCtaAnchor, { bottom: bottomPad + 4 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="进入漫游"
-          onPress={() => setPanel('roam')}>
+          onPress={() => onOpenRoam(selectedSpotId)}>
           {({ pressed }) => (
             <EnterRoamButtonGraphic width={182} pressed={pressed} />
           )}
@@ -614,7 +633,7 @@ export function FormalHomeScreen() {
 
             <Pressable
               style={styles.popupIntroRow}
-              onPress={() => openStory(selectedSpot.id)}>
+              onPress={() => onOpenStory(selectedSpot)}>
               <View style={styles.popupIntroTextWrap}>
                 <Text style={styles.popupIntroLabel}>介绍</Text>
                 <Text style={styles.popupIntroBody} numberOfLines={1}>
@@ -625,7 +644,7 @@ export function FormalHomeScreen() {
             </Pressable>
 
             <Pressable
-              onPress={() => handleToggleStamp(selectedSpot)}
+              onPress={() => onRequestCheckin(selectedSpot)}
               style={({ pressed }) => [
                 styles.stampActionBtn,
                 stampedIds.includes(selectedSpot.id) && styles.stampActionDone,
@@ -638,173 +657,6 @@ export function FormalHomeScreen() {
           </View>
         </View>
       ) : null}
-
-      {/* 轻提示 Toast */}
-      {toast ? (
-        <View
-          pointerEvents="none"
-          style={[styles.toastWrap, { bottom: bottomPad + 116 }]}>
-          <Text style={styles.toastText}>{toast}</Text>
-        </View>
-      ) : null}
-
-      {/* 院落故事绘本弹窗 */}
-      <Modal
-        visible={panel === 'story' && selectedSpot !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPanel(null)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setPanel(null)}>
-          <Pressable style={styles.modalCard} onPress={() => {}}>
-            {selectedSpot ? (
-              <>
-                <View style={styles.storyRibbon}>
-                  <Text style={styles.storyRibbonText}>
-                    {selectedSpot.houseNumber} · {selectedSpot.name}
-                  </Text>
-                </View>
-
-                <Text style={styles.storyBody}>
-                  {selectedSpot.storyPages[storyPage]}
-                </Text>
-
-                {selectedSpot.visitTip ? (
-                  <View style={styles.storyTipBox}>
-                    <Text style={styles.storyTipText}>
-                      {selectedSpot.visitTip}
-                    </Text>
-                  </View>
-                ) : null}
-
-                <View style={styles.storyFooter}>
-                  <View style={styles.pageDots}>
-                    {selectedSpot.storyPages.map((_, idx) => (
-                      <View
-                        key={idx}
-                        style={[
-                          styles.dot,
-                          idx === storyPage && styles.dotActive,
-                        ]}
-                      />
-                    ))}
-                  </View>
-
-                  <Pressable
-                    onPress={() => {
-                      if (storyPage < selectedSpot.storyPages.length - 1) {
-                        setStoryPage(storyPage + 1);
-                      } else {
-                        setPanel(null);
-                      }
-                    }}
-                    style={styles.nextBtn}>
-                    <Text style={styles.nextBtnText}>
-                      {storyPage < selectedSpot.storyPages.length - 1
-                        ? '下一页 →'
-                        : '读完返回'}
-                    </Text>
-                  </Pressable>
-                </View>
-
-                <Text style={styles.disclaimer}>{DISCLAIMER_TEXT}</Text>
-              </>
-            ) : null}
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* 胡同图鉴弹窗（展示白文印深色徽标 + 集章网格） */}
-      <Modal
-        visible={panel === 'tujian'}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPanel(null)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setPanel(null)}>
-          <Pressable
-            style={[styles.modalCard, styles.tujianCard]}
-            onPress={() => {}}>
-            <View style={styles.tujianBanner}>
-              <View style={styles.tujianBannerText}>
-                <Text style={styles.tujianBannerTitle}>胡同图鉴</Text>
-                <Text style={styles.tujianBannerSub}>
-                  已点亮 {stampedIds.length} / {TOTAL_DISPLAY_COUNT}
-                </Text>
-              </View>
-              <BeijingJiyiSeal size={44} variant="baiwen" />
-            </View>
-
-            <ScrollView
-              style={styles.tujianScroll}
-              contentContainerStyle={styles.stampGrid}>
-              {HUTONG_SPOTS.map(spot => {
-                const done = stampedIds.includes(spot.id);
-                const tint = STAMP_COLOR_MAP[spot.stampColor];
-                return (
-                  <Pressable
-                    key={spot.id}
-                    onPress={() => handleToggleStamp(spot)}
-                    style={[
-                      styles.stampCell,
-                      done && { borderColor: tint, backgroundColor: '#FFFBF0' },
-                    ]}>
-                    <View
-                      style={[
-                        styles.stampBadge,
-                        done
-                          ? { borderColor: tint, backgroundColor: `${tint}18` }
-                          : styles.stampBadgeLocked,
-                      ]}>
-                      <Text
-                        style={[
-                          styles.stampWord,
-                          { color: done ? tint : '#B0A696' },
-                        ]}>
-                        {done
-                          ? spot.stampWord
-                          : spot.houseNumber.replace('号', '')}
-                      </Text>
-                    </View>
-                    <Text style={styles.stampCellLabel} numberOfLines={1}>
-                      {spot.houseNumber} {spot.shortLabel}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-
-            <Pressable
-              onPress={() => setPanel(null)}
-              style={[styles.nextBtn, styles.modalFullBtn]}>
-              <Text style={styles.nextBtnText}>返回地图</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* 手记与漫游占位提示卡 */}
-      <Modal
-        visible={panel === 'shouji' || panel === 'roam'}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPanel(null)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setPanel(null)}>
-          <Pressable style={styles.modalCard} onPress={() => {}}>
-            <Text style={styles.simpleTitle}>
-              {panel === 'shouji' ? '漫游手记' : '进入体素漫游'}
-            </Text>
-            <Text style={styles.storyBody}>
-              {panel === 'shouji'
-                ? '这里将接入明信片贴纸工坊，支持导出报刊特刊与拍立得风格 3:4 纪念卡片。'
-                : '这里将接入离线体素胡同 3D 沙盘（dist-web3d），支持步行、飞行与点选建筑联动故事卡。'}
-            </Text>
-            <Pressable
-              onPress={() => setPanel(null)}
-              style={[styles.nextBtn, styles.modalFullBtn]}>
-              <Text style={styles.nextBtnText}>知道了</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
     </View>
   );
 }
@@ -939,6 +791,31 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(255, 249, 238, 0.92)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
+  },
+  quickPillRow: {
+    marginTop: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 249, 238, 0.92)',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E0D5BF',
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+  },
+  quickPillBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  quickPillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+  },
+  quickPillSep: {
+    width: 1,
+    height: 11,
+    backgroundColor: '#D6CCB9',
   },
   rightStack: {
     width: 68,

@@ -1,8 +1,18 @@
+import type {
+  HutongRoute,
+  HutongSpot,
+  JournalEntry,
+  StickerId,
+} from '../types/models';
+
+export type { HutongSpot };
+
 /**
- * 正式首页与次级弹层展示数据（面向最终用户的干净口径）
- * - 地图锚点仅落位 8 处有 OSM 实测节点的院落（x_from_west_m 相对纵轴比例），保持数据诚实
+ * 正式五页面原型展示数据（面向最终用户的干净口径）
+ * - 地图锚点仅落位 8 处有 OSM 实测节点的院落（x_from_west_m 相对纵轴比例），其余 7 处绝不伪造坐标
  * - 争议条目采用证据最充分的主流说法，详情底注保留灰色小字免责声明
- * - 未收集齐的字段直接留空/不渲染，不向用户展示内部核验状态标签
+ * - 未收集齐的字段留空/不渲染，不向用户展示内部核验状态标签
+ * - 录音文件当前尚未录制，所有条目 hasAudio = false，仅展示可读文字讲解稿
  */
 export const MAP_WORLD = {
   width: 540,
@@ -19,21 +29,9 @@ export const MAP_WORLD = {
 } as const;
 
 export const DISCLAIMER_TEXT = '历史资料整理自公开档案，仅供参考';
-
-export interface HutongSpot {
-  id: string;
-  houseNumber: string;
-  shortLabel: string;
-  name: string;
-  tagline: string;
-  storyPages: string[];
-  stampColor: 'vermilion' | 'indigo' | 'ochre' | 'pine';
-  stampWord: string;
-  /** 8 处有真实锚点的院落显示于细长地图上（世界坐标） */
-  mapNode?: { x: number; y: number; side: 'north' | 'south' };
-  /** 如有明确公开开放提示则显示，缺失则留空不渲染 */
-  visitTip?: string;
-}
+export const STAMP_DISCLAIMER_TEXT = 'App 原创电子纪念章 · 非馆方官方实体印章';
+export const VOXEL_DISCLAIMER_TEXT = '示意沙盘 · 非测绘复原';
+export const EXPORT_FOOTER_TEXT = '史家胡同漫游志 · 电子纪念卡';
 
 /** 按西→东距离（m）映射至细长纵轴世界坐标（下西→上东） */
 export function metersToWorldY(distFromWestM: number): number {
@@ -41,19 +39,41 @@ export function metersToWorldY(distFromWestM: number): number {
   return Math.round(MAP_WORLD.westY - ratio * (MAP_WORLD.westY - MAP_WORLD.eastY));
 }
 
+export const HUTONG_OVERVIEW = {
+  name: '史家胡同',
+  district: '北京市东城区 · 朝阳门街道',
+  span: '西起东四南大街，东至朝阳门南小街，全长约 726 米（OSM 中心线 745.5 米）',
+  origin: '史家胡同保留规整的东西向肌理与大量四合院门楼，串联教育史迹、近现代宅院、24 号声音博物馆与 20 号人艺发祥地。',
+  transit: [
+    '地铁 5 号线灯市口站 A 口（直线约 93 米）',
+    '地铁 5 / 6 号线东四站 C 口（直线约 662 米）',
+  ],
+  museumRule:
+    '24 号史家胡同博物馆公开规则（核验日 2026-12-21）：周二至周日 09:30–16:30（16:20 止入），周一闭馆，免费，个人免预约，8 人及以上团队须提前电话预约。行前请复核官方公众号。',
+  etiquette: [
+    '多数院落为现役民居、单位或学校，请于公共道路安静参观、勿擅入。',
+    '拍照打卡请勿对准住户正门私密空间或小学生拍摄。',
+    '建议避开工作日 59 号小学与 42 号幼儿园上下学高峰。',
+  ],
+} as const;
+
 export const HUTONG_SPOTS: HutongSpot[] = [
   {
     id: 'H01-P001',
     houseNumber: '59号',
-    shortLabel: '史家小学',
+    shortLabel: '小学',
     name: '史家胡同小学二年级部',
     tagline: '1939 年创办，西段名校',
     storyPages: [
       '史家胡同小学二年级部创办于 1939 年 9 月，坐落在胡同西段路北，多处资料记载这里曾为史可法祠堂旧址。',
       '校园内留有南北两块运动场，至今仍是周边充满朝气的教学空间，经过时请于公共道路安静参观并避开上下学高峰。',
     ],
+    audioScript:
+      '您现在看到的是史家胡同 59 号，史家胡同小学二年级部。学校创办于 1939 年，校园如今仍是教学场所，请轻声慢行。',
+    hasAudio: false,
     stampColor: 'indigo',
     stampWord: '学堂',
+    motif: 'school',
     mapNode: { x: 146, y: metersToWorldY(76.14), side: 'north' },
   },
   {
@@ -66,8 +86,12 @@ export const HUTONG_SPOTS: HutongSpot[] = [
       '史家胡同 55 号院与 53、51 号院合列为第八批北京市文物保护单位，保留规整的广亮大门与三进院落格局。',
       '院落南半部为今 55 号，北半部现为内务部街 44 号。主流资料记载李维汉曾居于此，目前院内不对外开放。',
     ],
+    audioScript:
+      '55 号院保留了规整的广亮大门与三进四合院格局，与东侧 53、51 号院共同构成第八批市级文物保护单位。',
+    hasAudio: false,
     stampColor: 'vermilion',
     stampWord: '广亮',
+    motif: 'mansion',
     mapNode: { x: 184, y: metersToWorldY(121.28), side: 'north' },
   },
   {
@@ -80,8 +104,12 @@ export const HUTONG_SPOTS: HutongSpot[] = [
       '53 号宅院同属第八批市级文物保护单位，曾为全国妇联早期办公地，帅孟奇、邓颖超、康克清等曾在此工作。',
       '1984 年改建为好园宾馆，门前匾额由邓颖超题写，朱漆大门与门前石碑共同构成西段醒目的地标。',
     ],
+    audioScript:
+      '这里是史家胡同 53 号好园宾馆，曾是全国妇联早期办公地。1984 年改建后保留了典雅的宅院尺度与门楼题匾。',
+    hasAudio: false,
     stampColor: 'pine',
     stampWord: '好园',
+    motif: 'garden',
     mapNode: { x: 118, y: metersToWorldY(150.03), side: 'north' },
   },
   {
@@ -94,9 +122,30 @@ export const HUTONG_SPOTS: HutongSpot[] = [
       '51 号院原为李树春私邸，1960 年章士钊迁入，章含之、乔冠华、洪晃曾在此居住。',
       '散文集《跨过厚厚的大红门》记述了这座宅院与当代外交史交织的往事，现为封闭管理院落，可在街外欣赏门楼形制。',
     ],
+    audioScript:
+      '51 号院因散文集《跨过厚厚的大红门》而被广为人知，1960 年起章士钊、章含之、乔冠华曾先后在此生活。',
+    hasAudio: false,
     stampColor: 'vermilion',
     stampWord: '红门',
+    motif: 'redgate',
     mapNode: { x: 196, y: metersToWorldY(171.49), side: 'north' },
+  },
+  {
+    id: 'H01-P005',
+    houseNumber: '50号',
+    shortLabel: '50号院',
+    name: '史家胡同 50 号',
+    tagline: '西段南侧历史旧居',
+    storyPages: [
+      '史家胡同 50 号位于胡同西段路南，公开资料记载曾为晚清外务部大臣梁敦彦后人房产，后转予徐向前夫妇居住。',
+      '目前为居民管理院落，不对外开放，漫步时可留意西段街墙与秋日树影。',
+    ],
+    audioScript:
+      '史家胡同 50 号位于西段路南，安静伫立在青砖街墙之间，是一处承载近代记忆的院落。',
+    hasAudio: false,
+    stampColor: 'ochre',
+    stampWord: '五十',
+    motif: 'residence',
   },
   {
     id: 'H01-P006',
@@ -108,8 +157,12 @@ export const HUTONG_SPOTS: HutongSpot[] = [
       '47 号院为荣毅仁故居，1978 年迁入居住二十余年，1988 年邓小平亲题“戒欺室”匾额。',
       '此院在历史上亦常被提及为旧 23 号宅院所在片区，目前不对外开放。',
     ],
+    audioScript:
+      '史家胡同 47 号为荣毅仁故居，1978 年迁入居住二十余年，院内曾悬“戒欺室”匾额。',
+    hasAudio: false,
     stampColor: 'indigo',
     stampWord: '戒欺',
+    motif: 'residence',
   },
   {
     id: 'H01-P007',
@@ -120,8 +173,12 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     storyPages: [
       '45 号院是一座三进四合院社区微更新试点院落，原址复建了素净典雅的黑红净垂花门，并配有无障碍木坡道。',
     ],
+    audioScript:
+      '45 号院展示了史家胡同的社区微更新实践，原址复建的黑红净垂花门兼顾风貌保护与居民通行。',
+    hasAudio: false,
     stampColor: 'pine',
     stampWord: '垂花',
+    motif: 'arch',
   },
   {
     id: 'H01-P008',
@@ -132,8 +189,12 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     storyPages: [
       '41 号北京红墙花园酒店位于 1912 年丹麦公使馆旧址大致片区，青砖灰瓦与红墙庭院营造出宁静的胡同尺度。',
     ],
+    audioScript:
+      '沿街往东便是 41 号北京红墙花园酒店，红墙与青砖灰瓦在胡同中形成鲜明的建筑节奏。',
+    hasAudio: false,
     stampColor: 'vermilion',
     stampWord: '红墙',
+    motif: 'wall',
   },
   {
     id: 'H01-P009',
@@ -144,9 +205,29 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     storyPages: [
       '史家胡同 42 号一带曾为 1937 年献堂的基督徒会堂旧址，现为精诚实验幼儿园，通行时请安静并尊重儿童隐私。',
     ],
+    audioScript:
+      '路南 42 号一带曾为 1937 年献堂的基督徒会堂旧址，如今是幼儿园，请不要向园内拍照。',
+    hasAudio: false,
     stampColor: 'ochre',
     stampWord: '会堂',
+    motif: 'church',
     mapNode: { x: 356, y: metersToWorldY(302.03), side: 'south' },
+  },
+  {
+    id: 'H01-P010',
+    houseNumber: '32号',
+    shortLabel: '32号院',
+    name: '史家胡同 32 号',
+    tagline: '胡同南侧中段历史门牌院落',
+    storyPages: [
+      '史家胡同 32 号位于胡同南侧中段，现为居民院落，请在公共道路安静参观，不打扰住户日常起居。',
+    ],
+    audioScript:
+      '史家胡同 32 号位于南侧中段，请沿着公共街巷缓步经过，留心老城院墙与秋日树色。',
+    hasAudio: false,
+    stampColor: 'ochre',
+    stampWord: '卅二',
+    motif: 'wall',
   },
   {
     id: 'H01-P011',
@@ -159,47 +240,104 @@ export const HUTONG_SPOTS: HutongSpot[] = [
       '这里曾是凌叔华的故居，2013 年 10 月开馆。馆内设八个展厅，陈列着依照老测绘复原的一百三十座四合院微缩沙盘。',
       '最动人的声音展厅收录了七十多种老北京胡同声响，从吆喝声到鸽哨声，把旧城的一天留在了院子里。',
     ],
+    audioScript:
+      '欢迎来到史家胡同 24 号博物馆。这里原是作家凌叔华故居，馆内陈列百余座微缩四合院沙盘，并收录七十多种老北京胡同声音。',
+    hasAudio: false,
     stampColor: 'vermilion',
     stampWord: '京声',
+    motif: 'museum',
     mapNode: { x: 356, y: metersToWorldY(409.43), side: 'south' },
   },
   {
     id: 'H01-P012',
     houseNumber: '22号',
-    shortLabel: '文创社',
+    shortLabel: '文创',
     name: '史家胡同文创社',
     tagline: '废旧储物间改造的社区文创空间',
     storyPages: [
       '紧邻 24 号博物馆的 22 号平房由废旧储物间与水站改造而成，朱红窗框与门前长椅汇聚着“史家礼物”与社区文化。',
     ],
+    audioScript:
+      '博物馆东侧紧邻的 22 号文创社，由旧储物间与水站微更新而来，是社区文化与“史家礼物”的展示窗口。',
+    hasAudio: false,
     stampColor: 'vermilion',
     stampWord: '文创',
+    motif: 'craft',
     mapNode: { x: 422, y: metersToWorldY(421.99), side: 'south' },
   },
   {
     id: 'H01-P013',
     houseNumber: '20号',
-    shortLabel: '人艺大院',
+    shortLabel: '人艺',
     name: '北京人艺发祥地大院',
     tagline: '1952 年成立地 · “海棠院儿”',
     storyPages: [
       '20 号院被称为“海棠院儿”，是 1952 年北京人民艺术剧院的成立地与早期宿舍，曹禺、焦菊隐、于是之、蓝天野等曾居于此。',
     ],
+    audioScript:
+      '史家胡同 20 号是被称为“海棠院儿”的北京人艺发祥地大院，1952 年北京人民艺术剧院在这里诞生。',
+    hasAudio: false,
     stampColor: 'pine',
     stampWord: '海棠',
+    motif: 'theater',
     mapNode: { x: 368, y: metersToWorldY(456.76), side: 'south' },
   },
   {
     id: 'H01-P014',
     houseNumber: '11号',
-    shortLabel: '11号小楼',
+    shortLabel: '11号',
     name: '史家胡同 11 号住宅',
     tagline: '北京市第一批历史建筑',
     storyPages: [
       '11 号住宅入选北京市第一批历史建筑，以倒座房与二层民国西洋式小楼的组合，展现胡同东段独特的近代风貌。',
     ],
+    audioScript:
+      '史家胡同 11 号入选北京市第一批历史建筑，倒座房与西洋式二层小楼见证了东段的近代建筑交融。',
+    hasAudio: false,
     stampColor: 'indigo',
     stampWord: '西楼',
+    motif: 'villa',
+  },
+  {
+    id: 'H01-P015',
+    houseNumber: '8号',
+    shortLabel: '8号',
+    name: '史家胡同 8 号',
+    tagline: '东段南侧历史旧居',
+    storyPages: [
+      '史家胡同 8 号位于东段路南，公开资料记载曾为同仁堂经理乐松生房产，于光远、黄敬曾居于此。',
+    ],
+    audioScript:
+      '走到胡同东段路南，8 号院曾留下老城商界与学界人物的居住记忆，现请于门外安静参观。',
+    hasAudio: false,
+    stampColor: 'pine',
+    stampWord: '东八',
+    motif: 'residence',
+  },
+];
+
+export const HUTONG_ROUTES: HutongRoute[] = [
+  {
+    id: 'R01',
+    title: '名人宅院线',
+    subtitle: '西口 → 东口 · 建筑与人文',
+    badgeLabel: '宅院章',
+    stopIds: [
+      'H01-P001',
+      'H01-P002',
+      'H01-P003',
+      'H01-P004',
+      'H01-P006',
+      'H01-P013',
+    ],
+  },
+  {
+    id: 'R02',
+    title: '声音更新线',
+    subtitle: '西口 → 东口 · 声景与社区',
+    badgeLabel: '京声章',
+    stopIds: ['H01-P003', 'H01-P007', 'H01-P011', 'H01-P012', 'H01-P013'],
+    alongTip: '沿途可留意居民参与共创的胡同微花园与秋日树影。',
   },
 ];
 
@@ -210,3 +348,53 @@ export const INITIAL_STAMPED_IDS = [
   'H01-P012',
   'H01-P013',
 ];
+
+export const JOURNAL_MOOD_TAGS = [
+  '松弛感漫步',
+  '秋日胡同',
+  '老城声景',
+  '砖瓦光影',
+  '人文回响',
+] as const;
+
+export const STICKER_OPTIONS: { id: StickerId; label: string }[] = [
+  { id: 'ginkgo', label: '银杏叶' },
+  { id: 'persimmon', label: '秋柿' },
+  { id: 'gate', label: '红门' },
+  { id: 'cat', label: '胡同猫' },
+  { id: 'seal', label: '小印' },
+];
+
+export const SAMPLE_JOURNAL_ENTRIES: JournalEntry[] = [
+  {
+    id: 'sample-1',
+    title: '秋日漫游史家胡同',
+    body: '从西口走进来，砖瓦和黄叶把日光切得很柔和。24 号博物馆里听见久违的鸽哨声，转角 20 号院静静立在秋风里，很适合慢慢走一遍。',
+    routeId: 'R02',
+    poiIds: ['H01-P003', 'H01-P011', 'H01-P012', 'H01-P013'],
+    moodTags: ['秋日胡同', '老城声景', '松弛感漫步'],
+    weatherTag: '晴 · 微风',
+    visitDate: '2026-12-22',
+    templateId: 'editorial_paper',
+    aspectRatio: '3:4',
+    stickers: ['ginkgo', 'gate', 'seal'],
+    isSample: true,
+  },
+];
+
+export function generateShareCopy(entry: JournalEntry): string {
+  const stopNames = entry.poiIds
+    .map(id => HUTONG_SPOTS.find(s => s.id === id))
+    .filter((s): s is HutongSpot => Boolean(s))
+    .map(s => `${s.houseNumber}${s.shortLabel}`)
+    .join(' · ');
+  const tags = entry.moodTags.map(t => `#${t}`).join(' ');
+  const parts = [
+    `【${entry.title}】`,
+    entry.body.trim(),
+    stopNames ? `今日经过：${stopNames}` : '',
+    `日期：${entry.visitDate}  ${entry.weatherTag}`,
+    `#史家胡同 #北京Citywalk ${tags}`.trim(),
+  ].filter(Boolean);
+  return parts.join('\n\n');
+}
