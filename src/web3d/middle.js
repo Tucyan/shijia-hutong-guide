@@ -163,28 +163,70 @@ export function middleStreet({scene,plate,axis,b,part,paint,brickTone,sign,run,m
  // South frontage in the supplied eastbound panoramas. Local +X points west.
  function oppositeHotel(){
   create('south-inn',355,1)
-  const tile=paint('d7dce0'),black=paint('272631'),brown=brickTone('987d70'),yellow=paint('ffcf23')
-  // Banded stone screen, recessed court and two simple background blocks.
-  for(let i=0;i<7;i++)b(12.35,.29+i*.58,-.53,12.3,.58,1.06,ash,i%2?.86:1)
-  b(12.35,3.68,.02,12.34,.13,.09,dark)
+  const tile=brickTone('d4d7d5'),black=paint('272631'),brown=brickTone('987d70'),yellow=paint('ffcf23')
+  const sky=paint('779ca5'),curtain=paint('95aca4'),brass=paint('bd995c')
+  function glazing(x,y,z,w,h,j){
+   // Recessed dark reveal, reflected sky, offset curtain and projecting sill.
+   b(x,y,z,w+.16,h+.17,.12,iron,.76)
+   b(x,y,z+.07,w,h,.05,sky,.72+(j%5)*.08)
+   b(x,y+h*.32,z+.1,w,.28*h,.015,sky,1.13)
+   if(j%3)b(x+(j%2?1:-1)*w*.34,y,z+.11,w*.28,h,.02,curtain)
+   for(const k of [-.5,-.12,.5])b(x+w*k,y,z+.13,.046,h,.052,cream)
+   b(x,y-h/2,z+.11,w+.21,.09,.27,1)
+   b(x,y+h/2,z+.08,w+.18,.07,.21,ash)
+  }
+  // Jointed granite screen with a recessed bronze band.
+  b(12.35,2.03,-.57,12.3,4.06,1.06,iron)
+  for(let i=1;i<7;i++)run(6.2,18.5,1.54,(x,j,d)=>
+   b(x,.29+i*.58,-.024,d-.018,.569,.102,ash,(i%2?.87:.99)+.012*((i+3*j)%5)))
+  for(const x of [6.55,17.98]){
+   b(x,2.07,.04,.72,4.14,.37,ash,.94)
+   b(x,.39,.08,.8,.78,.39,2)
+   b(x,4.13,.04,.85,.12,.48,1)
+  }
+  b(12.35,4.07,0,12.4,.095,.29,1)
+  b(12.35,.68,.08,12.4,.09,.23,ash)
+  b(12.35,3.68,.144,12.34,.13,.024,dark)
+  // Low planting stays inside the pavement edge.
+  for(const x of [8.42,15.97]){
+   b(x,.21,.48,2.46,.42,.56,wood)
+   for(const y of [.08,.41])b(x,y,.48,2.55,.073,.62,iron)
+   run(-1.19,1.19,.17,(u,j,d)=>{
+    b(x+u,.24,.773,d-.013,.28,.038,wood,.84+.056*(j%4))
+    for(const t of sides)b(x+u,.54+.054*Math.sin(j*4+t),.48+t*.139,.21,.24,.29,leaf,.82+.09*((j+t+4)%5))
+   })
+  }
   b(12.35,.32,.05,12.4,.64,.16,2)
   b(-1,.034,-3.7,18,.068,7.4,10)
   for(const [u,w,h,n] of [[3,15,12,7],[-12,14,9,5]]){
    b(u,h/2,-10.1,w,h,5.6,tile)
    b(u,h,-10.1,w+.24,.35,5.85,ash)
+   b(u,h-.24,-7.23,w+.18,.14,.26,iron)
+   b(u,h+.21,-7.2,w+.31,.11,.34,1)
+   for(const t of sides)b(u+t*(w/2-.15),h/2,-7.22,.12,h,.14,ash)
    run(u-w/2,u+w/2,w/n,(x,j,d)=>{
     for(let y=1.55;y<h;y+=2.87){
-     windowBay(x,y,-7.26,1.42,1.39,1,2)
+     glazing(x,y,-7.26,1.42,1.39,j+Math.floor(y))
      if(n===7&&j&&y>2)for(let k=-2;k<=2;k++)
       b(x-d/2,y-1.41+k*.063,-7.26,.32-.11*Math.abs(k),.065,.07,dark)
      if(n===5&&j%2)part('cooler',x,y-.94,-7.01,.66)
     }
    })
   }
+  part('ginkgo',-5.94,0,-4.73,1.09)
   for(let j=0;j<6;j++)b(3,.08+j*.15,-4.37-j*.25,4,.16+j*.3,.27,1)
   b(3,.45,-6.55,4,.9,1.5,2)
   b(3,1.93,-7.14,3.12,2.8,.24,wine)
   for(const t of sides){
+   b(3+t*.68,2.08,-6.99,1.24,2.26,.1,glass)
+   b(3+t*.16,1.97,-6.91,.046,.67,.076,brass)
+   b(3+t*1.78,.57,-5.51,.49,1.14,.5,2)
+   b(3+t*2.88,3.08,-4.34,2.54,.22,.21,wine)
+   for(let i=0;i<17;i++){
+    const dx=1.37+i*.18,y=3.91-i*.052
+    b(3+t*dx,y,-5.88,.105,.12,3.69,jade,.92)
+    b(3+t*dx,y-.14,-4.08,.119,.12,.13,jade,.64)
+   }
    b(3+t*1.78,2,-5.51,.33,3.98,.33,red)
    b(3+t*3.79,1.55,-5.63,.16,3.1,.16,jade)
    for(let j=0;j<12;j++)b(3+t*(j+.5)*.36,4.19-j*.098,-5.9,.4,.19,3.43,jade,.78)
@@ -196,6 +238,11 @@ export function middleStreet({scene,plate,axis,b,part,paint,brickTone,sign,run,m
   for(const x of [3,-8]){
    for(const t of sides){
     b(x+t*2.42,1,0,.49,2,.53,dark)
+    b(x+t*2.42,.17,0,.6,.34,.63,iron)
+    b(x+t*2.42,1.89,0,.55,.062,.57,brass)
+    b(x+t*.07,1.15,.05,.075,2.27,.1,iron)
+    b(x+t*.16,1.09,.142,.061,.25,.07,brass)
+    for(let j=0;j<3;j++)lattice(x+t*.37,.61+j*.44,.06,.42,.38,iron)
     b(x+t*2.42,2.03,0,.59,.1,.61,iron)
     b(x+t*2.42,2.31,0,.38,.4,.38,white)
     b(x+t*2.42,2.31,0,.48,.26,.48,white)
@@ -211,6 +258,7 @@ export function middleStreet({scene,plate,axis,b,part,paint,brickTone,sign,run,m
    for(const y of [.2,1.68])b((a+c)/2,y,0,c-a,.08,.08,black)
   }
   b(-2.5,1.23,-2,5.3,2.46,2.71,1)
+  run(-5.12,.12,.28,x=>b(x,1.21,-.631,.046,2.4,.058,ash))
   b(-2.5,2.51,-2,5.59,.14,2.95,2)
   // Low tiled wall with a stone plinth and barred windows.
   b(-17.08,1.87,-2,12.88,3.74,4,brown)
@@ -218,8 +266,9 @@ export function middleStreet({scene,plate,axis,b,part,paint,brickTone,sign,run,m
   for(const y of [3.76,4.14])b(-17.08,y,0,12.88,.055,.07,black)
   run(-23.52,-10.64,.31,x=>b(x,3.95,0,.036,.39,.05,black))
   run(-23.4,-10.8,2.52,(x,j)=>{
-   windowBay(x,1.84,.05,1.55,1.68,iron,2)
-   for(let k=-4;k<=4;k++)b(x+k*.18,1.37,.25,.033,j===4?2.52:.59,.05,black)
+   glazing(x,1.84,.05,1.55,1.68,j)
+   if(j===4)lattice(x,1.83,.32,1.72,1.99,iron)
+   for(let k=-4;k<=4;k++)b(x+k*.18,j===4?1.83:1.37,.25,.033,j===4?2.02:.59,.05,black)
    for(const y of [1.08,1.65])b(x,y,.25,1.51,.045,.056,black)
   })
  }
