@@ -1,6 +1,6 @@
 # 北京胡同旅游导览 · 文档导航
 
-**当前阶段：Day 1 定位修正与设计收尾（已修正为面向部署上线的 RN 安卓移动 App，五屏移动端原型已更新，待授权启动 Day 2 编码）。**
+**当前阶段：Day 2 进行中（`app/` RN 工程、8 表 `schema.sql`、6 项正式 SVG 资产与 RN-Web 预览已落地；全街体素已完成桌面抽测；待接入 SQLite `seed.sql` 与安卓真机/模拟器实测）。**
 
 - **已确认选题**：北京市东城区 · **史家胡同（`H01`）**（[ADR-001](01-research/adr-001-topic-and-stack.md)）
 - **已确认定位与技术栈**：面向部署上线的安卓移动 App · **`React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步预留）**（[ADR-003](01-research/adr-003-react-native-android.md)，替代 [ADR-002](01-research/adr-002-react-ts-node-sqlite.md)）
@@ -18,7 +18,7 @@
 | 查阅史家胡同摘要、POI 与来源表 | [半页摘要](01-research/hutong-summary-half-page.md) · [POI 采集表](01-research/poi-data-sheet.md) · [来源登记](01-research/source-register.md) |
 | 查阅计划书、需求优先级与任务分工 | [项目计划书 (DOC-01)](02-plan/project-plan.md) · [功能优先级](02-plan/requirements-and-priority.md) · [任务分配表](02-plan/task-allocation.md) |
 | 管理体素模型与场景 | [ADR-004（推荐）](01-research/adr-004-voxel-assets.md) · [体素资产契约](03-design/voxel-assets.md) · [实拍参考图包](01-research/voxel-refs/README.md) · [胡同秋色实验](../experiments/voxel-hutong/index.html)（独立 WebGL 2，未接入 App） |
-| 查阅移动架构、8 表 SQLite 设计与原型 | [设计说明书 (DOC-02)](03-design/design-spec.md) · [五屏低保真线框 HTML](03-design/day1-prototype.html) · [导出总览图 PNG](03-design/day1-prototype-wireframe.png) |
+| 查阅正式首页定稿、正式 SVG 资产与设计归档 | [设计说明书 (DOC-02)](03-design/design-spec.md) · [正式首页定稿图](03-design/formal-home-hifi-map.jpg) · [弹窗态](03-design/formal-home-hifi-popup.jpg) · [采用 SVG 资产清单](03-design/formal-home-assets.md) · [手绘草图](03-design/formal-home-sketch.md) · [设计归档](03-design/archive/README.md) |
 | 实施与验收（内部规范） | [工程约定](03-design/engineering-guidelines.md) · [协作与变更追溯](04-process/collaboration.md) · [阶段检查](04-process/quality-gates.md) |
 | 查阅每日站会记录（`13:00`） | [Day 1](04-process/standups/day1.md) · [Day 2](04-process/standups/day2.md) · [Day 3](04-process/standups/day3.md) · [Day 4](04-process/standups/day4.md) · [Day 5](04-process/standups/day5.md) |
 | 查阅每日进度报告（`16:45` 前） | [Day 1](04-process/daily-reports/day1.md) · [Day 2](04-process/daily-reports/day2.md) · [Day 3](04-process/daily-reports/day3.md) · [Day 4](04-process/daily-reports/day4.md) · [Day 5](04-process/daily-reports/day5.md) |

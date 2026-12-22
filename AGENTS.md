@@ -7,7 +7,7 @@
 - 五天集中实训（每日下午 **`13:00–16:45`**，共 18.75 小时；Day 5 **`14:30–15:30`** 正式答辩），完成一套北京具体胡同数字化文化导览系统，解决“信息分散、导览体验单一、文化挖掘不足”痛点。
 - **产品整体定位（已修正 · [ADR-003](docs/01-research/adr-003-react-native-android.md)）**：面向**最终部署上线、主要服务于安卓移动设备**的沉浸式胡同数字文化漫游 App（《史家胡同 · 漫游志》）。五大功能模块：俯视简约地图导览（含路线推荐）、景点介绍/历史考据（含文字讲解稿；**语音播放 `FUNC-AUDIO-01` 为额外功能，非 P0 阻塞，须真机实测**）、体素胡同 3D 游览、漫游手记记录与潮流社交模板导出（适配小红书/朋友圈）、电子拍照打卡盖章册（可导出）。
 - 课程核心底线：胡同概览、POI 列表与详情（Day 3 ≥8、Day 4 ≥10）、1–2 条推荐路线、基础搜索；正式文档合计 **≤10 页 A4**。总评（百分制）：平时 25 + 验收答辩 50 + 设计报告 25（详见 [课程要求矩阵](docs/00-course-requirements.md) 与 [成绩评定标准](docs/00-source/grading-criteria.md)）。
-- **当前阶段（2026-12-21 · Day 1）**：**小组（机器人学院 软件2401B，3 人：冯子轩[组长]/王瑔涛/王子熙）、选题与技术栈已确认** —— **史家胡同（`H01`）**（[ADR-001](docs/01-research/adr-001-topic-and-stack.md)）+ **`React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步 API 预留）**（[ADR-003](docs/01-research/adr-003-react-native-android.md)，替代 [ADR-002](docs/01-research/adr-002-react-ts-node-sqlite.md)）。Day 1 定位修正与五屏移动端交互草图已齐备。**尚未创建产品工程代码，待用户授权后启动 Day 2 开发。**
+- **当前阶段（2026-12-22 · Day 2）**：**小组（机器人学院 软件2401B，3 人：冯子轩[组长]/王瑔涛/王子熙）、选题与技术栈已确认** —— **史家胡同（`H01`）**（[ADR-001](docs/01-research/adr-001-topic-and-stack.md)）+ **`React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步 API 预留）**（[ADR-003](docs/01-research/adr-003-react-native-android.md)，替代 [ADR-002](docs/01-research/adr-002-react-ts-node-sqlite.md)）。**`app/`（Bare RN `0.81.6` + 8 表 `schema.sql` + 不侵入安卓的 `react-native-web` + Vite 预览）已初始化**；全街体素离线预览已完成桌面抽测；正式首页定稿为**竖屏小游戏风全屏俯视 2.5D 建筑矢量地图**，6 项采用 SVG 资产已入库（见 [资产清单](docs/03-design/formal-home-assets.md)）。待完成 `seed.sql` / `DataRepository`、体素 WebView 桥接与安卓真机/模拟器实测。
 
 ## 按任务读取上下文
 

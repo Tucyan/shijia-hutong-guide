@@ -1,6 +1,6 @@
 # 课程要求与全流程追溯矩阵
 
-**当前阶段：Day 1 定位修正与设计收尾（已修正为面向部署上线的 RN 安卓移动 App，尚未创建产品工程代码）。**
+**当前阶段：Day 2 进行中（`app/` Bare RN `0.81.6` 工程、8 表 `schema.sql`、正式首页原型与 RN-Web 预览已初始化；待完成 `seed.sql`、`DataRepository` 及安卓真机/模拟器验收）。**
 
 - 选题：**史家胡同（`H01`）** 已确认（[ADR-001](01-research/adr-001-topic-and-stack.md)）；
 - 产品定位与技术栈：**面向部署上线的安卓移动 App · `React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步 API 预留）** 已确认（[ADR-003](01-research/adr-003-react-native-android.md)，替代 [ADR-002](01-research/adr-002-react-ts-node-sqlite.md)）。
@@ -64,8 +64,8 @@
 
 | 天数 | 阶段与交付要求 | 依据或规划路径 | 状态 |
 |---|---|---|---|
-| **Day 1** | 调研摘要、4 类用户画像、ADR-003/004、优先级、8 表架构、5 屏低保真线框及 PNG 导出、任务分配 | [调研](01-research/README.md)、[计划](02-plan/project-plan.md)、[设计](03-design/design-spec.md)、[五屏线框 HTML](03-design/day1-prototype.html)、[线框 PNG](03-design/day1-prototype-wireframe.png)、[Day 1 日报](04-process/daily-reports/day1.md) | 已收口（待授权启动 Day 2） |
-| **Day 2** | 配置 Android SDK/镜像、RN 工程跑通 `Pixel_9a`、8 表 SQLite 与非破坏 seed、概览与列表、30min 3D/TTS Spike | RN 工程（待授权后创建） | 未开始 |
+| **Day 1** | 调研摘要、4 类用户画像、ADR-003/004、优先级、8 表架构、5 屏低保真线框及 PNG 导出、任务分配 | [调研](01-research/README.md)、[计划](02-plan/project-plan.md)、[设计](03-design/design-spec.md)、[五屏线框 HTML（归档）](03-design/archive/day1-prototype.html)、[线框 PNG（归档）](03-design/archive/day1-prototype-wireframe.png)、[Day 1 日报](04-process/daily-reports/day1.md) | 已收口 |
+| **Day 2** | 配置 Android SDK/镜像、RN 工程骨架、8 表 `schema.sql` 校验、正式首页与 SVG 资产、RN-Web 预览、体素全街离线预览；待跑 `Pixel_9a`、`seed.sql` 与 30min 3D/TTS Spike | `app/`（已初始化）、[正式资产清单](03-design/formal-home-assets.md)、[全街体素预览](../DELIVERY_REPORT.md) | 实施中 |
 | **Day 3** | 完整 POI 详情（≥8）+ TTS、俯视矢量地图与双路线、搜索、轻量化 3D（或 2.5D 降级）、集成测试报告 | [集成测试模板](04-process/tests/integration-test-day3.md) | 未开始 |
 | **Day 4** | POI ≥10、拍照打卡盖章册+导出、漫游手记+2 套潮流模板导出、APK 打包验证、用户手册、系统测试报告 | APK（不入 Git）、`DOC-03`、[系统测试模板](04-process/tests/system-test-day4.md) | 未开始 |
 | **Day 5** | 完整源码、≤10 页 A4 正式文档包、8–10 页答辩 PPT、项目总结报告 | 全仓、`docs/06-summary-defense/` | 未开始 |

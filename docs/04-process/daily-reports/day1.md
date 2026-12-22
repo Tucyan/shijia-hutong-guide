@@ -9,7 +9,7 @@
 - [x] **1. 胡同调研摘要（半页纸）**：[hutong-summary-half-page.md](../../01-research/hutong-summary-half-page.md)（已补齐四类游客画像、标明语音播放为额外功能且非 P0 阻塞）
 - [x] **2. 核心功能列表（4 类目标用户画像 + 优先级排序）**：[requirements-and-priority.md](../../02-plan/requirements-and-priority.md)（含 U1–U4 画像映射核心需求与两阶段交付分层）
 - [x] **3. 系统架构简图与数据库设计（RN Offline-First + 8 张 SQLite 物理表）**：[design-spec.md](../../03-design/design-spec.md)（[ADR-003](../../01-research/adr-003-react-native-android.md)；体素资产分层推荐见 [ADR-004](../../01-research/adr-004-voxel-assets.md)）
-- [x] **4. 界面原型草图（5 个核心移动端界面 · 低保真线框 + 导出图片）**：[五屏低保真线框 HTML](../../03-design/day1-prototype.html) · [导出总览图 PNG](../../03-design/day1-prototype-wireframe.png)（`3200×3800 px`，`1,493,079` bytes）
+- [x] **4. 界面原型草图（5 个核心移动端界面 · 低保真线框 + 导出图片）**：[五屏低保真线框 HTML（已归档）](../../03-design/archive/day1-prototype.html) · [导出总览图 PNG（已归档）](../../03-design/archive/day1-prototype-wireframe.png)（`3200×3800 px`，`1,493,079` bytes）
   - **本版实测说明**：纯 HTML/CSS 零外链，仅用结构框与说明文字表达五屏布局、交互与合规边界；经无头 Chrome（`1600×1900` @2x）导出 PNG 并人工复看图像，无底边裁切、无文字重叠、页脚与六格边框完整。仅作 Day 1 低保真线框草图，不代替 Day 2–4 Android 运行态与真机验收。
   - _历史注记_：早先旧版 Web 原型提交 `1f7ba1c` 的浏览器检查及 `c9d85de` 彩版手机原型均已由本版简洁线框取代。
 - [x] **5. 详细任务分配表（下午 `13:00–16:45` 排期）**：[task-allocation.md](../../02-plan/task-allocation.md)（`18:12` 已按组内决定互换两位组员分工：**王子熙**任 `R2` RN 安卓主程、**王瑔涛**任 `R3` UI 模板/测试/文档）

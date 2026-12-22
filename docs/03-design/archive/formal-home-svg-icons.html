@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>史家胡同 · 漫游志 — 正式首页 SVG 图标交付稿</title>
+<style>
+  :root {
+    --bg: #EFE9DC;
+    --paper: #FFF9EE;
+    --paper-soft: #F5EFE1;
+    --paper-tint: #EAE2D0;
+    --tile: #243C3C;
+    --tile-mid: #3B5B5B;
+    --walnut: #332820;
+    --muted: #665B50;
+    --line: #DCD2BC;
+    --vermilion: #C74532;
+    --vermilion-deep: #962F20;
+    --gold: #D99E3A;
+    --gold-light: #F2C96B;
+    --sage: #6E9472;
+    --shadow-sm: 0 2px 8px rgba(51, 40, 32, 0.06);
+    --shadow-md: 0 10px 28px rgba(51, 40, 32, 0.09);
+    --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", Georgia, serif;
+    --font-sans: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--walnut);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== Header ===== */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(255, 249, 238, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .brand h1 {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--tile);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .brand span {
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .bg-switch {
+    display: inline-flex;
+    background: var(--paper-tint);
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+  }
+
+  .bg-switch button {
+    border: none;
+    background: transparent;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  }
+
+  .bg-switch button.active {
+    background: var(--tile);
+    color: #fff;
+  }
+
+  /* ===== Main Container ===== */
+  .page {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px 32px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  /* ===== Combined HUD Context Strip ===== */
+  .hud-strip {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 20px 24px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .hud-strip-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+
+  .hud-strip-head h2 {
+    font-family: var(--font-serif);
+    font-size: 18px;
+    color: var(--tile);
+  }
+
+  .hud-strip-head p {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .hud-mock {
+    background:
+      linear-gradient(90deg, transparent 43%, rgba(255,255,255,0.72) 43%, rgba(255,255,255,0.72) 57%, transparent 57%),
+      repeating-linear-gradient(0deg, rgba(59,91,91,0.03) 0 1px, transparent 1px 28px),
+      repeating-linear-gradient(90deg, rgba(59,91,91,0.03) 0 1px, transparent 1px 28px),
+      #F7F3E9;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .hud-top-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    gap: 16px;
+  }
+
+  .hud-left-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .hud-pill {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 3px;
+    background: rgba(255, 249, 238, 0.96);
+    border: 1px solid #E3DAC6;
+    border-radius: 14px;
+    padding: 7px 12px;
+    box-shadow: 0 3px 0 #DFD5BF, 0 6px 14px rgba(51,40,32,0.08);
+  }
+
+  .hud-pill-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--walnut);
+    white-space: nowrap;
+  }
+
+  .hud-progress {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hud-progress-track {
+    width: 48px;
+    height: 6px;
+    border-radius: 999px;
+    background: #E8DFCC;
+    overflow: hidden;
+  }
+
+  .hud-progress-fill {
+    width: 33.3%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #D99E3A, #EBB24A);
+  }
+
+  .hud-center {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding-top: 2px;
+  }
+
+  .hud-right {
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+  }
+
+  .hud-bottom-row {
+    display: flex;
+    justify-content: center;
+    padding-top: 4px;
+  }
+
+  /* ===== Asset Grid ===== */
+  .assets-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .asset-card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .asset-card.wide {
+    grid-column: 1 / -1;
+  }
+
+  .asset-stage {
+    min-height: 210px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 24px;
+    background: #F6F0E3;
+    background-image:
+      linear-gradient(45deg, rgba(51,40,32,0.03) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(51,40,32,0.03) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, rgba(51,40,32,0.03) 75%),
+      linear-gradient(-45deg, transparent 75%, rgba(51,40,32,0.03) 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    border-bottom: 1px solid var(--line);
+    transition: background-color 200ms var(--ease);
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+
+  body.stage-dark .asset-stage {
+    background-color: #243C3C;
+    background-image: none;
+  }
+
+  body.stage-paper .asset-stage {
+    background-color: #FFF9EE;
+    background-image: none;
+  }
+
+  .stage-variant {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-variant small {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  body.stage-dark .stage-variant small {
+    color: #CBD7D5;
+  }
+
+  .asset-meta {
+    padding: 18px 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .asset-title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .asset-title-row h3 {
+    font-family: var(--font-serif);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--tile);
+  }
+
+  .asset-id {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .asset-desc {
+    font-size: 13.5px;
+    color: #463B32;
+  }
+
+  .size-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #EAE2D0;
+    flex-wrap: wrap;
+  }
+
+  .sizes {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+  }
+
+  .size-sample {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn-copy {
+    border: 1px solid var(--line);
+    background: var(--paper-soft);
+    color: var(--tile);
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+    white-space: nowrap;
+  }
+
+  .btn-copy:hover {
+    background: var(--tile);
+    border-color: var(--tile);
+    color: #fff;
+  }
+
+  .btn-copy.copied {
+    background: var(--vermilion);
+    border-color: var(--vermilion);
+    color: #fff;
+  }
+
+  /* ===== Footer Palette ===== */
+  .palette-bar {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 16px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .swatch-list {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .swatch-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .swatch-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    border: 1px solid rgba(51, 40, 32, 0.16);
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 16px);
+    background: var(--tile);
+    color: #FFF9EE;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: var(--shadow-md);
+    transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+    z-index: 60;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  @media (max-width: 900px) {
+    .assets-grid { grid-template-columns: 1fr; }
+    .header { padding: 12px 16px; flex-wrap: wrap; }
+    .page { padding: 18px 16px 40px; }
+    .hud-top-row { grid-template-columns: 1fr; justify-items: start; }
+    .hud-right { justify-content: flex-start; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <h1>史家胡同 · 正式首页 SVG 图标</h1>
+    <span>5 套纯矢量资产 · 支持一键复制代码直用于 React Native</span>
+  </div>
+  <div class="header-actions">
+    <div class="bg-switch" role="group" aria-label="画布底色切换">
+      <button type="button" class="active" data-bg="grid">网格</button>
+      <button type="button" data-bg="paper">宣纸</button>
+      <button type="button" data-bg="dark">青瓦</button>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <!-- ===== Live Assembled HUD Preview ===== -->
+  <section class="hud-strip" aria-label="首页 HUD 组合预览">
+    <div class="hud-strip-head">
+      <h2>首页 HUD 实景组合效果</h2>
+      <p>完全对应 formal-home-hifi-map 正式首页布局，所有图形均为下方独立 SVG 实装</p>
+    </div>
+    <div class="hud-mock">
+      <div class="hud-top-row">
+        <div class="hud-left-stack">
+          <div class="hud-pill">
+            <div class="hud-pill-row">
+              <span data-slot="tujian" data-size="22"></span>
+              <span>图鉴</span>
+            </div>
+            <div class="hud-progress">
+              <span class="hud-progress-track"><span class="hud-progress-fill"></span></span>
+              <span>5/15</span>
+            </div>
+          </div>
+          <div class="hud-pill" style="padding:6px 12px;">
+            <div class="hud-pill-row">
+              <span data-slot="shouji" data-size="20"></span>
+              <span>手记</span>
+            </div>
+          </div>
+        </div>
+        <div class="hud-center" data-slot="wordmark" data-size="200"></div>
+        <div class="hud-right" data-slot="seal" data-size="56"></div>
+      </div>
+      <div class="hud-bottom-row" data-slot="cta" data-size="214"></div>
+    </div>
+  </section>
+
+  <!-- ===== 5 Individual SVG Deliverables ===== -->
+  <section class="assets-grid" aria-label="五项 SVG 资产明细">
+
+    <!-- 1. 图鉴 -->
+    <article class="asset-card">
+      <div class="asset-stage">
+        <div class="stage-variant">
+          <span data-slot="tujian" data-size="116"></span>
+          <small>彩绘标准版</small>
+        </div>
+        <div class="stage-variant">
+          <span data-slot="tujian-mono" data-size="76"></span>
+          <small>单色线稿版</small>
+        </div>
+      </div>
+      <div class="asset-meta">
+        <div class="asset-title-row">
+          <div>
+            <h3>图鉴</h3>
+            <div class="asset-id">icon-tujian.svg · viewBox 0 0 64 64</div>
+          </div>
+          <button type="button" class="btn-copy" data-copy="tujian">复制 SVG</button>
+        </div>
+        <p class="asset-desc">摊开的折叠式集章护照册，左页落朱红小方印、右页点缀秋金星章，搭配青瓦封皮与垂落丝带书签。</p>
+        <div class="size-strip">
+          <div class="sizes">
+            <div class="size-sample"><span data-slot="tujian" data-size="20"></span>20px</div>
+            <div class="size-sample"><span data-slot="tujian" data-size="28"></span>28px</div>
+            <div class="size-sample"><span data-slot="tujian" data-size="40"></span>40px</div>
+          </div>
+          <button type="button" class="btn-copy" data-copy="tujian-mono">复制单色版</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- 2. 手记 -->
+    <article class="asset-card">
+      <div class="asset-stage">
+        <div class="stage-variant">
+          <span data-slot="shouji" data-size="116"></span>
+          <small>彩绘标准版</small>
+        </div>
+        <div class="stage-variant">
+          <span data-slot="shouji-mono" data-size="76"></span>
+          <small>单色线稿版</small>
+        </div>
+      </div>
+      <div class="asset-meta">
+        <div class="asset-title-row">
+          <div>
+            <h3>手记</h3>
+            <div class="asset-id">icon-shouji.svg · viewBox 0 0 64 64</div>
+          </div>
+          <button type="button" class="btn-copy" data-copy="shouji">复制 SVG</button>
+        </div>
+        <p class="asset-desc">古籍线装旅行手账本，右侧四道订线节点、宣纸竖排签条，斜倚一支暖金笔尖，呼应漫游记录与明信片创作。</p>
+        <div class="size-strip">
+          <div class="sizes">
+            <div class="size-sample"><span data-slot="shouji" data-size="20"></span>20px</div>
+            <div class="size-sample"><span data-slot="shouji" data-size="28"></span>28px</div>
+            <div class="size-sample"><span data-slot="shouji" data-size="40"></span>40px</div>
+          </div>
+          <button type="button" class="btn-copy" data-copy="shouji-mono">复制单色版</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- 3. 史家胡同 -->
+    <article class="asset-card">
+      <div class="asset-stage">
+        <div class="stage-variant">
+          <span data-slot="wordmark" data-size="260"></span>
+          <small>主标题徽标版（含檐线与朱点）</small>
+        </div>
+      </div>
+      <div class="asset-meta">
+        <div class="asset-title-row">
+          <div>
+            <h3>史家胡同</h3>
+            <div class="asset-id">wordmark-shijia.svg · viewBox 0 0 260 72</div>
+          </div>
+          <button type="button" class="btn-copy" data-copy="wordmark">复制 SVG</button>
+        </div>
+        <p class="asset-desc">宋体气质主标题组合，上下辅以胡同瓦檐细线与对称端头收口，右下朱红落款小圆印平衡重心，保证多尺寸清晰锐利。</p>
+        <div class="size-strip">
+          <div class="sizes">
+            <div class="size-sample"><span data-slot="wordmark" data-size="140"></span>140px</div>
+            <div class="size-sample"><span data-slot="wordmark" data-size="180"></span>180px</div>
+          </div>
+          <button type="button" class="btn-copy" data-copy="wordmark-light">复制反白版</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- 4. 北京记忆 -->
+    <article class="asset-card">
+      <div class="asset-stage">
+        <div class="stage-variant">
+          <span data-slot="seal" data-size="112"></span>
+          <small>朱文印（首页默认）</small>
+        </div>
+        <div class="stage-variant">
+          <span data-slot="seal-filled" data-size="112"></span>
+          <small>白文印（深色反差）</small>
+        </div>
+      </div>
+      <div class="asset-meta">
+        <div class="asset-title-row">
+          <div>
+            <h3>北京记忆</h3>
+            <div class="asset-id">seal-beijing-jiyi.svg · viewBox 0 0 80 80</div>
+          </div>
+          <button type="button" class="btn-copy" data-copy="seal">复制朱文印</button>
+        </div>
+        <p class="asset-desc">双层微圆角篆意方印，「北京 / 记忆」两行匀称落位，边缘留出克制的雕版残缺笔触与内细线，兼具金石感与矢量锐度。</p>
+        <div class="size-strip">
+          <div class="sizes">
+            <div class="size-sample"><span data-slot="seal" data-size="36"></span>36px</div>
+            <div class="size-sample"><span data-slot="seal" data-size="52"></span>52px</div>
+            <div class="size-sample"><span data-slot="seal-filled" data-size="36"></span>36px</div>
+          </div>
+          <button type="button" class="btn-copy" data-copy="seal-filled">复制白文印</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- 5. 进入漫游 -->
+    <article class="asset-card wide">
+      <div class="asset-stage">
+        <div class="stage-variant">
+          <span data-slot="cta" data-size="280"></span>
+          <small>完整立体主按钮 · 常态</small>
+        </div>
+        <div class="stage-variant">
+          <span data-slot="cta-pressed" data-size="280"></span>
+          <small>完整立体主按钮 · 按压态</small>
+        </div>
+        <div class="stage-variant">
+          <span data-slot="roam-icon" data-size="88"></span>
+          <small>独立门楼漫游图标</small>
+        </div>
+      </div>
+      <div class="asset-meta">
+        <div class="asset-title-row">
+          <div>
+            <h3>进入漫游</h3>
+            <div class="asset-id">cta-enter-roam.svg · viewBox 0 0 240 68（含独立门楼图标 64×64）</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-copy" data-copy="roam-icon">复制独立图标</button>
+            <button type="button" class="btn-copy" data-copy="cta">复制完整按钮</button>
+          </div>
+        </div>
+        <p class="asset-desc">圆润厚底朱漆胶囊按键，顶部柔和高光与底部深红立体台阶复现小游戏按压手感；左侧内嵌极简胡同拱门与延伸石板小径图案，右侧配圆头指引箭头。</p>
+        <div class="size-strip">
+          <div class="sizes">
+            <div class="size-sample"><span data-slot="cta" data-size="168"></span>168px</div>
+            <div class="size-sample"><span data-slot="cta" data-size="214"></span>214px</div>
+            <div class="size-sample"><span data-slot="roam-icon" data-size="28"></span>28px</div>
+          </div>
+          <button type="button" class="btn-copy" data-copy="cta-pressed">复制按压态 SVG</button>
+        </div>
+      </div>
+    </article>
+
+  </section>
+
+  <!-- ===== Shared Palette Footer ===== -->
+  <footer class="palette-bar">
+    <div class="swatch-list">
+      <span class="swatch-item"><span class="swatch-dot" style="background:#FFF9EE;"></span>宣纸米白 #FFF9EE</span>
+      <span class="swatch-item"><span class="swatch-dot" style="background:#243C3C;"></span>青瓦深墨 #243C3C</span>
+      <span class="swatch-item"><span class="swatch-dot" style="background:#3B5B5B;"></span>灰瓦青 #3B5B5B</span>
+      <span class="swatch-item"><span class="swatch-dot" style="background:#C74532;"></span>朱漆门红 #C74532</span>
+      <span class="swatch-item"><span class="swatch-dot" style="background:#D99E3A;"></span>秋日银杏 #D99E3A</span>
+      <span class="swatch-item"><span class="swatch-dot" style="background:#332820;"></span>胡桃描边 #332820</span>
+    </div>
+    <span style="font-size:12.5px;color:var(--muted);">离线单文件 · 零外链 · 可直接迁移至 react-native-svg</span>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  // ===== 5 Bespoke Standalone SVG Assets =====
+  const SVGS = {
+    // 1. 图鉴（集章护照册）
+    tujian: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect x="6" y="13" width="52" height="39" rx="6" fill="#3B5B5B" stroke="#332820" stroke-width="2.6"/>
+  <path d="M10 17C10 14.8 11.8 13 14 13H32V48H14C11.8 48 10 46.2 10 44V17Z" fill="#FFF9EE" stroke="#332820" stroke-width="2.2"/>
+  <path d="M54 17C54 14.8 52.2 13 50 13H32V48H50C52.2 48 54 46.2 54 44V17Z" fill="#FBF2DF" stroke="#332820" stroke-width="2.2"/>
+  <line x1="32" y1="13" x2="32" y2="50" stroke="#332820" stroke-width="2.2"/>
+  <rect x="15" y="21" width="12" height="12" rx="2.5" fill="#F8E2DC" stroke="#C74532" stroke-width="2"/>
+  <circle cx="21" cy="27" r="2.8" fill="#C74532"/>
+  <line x1="15" y1="39" x2="27" y2="39" stroke="#C6B9A0" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="37" y1="22" x2="48" y2="22" stroke="#C6B9A0" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M43 29L44.7 32.8L48.8 33.2L45.7 35.9L46.6 40L43 37.8L39.4 40L40.3 35.9L37.2 33.2L41.3 32.8L43 29Z" fill="#EBB24A" stroke="#332820" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M29 47H35V57L32 54.4L29 57V47Z" fill="#C74532" stroke="#332820" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>`,
+
+    "tujian-mono": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#243C3C" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="7" y="13" width="50" height="36" rx="5"/>
+  <line x1="32" y1="13" x2="32" y2="49"/>
+  <rect x="14" y="21" width="12" height="12" rx="2"/>
+  <line x1="14" y1="40" x2="26" y2="40"/>
+  <line x1="38" y1="22" x2="49" y2="22"/>
+  <path d="M43.5 28L45 31.3L48.6 31.7L45.9 34L46.7 37.6L43.5 35.7L40.3 37.6L41.1 34L38.4 31.7L42 31.3L43.5 28Z"/>
+  <path d="M29 49V57L32 54.6L35 57V49"/>
+</svg>`,
+
+    // 2. 手记（线装旅行手账本）
+    shouji: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect x="13" y="8" width="36" height="48" rx="6" fill="#3B5B5B" stroke="#332820" stroke-width="2.6"/>
+  <rect x="13" y="8" width="33" height="45" rx="5" fill="#2F4A4A"/>
+  <rect x="18" y="13" width="10" height="22" rx="2" fill="#FFF9EE" stroke="#332820" stroke-width="1.8"/>
+  <line x1="23" y1="17" x2="23" y2="31" stroke="#C74532" stroke-width="2" stroke-linecap="round"/>
+  <line x1="40" y1="8" x2="40" y2="56" stroke="#1E3030" stroke-width="2"/>
+  <path d="M40 16H49M40 27H49M40 38H49M40 48H49" stroke="#E8DFCC" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="40" cy="16" r="1.8" fill="#EBB24A"/>
+  <circle cx="40" cy="27" r="1.8" fill="#EBB24A"/>
+  <circle cx="40" cy="38" r="1.8" fill="#EBB24A"/>
+  <circle cx="40" cy="48" r="1.8" fill="#EBB24A"/>
+  <g transform="rotate(-38 44 36)">
+    <rect x="41" y="18" width="7" height="26" rx="2.5" fill="#EBB24A" stroke="#332820" stroke-width="2"/>
+    <path d="M41 44L44.5 51L48 44H41Z" fill="#FFF9EE" stroke="#332820" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="41" y="17" width="7" height="5" rx="1.5" fill="#C74532" stroke="#332820" stroke-width="1.8"/>
+  </g>
+</svg>`,
+
+    "shouji-mono": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#243C3C" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="13" y="8" width="36" height="48" rx="5"/>
+  <rect x="19" y="14" width="10" height="20" rx="1.8"/>
+  <line x1="24" y1="18" x2="24" y2="30"/>
+  <line x1="40" y1="8" x2="40" y2="56"/>
+  <path d="M40 18H49M40 28H49M40 38H49M40 48H49"/>
+</svg>`,
+
+    // 3. 史家胡同（主标题徽标 SVG）
+    wordmark: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 72" fill="none">
+  <path d="M22 14H238" stroke="#3B5B5B" stroke-width="1.6" stroke-linecap="round" opacity="0.45"/>
+  <path d="M18 19L23 14M242 19L237 14" stroke="#3B5B5B" stroke-width="1.6" stroke-linecap="round" opacity="0.45"/>
+  <text x="122" y="47" text-anchor="middle" fill="#243C3C" font-family="Songti SC, STSong, Noto Serif CJK SC, SimSun, Georgia, serif" font-size="38" font-weight="700" letter-spacing="6">史家胡同</text>
+  <rect x="218" y="33" width="11" height="11" rx="2" fill="#C74532"/>
+  <rect x="220.4" y="35.4" width="6.2" height="6.2" rx="0.9" fill="none" stroke="#FFF9EE" stroke-width="1"/>
+  <path d="M36 59H224" stroke="#C74532" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+  <circle cx="27" cy="59" r="2.2" fill="#D99E3A"/>
+  <circle cx="233" cy="59" r="2.2" fill="#D99E3A"/>
+</svg>`,
+
+    "wordmark-light": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 72" fill="none">
+  <path d="M22 14H238" stroke="#FFF9EE" stroke-width="1.6" stroke-linecap="round" opacity="0.45"/>
+  <text x="122" y="47" text-anchor="middle" fill="#FFF9EE" font-family="Songti SC, STSong, Noto Serif CJK SC, SimSun, Georgia, serif" font-size="38" font-weight="700" letter-spacing="6">史家胡同</text>
+  <rect x="218" y="33" width="11" height="11" rx="2" fill="#EBB24A"/>
+  <path d="M36 59H224" stroke="#FFF9EE" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+</svg>`,
+
+    // 4. 北京记忆（朱文印 / 白文印）
+    seal: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
+  <rect x="5" y="5" width="70" height="70" rx="11" fill="#FFF9EE" fill-opacity="0.94" stroke="#B63928" stroke-width="4.2"/>
+  <rect x="11" y="11" width="58" height="58" rx="6.5" stroke="#B63928" stroke-width="1.3" opacity="0.55"/>
+  <path d="M18 5H21M59 75H63M5 36V39M75 48V52" stroke="#FFF9EE" stroke-width="3" stroke-linecap="round"/>
+  <g fill="#B63928" font-family="Songti SC, STSong, Noto Serif CJK SC, SimSun, serif" font-size="22" font-weight="700" text-anchor="middle">
+    <text x="27.5" y="35.5">北</text>
+    <text x="52.5" y="35.5">京</text>
+    <text x="27.5" y="60.5">记</text>
+    <text x="52.5" y="60.5">忆</text>
+  </g>
+</svg>`,
+
+    "seal-filled": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
+  <rect x="5" y="5" width="70" height="70" rx="11" fill="#B63928"/>
+  <rect x="11" y="11" width="58" height="58" rx="6.5" stroke="#FFF9EE" stroke-width="1.8" opacity="0.72"/>
+  <circle cx="9" cy="24" r="1.4" fill="#FFF9EE" opacity="0.55"/>
+  <circle cx="71" cy="54" r="1.2" fill="#FFF9EE" opacity="0.5"/>
+  <g fill="#FFF9EE" font-family="Songti SC, STSong, Noto Serif CJK SC, SimSun, serif" font-size="22" font-weight="700" text-anchor="middle">
+    <text x="27.5" y="35.5">北</text>
+    <text x="52.5" y="35.5">京</text>
+    <text x="27.5" y="60.5">记</text>
+    <text x="52.5" y="60.5">忆</text>
+  </g>
+</svg>`,
+
+    // 5. 进入漫游（独立门楼图标 + 完整立体按钮常态/按压态）
+    "roam-icon": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect x="8" y="25" width="48" height="31" rx="4" fill="#FFF9EE" stroke="#332820" stroke-width="2.4"/>
+  <path d="M5 27L32 10L59 27H5Z" fill="#3B5B5B" stroke="#332820" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M22 56V39C22 33.5 26.5 29 32 29C37.5 29 42 33.5 42 39V56H22Z" fill="#C74532" stroke="#332820" stroke-width="2.2"/>
+  <path d="M29 56C29 49 32 45 35 42" stroke="#F2C96B" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="32" cy="20" r="2.6" fill="#EBB24A" stroke="#332820" stroke-width="1.4"/>
+  <path d="M46 15L50 18L46 21" stroke="#C74532" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`,
+
+    cta: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 68" fill="none">
+  <rect x="6" y="10" width="228" height="52" rx="26" fill="#922D1E"/>
+  <rect x="6" y="5" width="228" height="51" rx="25.5" fill="#C74532" stroke="#7D2418" stroke-width="2"/>
+  <rect x="20" y="9" width="200" height="8" rx="4" fill="#FFF9EE" opacity="0.2"/>
+  <g transform="translate(26, 13)">
+    <path d="M2 16L18 6L34 16H2Z" fill="#FFF9EE" opacity="0.96"/>
+    <rect x="6" y="16" width="24" height="17" rx="2" fill="#FFF9EE" opacity="0.92"/>
+    <path d="M13 33V24C13 21.2 15.2 19 18 19C20.8 19 23 21.2 23 24V33H13Z" fill="#C74532"/>
+    <path d="M17 33C17 29.2 18.8 27 20.5 25.5" stroke="#F2C96B" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <text x="126" y="39" text-anchor="middle" fill="#FFF9EE" font-family="PingFang SC, Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" letter-spacing="2">进入漫游</text>
+  <path d="M193 24L202 31L193 38" stroke="#FFF9EE" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`,
+
+    "cta-pressed": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 68" fill="none">
+  <rect x="6" y="11" width="228" height="51" rx="25.5" fill="#B13A29" stroke="#7D2418" stroke-width="2"/>
+  <g transform="translate(26, 19)">
+    <path d="M2 16L18 6L34 16H2Z" fill="#FFF9EE" opacity="0.92"/>
+    <rect x="6" y="16" width="24" height="17" rx="2" fill="#FFF9EE" opacity="0.88"/>
+    <path d="M13 33V24C13 21.2 15.2 19 18 19C20.8 19 23 21.2 23 24V33H13Z" fill="#B13A29"/>
+    <path d="M17 33C17 29.2 18.8 27 20.5 25.5" stroke="#F2C96B" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <text x="126" y="45" text-anchor="middle" fill="#FFF9EE" font-family="PingFang SC, Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" letter-spacing="2">进入漫游</text>
+  <path d="M193 30L202 37L193 44" stroke="#FFF9EE" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`
+  };
+
+  // Mount every SVG into its slot cleanly with explicit width
+  document.querySelectorAll("[data-slot]").forEach(el => {
+    const key = el.dataset.slot;
+    const size = Number(el.dataset.size || 48);
+    el.innerHTML = SVGS[key] || "";
+    const svg = el.querySelector("svg");
+    if (svg) {
+      svg.style.width = size + "px";
+      svg.style.height = "auto";
+      svg.style.display = "block";
+    }
+  });
+
+  // Toast helper
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+  }
+
+  // Copy SVG handler
+  document.querySelectorAll("[data-copy]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const key = btn.dataset.copy;
+      const raw = SVGS[key];
+      if (!raw) return;
+      try {
+        await navigator.clipboard.writeText(raw);
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = raw;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      const old = btn.textContent;
+      btn.textContent = "已复制";
+      btn.classList.add("copied");
+      showToast(`已复制 ${key}.svg 源码`);
+      setTimeout(() => {
+        btn.textContent = old;
+        btn.classList.remove("copied");
+      }, 1500);
+    });
+  });
+
+  // Stage background switcher
+  document.querySelectorAll(".bg-switch button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".bg-switch button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.body.classList.remove("stage-paper", "stage-dark");
+      if (btn.dataset.bg === "paper") document.body.classList.add("stage-paper");
+      if (btn.dataset.bg === "dark") document.body.classList.add("stage-dark");
+    });
+  });
+})();
+</script>
+</body>
+</html>

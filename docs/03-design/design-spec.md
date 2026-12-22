@@ -201,11 +201,22 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 
 ---
 
-## 3. 五个核心移动端界面原型（Day 1 交付物 4 · Android 竖屏）
+## 3. 正式移动端界面原型（Day 2 定稿 · 竖屏小游戏风）
 
-[查看五屏低保真线框 HTML](day1-prototype.html) · [导出总览图 PNG](day1-prototype-wireframe.png)（单文件纯 HTML/CSS 零外链，仅用结构框与说明文字表达五屏布局、交互与合规边界，支持 A4 横向打印；**仅作 Day 1 设计草图，非 RN 产品工程源码**）。
+> 现行产品首页已由 Day 1 五屏 5-Tab 线框升级为**竖屏轻治愈小游戏风全屏俯视地图首页**（去常驻底部 5-Tab 栏，仅保留轻 HUD 与底部主按钮）：
 
-统一视觉语言：**宣纸米白 `#FAF7ED` + 青灰砖瓦 `#243C3C` + 朱漆门红 `#AC3926` + 衬线标题排版**（兼顾国潮文化气质与小红书高出片率）。
+- **正式首页草图**：[formal-home-sketch.jpg](formal-home-sketch.jpg) · [说明](formal-home-sketch.md)
+- **正式首页高保真（定稿）**：[极简 2.5D 建筑矢量地图版（上东下西、左北右南）](formal-home-hifi-map.jpg) · [点选院落三段式卡片弹窗态](formal-home-hifi-popup.jpg)
+- **正式采用 SVG 资产（6 项）**：[formal-home-assets.md](formal-home-assets.md)（源码入库 `app/src/assets/svg/` 与 `app/src/components/icons/FormalHomeAssets.tsx`）
+- **次级交互界面参考（小游戏风）**：[故事卡](prototypes-game/02-game-story.jpg) · [体素 3D 沙盘](prototypes-game/03-game-voxel.jpg) · [漫游手账](prototypes-game/04-game-journal.jpg) · [胡同图鉴](prototypes-game/05-game-stamps.jpg)
+- **历史草图归档**：[archive/README.md](archive/README.md)（含 Day 1 低保真线框 [day1-prototype.html](archive/day1-prototype.html) 与 [PNG](archive/day1-prototype-wireframe.png)）
+
+### 面向最终用户的展示规则（2026-12-22 确认）
+
+- **争议史实**：界面正文采用证据最充分的主流说法，故事卡底部以灰色小字免责声明标注「历史资料整理自公开档案，仅供参考」，不在用户界面展示红色考据警示框或开发术语。
+- **信息不全字段**：底层 SQLite 保持 `NULL`/原始 Enum 不伪造；**前端直接隐藏未收集齐的字段**，不向用户展示「待核」「部分核验」「信息不全」「`range_pending`」「`unknown`」等内部标签。
+
+统一视觉语言：**宣纸米白 `#FAF7ED` / 暖米白 `#FFF9EE` + 瓦青 `#3B5B5B` / 青灰 `#243C3C` + 朱漆门红 `#C74532` + 胡同秋金 `#EBB24A` + 胡桃描边 `#332820`**（详见 `app/src/theme/tokens.ts`）。
 
 ```text
 +-----------------------+  +-----------------------+  +-----------------------+

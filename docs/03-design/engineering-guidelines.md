@@ -21,4 +21,5 @@
 - **体素 3D Spike（`FUNC-VOXEL-01`）**：Day 2 严格限 **30 分钟**验证离线 WebView + Three.js 方案（帧率、触控、内存、无白屏）。不达标或 WebGL 报错时自动启用 **2.5D 等距体素矢量降级视图**，不得拖慢 P0 交付。
 - **拍照、相册与导出（`FUNC-STAMP-01` / `FUNC-JOURNAL-01`）**：按需动态申请 Android 相机与媒体权限（适配 Android 13+ 分区媒体权限），拒绝权限时引导至设置或相册兜底；拍照前展示活态社区与未成年人隐私提醒；照片复制入 App 私有沙盒，不自动联网上传。
 - **UI 与无障碍**：5 个 Tab 共用宣纸米白/青灰砖瓦/朱漆门红主题变量，状态同时用文字表达；检查常见竖屏（360×800~412×915）、空态、加载、错误重试与图片单次兜底。
+- **UI 浏览器预览（不侵入安卓工程）**：`app/` 提供独立 `vite.config.ts` / `index.html` / `src/main.web.tsx`（`react-native-web` + `vite` 仅放 `devDependencies`，不改动 `android/`、`metro.config.js`、`babel.config.js` 或 `index.js`），通过 `npm run web` 热更新预览共用 `src/` 组件与 `react-native-svg` 资产。**Web 预览仅用于调 UI/交互，不能替代安卓真机或 `Pixel_9a` 模拟器验收**（SQLite、相机、`view-shot`、TTS `FUNC-AUDIO-01`、WebGL 3D `IT-09` 均以安卓实测为准）。
 - **阶段检查**：未实施的扩展明确标明，按 [验收清单](../04-process/quality-gates.md) 留证，不以静态草图或降级演示代替运行态验收。

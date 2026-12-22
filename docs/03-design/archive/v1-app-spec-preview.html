@@ -1,0 +1,2634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>史家胡同 · 漫游志 — V1 安卓软件产品确认稿</title>
+<style>
+  :root {
+    --paper: #FAF7ED;
+    --paper-soft: #F3EFE2;
+    --paper-deep: #E8E1CF;
+    --card: #FFFDF7;
+    --tile: #243C3C;
+    --tile-soft: #365454;
+    --tile-muted: #5C6F6D;
+    --ink: #1D2524;
+    --muted: #596360;
+    --line: #DBD3BF;
+    --vermilion: #AC3926;
+    --vermilion-soft: #F6E5E0;
+    --ochre: #A67328;
+    --ochre-soft: #F5ECDA;
+    --indigo: #2B4C65;
+    --indigo-soft: #E3ECF2;
+    --pine: #2D5340;
+    --pine-soft: #E2EDE6;
+    --desk-bg: #ECE7DA;
+    --shadow-sm: 0 2px 8px rgba(29, 37, 36, 0.06);
+    --shadow-lg: 0 24px 64px rgba(24, 34, 33, 0.16), 0 4px 16px rgba(24, 34, 33, 0.08);
+    --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", Georgia, serif;
+    --font-sans: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--desk-bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, textarea, select {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  /* ===== Top Workbench Header ===== */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(250, 247, 237, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .brand h1 {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--tile);
+    white-space: nowrap;
+  }
+
+  .brand span {
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .seg-mode {
+    display: inline-flex;
+    background: var(--paper-deep);
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+  }
+
+  .seg-mode button {
+    border: none;
+    background: transparent;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background-color 180ms var(--ease), color 180ms var(--ease);
+    white-space: nowrap;
+  }
+
+  .seg-mode button.active {
+    background: var(--tile);
+    color: #fff;
+  }
+
+  /* ===== Main Stage Layout ===== */
+  .workspace {
+    max-width: 1420px;
+    margin: 0 auto;
+    padding: 18px 28px 36px;
+    display: grid;
+    grid-template-columns: 408px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+
+  /* ===== Android Phone Frame ===== */
+  .phone-column {
+    position: sticky;
+    top: 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .phone-bezel {
+    width: 382px;
+    height: 774px;
+    background: #171D1C;
+    border-radius: 42px;
+    padding: 11px;
+    box-shadow: var(--shadow-lg), inset 0 0 0 2px #36403E;
+    position: relative;
+  }
+
+  .phone-screen {
+    width: 100%;
+    height: 100%;
+    background: var(--paper);
+    border-radius: 34px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* Status bar */
+  .status-bar {
+    height: 30px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--tile);
+    background: var(--paper);
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .camera-punch {
+    position: absolute;
+    top: 19px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #0F1312;
+    z-index: 30;
+    box-shadow: inset 0 0 0 2px #262E2D;
+  }
+
+  /* Screen Body */
+  .screen-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    position: relative;
+    scrollbar-width: thin;
+    scrollbar-color: #CFC6B2 transparent;
+  }
+
+  .screen-body::-webkit-scrollbar { width: 4px; }
+  .screen-body::-webkit-scrollbar-thumb { background: #CFC6B2; border-radius: 4px; }
+
+  .tab-view { display: none; min-height: 100%; flex-direction: column; }
+  .tab-view.active { display: flex; }
+
+  /* Bottom 5-Tab Bar */
+  .bottom-nav {
+    height: 64px;
+    background: rgba(255, 253, 247, 0.97);
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 6px 6px 10px;
+    flex-shrink: 0;
+  }
+
+  .nav-btn {
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: 10px;
+    transition: color 160ms var(--ease), background-color 160ms var(--ease);
+  }
+
+  .nav-btn svg { width: 21px; height: 21px; stroke-width: 1.85; }
+  .nav-btn.active { color: var(--vermilion); font-weight: 700; }
+  .nav-btn:hover { background: var(--paper-soft); }
+
+  .gesture-pill {
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 108px;
+    height: 4px;
+    border-radius: 4px;
+    background: rgba(29, 37, 36, 0.25);
+    pointer-events: none;
+  }
+
+  .phone-caption {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.45;
+  }
+
+  /* ===== App Internal Components ===== */
+  .app-header {
+    padding: 10px 16px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--paper);
+  }
+
+  .app-title {
+    font-family: var(--font-serif);
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--tile);
+    letter-spacing: 0.04em;
+  }
+
+  .app-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .icon-btn {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--tile);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+    white-space: nowrap;
+  }
+
+  .icon-btn:hover { background: var(--paper-soft); border-color: var(--tile-muted); }
+
+  .search-wrap {
+    padding: 0 16px 8px;
+  }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .search-box input {
+    border: none;
+    outline: none;
+    background: transparent;
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+  }
+
+  .search-clear {
+    border: none;
+    background: var(--paper-deep);
+    color: var(--muted);
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .search-clear.visible { display: inline-flex; }
+
+  .pill-row {
+    display: flex;
+    gap: 6px;
+    padding: 0 16px 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pill-row::-webkit-scrollbar { display: none; }
+
+  .seg-pill {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 160ms var(--ease), color 160ms var(--ease), border-color 160ms var(--ease);
+  }
+
+  .seg-pill.active {
+    background: var(--tile);
+    border-color: var(--tile);
+    color: #fff;
+  }
+
+  /* Map Canvas */
+  .map-stage {
+    margin: 0 12px;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: #F4EFE1;
+    position: relative;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .map-svg {
+    display: block;
+    width: 100%;
+    height: 292px;
+  }
+
+  .map-pin { cursor: pointer; }
+  .map-pin circle.pin-bg {
+    transition: r 180ms var(--ease), fill 180ms var(--ease), stroke-width 180ms var(--ease);
+  }
+  .map-pin:hover circle.pin-bg { stroke-width: 2.8; }
+
+  .map-legend {
+    position: absolute;
+    left: 10px;
+    bottom: 8px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .map-scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(250, 247, 237, 0.9);
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid rgba(219, 211, 191, 0.9);
+  }
+
+  .scale-bar { width: 34px; height: 2px; background: var(--tile); position: relative; }
+  .scale-bar::before, .scale-bar::after {
+    content: ""; position: absolute; top: -3px; width: 1.5px; height: 6px; background: var(--tile);
+  }
+  .scale-bar::before { left: 0; }
+  .scale-bar::after { right: 0; }
+
+  /* Pending Range Strip */
+  .pending-strip {
+    margin: 10px 12px 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 9px 11px;
+  }
+
+  .pending-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .pending-head strong { color: var(--tile); font-weight: 700; }
+
+  .pending-chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pending-chips::-webkit-scrollbar { display: none; }
+
+  .pending-chip {
+    border: 1px dashed #B9AE96;
+    background: var(--paper-soft);
+    color: var(--tile);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pending-chip.selected {
+    border-style: solid;
+    border-color: var(--vermilion);
+    background: var(--vermilion-soft);
+    color: var(--vermilion);
+  }
+
+  /* Route Tip */
+  .tip-line {
+    margin: 8px 12px 0;
+    padding: 7px 11px;
+    border-radius: 10px;
+    background: var(--pine-soft);
+    color: var(--pine);
+    font-size: 11px;
+    display: none;
+  }
+  .tip-line.visible { display: block; }
+
+  /* Bottom Peek Card */
+  .peek-card {
+    margin: 10px 12px 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px 13px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    gap: 11px;
+    align-items: center;
+  }
+
+  .peek-thumb {
+    width: 66px;
+    height: 66px;
+    border-radius: 11px;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 1px solid var(--line);
+    background: var(--paper-soft);
+  }
+
+  .peek-info { flex: 1; min-width: 0; }
+  .peek-name {
+    font-family: var(--font-serif);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--tile);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .peek-meta {
+    font-size: 11px;
+    color: var(--muted);
+    margin: 2px 0 5px;
+  }
+  .peek-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+
+  .mini-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1.5px 6px;
+    border-radius: 5px;
+    line-height: 1.35;
+  }
+  .tag-ok { background: var(--pine-soft); color: var(--pine); }
+  .tag-warn { background: var(--ochre-soft); color: var(--ochre); }
+  .tag-conflict { background: var(--vermilion-soft); color: var(--vermilion); }
+  .tag-info { background: var(--indigo-soft); color: var(--indigo); }
+  .tag-neutral { background: var(--paper-deep); color: var(--tile); }
+
+  .peek-go {
+    border: none;
+    background: var(--vermilion);
+    color: #fff;
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* ===== Tab 2: POI List & Detail ===== */
+  .poi-list {
+    padding: 0 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .poi-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 11px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    cursor: pointer;
+    transition: border-color 160ms var(--ease), transform 160ms var(--ease);
+    text-align: left;
+    width: 100%;
+  }
+  .poi-card:hover { border-color: var(--tile-muted); transform: translateY(-1px); }
+
+  .poi-thumb {
+    width: 58px;
+    height: 58px;
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 1px solid var(--line);
+  }
+
+  .poi-card-title {
+    font-family: var(--font-serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--tile);
+    margin-bottom: 2px;
+  }
+
+  .poi-card-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  /* Detail Subview */
+  .detail-view {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    background: var(--paper);
+  }
+
+  .detail-hero {
+    position: relative;
+    height: 196px;
+    background: var(--paper-soft);
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+    cursor: zoom-in;
+  }
+
+  .detail-hero svg { width: 100%; height: 100%; display: block; }
+
+  .detail-nav {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    z-index: 5;
+  }
+
+  .detail-nav button {
+    border: 1px solid rgba(255,255,255,0.6);
+    background: rgba(250, 247, 237, 0.92);
+    color: var(--tile);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .detail-credit {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    background: rgba(29, 37, 36, 0.72);
+    color: #FAF7ED;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+
+  .detail-body { padding: 14px 16px 20px; }
+
+  .detail-title {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--tile);
+    line-height: 1.28;
+  }
+
+  .detail-addr {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 4px 0 8px;
+  }
+
+  .detail-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+
+  .audio-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+
+  .audio-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .audio-play {
+    border: none;
+    background: var(--tile);
+    color: #fff;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .audio-note {
+    font-size: 10.5px;
+    color: var(--ochre);
+    margin-top: 6px;
+    line-height: 1.4;
+  }
+
+  .audio-script {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: var(--paper-soft);
+    border-left: 3px solid var(--tile);
+    border-radius: 4px 8px 8px 4px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ink);
+  }
+
+  .section-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--tile);
+    margin: 12px 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .detail-text {
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: #2B3331;
+  }
+
+  .correction-box {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    background: #FBF1EE;
+    border: 1px solid #E5C2BA;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: #6B2A1F;
+  }
+
+  .correction-box strong {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--vermilion);
+  }
+
+  .detail-footer-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .detail-footer-actions button {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--tile);
+    border-radius: 10px;
+    padding: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .detail-footer-actions button.primary {
+    background: var(--vermilion);
+    border-color: var(--vermilion);
+    color: #fff;
+  }
+
+  /* ===== Tab 3: Voxel 3D Diorama ===== */
+  .voxel-stage {
+    margin: 0 12px;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, #EDE7D6 0%, #DFD6BF 100%);
+    position: relative;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .voxel-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(36, 60, 60, 0.9);
+    color: #FAF7ED;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    z-index: 4;
+  }
+
+  .voxel-svg {
+    display: block;
+    width: 100%;
+    height: 368px;
+  }
+
+  .voxel-landmark { cursor: pointer; }
+  .voxel-landmark:hover { filter: brightness(1.06); }
+
+  .voxel-controls {
+    display: flex;
+    gap: 6px;
+    padding: 10px 12px 0;
+  }
+
+  .voxel-controls button {
+    flex: 1;
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 10px;
+    padding: 7px 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--tile);
+    cursor: pointer;
+  }
+
+  .voxel-controls button.active {
+    background: var(--tile);
+    border-color: var(--tile);
+    color: #fff;
+  }
+
+  .fallback-banner {
+    margin: 10px 12px 0;
+    padding: 8px 11px;
+    background: var(--ochre-soft);
+    border: 1px solid #DFC697;
+    border-radius: 10px;
+    font-size: 11px;
+    color: #6B4712;
+    display: none;
+  }
+  .fallback-banner.visible { display: block; }
+
+  .voxel-sheet {
+    margin: 10px 12px 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 11px 12px;
+  }
+
+  /* ===== Tab 4: Journal & Export ===== */
+  .journal-controls {
+    padding: 0 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .control-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .mini-seg {
+    display: inline-flex;
+    background: var(--paper-deep);
+    padding: 2px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+  }
+
+  .mini-seg button {
+    border: none;
+    background: transparent;
+    padding: 4px 8px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .mini-seg button.active { background: var(--card); color: var(--tile); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+  .mini-seg button:disabled { opacity: 0.48; cursor: not-allowed; }
+
+  .poster-wrap {
+    padding: 0 22px 10px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .poster {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 26px rgba(29, 37, 36, 0.14);
+    border: 1px solid #D9D0BA;
+    transition: aspect-ratio 200ms var(--ease);
+  }
+
+  .poster.editorial {
+    background: #FAF5E8;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .poster-masthead {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1.5px solid var(--tile);
+    padding-bottom: 6px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--tile);
+    font-weight: 700;
+  }
+
+  .poster-headline {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--tile);
+    margin: 9px 0 8px;
+    line-height: 1.25;
+  }
+
+  .poster-art {
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid #D9D0BA;
+    background: #EEE8D8;
+    height: 158px;
+  }
+
+  .poster-quote {
+    font-family: var(--font-serif);
+    font-size: 12.5px;
+    color: #313B39;
+    line-height: 1.55;
+    margin: 9px 0 6px;
+  }
+
+  .poster-route {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid #D9D0BA;
+    padding-top: 7px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .poster.polaroid {
+    background: #EFE9DC;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+
+  .polaroid-card {
+    background: #fff;
+    padding: 9px 9px 18px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+    transform: rotate(-1.5deg);
+    border-radius: 3px;
+    position: relative;
+  }
+
+  .washi-tape {
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%) rotate(2deg);
+    width: 68px;
+    height: 16px;
+    background: rgba(172, 57, 38, 0.24);
+    border-left: 1px dashed rgba(172, 57, 38, 0.35);
+    border-right: 1px dashed rgba(172, 57, 38, 0.35);
+  }
+
+  .polaroid-img { height: 152px; overflow: hidden; background: #EDE7D7; }
+  .polaroid-cap {
+    font-family: var(--font-serif);
+    font-size: 13px;
+    color: var(--tile);
+    margin-top: 9px;
+    text-align: center;
+  }
+
+  .mood-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; justify-content: center; }
+  .mood-chip {
+    background: #FAF7ED;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 10.5px;
+    color: var(--tile);
+  }
+
+  .journal-editor {
+    padding: 0 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .journal-editor input, .journal-editor textarea {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 12px;
+    outline: none;
+  }
+
+  .journal-editor textarea { resize: none; height: 50px; }
+
+  .export-bar {
+    padding: 0 12px 14px;
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 8px;
+  }
+
+  .export-bar button {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--tile);
+    border-radius: 11px;
+    padding: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .export-bar button.primary {
+    background: var(--vermilion);
+    border-color: var(--vermilion);
+    color: #fff;
+  }
+
+  /* ===== Tab 5: Stamp Passport ===== */
+  .passport-hero {
+    margin: 0 12px 10px;
+    background: var(--tile);
+    color: #FAF7ED;
+    border-radius: 16px;
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .passport-hero h3 {
+    font-family: var(--font-serif);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .passport-hero p { font-size: 11px; color: #CDD7D5; margin-top: 2px; }
+
+  .progress-ring {
+    font-family: var(--font-serif);
+    font-size: 21px;
+    font-weight: 700;
+    color: #F4C46A;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .stamp-grid {
+    padding: 0 12px 12px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .stamp-cell {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 8px 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    min-height: 104px;
+    justify-content: center;
+    transition: border-color 160ms var(--ease), transform 160ms var(--ease);
+  }
+  .stamp-cell:hover { border-color: var(--tile-muted); transform: translateY(-1px); }
+  .stamp-cell.stamped { background: #FFFBF0; border-color: #D8C9A6; }
+  .stamp-cell svg { width: 52px; height: 52px; }
+  .stamp-cell .s-no { font-size: 11px; font-weight: 700; color: var(--tile); }
+  .stamp-cell .s-status { font-size: 9.5px; color: var(--muted); }
+
+  @keyframes stampDrop {
+    0% { transform: scale(1.65) rotate(-14deg); opacity: 0.2; }
+    65% { transform: scale(0.92) rotate(3deg); opacity: 1; }
+    100% { transform: scale(1) rotate(-3deg); opacity: 1; }
+  }
+  .stamp-pop svg { animation: stampDrop 380ms var(--ease); }
+
+  .stamp-actions {
+    padding: 0 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .stamp-note {
+    font-size: 10.5px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* ===== In-Phone Modals & Toast ===== */
+  .phone-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 28, 27, 0.56);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+    padding: 12px;
+  }
+  .phone-modal-backdrop.open { display: flex; }
+
+  .phone-modal {
+    width: 100%;
+    max-height: 82%;
+    overflow-y: auto;
+    background: var(--paper);
+    border-radius: 22px;
+    padding: 16px;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .phone-modal h3 {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    color: var(--tile);
+    margin-bottom: 8px;
+  }
+
+  .phone-modal p, .phone-modal li {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #2B3331;
+  }
+
+  .phone-modal ul { padding-left: 16px; margin: 6px 0; }
+
+  .modal-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .modal-btns button {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--tile);
+    border-radius: 10px;
+    padding: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .modal-btns button.primary {
+    background: var(--vermilion);
+    border-color: var(--vermilion);
+    color: #fff;
+  }
+
+  .toast {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 78px;
+    background: rgba(29, 37, 36, 0.92);
+    color: #FAF7ED;
+    padding: 9px 12px;
+    border-radius: 11px;
+    font-size: 11.5px;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+    z-index: 60;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ===== Right Spec Inspector Panel ===== */
+  .spec-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .spec-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px 24px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .spec-card h2 {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--tile);
+    margin-bottom: 6px;
+  }
+
+  .spec-card h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--tile);
+    margin: 16px 0 8px;
+  }
+
+  .spec-lead {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .spec-view { display: none; }
+  .spec-view.active { display: block; }
+
+  .spec-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+
+  .spec-table th, .spec-table td {
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  .spec-table th {
+    color: var(--tile);
+    font-weight: 700;
+    background: var(--paper-soft);
+    white-space: nowrap;
+  }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .swatch {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--paper);
+  }
+  .swatch-color { height: 50px; }
+  .swatch-meta { padding: 8px 10px; font-size: 12px; }
+  .swatch-meta strong { display: block; color: var(--tile); }
+  .swatch-meta span { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .boundary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .boundary-box {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: var(--paper);
+  }
+
+  .boundary-box strong {
+    display: block;
+    font-size: 13px;
+    color: var(--tile);
+    margin-bottom: 6px;
+  }
+
+  .boundary-box ul { padding-left: 16px; font-size: 12.5px; color: #2D3634; }
+  .boundary-box li { margin-bottom: 3px; }
+
+  .confirm-callout {
+    background: var(--paper-soft);
+    border-left: 4px solid var(--vermilion);
+    border-radius: 6px 12px 12px 6px;
+    padding: 12px 15px;
+    font-size: 13px;
+    color: #2B3331;
+    margin-top: 12px;
+  }
+
+  .code-ref {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: var(--paper-soft);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--tile);
+  }
+
+  /* Responsive */
+  @media (max-width: 1020px) {
+    .workspace {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      padding: 18px 14px 36px;
+    }
+    .phone-column { position: static; }
+    .spec-panel { width: 100%; max-width: 720px; }
+    .swatches { grid-template-columns: repeat(2, 1fr); }
+    .boundary-grid { grid-template-columns: 1fr; }
+    .topbar { flex-wrap: wrap; padding: 10px 14px; }
+  }
+
+  @media (max-width: 440px) {
+    .phone-bezel { width: 356px; height: 760px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>史家胡同 · 漫游志</h1>
+    <span>V1 安卓软件产品确认稿 · Offline-First React Native + TypeScript</span>
+  </div>
+  <div class="topbar-right">
+    <div class="seg-mode" role="tablist" aria-label="规格视图切换">
+      <button type="button" class="active" data-spec="module">当前模块规格</button>
+      <button type="button" data-spec="data">8 表 SQLite</button>
+      <button type="button" data-spec="rules">视觉与合规</button>
+      <button type="button" data-spec="scope">V1 范围确认</button>
+    </div>
+  </div>
+</header>
+
+<main class="workspace">
+  <!-- ===== Left: Interactive Android App Preview ===== -->
+  <section class="phone-column" aria-label="安卓 App 实时交互预览">
+    <div class="phone-bezel">
+      <div class="camera-punch" aria-hidden="true"></div>
+      <div class="phone-screen" id="phoneScreen">
+        <div class="status-bar">
+          <span>21:20</span>
+          <span>飞行模式 · 离线可用</span>
+        </div>
+
+        <div class="screen-body" id="screenBody">
+          <!-- Tab 1: Map -->
+          <div class="tab-view active" id="tab-map">
+            <div class="app-header">
+              <div>
+                <div class="app-title">史家胡同</div>
+                <div class="app-sub">东城区 · 726 米 · 西→东单向漫游</div>
+              </div>
+              <button type="button" class="icon-btn" id="openOverviewBtn">概览与礼仪</button>
+            </div>
+
+            <div class="search-wrap">
+              <div class="search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#596360" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input id="mapSearch" type="text" placeholder="搜门牌、人物、院落（如 24、人艺）" />
+                <button type="button" class="search-clear" id="mapSearchClear" aria-label="清空搜索">×</button>
+              </div>
+            </div>
+
+            <div class="pill-row" id="routeToggleRow">
+              <button type="button" class="seg-pill active" data-route="all">全部点位 (15)</button>
+              <button type="button" class="seg-pill" data-route="R01">路线A 名人宅院 (8)</button>
+              <button type="button" class="seg-pill" data-route="R02">路线B 文学声景 (6)</button>
+            </div>
+
+            <div class="map-stage">
+              <svg id="hutongMapSvg" class="map-svg" viewBox="0 0 364 292" aria-label="史家胡同俯视简约矢量地图"></svg>
+              <div class="map-legend">
+                <span class="map-scale"><span class="scale-bar"></span>100 m</span>
+                <span style="background:rgba(250,247,237,0.9);padding:2px 7px;border-radius:6px;border:1px solid rgba(219,211,191,0.9);">OSM 实坐标 8 处 · 北↑</span>
+              </div>
+            </div>
+
+            <div class="tip-line" id="routeTipLine">
+              沿途解说（route_stops.tip，不建伪 POI）：胡同微花园（2019 年 6 座示范 + 300 余处观察，获 IFLA AAPME 2020 卓越奖）。
+            </div>
+
+            <div class="pending-strip">
+              <div class="pending-head">
+                <strong>区间待测门牌 · 7 处</strong>
+                <span>数据库 lat/lng 为 NULL</span>
+              </div>
+              <div class="pending-chips" id="pendingChips"></div>
+            </div>
+
+            <div class="peek-card" id="mapPeekCard"></div>
+          </div>
+
+          <!-- Tab 2: Spots & Detail -->
+          <div class="tab-view" id="tab-spots">
+            <div id="spotsListPane">
+              <div class="app-header">
+                <div>
+                  <div class="app-title">景点与考据</div>
+                  <div class="app-sub" id="spotsCountSub">收录 15 处候选 · 10 处必要事实已核</div>
+                </div>
+                <button type="button" class="icon-btn" id="openSourceHintBtn">口径说明</button>
+              </div>
+              <div class="pill-row" id="factFilterRow">
+                <button type="button" class="seg-pill active" data-fact="all">全部 15</button>
+                <button type="button" class="seg-pill" data-fact="verified">已核验 10</button>
+                <button type="button" class="seg-pill" data-fact="partial">部分核验 4</button>
+                <button type="button" class="seg-pill" data-fact="conflict">争议待考 1</button>
+              </div>
+              <div class="poi-list" id="poiListContainer"></div>
+            </div>
+            <div id="spotDetailPane" style="display:none;"></div>
+          </div>
+
+          <!-- Tab 3: Voxel 3D Diorama -->
+          <div class="tab-view" id="tab-voxel">
+            <div class="app-header">
+              <div>
+                <div class="app-title">体素沙盘</div>
+                <div class="app-sub">离线 WebView + Three.js · 点地标看详情</div>
+              </div>
+            </div>
+
+            <div class="voxel-stage">
+              <div class="voxel-badge">示意沙盘 · 非测绘复原</div>
+              <svg id="voxelSvg" class="voxel-svg" viewBox="0 0 364 368" aria-label="史家胡同体素等距示意沙盘"></svg>
+            </div>
+
+            <div class="voxel-controls">
+              <button type="button" class="active" data-voxel-mode="west">西段宅院</button>
+              <button type="button" data-voxel-mode="east">东段文博</button>
+              <button type="button" id="toggleFallbackBtn">模拟 2.5D 降级</button>
+            </div>
+
+            <div class="fallback-banner" id="fallbackBanner">
+              已触发 <strong>fallback2D 降级模式</strong>（WebGL 不可用或低配设备）：自动切换 2.5D 等距矢量切片，保留地标点选与详情跳转，不出现白屏。
+            </div>
+
+            <div class="voxel-sheet" id="voxelSheet"></div>
+          </div>
+
+          <!-- Tab 4: Journal & Export -->
+          <div class="tab-view" id="tab-journal">
+            <div class="app-header">
+              <div>
+                <div class="app-title">漫游手记</div>
+                <div class="app-sub">本地图文 · 导出 1080px 潮流海报</div>
+              </div>
+            </div>
+
+            <div class="journal-controls">
+              <div class="control-row">
+                <span>模板</span>
+                <div class="mini-seg" id="tplSeg">
+                  <button type="button" class="active" data-tpl="editorial">报刊特刊</button>
+                  <button type="button" data-tpl="polaroid">拍立得</button>
+                  <button type="button" disabled title="P2 上线期预留">电影感(P2)</button>
+                </div>
+              </div>
+              <div class="control-row">
+                <span>画幅</span>
+                <div class="mini-seg" id="ratioSeg">
+                  <button type="button" class="active" data-ratio="3/4">3:4</button>
+                  <button type="button" data-ratio="1/1">1:1</button>
+                  <button type="button" data-ratio="9/16">9:16</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="poster-wrap">
+              <div class="poster editorial" id="posterPreview"></div>
+            </div>
+
+            <div class="journal-editor">
+              <input id="journalTitleInput" type="text" value="秋日走进史家胡同" aria-label="手记标题" />
+              <textarea id="journalBodyInput" aria-label="手记正文">青砖灰瓦间听见老城声音，24 号院的老柿子树与 20 号海棠大院最值得驻足。</textarea>
+            </div>
+
+            <div class="export-bar">
+              <button type="button" id="copyCaptionBtn">复制配文</button>
+              <button type="button" class="primary" id="exportPosterBtn">保存海报 PNG</button>
+            </div>
+          </div>
+
+          <!-- Tab 5: Stamp Passport -->
+          <div class="tab-view" id="tab-stamps">
+            <div class="app-header">
+              <div>
+                <div class="app-title">打卡盖章册</div>
+                <div class="app-sub">App 原创矢量印章 · 非官方实体章</div>
+              </div>
+            </div>
+
+            <div class="passport-hero">
+              <div>
+                <h3>史家胡同漫游护照</h3>
+                <p>拍照或相册选图触发盖章，照片仅存本机沙盒</p>
+              </div>
+              <div class="progress-ring" id="stampProgress">3/15</div>
+            </div>
+
+            <div class="stamp-grid" id="stampGrid"></div>
+
+            <div class="stamp-actions">
+              <button type="button" class="peek-go" style="width:100%;padding:11px;font-size:13px;" id="quickStampBtn">拍照打卡盖章（触发隐私提醒）</button>
+              <button type="button" class="icon-btn" style="width:100%;justify-content:center;padding:9px;" id="exportPassportBtn">导出集章海报长图（Preview）</button>
+              <div class="stamp-note">注：所有印章为 App 原创设计，非博物馆或街道官方实体章。</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom 5-Tab Navigation -->
+        <nav class="bottom-nav" aria-label="主导航栏">
+          <button type="button" class="nav-btn active" data-tab="map">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3Z"/><path d="M9 3v15M15 6v15"/></svg>
+            <span>地图</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="spots">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+            <span>讲解</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="voxel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2l9 5-9 5-9-5 9-5Z"/><path d="M3 7v10l9 5 9-5V7"/><path d="M12 12v10"/></svg>
+            <span>3D</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="journal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span>手记</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="stamps">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2"/></svg>
+            <span>盖章</span>
+          </button>
+        </nav>
+
+        <div class="gesture-pill" aria-hidden="true"></div>
+        <div class="toast" id="phoneToast" role="status" aria-live="polite"></div>
+
+        <!-- In-Phone Modal -->
+        <div class="phone-modal-backdrop" id="phoneModalBackdrop">
+          <div class="phone-modal" id="phoneModalContent"></div>
+        </div>
+      </div>
+    </div>
+    <div class="phone-caption">
+      以上为<strong>真实 V1 安卓 App 交互确认稿</strong>（按 Pixel 9a 比例），可直接点选 5 个 Tab 与各项真实数据交互。
+    </div>
+  </section>
+
+  <!-- ===== Right: V1 Confirmation Specification ===== -->
+  <section class="spec-panel" aria-label="V1 产品规格确认面板">
+    <!-- View 1: Dynamic Current Module Spec -->
+    <div class="spec-card spec-view active" id="spec-module">
+      <div id="dynamicModuleSpec"></div>
+    </div>
+
+    <!-- View 2: SQLite 8-Table Schema -->
+    <div class="spec-card spec-view" id="spec-data">
+      <h2>本地 SQLite 架构（4 核心 + 4 扩展 = 8 张表）</h2>
+      <p class="spec-lead">纯文本 <span class="code-ref">schema.sql</span> 与 <span class="code-ref">seed.sql</span> 为 Git 单一事实源，运行期 <span class="code-ref">.db</span> 不入库；首启自动建库，重复导入执行事务内非破坏式 upsert。</p>
+      <table class="spec-table">
+        <thead>
+          <tr><th>表名</th><th>层级</th><th>作用与关键约束</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="code-ref">hutongs</span></td><td>核心 1</td><td>胡同总览、长度（726m / OSM 745.5m）、交通、礼仪 JSON、核验日</td></tr>
+          <tr><td><span class="code-ref">pois</span></td><td>核心 2</td><td>15 个候选点位；<span class="code-ref">coord_status='range_pending'</span> 时经纬度强制 NULL</td></tr>
+          <tr><td><span class="code-ref">routes</span></td><td>核心 3</td><td>R01 名人宅院线 / R02 文学声景线；未实测距可存 NULL</td></tr>
+          <tr><td><span class="code-ref">route_stops</span></td><td>核心 4</td><td>路线有序站点；微花园沿途解说写入 <span class="code-ref">tip</span>，不建伪 POI</td></tr>
+          <tr><td><span class="code-ref">user_marks</span></td><td>扩展 5</td><td>收藏/已访/短笔记；<span class="code-ref">ON DELETE RESTRICT</span> 防止重导误删</td></tr>
+          <tr><td><span class="code-ref">stamp_records</span></td><td>扩展 6</td><td>拍照打卡盖章、沙盒照片 URI、四色印章；<span class="code-ref">ON DELETE RESTRICT</span></td></tr>
+          <tr><td><span class="code-ref">journal_entries</span></td><td>扩展 7</td><td>手记标题/正文/模板/画幅/心情标签/关联路线</td></tr>
+          <tr><td><span class="code-ref">journal_media</span></td><td>扩展 8</td><td>手记关联图片与点位，支持排序与级联清理</td></tr>
+        </tbody>
+      </table>
+      <div class="confirm-callout">
+        <strong>与 V1.x 上线期的衔接：</strong>UI 与本地数据库之间通过 <span class="code-ref">DataRepository</span> 抽象隔离。MVP 完全 Offline-First，无任何外部 CDN 或地图 API Key 依赖；V1.1 上线时只需追加只读增量同步实现即可。
+      </div>
+    </div>
+
+    <!-- View 3: Visual & Compliance Rules -->
+    <div class="spec-card spec-view" id="spec-rules">
+      <h2>视觉系统与合规红线</h2>
+      <p class="spec-lead">以北京东城胡同材质为视觉基调，兼顾户外强光可读性、文化调性与小红书出片率。</p>
+
+      <h3>主题色板（5 个 Tab 统一复用）</h3>
+      <div class="swatches">
+        <div class="swatch"><div class="swatch-color" style="background:#FAF7ED;"></div><div class="swatch-meta"><strong>宣纸米白</strong><span>#FAF7ED · 底色</span></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#243C3C;"></div><div class="swatch-meta"><strong>青灰砖瓦</strong><span>#243C3C · 主色</span></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#AC3926;"></div><div class="swatch-meta"><strong>朱漆门红</strong><span>#AC3926 · 强调</span></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#A67328;"></div><div class="swatch-meta"><strong>胡同秋金</strong><span>#A67328 · 提醒</span></div></div>
+      </div>
+
+      <h3>必须写入真机软件的诚实与隐私红线</h3>
+      <div class="boundary-grid">
+        <div class="boundary-box">
+          <strong>史实与坐标边界</strong>
+          <ul>
+            <li><span class="code-ref">range_pending</span> 7 处点位只在区间条展示，绝不编造坐标。</li>
+            <li>争议（游美学务处、47/32 号归属）隔离至 <span class="code-ref">correction_note</span>，不写进定论标题。</li>
+            <li>20 号院明确标注「非老舍故居」。</li>
+            <li>24 号馆按最近可查公开规则展示，提示行前复核公众号。</li>
+          </ul>
+        </div>
+        <div class="boundary-box">
+          <strong>合规与真机风险边界</strong>
+          <ul>
+            <li>体素 3D 常驻「示意沙盘 · 非测绘复原」，WebGL 失败自动降级 2.5D。</li>
+            <li>电子印章常驻「App 原创 · 非官方实体章」。</li>
+            <li>拍照打卡前强制弹出住户/小学生隐私提醒，照片仅存本机沙盒。</li>
+            <li>语音播放 <span class="code-ref">FUNC-AUDIO-01</span> 为额外功能，须真机实测通过才可验收。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- View 4: V1 Delivery Scope Confirmation -->
+    <div class="spec-card spec-view" id="spec-scope">
+      <h2>V1 软件交付范围确认表</h2>
+      <p class="spec-lead">明确「课程实训 Day 5 验收版 APK」包含什么，什么留待课后上线期 V1.x，避免工期失控。</p>
+      <table class="spec-table">
+        <thead>
+          <tr><th>层级</th><th>功能模块</th><th>V1 状态</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="mini-tag tag-ok">P0 必保</span></td><td>胡同概览、POI 列表与详情（≥10）、双路线矢量地图、关键词搜索、图片灯箱/SVG 兜底、离线 SQLite</td><td>随 V1 APK 完整交付</td></tr>
+          <tr><td><span class="mini-tag tag-info">P1 亮点</span></td><td>轻量化体素 3D（含 2.5D 降级）、电子拍照打卡盖章册（含导出长图）、漫游手记 + 2 套潮流模板导出</td><td>随 V1 APK 交付核心闭环</td></tr>
+          <tr><td><span class="mini-tag tag-warn">P1/P2 额外</span></td><td>语音讲解 <span class="code-ref">FUNC-AUDIO-01</span>（Android TTS 播报 + 文字讲稿降级）</td><td>非 P0 阻塞，须真机实测</td></tr>
+          <tr><td><span class="mini-tag tag-neutral">P2 上线期</span></td><td>第 3 套电影感模板、云端只读同步 API、GPS 软定位蓝点、真人录音包、微信/小红书官方 SDK、签名 AAB 上架</td><td>课后 V1.x 迭代，MVP 不建</td></tr>
+          <tr><td><span class="mini-tag tag-conflict">已裁剪</span></td><td>AR 实景展示（室内答辩不可控）、中英双语切换（史料校对成本翻倍）</td><td>不纳入本项目</td></tr>
+        </tbody>
+      </table>
+      <div class="confirm-callout">
+        <strong>请确认：</strong>左侧手机预览即为第一版真机软件《史家胡同 · 漫游志》的界面结构、色彩气质、真实数据呈现与五大交互闭环（与此前灰框草稿 <span class="code-ref">day1-prototype.html</span> 无关）。如无异议，RN 工程将直接按此契约逐屏实现。
+      </div>
+    </div>
+
+    <!-- Always-visible Quick Jump & Status Footer -->
+    <div class="spec-card" style="padding:18px 22px;">
+      <h3 style="margin:0 0 10px;">一键切换手机端五屏体验</h3>
+      <div class="pill-row" style="padding:0 0 12px;" id="quickJumpRow">
+        <button type="button" class="seg-pill active" data-jump="map">1. 导览地图</button>
+        <button type="button" class="seg-pill" data-jump="spots-detail">2. 24号馆详情</button>
+        <button type="button" class="seg-pill" data-jump="voxel">3. 体素 3D 沙盘</button>
+        <button type="button" class="seg-pill" data-jump="journal">4. 漫游手记海报</button>
+        <button type="button" class="seg-pill" data-jump="stamps">5. 电子打卡盖章册</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:11px;">
+        <div style="font-size:12.5px;color:var(--muted);">
+          <strong style="color:var(--tile);">数据基线：</strong>史家胡同（H01）· 15 候选 POI（10 已核 / 4 部分 / 1 冲突）· 8 处 OSM 坐标 + 7 处待测 · 2 条单向路线
+        </div>
+        <div style="font-size:12px;color:var(--vermilion);font-weight:600;">
+          本文件为产品确认 HTML，非 RN 编译产物
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // ===== Real Shijia Hutong POI Baseline (docs/01-research/poi-data-sheet.md) =====
+  const POIS = [
+    {
+      id: "H01-P001", no: "59号", oldNo: null, side: "north",
+      name: "史家胡同小学二年级部", short: "史家小学",
+      cat: "教育史迹", fact: "verified", access: "verified", accessLabel: "仅外观 · 避高峰",
+      coordStatus: "osm_centroid", lat: 39.9173431, lng: 116.4123442,
+      arch: "school", stampColor: "indigo", stampWord: "学堂",
+      summary: "1939-09 创办；市教委 2025-06-12 确认 59 号为史家胡同小学二年级部；多源载为史可法祠堂旧址。",
+      story: "位于胡同西段路北，校舍在用。请于公共道路安静参观，避开上下学高峰，切勿对准小学生拍摄。",
+      correction: "硬冲突隔离：传统说法称 1909–1911 游美学务处考场在此（S014/S028）；清华校友总会 2014 考据称前三批考场在学部考棚/京师法政学堂/清华学堂（S018），游美学务处旧门牌未查到。",
+      audio: "这里是史家胡同五十九号，史家胡同小学二年级部。它创办于一九三九年九月。站在路边即可感受老校与街巷共生的日常氛围，请注意避开上下学高峰。",
+      sources: "S001, S013, S014, S018, S019, S028"
+    },
+    {
+      id: "H01-P002", no: "55号", oldNo: null, side: "north",
+      name: "史家胡同 55 号院", short: "55号院",
+      cat: "市级文保", fact: "verified", access: "verified", accessLabel: "宿舍 · 不开放",
+      coordStatus: "osm_centroid", lat: 39.9173145, lng: 116.4128729,
+      arch: "guangliang", stampColor: "vermilion", stampWord: "广亮",
+      summary: "第八批市保 8-1（三号合列），三进四合院、广亮大门；现南半部为 55 号，北半部现为内务部街 44 号。",
+      story: "主流资料称李维汉曾居此院，现为外交部宿舍。门楼气度规整，与 53、51 号相邻构成西段宅院群。",
+      correction: "李维汉入住年份缺档案（S013 另有 80 年代迁入 53 号说）；刘文辉/傅作义住 55 号已被 A 级证据否定。",
+      audio: "史家胡同五十五号院是第八批市级文物保护单位合列宅院之一，拥有典型广亮大门形制。目前作为宿舍不对外开放。",
+      sources: "S001, S002, S013, S016, S017"
+    },
+    {
+      id: "H01-P003", no: "53号", oldNo: "旧25号", side: "north",
+      name: "好园宾馆 / 53 号宅院", short: "好园宾馆",
+      cat: "市级文保", fact: "verified", access: "unknown", accessLabel: "经营中 · 非住客待核",
+      coordStatus: "osm_node", lat: 39.9170561, lng: 116.4132096,
+      arch: "haoyuan", stampColor: "pine", stampWord: "好园",
+      summary: "第八批市保 8-1；全国妇联早期办公地（帅孟奇、邓颖超、康克清），1984 年改建为好园宾馆并由邓颖超题匾。",
+      story: "朱红大门、好园匾额与门前市保石碑构成西段重要地标。门外可观赏碑刻与砖雕轮廓。",
+      correction: "民间流传的李莲英外宅、洪钧、张自忠、史可法祠堂等说法均属传说（S031），已从正文剥离。",
+      audio: "眼前是史家胡同五十三号好园宾馆。这里曾是全国妇联早期办公地，一九八四年改建宾馆，匾额由邓颖超题写。",
+      sources: "S001, S002, S017, S031"
+    },
+    {
+      id: "H01-P004", no: "51号", oldNo: "旧24号", side: "north",
+      name: "史家胡同 51 号院", short: "51号院",
+      cat: "市级文保", fact: "verified", access: "verified", accessLabel: "不开放",
+      coordStatus: "osm_centroid", lat: 39.9174111, lng: 116.4134610,
+      arch: "guangliang", stampColor: "vermilion", stampWord: "红门",
+      summary: "第八批市保 8-1；原李树春私邸，1960 年章士钊迁入，章含之、乔冠华、洪晃曾居于此。",
+      story: "章含之《跨过厚厚的大红门》记录了这座宅院与当代外交史的片段。现为封闭管理院落，仅宜远观门楼。",
+      correction: "“三进”测绘细节与乔冠华完整履历表述待二次核对。",
+      audio: "五十一号院曾是章士钊、章含之与乔冠华的居所，著名的散文集《跨过厚厚的大红门》正源于这座院门。",
+      sources: "S001, S002, S017"
+    },
+    {
+      id: "H01-P005", no: "50号", oldNo: null, side: "south",
+      name: "史家胡同 50 号", short: "50号院",
+      cat: "名人旧居", fact: "partial", access: "unknown", accessLabel: "推测仅外观",
+      coordStatus: "range_pending", lat: null, lng: null, rangeHint: "路南 · 42号西至西口",
+      arch: "generic", stampColor: "ochre", stampWord: "待考",
+      summary: "据维基载原晚清外务部大臣梁敦彦后人房产，后转予徐向前夫妇居住。",
+      story: "由于现有资料与街景尚不足以锁定精确门墩位置，本 App 将其放入底部区间条，不补造地图坐标。",
+      correction: "目前仅依赖单一来源 S037（维基），精确入住年份及独立第二来源、门墩实拍均待补。",
+      audio: "史家胡同五十号位于胡同西段路南，相关住户与精确门位仍在进一步考证中。",
+      sources: "S037"
+    },
+    {
+      id: "H01-P006", no: "47号", oldNo: "旧23号", side: "north",
+      name: "史家胡同 47 号（荣毅仁故居）", short: "47号院",
+      cat: "名人故居", fact: "verified", access: "verified", accessLabel: "不开放",
+      coordStatus: "range_pending", lat: null, lng: null, rangeHint: "路北 · 51号东–45号西",
+      arch: "generic", stampColor: "indigo", stampWord: "戒欺",
+      summary: "统战部确认荣毅仁 1978 年迁入 47 号居住 20 余年，1988 年邓小平题写“戒欺室”匾。",
+      story: "该信息推翻了部分网络文章所写的“1995 年入住”孤例。因暂无 OSM 精确门位节点，数据库 lat/lng 保持 NULL。",
+      correction: "历史关联争议：旧 23→今 47 主链载傅作义 1946–1958、刘文辉 1959–1976 居此，但与央广 S015“32 号说”冲突，待查《东城区地名志》。",
+      audio: "史家胡同四十七号为荣毅仁故居，一九七八年迁入。关于更早期住户归属仍存在不同记载，详情见下方考据说明。",
+      sources: "S009–S015, S030"
+    },
+    {
+      id: "H01-P007", no: "45号", oldNo: null, side: "north",
+      name: "史家胡同 45 号", short: "45号垂花门",
+      cat: "社区更新", fact: "verified", access: "verified", accessLabel: "居民院落 · 不开放",
+      coordStatus: "range_pending", lat: null, lng: null, rangeHint: "路北 · 47号东–41号西",
+      arch: "chuihua", stampColor: "pine", stampWord: "垂花",
+      summary: "三进四合院微更新试点院落，原址复建黑红净素垂花门，属居民自治院落。",
+      story: "体现了胡同更新中保留传统素净配色与无障碍木坡道的微改造思路。请尊重住户生活秩序。",
+      correction: "史家胡同风貌保护协会 2014-09-23 挂牌（S025）；聚合页 S033 载登记址为 24 号而非 45 号。",
+      audio: "四十五号院是社区微更新试点，院内复建了一座素雅的黑红净垂花门。此院为居民生活空间，请在街外参观。",
+      sources: "S025, S032, S033"
+    },
+    {
+      id: "H01-P008", no: "41号", oldNo: "旧22号片区", side: "north",
+      name: "北京红墙花园酒店", short: "红墙花园",
+      cat: "精品酒店", fact: "partial", access: "unknown", accessLabel: "酒店经营 · 非住客待核",
+      coordStatus: "range_pending", lat: null, lng: null, rangeHint: "路北 · 45号东–21号西",
+      arch: "redwall", stampColor: "vermilion", stampWord: "红墙",
+      summary: "现为青砖灰瓦朱漆门精品酒店，位于 1912 年丹麦公使馆旧址大致片区。",
+      story: "街面红砖墙与庭院绿植相映，属于使馆历史片区现代延续空间。",
+      correction: "1915 警方档案“旧路北 22 号（12 院落）”与今 41–47 精确边界未查到；已排除傅作义、洪承畴误传。",
+      audio: "四十一号北京红墙花园酒店，位于历史上的旧使馆片区范围内，砖墙院落保留了宁静的胡同尺度。",
+      sources: "S028, S037"
+    },
+    {
+      id: "H01-P009", no: "42号", oldNo: "旧42–43号", side: "south",
+      name: "基督徒会堂旧址（今精诚实验幼儿园）", short: "42号旧址",
+      cat: "近代史迹", fact: "partial", access: "verified", accessLabel: "幼儿园 · 仅外观",
+      coordStatus: "osm_centroid", lat: 39.9168894, lng: 116.4149899,
+      arch: "generic", stampColor: "ochre", stampWord: "会堂",
+      summary: "1936 年购地、1937-08-01 献堂、1955-08-07 后充公；今 42 号为精诚实验幼儿园。",
+      story: "院落现为幼教场所，App 仅展示保守灰砖院墙示意，严禁拍摄或呈现可识别儿童。",
+      correction: "1965 改号前后旧 42–43 与今 42 是否完全同一地块边界未查到。",
+      audio: "史家胡同四十二号曾为基督徒会堂旧址，如今是一所幼儿园。请安静通行，切勿拍摄院内儿童。",
+      sources: "S001, S028, S037"
+    },
+    {
+      id: "H01-P010", no: "32号", oldNo: null, side: "south",
+      name: "史家胡同 32 号", short: "32号待考",
+      cat: "待考院落", fact: "conflict", access: "unknown", accessLabel: "归属争议 · 仅外观",
+      coordStatus: "range_pending", lat: null, lng: null, rangeHint: "路南 · 42号东–26号西",
+      arch: "generic", stampColor: "vermilion", stampWord: "存疑",
+      summary: "存在“傅作义故居在 32 号”说法，目前作为待考院落以院号呈现，不作定论标题。",
+      story: "本 App 坚持实事求是原则：遇到未解归属矛盾时保留院号并展开考据差异，不把单一报道当作定论。",
+      correction: "重大冲突（CF-01）：央广 S015 称解放初期傅作义住 32 号，但与旧 23 号（今 47 号路北）主链及 1958 前住址时间线矛盾；待查《东城区地名志》。",
+      audio: "三十二号是一处存在门牌归属争议的待考院落。不同来源对其历史住户记载不一，请在考据区查看对照。",
+      sources: "S011, S012, S013, S015"
+    },
+    {
+      id: "H01-P011", no: "24号", oldNo: "旧甲54号", side: "south",
+      name: "史家胡同博物馆", short: "胡同博物馆",
+      cat: "博物馆", fact: "verified", access: "verified", accessLabel: "免费 · 周一闭馆",
+      coordStatus: "osm_node", lat: 39.9166059, lng: 116.4162478,
+      arch: "museum", stampColor: "vermilion", stampWord: "京声",
+      summary: "2013-10-18 开馆，凌叔华故居原址；8 展厅、130 院落微缩沙盘、70 余种老北京声音记忆。",
+      story: "最近可查公开规则（核验日 2026-12-21）：周二至周日 09:30–16:30 无午休，16:20 止入，周一闭馆，免费、个人免预约，8 人及以上团队预约，瞬时限流 500。",
+      correction: "2013 年旧规“09:30–12:00 / 14:00–16:30”已过时（S038）；原页未标发布日，行前建议复核街道公众号。",
+      audio: "欢迎来到二十四号史家胡同博物馆。这里原是凌叔华故居，馆内保留着一百三十座院落的微缩沙盘，以及七十多种老北京胡同声音记忆。",
+      sources: "S001, S020–S023, S033, S038"
+    },
+    {
+      id: "H01-P012", no: "22号", oldNo: null, side: "south",
+      name: "史家胡同文创社 / 文创馆", short: "文创社",
+      cat: "公共文创", fact: "verified", access: "unknown", accessLabel: "公共空间 · 营业待核",
+      coordStatus: "osm_centroid", lat: 39.9169261, lng: 116.4163949,
+      arch: "store", stampColor: "vermilion", stampWord: "文创",
+      summary: "由废旧储物间与水站改造而成，2025-12 仍在运营；提供社区文化展示与“史家礼物”。",
+      story: "紧邻 24 号博物馆，约 40 平米平房空间以朱红窗框与门前红长椅成为胡同东段打卡点。",
+      correction: "2024–2026 官方营业时间公告未检出，现场以门店告示为准。",
+      audio: "博物馆旁的二十二号是史家胡同文创社，由闲置小平房改造而成，浓缩了社区更新的巧思。",
+      sources: "S001, S024"
+    },
+    {
+      id: "H01-P013", no: "20号", oldNo: "旧56号", side: "south",
+      name: "北京人艺发祥地大院", short: "人艺大院",
+      cat: "戏剧文化", fact: "verified", access: "verified", accessLabel: "大院 · 不开放",
+      coordStatus: "osm_centroid", lat: 39.9167185, lng: 116.4168021,
+      arch: "bpat", stampColor: "pine", stampWord: "海棠",
+      summary: "1952-06-12 北京人艺成立地与早期宿舍，曹禺、焦菊隐、于是之、蓝天野等曾居于此，又称“海棠院儿”。",
+      story: "院门后可见五层爬藤棕砖宿舍楼，承载着半部中国话剧史的排练与生活记忆。",
+      correction: "已纠偏：非老舍故居（老舍故居在丰富胡同 19 号）；曹汝霖传闻无档案依据。",
+      audio: "二十号大院被称为海棠院儿，是一九五二年北京人民艺术剧院的发祥地。这里并不是老舍故居，老舍故居位于附近的丰富胡同。",
+      sources: "S001, S028, S037"
+    },
+    {
+      id: "H01-P014", no: "11号", oldNo: null, side: "north",
+      name: "史家胡同 11 号住宅", short: "11号小楼",
+      cat: "历史建筑", fact: "verified", access: "unknown", accessLabel: "推测仅外观",
+      coordStatus: "range_pending", lat: null, lng: null, rangeHint: "路北 · 19号东至东口",
+      arch: "western", stampColor: "indigo", stampWord: "西楼",
+      summary: "北京市第一批历史建筑（429 处第 22 处，2019-11-25 公告），登记为“西式楼房；倒座房”。",
+      story: "两层民国西洋式砖石窗套小楼在传统青灰四合院肌理中颇具辨识度。",
+      correction: "市政府批复文号、表内登记编号、历史业主与建年未公开。",
+      audio: "胡同东段路北的十一号住宅，是北京市第一批历史建筑，以倒座房与二层西洋式小楼的组合保留了近代建筑风貌。",
+      sources: "S004, S005, S006"
+    },
+    {
+      id: "H01-P015", no: "8号", oldNo: "旧61号", side: "south",
+      name: "史家胡同 8 号", short: "8号院",
+      cat: "名人旧居", fact: "partial", access: "unknown", accessLabel: "推测仅外观",
+      coordStatus: "range_pending", lat: null, lng: null, rangeHint: "路南 · 20号东至东口",
+      arch: "generic", stampColor: "ochre", stampWord: "东巷",
+      summary: "据维基载曾为同仁堂经理乐松生房产，于光远、黄敬曾居于此。",
+      story: "位于胡同东段路南，暂无精确 OSM 坐标节点，放入区间条展示。",
+      correction: "目前仅依赖单一来源 S037（维基），精确入住年份及独立第二来源待补。",
+      audio: "接近东口的史家胡同八号，位于路南。其历史住户信息目前仍以单一来源记载为主，待后续补证。",
+      sources: "S037"
+    }
+  ];
+
+  const ROUTES = {
+    R01: ["H01-P001", "H01-P002", "H01-P003", "H01-P004", "H01-P005", "H01-P006", "H01-P010", "H01-P015"],
+    R02: ["H01-P007", "H01-P008", "H01-P011", "H01-P012", "H01-P013", "H01-P014"]
+  };
+
+  // ===== Right-side module specs synced to active tab =====
+  const MODULE_SPECS = {
+    map: {
+      title: "1. 俯视简约地图与路线推荐",
+      lead: "对应课程核心必做 FUNC-CORE-01 / 03 / 04，零外部地图 API Key，飞行模式下秒开。",
+      rows: [
+        ["投影算法", "以 lat0=39.917°N 线性投影仅 8 个有坐标点位，55/53/51 与 24/22/20 密集簇错层避让"],
+        ["数据诚实", "7 个 range_pending 点位不画假坐标，统一落入底部「区间待测门牌」索引条"],
+        ["路线联动", "R01 名人宅院线 / R02 文学声景线均为西→东单向；微花园写入 route_stops.tip"],
+        ["搜索与概览", "顶部参数化 SQLite LIKE 搜索（名称/门牌/人物）；右上角打开胡同概览与礼仪页"]
+      ],
+      note: "RN 端使用 react-native-svg 实现矢量底图；V1.1 上线期可按需叠加 Android GPS 软定位蓝点。"
+    },
+    spots: {
+      title: "2. 景点介绍、历史考据与额外语音",
+      lead: "对应 FUNC-CORE-02 / FUNC-UX-02/03 与额外功能 FUNC-AUDIO-01，以文字考据为底座。",
+      rows: [
+        ["状态三维度", "严格展示 fact_status / access_status / coord_status 独立标签，杜绝混算"],
+        ["考据隔离区", "游美学务处考场冲突、47/32 号傅作义归属争议单独框出，不写入定论标题"],
+        ["图片与兜底", "支持全屏缩放灯箱；无实拍或加载失败单次兜底至原创本地 SVG 门楼插画"],
+        ["额外语音", "默认保留可读文字讲稿；TTS 播报为额外功能，须在安卓真机实测通过方可验收"]
+      ],
+      note: "当前已储备 10 个 fact_status=verified 点位，满足课程 Day 4 ≥10 的事实储备门槛。"
+    },
+    voxel: {
+      title: "3. 体素胡同 3D 示意沙盘",
+      lead: "对应 FUNC-VOXEL-01，离线加载本地 WebView + Three.js（dist-web3d 已单独完成桌面抽测）。",
+      rows: [
+        ["常驻声明", "3D 与 2.5D 视图均固定标注「示意沙盘 · 非测绘复原」"],
+        ["双向桥接", "VoxelBridge postMessage 支持 selectPoi / focusPoi / resetCamera / fallback2D"],
+        ["独立降级", "WebGL 丢失或低配卡顿时自动切换右侧模拟的 2.5D 等距矢量切片，绝不白屏"],
+        ["当前状态", "桌面离线版 799 实例已就绪；RN Android 真机帧率与内存（IT-09）待联调实测"]
+      ],
+      note: "本 HTML 中以轻量等距矢量示意 3D 交互布局；真实三维全街效果见 dist-web3d/index.html。"
+    },
+    journal: {
+      title: "4. 漫游手记与潮流海报导出",
+      lead: "对应 FUNC-JOURNAL-01，面向小红书/朋友圈高审美传播，所有图片仅在本地合成。",
+      rows: [
+        ["两套 MVP 模板", "率先落地「京城报刊特刊」与「拍立得手账碎片」，第 3 套电影感留待 P2 上线期"],
+        ["画幅规格", "3:4（1080×1440 小红书首选）、1:1（朋友圈）、9:16（快拍/海报）"],
+        ["导出链路", "react-native-view-shot 高清截图存相册 + Android Share Sheet + 一键复制文案"],
+        ["合规底线", "不放伪造官网域名与未上线二维码，不自动上传用户照片"]
+      ],
+      note: "所有手记与配图写入 SQLite journal_entries / journal_media，杀进程或重导 seed 不丢失。"
+    },
+    stamps: {
+      title: "5. 电子拍照打卡盖章册",
+      lead: "对应 FUNC-STAMP-01，用原创矢量印章与拍照仪式感连接线下漫游。",
+      rows: [
+        ["印章规范", "react-native-svg 绘制朱红/靛青/赭石/松墨四色，常驻「App 原创 · 非官方实体章」"],
+        ["隐私提醒", "每次拍照打卡前强制弹窗提醒勿拍摄住户正门、私人空间与小学生"],
+        ["降级兼容", "支持相机拍照与系统相册选图（兼顾室内答辩与模拟器无物理摄像头）"],
+        ["数据持久", "stamp_records 使用 ON DELETE RESTRICT，防止种子数据升级误删记录"]
+      ],
+      note: "支持导出集章护照长图至本地相册；所有拍照样本仅存 App 私有沙盒。"
+    }
+  };
+
+  // ===== App State =====
+  const state = {
+    activeTab: "map",
+    selectedPoiId: "H01-P011",
+    routeFilter: "all",
+    search: "",
+    factFilter: "all",
+    detailPoiId: null,
+    voxelMode: "west",
+    voxelFallback: false,
+    voxelPoiId: "H01-P011",
+    tpl: "editorial",
+    ratio: "3/4",
+    stampedIds: new Set(["H01-P011", "H01-P013", "H01-P003"]),
+    favorites: new Set(["H01-P011"]),
+    justStampedId: null,
+    toastTimer: null
+  };
+
+  const INK_HEX = {
+    vermilion: "#AC3926",
+    indigo: "#2B4C65",
+    ochre: "#A67328",
+    pine: "#2D5340"
+  };
+
+  // ===== Custom Inline SVG Gatehouse Archetype Illustrations =====
+  function renderArchSvg(poi, compact = false) {
+    const palette = {
+      school: { bg: "#E7EFEF", wall: "#B4644B", roof: "#365454", door: "#AC3926", trim: "#D9A84E" },
+      guangliang: { bg: "#EFEADF", wall: "#8E9794", roof: "#2C3E3E", door: "#9E3122", trim: "#C49A52" },
+      haoyuan: { bg: "#ECE6D8", wall: "#969D99", roof: "#243C3C", door: "#AC3926", trim: "#E4C178" },
+      chuihua: { bg: "#ECE7DD", wall: "#8A8F8C", roof: "#2B3A39", door: "#4A2A24", trim: "#25211F" },
+      redwall: { bg: "#F1E6DF", wall: "#9E4638", roof: "#2F3D3C", door: "#2E3534", trim: "#D2B89A" },
+      museum: { bg: "#F3EADF", wall: "#8D928E", roof: "#243C3C", door: "#4E3A32", trim: "#D9B15E" },
+      store: { bg: "#F4E8E2", wall: "#A3A7A3", roof: "#303D3C", door: "#AC3926", trim: "#C63B28" },
+      bpat: { bg: "#E8EEE7", wall: "#96745F", roof: "#2E433B", door: "#4B3B33", trim: "#587B5A" },
+      western: { bg: "#EAECEF", wall: "#B5A897", roof: "#4A4E52", door: "#6B4235", trim: "#9A4E3C" },
+      generic: { bg: "#EFECE4", wall: "#9B9F9B", roof: "#384746", door: "#6C4C3D", trim: "#C8BEAA" }
+    };
+    const p = palette[poi.arch] || palette.generic;
+    const isMuseum = poi.arch === "museum";
+    const isSchool = poi.arch === "school";
+    const isBpat = poi.arch === "bpat";
+    const isWestern = poi.arch === "western";
+    const isStore = poi.arch === "store";
+
+    return `<svg viewBox="0 0 360 196" xmlns="http://www.w3.org/2000/svg">
+      <rect width="360" height="196" fill="${p.bg}"/>
+      <ellipse cx="300" cy="46" rx="22" ry="22" fill="#E9B85C" opacity="${compact ? 0.35 : 0.45}"/>
+      ${isBpat ? `<rect x="74" y="34" width="212" height="82" fill="#9C7A63" opacity="0.88"/>
+        <path d="M90 50h18v16H90zm34 0h18v16h-18zm34 0h18v16h-18zm34 0h18v16h-18zm34 0h18v16h-18z" fill="#D9D3C5" opacity="0.8"/>
+        <path d="M98 34c8 24 22 44 40 58M254 34c-6 26-20 42-34 56" stroke="#4F7352" stroke-width="7" fill="none" opacity="0.7" stroke-linecap="round"/>` : ""}
+      ${isWestern ? `<rect x="86" y="42" width="188" height="92" fill="#D4C7B5" stroke="#8C7E6C"/>
+        <rect x="78" y="32" width="204" height="14" fill="#51575B"/>
+        <g fill="#5C6C73"><rect x="108" y="60" width="26" height="34" rx="2"/><rect x="167" y="60" width="26" height="34" rx="2"/><rect x="226" y="60" width="26" height="34" rx="2"/></g>
+        <g fill="none" stroke="${p.trim}" stroke-width="3"><rect x="108" y="60" width="26" height="34" rx="2"/><rect x="167" y="60" width="26" height="34" rx="2"/><rect x="226" y="60" width="26" height="34" rx="2"/></g>` : ""}
+      <!-- Ground & Lane -->
+      <rect y="148" width="360" height="48" fill="#DDD5C3"/>
+      <line x1="0" y1="148" x2="360" y2="148" stroke="#BFB59F" stroke-width="1.5"/>
+      <!-- Main Courtyard Wall -->
+      <rect x="20" y="96" width="320" height="52" fill="${p.wall}"/>
+      <path d="M16 96 L344 96 L338 86 L22 86 Z" fill="${p.roof}"/>
+      <!-- Gatehouse -->
+      <rect x="122" y="70" width="116" height="78" fill="${isSchool ? "#C77153" : "#7D8582"}"/>
+      <path d="M108 74 L180 42 L252 74 Z" fill="${p.roof}"/>
+      <path d="M106 74 L254 74" stroke="${p.trim}" stroke-width="3"/>
+      <rect x="148" y="92" width="64" height="56" fill="${p.door}" rx="1"/>
+      <line x1="180" y1="92" x2="180" y2="148" stroke="#2D1D19" stroke-width="2"/>
+      <circle cx="172" cy="122" r="3" fill="${p.trim}"/>
+      <circle cx="188" cy="122" r="3" fill="${p.trim}"/>
+      ${isMuseum || isSchool || isStore ? `<rect x="140" y="74" width="80" height="14" rx="2" fill="#232827" stroke="${p.trim}" stroke-width="1.2"/>
+        <text x="180" y="84" text-anchor="middle" fill="${p.trim}" font-size="8.5" font-weight="700" font-family="serif">${poi.no}</text>` : ""}
+      ${isSchool ? `<rect x="122" y="90" width="116" height="6" fill="#E3B94E"/>` : ""}
+      ${isMuseum ? `<circle cx="136" cy="106" r="6" fill="#AC3926"/><circle cx="224" cy="106" r="6" fill="#AC3926"/>` : ""}
+      ${isStore ? `<circle cx="268" cy="124" r="14" fill="#AC3926" opacity="0.88"/><rect x="262" y="138" width="12" height="10" fill="#703025"/>` : ""}
+      <!-- Autumn Trees -->
+      <circle cx="62" cy="76" r="24" fill="#C98A32" opacity="0.88"/>
+      <circle cx="46" cy="86" r="16" fill="#D9A447" opacity="0.82"/>
+      <circle cx="298" cy="80" r="22" fill="#4E6B4F" opacity="0.84"/>
+      <circle cx="316" cy="90" r="15" fill="#C57B2E" opacity="0.78"/>
+      <!-- Stepping stone -->
+      <rect x="138" y="148" width="84" height="6" fill="#C8C0AE"/>
+    </svg>`;
+  }
+
+  function renderStampSvg(poi, stamped) {
+    const c = stamped ? INK_HEX[poi.stampColor] : "#B7B0A1";
+    const fillOp = stamped ? "0.1" : "0.03";
+    return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+      <rect x="5" y="5" width="54" height="54" rx="10" fill="${c}" fill-opacity="${fillOp}" stroke="${c}" stroke-width="${stamped ? 2.6 : 1.5}" ${stamped ? "" : 'stroke-dasharray="4 3"'}/>
+      <rect x="10" y="10" width="44" height="44" rx="7" fill="none" stroke="${c}" stroke-width="1" opacity="0.65"/>
+      <text x="32" y="29" text-anchor="middle" fill="${c}" font-family="serif" font-size="13.5" font-weight="700" letter-spacing="1">${poi.stampWord}</text>
+      <text x="32" y="45" text-anchor="middle" fill="${c}" font-size="10.5" font-weight="700">${poi.no}</text>
+    </svg>`;
+  }
+
+  // ===== Helper =====
+  function getPoi(id) {
+    return POIS.find(p => p.id === id) || POIS[0];
+  }
+
+  function factBadge(fact) {
+    if (fact === "verified") return `<span class="mini-tag tag-ok">已核验</span>`;
+    if (fact === "partial") return `<span class="mini-tag tag-warn">部分核验</span>`;
+    return `<span class="mini-tag tag-conflict">争议待考</span>`;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("phoneToast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+  }
+
+  function openModal(html) {
+    document.getElementById("phoneModalContent").innerHTML = html;
+    document.getElementById("phoneModalBackdrop").classList.add("open");
+  }
+
+  function closeModal() {
+    document.getElementById("phoneModalBackdrop").classList.remove("open");
+  }
+
+  // ===== Switch Tabs & Specs =====
+  function switchTab(tabId) {
+    state.activeTab = tabId;
+    document.querySelectorAll(".tab-view").forEach(v => v.classList.toggle("active", v.id === `tab-${tabId}`));
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+    document.getElementById("screenBody").scrollTop = 0;
+    renderModuleSpec();
+  }
+
+  function renderModuleSpec() {
+    const s = MODULE_SPECS[state.activeTab];
+    const rowsHtml = s.rows.map(([k, v]) => `<tr><th style="width:108px;">${k}</th><td>${v}</td></tr>`).join("");
+    document.getElementById("dynamicModuleSpec").innerHTML = `
+      <h2>${s.title}</h2>
+      <p class="spec-lead">${s.lead}</p>
+      <table class="spec-table"><tbody>${rowsHtml}</tbody></table>
+      <div class="confirm-callout">${s.note}</div>
+    `;
+  }
+
+  // ===== Tab 1: Map Projection (WGS-84 linear at lat0=39.917°N) =====
+  function matchesMapQuery(poi) {
+    const q = state.search.trim().toLowerCase();
+    const inRoute = state.routeFilter === "all" || ROUTES[state.routeFilter].includes(poi.id);
+    if (!inRoute) return false;
+    if (!q) return true;
+    return [poi.name, poi.no, poi.oldNo || "", poi.summary, poi.story, poi.cat].some(s => s.toLowerCase().includes(q));
+  }
+
+  function renderMap() {
+    const svg = document.getElementById("hutongMapSvg");
+    const mapped = POIS.filter(p => p.lat !== null && p.lng !== null);
+    // Linear projection bounds
+    const lng0 = 116.4116, lng1 = 116.4176;
+    const lat0 = 39.91625, lat1 = 39.91768;
+    const proj = (lat, lng) => [
+      24 + ((lng - lng0) / (lng1 - lng0)) * 316,
+      250 - ((lat - lat0) / (lat1 - lat0)) * 204
+    ];
+
+    // Label offsets to prevent dense cluster overlap (59/55/51 & 24/22/20)
+    const labelOffsets = {
+      "H01-P001": [-14, -20],
+      "H01-P002": [2, -38],
+      "H01-P003": [0, 23],
+      "H01-P004": [24, -18],
+      "H01-P009": [0, 22],
+      "H01-P011": [-22, 22],
+      "H01-P012": [4, -18],
+      "H01-P013": [20, 24]
+    };
+
+    // Route polyline on mapped points in west->east order
+    const activeRoute = state.routeFilter !== "all" ? ROUTES[state.routeFilter] : null;
+    let routePathHtml = "";
+    if (activeRoute) {
+      const pts = activeRoute.map(getPoi).filter(p => p.lat !== null).map(p => proj(p.lat, p.lng).join(","));
+      if (pts.length > 1) {
+        routePathHtml = `<polyline points="${pts.join(" ")}" fill="none" stroke="${state.routeFilter === "R01" ? "#AC3926" : "#2D5340"}" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>`;
+      }
+    }
+
+    const pinsHtml = mapped.map(p => {
+      const [x, y] = proj(p.lat, p.lng);
+      const [dx, dy] = labelOffsets[p.id] || [0, -16];
+      const matched = matchesMapQuery(p);
+      const selected = p.id === state.selectedPoiId;
+      const fill = selected ? "#AC3926" : (p.side === "north" ? "#243C3C" : "#4E6A60");
+      return `<g class="map-pin" data-poi="${p.id}" opacity="${matched ? 1 : 0.24}">
+        <line x1="${x}" y1="${y}" x2="${x + dx * 0.72}" y2="${y + dy * 0.72}" stroke="#8D8472" stroke-width="1"/>
+        <circle class="pin-bg" cx="${x}" cy="${y}" r="${selected ? 11.5 : 8.5}" fill="${fill}" stroke="#FAF7ED" stroke-width="2.2"/>
+        <text x="${x}" y="${y + 3.5}" text-anchor="middle" fill="#FAF7ED" font-size="8" font-weight="700">${p.no.replace("号","")}</text>
+        <text x="${x + dx}" y="${y + dy}" text-anchor="middle" fill="${selected ? "#AC3926" : "#243C3C"}" font-size="10" font-weight="${selected ? 700 : 600}">${p.short}</text>
+      </g>`;
+    }).join("");
+
+    svg.innerHTML = `
+      <defs>
+        <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M24 0H0V24" fill="none" stroke="#E5DDCA" stroke-width="0.7"/>
+        </pattern>
+      </defs>
+      <rect width="364" height="292" fill="url(#grid)"/>
+      <!-- Simplified hutong blocks -->
+      <rect x="26" y="42" width="146" height="62" rx="6" fill="#E3DAC6" opacity="0.75"/>
+      <rect x="190" y="54" width="146" height="62" rx="6" fill="#E3DAC6" opacity="0.75"/>
+      <rect x="34" y="152" width="152" height="58" rx="6" fill="#E3DAC6" opacity="0.75"/>
+      <rect x="206" y="160" width="128" height="66" rx="6" fill="#E3DAC6" opacity="0.75"/>
+      <!-- Main Shijia Hutong Lane -->
+      <path d="M12 126 C110 132, 230 140, 352 146" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+      <path d="M12 126 C110 132, 230 140, 352 146" fill="none" stroke="#CFC5AF" stroke-width="1.2" stroke-dasharray="4 4"/>
+      <text x="14" y="113" fill="#7D7563" font-size="9.5" font-weight="600">西口 · 东四南大街</text>
+      <text x="350" y="128" text-anchor="end" fill="#7D7563" font-size="9.5" font-weight="600">东口 · 朝阳门南小街</text>
+      <text x="340" y="24" text-anchor="end" fill="#243C3C" font-size="10.5" font-weight="700">北 ↑</text>
+      ${routePathHtml}
+      ${pinsHtml}
+    `;
+
+    svg.querySelectorAll(".map-pin").forEach(el => {
+      el.addEventListener("click", () => {
+        state.selectedPoiId = el.dataset.poi;
+        renderMap();
+      });
+    });
+
+    // Route tip line
+    document.getElementById("routeTipLine").classList.toggle("visible", state.routeFilter === "R02");
+
+    // Pending range strip
+    const pending = POIS.filter(p => p.coordStatus === "range_pending");
+    document.getElementById("pendingChips").innerHTML = pending.map(p => {
+      const matched = matchesMapQuery(p);
+      return `<button type="button" class="pending-chip ${p.id === state.selectedPoiId ? "selected" : ""}" style="opacity:${matched ? 1 : 0.35}" data-poi="${p.id}">${p.no} · ${p.short}</button>`;
+    }).join("");
+
+    document.querySelectorAll("#pendingChips .pending-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.selectedPoiId = btn.dataset.poi;
+        renderMap();
+      });
+    });
+
+    // Peek Card
+    const cur = getPoi(state.selectedPoiId);
+    const coordTag = cur.coordStatus === "range_pending"
+      ? `<span class="mini-tag tag-neutral">区间示意</span>`
+      : `<span class="mini-tag tag-info">${cur.coordStatus === "osm_node" ? "门牌节点" : "地块中心"}</span>`;
+
+    document.getElementById("mapPeekCard").innerHTML = `
+      <div class="peek-thumb">${renderArchSvg(cur, true)}</div>
+      <div class="peek-info">
+        <div class="peek-name">${cur.no} · ${cur.name}</div>
+        <div class="peek-meta">${cur.cat} · ${cur.accessLabel}</div>
+        <div class="peek-tags">${factBadge(cur.fact)} ${coordTag}</div>
+      </div>
+      <button type="button" class="peek-go" id="peekDetailBtn">看详情</button>
+    `;
+
+    document.getElementById("peekDetailBtn").addEventListener("click", () => openPoiDetail(cur.id));
+  }
+
+  // ===== Tab 2: Spots List & Detail =====
+  function renderSpotsList() {
+    const filtered = POIS.filter(p => state.factFilter === "all" || p.fact === state.factFilter);
+    document.getElementById("spotsCountSub").textContent = `当前筛选 ${filtered.length} / 15 处 · 默认文字讲解稿`;
+    document.getElementById("poiListContainer").innerHTML = filtered.map(p => `
+      <button type="button" class="poi-card" data-poi="${p.id}">
+        <div class="poi-thumb">${renderArchSvg(p, true)}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="poi-card-title">${p.no} · ${p.name}</div>
+          <div class="poi-card-sub">${p.cat} · ${p.side === "north" ? "路北" : "路南"} · ${p.accessLabel}</div>
+          <div class="peek-tags">
+            ${factBadge(p.fact)}
+            ${p.coordStatus === "range_pending" ? `<span class="mini-tag tag-neutral">待测门位</span>` : `<span class="mini-tag tag-info">OSM 已落位</span>`}
+          </div>
+        </div>
+      </button>
+    `).join("");
+
+    document.querySelectorAll("#poiListContainer .poi-card").forEach(btn => {
+      btn.addEventListener("click", () => openPoiDetail(btn.dataset.poi));
+    });
+  }
+
+  function openPoiDetail(id) {
+    state.detailPoiId = id;
+    state.selectedPoiId = id;
+    switchTab("spots");
+    document.getElementById("spotsListPane").style.display = "none";
+    const pane = document.getElementById("spotDetailPane");
+    pane.style.display = "block";
+
+    const p = getPoi(id);
+    const isFav = state.favorites.has(id);
+    const isStamped = state.stampedIds.has(id);
+    const idx = POIS.findIndex(x => x.id === id);
+    const prev = POIS[(idx - 1 + POIS.length) % POIS.length];
+    const next = POIS[(idx + 1) % POIS.length];
+
+    pane.innerHTML = `
+      <div class="detail-view">
+        <div class="detail-hero" id="detailHeroLightbox">
+          <div class="detail-nav">
+            <button type="button" id="backToListBtn">← 列表</button>
+            <div style="display:flex;gap:6px;">
+              <button type="button" id="favToggleBtn">${isFav ? "★ 已藏" : "☆ 收藏"}</button>
+              <button type="button" id="detailStampBtn">${isStamped ? "✓ 已盖章" : "盖章"}</button>
+            </div>
+          </div>
+          ${renderArchSvg(p)}
+          <div class="detail-credit">本地 SVG 示意图 · 点击放大</div>
+        </div>
+
+        <div class="detail-body">
+          <div class="detail-title">${p.name}</div>
+          <div class="detail-addr">
+            现门牌 ${p.no}${p.oldNo ? `（${p.oldNo}）` : ""} · ${p.side === "north" ? "路北" : "路南"} · ${p.coordStatus === "range_pending" ? p.rangeHint : `WGS-84 ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`}
+          </div>
+          <div class="detail-badges">
+            ${factBadge(p.fact)}
+            <span class="mini-tag tag-neutral">${p.accessLabel}</span>
+            <span class="mini-tag tag-info">${p.coordStatus}</span>
+            <span class="mini-tag tag-neutral">核验 2026-12-21</span>
+          </div>
+
+          <div class="audio-card">
+            <div class="audio-top">
+              <strong style="font-size:12px;color:var(--tile);">文字讲解稿 / 可选语音播放</strong>
+              <button type="button" class="audio-play" id="simAudioBtn">试听 TTS</button>
+            </div>
+            <div class="audio-note">注：FUNC-AUDIO-01 为额外功能（非 P0 阻塞），须安卓真机实测；不可用时默认读下方文字稿。</div>
+            <div class="audio-script">${p.audio}</div>
+          </div>
+
+          <div class="section-label">核心简介</div>
+          <p class="detail-text">${p.summary}</p>
+
+          <div class="section-label">漫游提示与礼仪</div>
+          <p class="detail-text">${p.story}</p>
+
+          <div class="correction-box">
+            <strong>考据与争议隔离区（correction_note）</strong>
+            ${p.correction}
+            <div style="margin-top:4px;font-size:10.5px;color:#8C4E43;">来源编号：${p.sources}</div>
+          </div>
+
+          <div class="detail-footer-actions">
+            <button type="button" id="prevPoiBtn">← ${prev.no}</button>
+            <button type="button" class="primary" id="nextPoiBtn">${next.no} →</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("backToListBtn").addEventListener("click", () => {
+      state.detailPoiId = null;
+      pane.style.display = "none";
+      document.getElementById("spotsListPane").style.display = "block";
+    });
+    document.getElementById("favToggleBtn").addEventListener("click", () => {
+      if (state.favorites.has(id)) state.favorites.delete(id);
+      else state.favorites.add(id);
+      showToast(state.favorites.has(id) ? "已加入本地收藏（user_marks）" : "已取消收藏");
+      openPoiDetail(id);
+    });
+    document.getElementById("detailStampBtn").addEventListener("click", () => triggerPrivacyStamp(id));
+    document.getElementById("simAudioBtn").addEventListener("click", () => showToast("真机 TTS 演示位：当前预览页仅展示降级文字讲稿"));
+    document.getElementById("detailHeroLightbox").addEventListener("click", (e) => {
+      if (e.target.closest("button")) return;
+      openModal(`<h3>${p.no} · 示意图灯箱</h3><div style="border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:8px 0;">${renderArchSvg(p)}</div><p>图片策略：无实拍授权时单次兜底至原创本地 SVG 门楼插画，防死循环。</p><div class="modal-btns" style="grid-template-columns:1fr;"><button type="button" class="primary" onclick="document.getElementById('phoneModalBackdrop').classList.remove('open')">关闭灯箱</button></div>`);
+    });
+    document.getElementById("prevPoiBtn").addEventListener("click", () => openPoiDetail(prev.id));
+    document.getElementById("nextPoiBtn").addEventListener("click", () => openPoiDetail(next.id));
+  }
+
+  // ===== Tab 3: Voxel Isometric Diorama =====
+  function isoBlock(x, y, w, h, colorTop, colorLeft, colorRight, label, poiId) {
+    return `<g class="voxel-landmark" data-vpoi="${poiId}">
+      <polygon points="${x},${y} ${x + w},${y - w * 0.45} ${x + w * 2},${y} ${x + w},${y + w * 0.45}" fill="${colorTop}" stroke="rgba(29,37,36,0.18)"/>
+      <polygon points="${x},${y} ${x + w},${y + w * 0.45} ${x + w},${y + w * 0.45 + h} ${x},${y + h}" fill="${colorLeft}"/>
+      <polygon points="${x + w},${y + w * 0.45} ${x + w * 2},${y} ${x + w * 2},${y + h} ${x + w},${y + w * 0.45 + h}" fill="${colorRight}"/>
+      <text x="${x + w}" y="${y + 2}" text-anchor="middle" fill="#FAF7ED" font-size="10.5" font-weight="700">${label}</text>
+    </g>`;
+  }
+
+  function renderVoxel() {
+    const svg = document.getElementById("voxelSvg");
+    const isWest = state.voxelMode === "west";
+    const tint = state.voxelFallback ? 0.72 : 1;
+
+    const blocks = isWest
+      ? [
+          isoBlock(46, 178, 36, 48, "#C77153", "#9F543D", "#81422F", "59", "H01-P001"),
+          isoBlock(122, 146, 36, 42, "#354B4B", "#7F8784", "#656D6A", "55", "H01-P002"),
+          isoBlock(198, 120, 38, 44, "#AC3926", "#8E9692", "#707875", "53", "H01-P003"),
+          isoBlock(264, 96, 34, 40, "#314646", "#8B4333", "#6B3124", "51", "H01-P004"),
+          isoBlock(186, 224, 30, 30, "#6E7673", "#8E9490", "#737875", "42", "H01-P009")
+        ]
+      : [
+          isoBlock(70, 176, 38, 44, "#243C3C", "#7B817D", "#5E6461", "24", "H01-P011"),
+          isoBlock(148, 152, 30, 34, "#AC3926", "#B7604A", "#934A38", "22", "H01-P012"),
+          isoBlock(218, 130, 38, 72, "#8F6B54", "#7C5B46", "#614635", "20", "H01-P013"),
+          isoBlock(242, 228, 32, 46, "#B5A897", "#9C8E7D", "#827668", "11", "H01-P014")
+        ];
+
+    svg.innerHTML = `
+      <rect width="364" height="368" fill="${state.voxelFallback ? "#ECE6D8" : "transparent"}"/>
+      <!-- Isometric Base Slab -->
+      <polygon points="182,42 350,148 182,318 14,212" fill="#D5CCB6" stroke="#B7AD96" stroke-width="1.5"/>
+      <!-- Hutong Lane -->
+      <polygon points="24,202 296,86 336,112 64,228" fill="#EFEAE0" stroke="#C5BBAA"/>
+      <!-- Autumn Trees -->
+      <circle cx="96" cy="212" r="14" fill="#C98A32" opacity="0.88"/>
+      <circle cx="290" cy="148" r="16" fill="#D49A3E" opacity="0.86"/>
+      <circle cx="152" cy="198" r="10" fill="#4F6B4F" opacity="0.82"/>
+      <g opacity="${tint}">${blocks.join("")}</g>
+      <text x="182" y="346" text-anchor="middle" fill="#596360" font-size="11" font-weight="600">
+        ${isWest ? "西段：史家小学 → 55 / 53 / 51 号宅院" : "东段：24 号博物馆 → 22 文创社 → 20 人艺大院"}
+      </text>
+    `;
+
+    svg.querySelectorAll(".voxel-landmark").forEach(el => {
+      el.addEventListener("click", () => {
+        state.voxelPoiId = el.dataset.vpoi;
+        renderVoxel();
+      });
+    });
+
+    const cur = getPoi(state.voxelPoiId);
+    document.getElementById("voxelSheet").innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div>
+          <div style="font-family:var(--font-serif);font-size:15px;font-weight:700;color:var(--tile);">${cur.no} · ${cur.name}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">${state.voxelFallback ? "当前为 2.5D 等距降级视图" : "postMessage 桥接：selectPoi → " + cur.id}</div>
+        </div>
+        <button type="button" class="peek-go" id="voxelOpenDetail">进入详情</button>
+      </div>
+    `;
+    document.getElementById("voxelOpenDetail").addEventListener("click", () => openPoiDetail(cur.id));
+    document.getElementById("fallbackBanner").classList.toggle("visible", state.voxelFallback);
+  }
+
+  // ===== Tab 4: Journal & Export Poster =====
+  function renderPoster() {
+    const poster = document.getElementById("posterPreview");
+    const title = document.getElementById("journalTitleInput").value.trim() || "史家胡同漫游手记";
+    const body = document.getElementById("journalBodyInput").value.trim() || "记录老城青砖瓦影与声音。";
+    const museum = getPoi("H01-P011");
+
+    poster.className = `poster ${state.tpl}`;
+    poster.style.aspectRatio = state.ratio;
+
+    if (state.tpl === "editorial") {
+      poster.innerHTML = `
+        <div>
+          <div class="poster-masthead"><span>ISSUE 01 · 东城卷</span><span>726M</span></div>
+          <div class="poster-headline">${title}</div>
+          <div class="poster-art">${renderArchSvg(museum)}</div>
+          <p class="poster-quote">“${body}”</p>
+        </div>
+        <div class="poster-route">
+          <span>西→东 · R02 文学声景线</span>
+          <span>史家胡同漫游志 · 电子纪念卡</span>
+        </div>
+      `;
+    } else {
+      poster.innerHTML = `
+        <div class="polaroid-card">
+          <div class="washi-tape"></div>
+          <div class="polaroid-img">${renderArchSvg(museum)}</div>
+          <div class="polaroid-cap">${title} · 2026.12.21</div>
+        </div>
+        <div>
+          <p style="font-size:11px;color:#414B48;text-align:center;margin-top:8px;line-height:1.45;">${body}</p>
+          <div class="mood-row">
+            <span class="mood-chip">#松弛感漫步</span>
+            <span class="mood-chip">#史家胡同</span>
+            <span class="mood-chip">#Citywalk</span>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  // ===== Tab 5: Stamp Passport =====
+  function renderStamps() {
+    document.getElementById("stampProgress").textContent = `${state.stampedIds.size}/${POIS.length}`;
+    document.getElementById("stampGrid").innerHTML = POIS.map(p => {
+      const stamped = state.stampedIds.has(p.id);
+      const pop = state.justStampedId === p.id ? "stamp-pop" : "";
+      return `<button type="button" class="stamp-cell ${stamped ? "stamped" : ""} ${pop}" data-spoi="${p.id}">
+        ${renderStampSvg(p, stamped)}
+        <span class="s-no">${p.short}</span>
+        <span class="s-status">${stamped ? "已打卡" : "点击打卡"}</span>
+      </button>`;
+    }).join("");
+
+    document.querySelectorAll("#stampGrid .stamp-cell").forEach(btn => {
+      btn.addEventListener("click", () => triggerPrivacyStamp(btn.dataset.spoi));
+    });
+  }
+
+  function triggerPrivacyStamp(poiId) {
+    const p = getPoi(poiId);
+    openModal(`
+      <h3>拍照打卡与隐私提醒</h3>
+      <p>即将为 <strong>${p.no} · ${p.name}</strong> 盖下原创电子印章。</p>
+      <ul>
+        <li>请勿对准住户正门、私人空间与小学生拍摄；</li>
+        <li>在史家小学与 42 号幼儿园门前请安静通行；</li>
+        <li>照片仅保存至 App 本机私有沙盒，不自动联网上传。</li>
+      </ul>
+      <div class="modal-btns">
+        <button type="button" id="modalCancelBtn">取消</button>
+        <button type="button" class="primary" id="modalConfirmStampBtn">我已了解 · 盖章</button>
+      </div>
+    `);
+    document.getElementById("modalCancelBtn").addEventListener("click", closeModal);
+    document.getElementById("modalConfirmStampBtn").addEventListener("click", () => {
+      state.stampedIds.add(poiId);
+      state.justStampedId = poiId;
+      closeModal();
+      renderStamps();
+      if (state.detailPoiId === poiId) openPoiDetail(poiId);
+      showToast(`已为 ${p.no} 盖章入库（stamp_records）`);
+      setTimeout(() => { state.justStampedId = null; }, 500);
+    });
+  }
+
+  // ===== Event Bindings =====
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  document.querySelectorAll(".seg-mode button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".seg-mode button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const target = btn.dataset.spec;
+      document.querySelectorAll(".spec-view").forEach(v => v.classList.toggle("active", v.id === `spec-${target}`));
+    });
+  });
+
+  document.getElementById("mapSearch").addEventListener("input", (e) => {
+    state.search = e.target.value;
+    document.getElementById("mapSearchClear").classList.toggle("visible", state.search.length > 0);
+    renderMap();
+  });
+
+  document.getElementById("mapSearchClear").addEventListener("click", () => {
+    state.search = "";
+    document.getElementById("mapSearch").value = "";
+    document.getElementById("mapSearchClear").classList.remove("visible");
+    renderMap();
+  });
+
+  document.querySelectorAll("#routeToggleRow .seg-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#routeToggleRow .seg-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.routeFilter = btn.dataset.route;
+      renderMap();
+    });
+  });
+
+  document.querySelectorAll("#factFilterRow .seg-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#factFilterRow .seg-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.factFilter = btn.dataset.fact;
+      renderSpotsList();
+    });
+  });
+
+  document.getElementById("openOverviewBtn").addEventListener("click", () => {
+    openModal(`
+      <h3>史家胡同概览与礼仪</h3>
+      <p><strong>位置：</strong>东城区朝阳门街道，西起东四南大街，东至朝阳门南小街，官方长约 726 米（OSM 约 745.5 米）。</p>
+      <ul>
+        <li><strong>地铁接驳：</strong>5 号线灯市口站 / 2 号线朝阳门站步行可达；</li>
+        <li><strong>24 号馆规则：</strong>周二–日 09:30–16:30 无午休（16:20 止入），周一闭馆，免费免预约；</li>
+        <li><strong>活态社区礼仪：</strong>居民区安静参观，小学与幼儿园避峰且勿拍儿童。</li>
+      </ul>
+      <div class="modal-btns" style="grid-template-columns:1fr;"><button type="button" class="primary" id="closeOverview">知道了</button></div>
+    `);
+    document.getElementById("closeOverview").addEventListener("click", closeModal);
+  });
+
+  document.getElementById("openSourceHintBtn").addEventListener("click", () => {
+    openModal(`
+      <h3>三维度核验口径说明</h3>
+      <ul>
+        <li><strong>已核验（10 处）：</strong>必要事实（名称/类型/地址或范围/定位）已确认；</li>
+        <li><strong>部分核验（4 处）：</strong>存在单一来源或旧址边界缺口；</li>
+        <li><strong>争议待考（1 处）：</strong>32 号归属存在未解矛盾，禁止写死定论。</li>
+      </ul>
+      <div class="modal-btns" style="grid-template-columns:1fr;"><button type="button" class="primary" id="closeSourceHint">关闭</button></div>
+    `);
+    document.getElementById("closeSourceHint").addEventListener("click", closeModal);
+  });
+
+  document.querySelectorAll("[data-voxel-mode]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-voxel-mode]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.voxelMode = btn.dataset.voxelMode;
+      renderVoxel();
+    });
+  });
+
+  document.getElementById("toggleFallbackBtn").addEventListener("click", (e) => {
+    state.voxelFallback = !state.voxelFallback;
+    e.target.classList.toggle("active", state.voxelFallback);
+    renderVoxel();
+  });
+
+  document.querySelectorAll("#tplSeg button[data-tpl]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#tplSeg button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.tpl = btn.dataset.tpl;
+      renderPoster();
+    });
+  });
+
+  document.querySelectorAll("#ratioSeg button[data-ratio]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#ratioSeg button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.ratio = btn.dataset.ratio;
+      renderPoster();
+    });
+  });
+
+  document.getElementById("journalTitleInput").addEventListener("input", renderPoster);
+  document.getElementById("journalBodyInput").addEventListener("input", renderPoster);
+
+  document.getElementById("copyCaptionBtn").addEventListener("click", async () => {
+    const t = document.getElementById("journalTitleInput").value.trim();
+    const b = document.getElementById("journalBodyInput").value.trim();
+    const text = `${t}\n${b}\n#史家胡同 #北京Citywalk #胡同漫游志`;
+    try { await navigator.clipboard.writeText(text); } catch (_) {}
+    showToast("已复制小红书推荐配文（无虚构史实）");
+  });
+
+  document.getElementById("exportPosterBtn").addEventListener("click", () => {
+    const size = state.ratio === "3/4" ? "1080×1440" : state.ratio === "1/1" ? "1080×1080" : "1080×1920";
+    showToast(`RN 端将通过 ViewShot 导出 ${size} px PNG 至相册`);
+  });
+
+  document.getElementById("quickStampBtn").addEventListener("click", () => {
+    const nextUnstamped = POIS.find(p => !state.stampedIds.has(p.id)) || POIS[0];
+    triggerPrivacyStamp(nextUnstamped.id);
+  });
+
+  document.getElementById("exportPassportBtn").addEventListener("click", () => {
+    showToast(`已生成 ${state.stampedIds.size}/15 枚原创印章长图预览位（无官方章）`);
+  });
+
+  document.getElementById("phoneModalBackdrop").addEventListener("click", (e) => {
+    if (e.target.id === "phoneModalBackdrop") closeModal();
+  });
+
+  document.querySelectorAll("#quickJumpRow .seg-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#quickJumpRow .seg-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const j = btn.dataset.jump;
+      if (j === "spots-detail") openPoiDetail("H01-P011");
+      else switchTab(j);
+    });
+  });
+
+  // ===== Init =====
+  renderModuleSpec();
+  renderMap();
+  renderSpotsList();
+  renderVoxel();
+  renderPoster();
+  renderStamps();
+})();
+</script>
+</body>
+</html>
