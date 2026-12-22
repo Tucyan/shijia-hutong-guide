@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HutongCompass } from '../components/HutongCompass';
 import { HutongVectorMap } from '../components/HutongVectorMap';
@@ -35,6 +36,7 @@ const SERIF_FONT =
     : 'serif';
 
 const TOTAL_DISPLAY_COUNT = 15;
+const HALL_Y = HOME_SPOTS.find(spot => spot.motif === 'church')!.mapNode!.y;
 const MIN_ZOOM_FLOOR = 0.76;
 const MAX_ZOOM = 2.4;
 const ZOOM_STEP = 0.3;
@@ -42,7 +44,7 @@ const ZOOM_STEP = 0.3;
 const WALK_SPEED = 240;
 const SIDE_PAN_SPEED = 320;
 const PAN_MARGIN_X = 160;
-const PAN_MARGIN_Y = 80;
+const PAN_MARGIN_Y = 130;
 const LANE_TOP_BOUND = MAP_WORLD.eastY + 8;
 const LANE_BOTTOM_BOUND = MAP_WORLD.westY + 10;
 
@@ -103,13 +105,14 @@ function computeSmartPopupPlacement(
   const gap = 16;
 
   // 实际 HUD 避让矩形（左上 图鉴/手记 · 右上 北京记忆/小地图）
-  const leftHudBottom = topPad + 210;
-  const rightMiniLeft = viewW - 76;
+  const leftHudBottom = topPad + 160;
+  const rightMiniLeft = viewW - 58;
   const rightMiniBottom = topPad + 266;
 
   const obstacles: RectBox[] = [
     { l: 0, t: 0, r: 92, b: leftHudBottom },
     { l: rightMiniLeft, t: 0, r: viewW, b: rightMiniBottom },
+    { l: viewW - 56, t: viewH - bottomPad - 100, r: viewW, b: viewH },
     {
       l: anchorX - targetHalfW,
       t: anchorY - targetHalfH,
@@ -399,11 +402,16 @@ export function FormalHomeScreen({
       setViewport({ width, height });
       setCamera(prev => {
         const nextMin = Math.max(MIN_ZOOM_FLOOR, width / MAP_WORLD.width);
-        const initial = width < 370 || height < 720 ? 0.76 : 0.85;
+        const initial = width < 385 || height < 720 ? 0.76 : 0.85;
         const s = clamp(firstLayout ? initial : prev.scale, nextMin, MAX_ZOOM);
+        // Frame the hall below the floating title and keep the school above the joystick.
+        const playerScreenY = Math.min(
+          Math.max(height * 0.65, topPad + 98 + (player.y - HALL_Y) * s),
+          height - bottomPad - 144,
+        );
         const clamped = clampCamera(
           firstLayout ? MAP_WORLD.laneX - width / (2 * s) : prev.x,
-          firstLayout ? player.y - Math.min(height * 0.65, height - 211) / s : prev.y,
+          firstLayout ? player.y - playerScreenY / s : prev.y,
           s, width, height,
         );
         return { x: clamped.x, y: clamped.y, scale: s };
@@ -425,7 +433,7 @@ export function FormalHomeScreen({
     onFocusHandled?.();
   }, [focusedSpotId, handleMiniMapJump, onFocusHandled]);
 
-  const compact = viewport.width < 370 || viewport.height < 720;
+  const compact = viewport.width < 385 || viewport.height < 720;
   const topPad = Math.max(insets.top, 12);
   const bottomPad = Math.max(insets.bottom, 34);
 
@@ -481,11 +489,27 @@ export function FormalHomeScreen({
         onZoomAt={applyZoomAt}
       />
 
-      {/* 顶部 HUD：左右对称平衡（左：图鉴/手记无框图标 · 中：标题与概览/搜索 · 右：红印/小地图） */}
+      {/* Keep the map continuous beneath the controls and pass gestures through. */}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient id="homeTop" x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.98} />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
+            </LinearGradient>
+            <LinearGradient id="homeBottom" x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={0} />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity={0.98} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height={topPad + 70} fill="url(#homeTop)" />
+          <Rect y={viewport.height - bottomPad - 76} width="100%" height={bottomPad + 76} fill="url(#homeBottom)" />
+        </Svg>
+      </View>
       <View
         pointerEvents="box-none"
-        style={[styles.topHud, { paddingTop: topPad + 8, paddingHorizontal: compact ? 0 : 10 }]}>
-        <View style={styles.leftStack}>
+        style={[styles.topHud, { paddingTop: topPad + 8, paddingHorizontal: compact ? 7 : 12 }]}>
+        <View style={[styles.floating, styles.leftStack, compact && styles.narrowStack]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`打开胡同图鉴，当前进度 ${stampedIds.length}/${TOTAL_DISPLAY_COUNT}`}
@@ -495,7 +519,7 @@ export function FormalHomeScreen({
               styles.hudPlainBtn,
               pressed && styles.hudPlainBtnPressed,
             ]}>
-            <TujianColorIcon size={compact ? 38 : 58} />
+            <TujianColorIcon size={compact ? 30 : 38} />
             <View style={styles.progressTrack}>
               <View
                 style={[
@@ -516,12 +540,12 @@ export function FormalHomeScreen({
               styles.hudPlainBtn,
               pressed && styles.hudPlainBtnPressed,
             ]}>
-            <ShoujiColorIcon size={compact ? 36 : 52} />
+            <ShoujiColorIcon size={compact ? 30 : 36} />
             <Text style={styles.hudPlainLabel}>手记</Text>
           </Pressable>
         </View>
 
-        <View style={styles.titleWrap} pointerEvents="box-none">
+        <View style={[styles.floating, styles.titleWrap]}>
           <Text style={[styles.title, compact && styles.smallTitle]}>史家胡同</Text>
           <View style={styles.quickPillRow}>
             <Pressable
@@ -545,7 +569,7 @@ export function FormalHomeScreen({
         </View>
 
         <View style={styles.rightStack}>
-          <BeijingJiyiSeal size={compact ? 38 : 48} variant="zhuwen" />
+          <BeijingJiyiSeal size={compact ? 38 : 44} variant="zhuwen" />
           <HutongMiniMap
             height={Math.round(clamp(viewport.height * 0.5 - 270, 86, 132))}
             camX={camera.x}
@@ -563,18 +587,18 @@ export function FormalHomeScreen({
       {/* 底部左右两组控制栏整体上移（与居中「进入漫游 >」错落舒展，远离圆角边缘） */}
       <View
         pointerEvents="box-none"
-        style={[styles.leftControlGroup, { bottom: bottomPad + (compact ? 8 : 20) }]}>
-        {!selectedSpot ? (
-          <View pointerEvents="none" style={[styles.compassInGroup, compact && styles.smallCompass]}>
-            <HutongCompass size={compact ? 40 : 54} />
-          </View>
-        ) : null}
-        <MapJoystick onMove={handleJoystickMove} size={compact ? 56 : 74} />
+        style={[styles.leftControlGroup, { bottom: bottomPad }]}>
+        <MapJoystick onMove={handleJoystickMove} size={compact ? 56 : 64} />
       </View>
 
       <View
         pointerEvents="box-none"
-        style={[styles.rightControlGroup, { bottom: bottomPad + 44 }]}>
+        style={[styles.rightControlGroup, { bottom: bottomPad + 8 }]}>
+        {!selectedSpot && (
+          <View pointerEvents="none" style={[styles.floating, styles.compass]}>
+            <HutongCompass size={40} />
+          </View>
+        )}
         {!selectedSpot ? (
           <Pressable
             accessibilityRole="button"
@@ -697,28 +721,33 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     zIndex: 10,
   },
+  floating: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    shadowColor: '#173B30',
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 10,
+    shadowOpacity: 0.17,
+    elevation: 6,
+  },
   leftStack: {
-    width: 68,
-    gap: 12,
+    width: 52,
+    paddingVertical: 8,
+    gap: 10,
     alignItems: 'center',
   },
+  narrowStack: { width: 44 },
   leftControlGroup: {
     position: 'absolute',
-    left: 22,
-    alignItems: 'center',
-    gap: 12,
+    left: 14,
     zIndex: 10,
   },
-  smallCompass: { right: 25 },
-  compassInGroup: {
-    right: 28,
-    alignItems: 'center',
-  },
+  compass: { borderRadius: 22, padding: 2 },
   rightControlGroup: {
     position: 'absolute',
-    right: 22,
+    right: 10,
     alignItems: 'center',
-    gap: 12,
+    gap: 9,
     zIndex: 10,
   },
   credit: {
@@ -774,7 +803,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#39736A',
   },
   hudPlainBtn: {
-    width: 60,
+    width: '100%',
     alignItems: 'center',
     backgroundColor: 'transparent',
   },
@@ -787,7 +816,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 4,
     marginTop: 2,
-    fontSize: 13.5,
+    fontSize: 12,
     fontWeight: '700',
     color: COLORS.walnut,
     textAlign: 'center',
@@ -796,8 +825,8 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   progressTrack: {
-    width: 50,
-    height: 6,
+    width: 32,
+    height: 3,
     borderRadius: 99,
     marginTop: 2,
     backgroundColor: '#E3D8BF',
@@ -811,9 +840,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.gold,
   },
   titleWrap: {
-    flex: 1,
     alignItems: 'center',
-    paddingTop: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 5,
   },
   smallTitle: { fontSize: 18, paddingHorizontal: 4, letterSpacing: 2 },
   title: {
@@ -823,7 +852,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     overflow: 'hidden',
     fontFamily: SERIF_FONT,
-    fontSize: 25,
+    fontSize: 21,
     fontWeight: '700',
     color: COLORS.walnut,
     letterSpacing: 3,
@@ -832,13 +861,11 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   quickPillRow: {
-    marginTop: 6,
+    marginTop: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#CCD6CE',
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
@@ -858,7 +885,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#D6CCB9',
   },
   rightStack: {
-    width: 68,
+    width: 46,
     alignItems: 'flex-end',
     gap: 10,
     paddingTop: 2,
@@ -1050,7 +1077,7 @@ const styles = StyleSheet.create({
   },
   nextBtnText: {
     color: COLORS.cream,
-    fontSize: 13.5,
+    fontSize: 12,
     fontWeight: '700',
   },
   modalFullBtn: {
@@ -1120,7 +1147,7 @@ const styles = StyleSheet.create({
   },
   stampWord: {
     fontFamily: SERIF_FONT,
-    fontSize: 13.5,
+    fontSize: 12,
     fontWeight: '700',
   },
   stampCellLabel: {

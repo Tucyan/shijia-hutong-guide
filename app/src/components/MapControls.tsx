@@ -154,7 +154,7 @@ interface MiniMapProps {
   onJumpTo: (worldX: number, worldY: number) => void;
 }
 
-const MINI_W = 48;
+const MINI_W = 34;
 
 
 /**
