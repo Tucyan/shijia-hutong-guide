@@ -355,13 +355,13 @@ function AppShell() {
   );
 
   const handleSaveEntry = useCallback(
-    (entry: JournalEntry) => {
+    (entry: JournalEntry, silent = false) => {
       setPendingExportEntry(entry);
       void saveJournalEntry(entry)
         .then(saved => {
           setPendingExportEntry(prev => (prev?.id === saved.id ? null : prev));
           setExportEntryId(prev => prev ?? saved.id);
-          notify(`已保存手记《${saved.title}》`);
+          if (!silent) notify(`已保存手记《${saved.title}》`);
         })
         .catch(err => {
           setPendingExportEntry(prev => (prev?.id === entry.id ? null : prev));
@@ -834,7 +834,7 @@ function AppShell() {
               <JournalExportScreen
                 entry={activeExportEntry}
                 onBack={() => setVoxelOverlay('journal')}
-                onUpdateEntry={handleSaveEntry}
+                onUpdateEntry={entry => handleSaveEntry(entry, true)}
                 onNotify={notify}
               />
             </View>
@@ -846,7 +846,7 @@ function AppShell() {
         <JournalExportScreen
           entry={activeExportEntry}
           onBack={() => setScreen('journal')}
-          onUpdateEntry={handleSaveEntry}
+          onUpdateEntry={entry => handleSaveEntry(entry, true)}
           onNotify={notify}
         />
       ) : null}
