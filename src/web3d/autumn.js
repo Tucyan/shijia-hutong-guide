@@ -473,7 +473,7 @@ export function autumn(data,plate){
  const model=models[key],full=location.hash.includes('court')
  // Cut the museum plate at the rear face of the new street wall.
  const back=full?(plate===41?21:33):plate===24?4.56:[11,20].includes(plate)?21:plate===59?6.1:5.36
- const front=4.3,w=plate===59?26:plate===22?14:20.2
+ const front=4.3,w=plate===51?16.2:plate===59?26:plate===22?14:20.2
  boxes=model[0]=model[0].flatMap(([x,y,z,a,h,d,m,s])=>{
   if(z+d/2<=-back+1e-6)return []
   // Avoid clipping the very front row of the next hall into a facade-only cutaway.

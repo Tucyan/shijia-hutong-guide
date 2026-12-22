@@ -111,7 +111,7 @@ export function facades(data,plate,kit){
    if(n===53){
     for(let t of sides){
      for(let j=0;j<5;j++)b(shift+t*(1.42-.099*j),2.94+j*.048,-.159,.148,.159,.086,14)
-     for(let j=0;j<3;j++)pot(t*(4.16+j*.66)+shift,.61,.75+j*.09,.04,true)
+     if(t<0)for(let j=0;j<3;j++)pot(t*(4.16+j*.66)+shift,.61,.75+j*.09,.04,true)
     }
    }
    if(n===24){

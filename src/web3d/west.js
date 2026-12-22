@@ -1,3 +1,4 @@
+import {eastOfHaoyuan} from './haoyuan.js'
 import {kindergarten} from './kindergarten.js'
 import {middleStreet} from './middle.js'
 import {gate47} from './gate47.js'
@@ -241,9 +242,14 @@ export function west(data,plate,kit,rand){
    for(let t of both)part('lantern',1.47+t*1.16,3.09,1.02,.88)
   }
   if(n===51){
-   model[1]=model[1].filter(p=>p.componentId!=='lattice')
-   for(let x of [-7.81,-5.98,-4.11,3.22])windowBay(x,2.1,.186,1.19,.79,iron,6)
-   cage(2.42,2.24,.35)
+   // Align the visible opening with the west edge of the junction.
+   // The catalogue coordinates remain the original parcel centre.
+   if(!plate)scene.frontages['yard-51']=[179.8,0,-11.23]
+   const saved=rand
+   let seed=51
+   rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+   eastOfHaoyuan({model,plate,b,paint,run,masonry,roof,kit})
+   rand=saved
   }
  }
  if(!plate||plate===47){
@@ -331,11 +337,17 @@ export function west(data,plate,kit,rand){
  }
  rail(-12.6,10)
  group('garage',160.72)
- b(0,1.52,-.36,3.5,3.04,.22,iron)
+ b(0,1.52,-.18,3.5,3.04,.22,wall)
+ for(let i=-2;i<=2;i++)for(let j=0;j<6;j++){
+  b(i*.586,.25+j*.49,-.048,.572,.477,.065,chalk,.92)
+  b(i*.586,.25+j*.49,-.009,.476,.356,.03,chalk,.97)
+ }
+ b(0,2.97,.01,3.2,.26,.29,wood)
  for(let t of both)b(1.58*t,1.6,0,.21,3.2,.31,red)
  roof(-1.73,1.82,3.31,true)
  group('shops',192.45,-1,6.45)
- masonry(-12,1.6,3.21);roof(-12,1.6,3.29)
+ masonry(-10.76,1.6,3.21);roof(-10.76,1.6,3.29)
+ b(-10.53,1.54,.29,.46,3.08,.91,2)
  for(let [x,name] of [[-8.91,'驴肉火烧'],[-5.72,'烟酒茶行']]){
   b(x,1.22,.13,2.98,2.44,.19,wood)
   b(x,1.24,.25,2.47,2.42,.1,x<-7?red:iron)
@@ -528,16 +540,6 @@ export function west(data,plate,kit,rand){
   }
   for(let y of [2.16,5,8.22])b(x,y,13.34,6.54,.21,.41,chalk)
  }
- // Paving, lawns and access drives aligned with the two gates.
- for(let [x,w] of [[56,5.8],[5,9.7]])b(x,.083,21,w,.058,18,10)
- b(5,.085,6,9.7,.07,18,10)
- for(let [x,w,z,d] of [[31,40,21,15],[-16,29,21,15],[-17,22,6,12],[19,17,6,12]]){
-  b(x,.104,z,w,.16,d,cream)
-  b(x,.184,z,w-.52,.064,d-.52,kit.fern)
-  run(x-w/2+.8,x+w/2-.8,1.2,u=>b(u,.46,z+d/2-.52,1.23,.6,.68,green))
- }
- for(let x of [-24,-10,17,26,46])part('ginkgo',x,.2,22,.87)
- for(let x of [-22,-12,15,24])part('locust',x,.2,6,.86)
  for(let t of both){
   const x=t*6
   b(x,10.75,-4.6,3.4,4.53,4.15,cream)
@@ -554,6 +556,21 @@ export function west(data,plate,kit,rand){
   for(let y of [8.29,10.46,12.9])b(x,y,-2.46,3.55,.16,.41,chalk)
   windowBay(x,11.84,-2.45,1.21,1.66,dark,2)
  }
+ // Photograph-based height estimate. Scale only the building about grade.
+ for(const box of model[0]){
+  box[1]*=1.68
+  box[4]*=1.68
+ }
+ // Paving, lawns and access drives aligned with the two gates.
+ for(let [x,w] of [[56,5.8],[5,9.7]])b(x,.083,21,w,.058,18,10)
+ b(5,.085,6,9.7,.07,18,10)
+ for(let [x,w,z,d] of [[31,40,21,15],[-16,29,21,15],[-17,22,6,12],[19,17,6,12]]){
+  b(x,.104,z,w,.16,d,cream)
+  b(x,.184,z,w-.52,.064,d-.52,kit.fern)
+  run(x-w/2+.8,x+w/2-.8,1.2,u=>b(u,.46,z+d/2-.52,1.23,.6,.68,green))
+ }
+ for(let x of [-24,-10,17,26,46])part('ginkgo',x,.2,22,.87)
+ for(let x of [-22,-12,15,24])part('locust',x,.2,6,.86)
  group('north-one',65,1)
  for(let t of both){
   b(t*3.28,1.47,0,.52,2.94,.63,cream)

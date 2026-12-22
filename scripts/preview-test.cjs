@@ -52,6 +52,21 @@ try{
  assert(dorm.end-dorm.start>48&&dorm.depth>12&&dorm.roof>12&&dorm.roof<14&&dorm.setback>2)
  await p.mouse.click(514,300)
  assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P003')
+ const west=await p.evaluate(()=>{
+  const {models,scene}=DATA
+  const garage=scene.instances.find(i=>i.assetId==='garage')
+  return {hotel:scene.frontages['yard-53'][0],garage:garage.position[0],gate:scene.frontages['yard-51'][0],
+   height:Math.max(...models.palace[0].map(v=>v[1]+v[4]/2))}
+ })
+ assert(west.hotel<west.garage&&west.garage<west.gate&&west.gate>178&&west.gate<186)
+ assert(west.height>25&&west.height<26)
+ await p.selectOption('#jump','yard-51')
+ await shot('gate-51')
+ const before51=await p.evaluate(()=>out.length)
+ await p.mouse.click(512,300)
+ assert(await p.evaluate(()=>out.length)>before51)
+ assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P004')
+ await p.selectOption('#jump','yard-53')
  await p.click('#walk')
  let a=await shot('walk')
  async function move(key){
@@ -71,7 +86,7 @@ try{
  if(n===24)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P011')
  if(n===47)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P006')
  }
- for(const key of ['arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
+ for(const key of ['northGate','haoyuanWest','arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
   await p.selectOption('#jump',key)
   await p.waitForFunction(()=>document.getElementById('info').textContent.includes('街景示意'))
   assert.equal(await p.inputValue('#jump'),key)
