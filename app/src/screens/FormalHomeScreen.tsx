@@ -93,6 +93,8 @@ export function FormalHomeScreen() {
   viewportRef.current = viewport;
   const playerRef = useRef(player);
   playerRef.current = player;
+  const cameraRef = useRef(camera);
+  cameraRef.current = camera;
 
   const minZoom = useMemo(
     () => Math.max(MIN_ZOOM_FLOOR, viewport.width / MAP_WORLD.width),
@@ -195,28 +197,68 @@ export function FormalHomeScreen() {
 
   useEffect(() => stopLoop, [stopLoop]);
 
-  const applyZoom = useCallback((delta: number) => {
-    setCamera(prev => {
-      const nextScale = clamp(prev.scale + delta, minZoomRef.current, MAX_ZOOM);
-      if (Math.abs(nextScale - prev.scale) < 0.001) {
-        return prev;
-      }
-      const { width, height } = viewportRef.current;
-      const oldVisW = width / prev.scale;
-      const oldVisH = height / prev.scale;
-      const centerX = prev.x + oldVisW / 2;
-      const centerY = prev.y + oldVisH / 2;
+  const applyZoomAt = useCallback(
+    (rawNextScale: number, anchorX: number, anchorY: number) => {
+      setCamera(prev => {
+        const nextScale = clamp(rawNextScale, minZoomRef.current, MAX_ZOOM);
+        if (Math.abs(nextScale - prev.scale) < 0.001) {
+          return prev;
+        }
+        const { width, height } = viewportRef.current;
+        const worldAnchorX = prev.x + anchorX / prev.scale;
+        const worldAnchorY = prev.y + anchorY / prev.scale;
+        const clamped = clampCamera(
+          worldAnchorX - anchorX / nextScale,
+          worldAnchorY - anchorY / nextScale,
+          nextScale,
+          width,
+          height,
+        );
+        return { x: clamped.x, y: clamped.y, scale: nextScale };
+      });
+    },
+    [],
+  );
 
-      const nextVisW = width / nextScale;
-      const nextVisH = height / nextScale;
+  const applyZoom = useCallback(
+    (delta: number) => {
+      const { width, height } = viewportRef.current;
+      applyZoomAt(cameraRef.current.scale + delta, width / 2, height / 2);
+    },
+    [applyZoomAt],
+  );
+
+  const handlePanBy = useCallback((dxWorld: number, dyWorld: number) => {
+    setCamera(prev => {
+      const { width, height } = viewportRef.current;
       const clamped = clampCamera(
-        centerX - nextVisW / 2,
-        centerY - nextVisH / 2,
-        nextScale,
+        prev.x + dxWorld,
+        prev.y + dyWorld,
+        prev.scale,
         width,
         height,
       );
-      return { x: clamped.x, y: clamped.y, scale: nextScale };
+      if (clamped.x === prev.x && clamped.y === prev.y) {
+        return prev;
+      }
+      return { x: clamped.x, y: clamped.y, scale: prev.scale };
+    });
+  }, []);
+
+  const handleRecenter = useCallback(() => {
+    const p = playerRef.current;
+    setCamera(prev => {
+      const { width, height } = viewportRef.current;
+      const curVisW = width / prev.scale;
+      const curVisH = height / prev.scale;
+      const clamped = clampCamera(
+        p.x - curVisW / 2,
+        p.y - curVisH / 2,
+        prev.scale,
+        width,
+        height,
+      );
+      return { x: clamped.x, y: clamped.y, scale: prev.scale };
     });
   }, []);
 
@@ -278,7 +320,7 @@ export function FormalHomeScreen() {
 
   return (
     <View style={styles.root} onLayout={handleRootLayout}>
-      {/* 全屏细长比例 2.5D 建筑矢量地图（仅展示局部，通过摇杆/小地图/缩放漫游） */}
+      {/* 全屏细长比例 2.5D 建筑矢量地图（支持单指拖动、双指缩放、摇杆与小地图漫游） */}
       <HutongVectorMap
         selectedSpotId={selectedSpotId}
         onSelectSpot={id => {
@@ -290,57 +332,24 @@ export function FormalHomeScreen() {
         scale={camera.scale}
         camX={camera.x}
         camY={camera.y}
+        onPanBy={handlePanBy}
+        onZoomAt={applyZoomAt}
       />
 
-      {/* 顶部 HUD */}
+      {/* 顶部 HUD（非高频点击区：左罗盘 · 中标题 · 右红印与小地图） */}
       <View
         pointerEvents="box-none"
-        style={[styles.topHud, { paddingTop: topPad + 8 }]}>
-        {/* 左上：无外框放大图标 + 进度条（与图鉴外边距等宽）+ 文字居下 */}
-        <View style={styles.leftStack}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`打开胡同图鉴，当前进度 ${stampedIds.length}/${TOTAL_DISPLAY_COUNT}`}
-            hitSlop={6}
-            onPress={() => setPanel('tujian')}
-            style={({ pressed }) => [
-              styles.hudPlainBtn,
-              pressed && styles.hudPlainBtnPressed,
-            ]}>
-            <TujianColorIcon size={60} />
-            <View style={styles.progressTrack}>
-              <View
-                style={[
-                  styles.progressFill,
-                  { width: `${Math.round(progressRatio * 100)}%` },
-                ]}
-              />
-            </View>
-            <Text style={styles.hudPlainLabel}>图鉴</Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="打开漫游手记"
-            hitSlop={6}
-            onPress={() => setPanel('shouji')}
-            style={({ pressed }) => [
-              styles.hudPlainBtn,
-              pressed && styles.hudPlainBtnPressed,
-            ]}>
-            <ShoujiColorIcon size={54} />
-            <Text style={styles.hudPlainLabel}>手记</Text>
-          </Pressable>
+        style={[styles.topHud, { paddingTop: topPad + 6 }]}>
+        <View style={styles.topLeftCompass} pointerEvents="none">
+          <HutongCompass size={54} />
         </View>
 
-        {/* 居中标题：史家胡同 */}
         <View style={styles.titleWrap} pointerEvents="none">
           <Text style={styles.title}>史家胡同</Text>
         </View>
 
-        {/* 右上：北京记忆朱文印 + 细长小地图预览框 */}
         <View style={styles.rightStack}>
-          <BeijingJiyiSeal size={48} variant="zhuwen" />
+          <BeijingJiyiSeal size={46} variant="zhuwen" />
           <HutongMiniMap
             camX={camera.x}
             camY={camera.y}
@@ -354,16 +363,73 @@ export function FormalHomeScreen() {
         </View>
       </View>
 
-      {/* 左下罗盘（置于摇杆正上方，保持上东下西左北右南） */}
+      {/* 右侧大拇指高频操作栏（自上而下：缩放 → 图鉴 → 手记，贴合右手单手弧线） */}
       <View
-        pointerEvents="none"
-        style={[styles.compassAnchor, { bottom: bottomPad + 90 }]}>
-        <HutongCompass size={56} />
+        pointerEvents="box-none"
+        style={[styles.rightThumbRail, { bottom: bottomPad + 72 }]}>
+        <MapZoomControls
+          scale={camera.scale}
+          minZoom={minZoom}
+          maxZoom={MAX_ZOOM}
+          onZoomIn={() => applyZoom(ZOOM_STEP)}
+          onZoomOut={() => applyZoom(-ZOOM_STEP)}
+        />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`打开胡同图鉴，当前进度 ${stampedIds.length}/${TOTAL_DISPLAY_COUNT}`}
+          hitSlop={6}
+          onPress={() => setPanel('tujian')}
+          style={({ pressed }) => [
+            styles.hudPlainBtn,
+            pressed && styles.hudPlainBtnPressed,
+          ]}>
+          <TujianColorIcon size={54} />
+          <View style={styles.progressTrack}>
+            <View
+              style={[
+                styles.progressFill,
+                { width: `${Math.round(progressRatio * 100)}%` },
+              ]}
+            />
+          </View>
+          <Text style={styles.hudPlainLabel}>图鉴</Text>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="打开漫游手记"
+          hitSlop={6}
+          onPress={() => setPanel('shouji')}
+          style={({ pressed }) => [
+            styles.hudPlainBtn,
+            pressed && styles.hudPlainBtnPressed,
+          ]}>
+          <ShoujiColorIcon size={48} />
+          <Text style={styles.hudPlainLabel}>手记</Text>
+        </Pressable>
       </View>
 
-      {/* 点选院落后的三段式悬浮卡片（地点名 / 介绍 / 打卡） */}
+      {/* 左下轻巧「回到自己位置」定位按钮（卡片收起时显示，避免被弹层遮挡） */}
+      {!(selectedSpot && panel === null) ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="回到当前位置"
+          onPress={handleRecenter}
+          style={({ pressed }) => [
+            styles.recenterBtn,
+            { bottom: bottomPad + 86 },
+            pressed && styles.recenterBtnPressed,
+          ]}>
+          <View style={styles.recenterOuter}>
+            <View style={styles.recenterInner} />
+          </View>
+        </Pressable>
+      ) : null}
+
+      {/* 点选院落后的三段式悬浮卡片（位于左侧视野，避开右侧拇指栏） */}
       {selectedSpot && panel === null ? (
-        <View style={[styles.popupAnchor, { bottom: bottomPad + 96 }]}>
+        <View style={[styles.popupAnchor, { bottom: bottomPad + 86 }]}>
           <View style={styles.popupCard}>
             <View style={styles.popupHeaderRow}>
               <Text style={styles.popupTitle} numberOfLines={1}>
@@ -404,26 +470,19 @@ export function FormalHomeScreen() {
         </View>
       ) : null}
 
-      {/* 底部 HUD：左摇杆 + 居中「进入漫游」主按钮 + 右侧限位 +/- 缩放 */}
+      {/* 底部 HUD：左摇杆 + 右下主拇指位「进入漫游 >」 */}
       <View
         pointerEvents="box-none"
         style={[styles.bottomHud, { paddingBottom: bottomPad }]}>
-        <MapJoystick onMove={handleJoystickMove} size={78} />
+        <MapJoystick onMove={handleJoystickMove} size={72} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="进入漫游"
           onPress={() => setPanel('roam')}>
           {({ pressed }) => (
-            <EnterRoamButtonGraphic width={178} pressed={pressed} />
+            <EnterRoamButtonGraphic width={196} pressed={pressed} />
           )}
         </Pressable>
-        <MapZoomControls
-          scale={camera.scale}
-          minZoom={minZoom}
-          maxZoom={MAX_ZOOM}
-          onZoomIn={() => applyZoom(ZOOM_STEP)}
-          onZoomOut={() => applyZoom(-ZOOM_STEP)}
-        />
       </View>
 
       {/* 轻提示 Toast */}
@@ -613,13 +672,57 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     zIndex: 10,
   },
-  leftStack: {
-    width: 72,
-    gap: 12,
+  topLeftCompass: {
+    width: 64,
+    alignItems: 'flex-start',
+  },
+  rightThumbRail: {
+    position: 'absolute',
+    right: 10,
     alignItems: 'center',
+    gap: 11,
+    zIndex: 11,
+  },
+  recenterBtn: {
+    position: 'absolute',
+    left: 31,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255, 249, 238, 0.94)',
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#D6CBB3',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: COLORS.walnut,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
+    zIndex: 10,
+  },
+  recenterBtnPressed: {
+    transform: [{ scale: 0.94 }],
+  },
+  recenterOuter: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: '#2E6FA3',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  recenterInner: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#2E6FA3',
   },
   hudPlainBtn: {
-    width: 60,
+    width: 58,
     alignItems: 'center',
     backgroundColor: 'transparent',
   },
@@ -629,7 +732,7 @@ const styles = StyleSheet.create({
   },
   hudPlainLabel: {
     marginTop: 2,
-    fontSize: 13.5,
+    fontSize: 13,
     fontWeight: '700',
     color: COLORS.walnut,
     textAlign: 'center',
@@ -638,8 +741,8 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   progressTrack: {
-    width: 52,
-    height: 6,
+    width: 46,
+    height: 5.5,
     borderRadius: 99,
     marginTop: 2,
     backgroundColor: '#E3D8BF',
@@ -668,20 +771,15 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   rightStack: {
-    width: 72,
+    width: 64,
     alignItems: 'flex-end',
-    gap: 10,
+    gap: 8,
     paddingTop: 2,
-  },
-  compassAnchor: {
-    position: 'absolute',
-    left: 25,
-    zIndex: 9,
   },
   popupAnchor: {
     position: 'absolute',
-    left: 24,
-    right: 78,
+    left: 16,
+    right: 88,
     zIndex: 12,
   },
   popupCard: {

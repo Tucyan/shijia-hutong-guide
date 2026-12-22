@@ -154,8 +154,8 @@ interface MiniMapProps {
   onJumpTo: (worldX: number, worldY: number) => void;
 }
 
-const MINI_W = 54;
-const MINI_H = 192;
+const MINI_W = 48;
+const MINI_H = 152;
 
 /**
  * 细长全街小地图 + 当前预览范围框（支持点击/拖动快速跳转）
@@ -226,8 +226,8 @@ export function HutongMiniMap({
           strokeWidth={2.5}
         />
         {/* 史家小学绿块与好园暖沙 */}
-        <Rect x={6} y={162} width={14} height={13} rx={1.5} fill={COLORS.courtGreen} opacity={0.85} />
-        <Rect x={4} y={142} width={9} height={10} rx={1} fill={COLORS.highlightSand} />
+        <Rect x={5} y={128} width={12} height={11} rx={1.5} fill={COLORS.courtGreen} opacity={0.85} />
+        <Rect x={4} y={112} width={8} height={8} rx={1} fill={COLORS.highlightSand} />
 
         {/* 8 处锚点微圆点 */}
         {ANCHORED_MAP_SPOTS.map(spot => {
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   },
   zoomBtn: {
     width: 40,
-    height: 36,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
   },

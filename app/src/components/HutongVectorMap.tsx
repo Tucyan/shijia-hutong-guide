@@ -1,5 +1,11 @@
-import React from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef } from 'react';
+import {
+  GestureResponderEvent,
+  PanResponder,
+  Platform,
+  StyleSheet,
+  View,
+} from 'react-native';
 import Svg, {
   Circle,
   G,
@@ -28,6 +34,10 @@ interface HutongVectorMapProps {
   scale: number;
   camX: number;
   camY: number;
+  /** 单指/鼠标直接拖动画布（世界坐标增量） */
+  onPanBy: (dxWorld: number, dyWorld: number) => void;
+  /** 双指缩放或桌面滚轮缩放（目标倍率 + 视口内锚点坐标） */
+  onZoomAt: (nextScale: number, anchorX: number, anchorY: number) => void;
 }
 
 const LANE_LEFT = MAP_WORLD.laneX - MAP_WORLD.laneWidth / 2;
@@ -446,6 +456,27 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
   );
 });
 
+function getTouchDistance(evt: GestureResponderEvent): number {
+  const touches = evt.nativeEvent.touches;
+  if (!touches || touches.length < 2) {
+    return 0;
+  }
+  const dx = touches[0].pageX - touches[1].pageX;
+  const dy = touches[0].pageY - touches[1].pageY;
+  return Math.hypot(dx, dy);
+}
+
+function getTouchMidpoint(evt: GestureResponderEvent): { x: number; y: number } {
+  const touches = evt.nativeEvent.touches;
+  if (!touches || touches.length < 2) {
+    return { x: 0, y: 0 };
+  }
+  return {
+    x: (touches[0].locationX + touches[1].locationX) / 2,
+    y: (touches[0].locationY + touches[1].locationY) / 2,
+  };
+}
+
 export function HutongVectorMap({
   selectedSpotId,
   onSelectSpot,
@@ -454,12 +485,139 @@ export function HutongVectorMap({
   scale,
   camX,
   camY,
+  onPanBy,
+  onZoomAt,
 }: HutongVectorMapProps) {
   const renderW = Math.round(MAP_WORLD.width * scale);
   const renderH = Math.round(MAP_WORLD.height * scale);
 
+  const viewportDomRef = useRef<View | null>(null);
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
+  const onPanByRef = useRef(onPanBy);
+  onPanByRef.current = onPanBy;
+  const onZoomAtRef = useRef(onZoomAt);
+  onZoomAtRef.current = onZoomAt;
+
+  // 记录单指拖动上一帧位移与双指初始间距/倍率，避免切手势瞬跳
+  const gestureRef = useRef({
+    lastDx: 0,
+    lastDy: 0,
+    wasPinching: false,
+    pinchStartDist: 0,
+    pinchStartScale: 1,
+  });
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: evt =>
+          (evt.nativeEvent.touches?.length ?? 0) >= 2,
+        onMoveShouldSetPanResponder: (evt, gesture) =>
+          (evt.nativeEvent.touches?.length ?? 0) >= 2 ||
+          Math.hypot(gesture.dx, gesture.dy) > 5,
+        onPanResponderGrant: (evt, gesture) => {
+          const touchCount = evt.nativeEvent.touches?.length ?? 1;
+          gestureRef.current.lastDx = gesture.dx;
+          gestureRef.current.lastDy = gesture.dy;
+          if (touchCount >= 2) {
+            gestureRef.current.wasPinching = true;
+            gestureRef.current.pinchStartDist = getTouchDistance(evt);
+            gestureRef.current.pinchStartScale = scaleRef.current;
+          } else {
+            gestureRef.current.wasPinching = false;
+          }
+        },
+        onPanResponderMove: (evt, gesture) => {
+          const touches = evt.nativeEvent.touches;
+          if (touches && touches.length >= 2) {
+            const dist = getTouchDistance(evt);
+            if (!gestureRef.current.wasPinching || gestureRef.current.pinchStartDist <= 10) {
+              gestureRef.current.wasPinching = true;
+              gestureRef.current.pinchStartDist = dist;
+              gestureRef.current.pinchStartScale = scaleRef.current;
+              return;
+            }
+            const mid = getTouchMidpoint(evt);
+            const targetScale =
+              gestureRef.current.pinchStartScale *
+              (dist / gestureRef.current.pinchStartDist);
+            onZoomAtRef.current(targetScale, mid.x, mid.y);
+            gestureRef.current.lastDx = gesture.dx;
+            gestureRef.current.lastDy = gesture.dy;
+            return;
+          }
+
+          // 若刚从双指抬起一指，先重置基准，防止画面跳变
+          if (gestureRef.current.wasPinching) {
+            gestureRef.current.wasPinching = false;
+            gestureRef.current.lastDx = gesture.dx;
+            gestureRef.current.lastDy = gesture.dy;
+            return;
+          }
+
+          const stepX = gesture.dx - gestureRef.current.lastDx;
+          const stepY = gesture.dy - gestureRef.current.lastDy;
+          gestureRef.current.lastDx = gesture.dx;
+          gestureRef.current.lastDy = gesture.dy;
+          if (stepX !== 0 || stepY !== 0) {
+            const s = scaleRef.current || 1;
+            onPanByRef.current(-stepX / s, -stepY / s);
+          }
+        },
+        onPanResponderRelease: () => {
+          gestureRef.current.wasPinching = false;
+          gestureRef.current.pinchStartDist = 0;
+        },
+        onPanResponderTerminate: () => {
+          gestureRef.current.wasPinching = false;
+          gestureRef.current.pinchStartDist = 0;
+        },
+      }),
+    [],
+  );
+
+  // 桌面浏览器预览附加滚轮/触控板缩放（仅 Web 生效，不影响 Android）
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      return;
+    }
+    type WebWheelEvt = {
+      preventDefault: () => void;
+      clientX: number;
+      clientY: number;
+      deltaY: number;
+    };
+    type WebEl = {
+      getBoundingClientRect: () => { left: number; top: number };
+      addEventListener: (
+        type: string,
+        fn: (e: WebWheelEvt) => void,
+        opts?: { passive: boolean },
+      ) => void;
+      removeEventListener: (type: string, fn: (e: WebWheelEvt) => void) => void;
+    };
+    const el = viewportDomRef.current as unknown as WebEl | null;
+    if (!el || typeof el.addEventListener !== 'function') {
+      return;
+    }
+    const handleWheel = (e: WebWheelEvt) => {
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const anchorX = e.clientX - rect.left;
+      const anchorY = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      onZoomAtRef.current(scaleRef.current * factor, anchorX, anchorY);
+    };
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, []);
+
   return (
-    <View style={styles.viewport}>
+    <View
+      ref={viewportDomRef}
+      {...panResponder.panHandlers}
+      style={styles.viewport}>
       <View
         style={{
           position: 'absolute',
@@ -478,7 +636,7 @@ export function HutongVectorMap({
           renderW={renderW}
           renderH={renderH}
         />
-        {/* 自己当前所在位置（圆点占位，限位在主巷道路内） */}
+        {/* 自己当前所在位置（固定在道路正中，圆点占位） */}
         <View
           pointerEvents="none"
           accessibilityLabel="我在这里"
