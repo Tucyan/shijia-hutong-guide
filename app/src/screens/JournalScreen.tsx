@@ -298,17 +298,22 @@ export function JournalScreen({
   const draftPhotoUri = draft ? getEntryPrimaryPhotoUri(draft) : null;
 
   return (
-    <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
+    <View
+      style={[
+        styles.root,
+        { paddingTop: Math.max(insets.top, 8) },
+        deleteTarget && Platform.OS === 'android' && styles.blurred,
+      ]}>
       <PaperTextureOverlay opacity={0.3} />
       <WoodPlaqueHeader
         title="漫游手记"
-        subtitle={`已记录 ${entries.length} 篇`}
+        subtitle={entries.length ? `已记录 ${entries.length} 篇` : undefined}
         left={
           <TactileIconBtn accessibilityLabel="返回主页" onPress={onBack}>
             <BackArrowIcon size={20} />
           </TactileIconBtn>
         }
-        right={
+        right={entries.length > 0 ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="新建手记"
@@ -319,21 +324,16 @@ export function JournalScreen({
             ]}>
             <Text style={styles.addBtnText}>+ 新建</Text>
           </Pressable>
-        }
+        ) : null}
       />
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
           styles.content,
+          !entries.length && styles.emptyContent,
           { paddingBottom: Math.max(insets.bottom, 16) + 24 },
         ]}>
-        <View style={styles.summaryStrip}>
-          <Text style={styles.summaryText}>
-            共 {entries.length} 篇手记 · 可配图、贴纸并生成 3:4 纪念分享图
-          </Text>
-        </View>
-
         {entries.length > 0 ? (
           <View style={styles.searchBar}>
             <SearchIcon size={15} color={COLORS.muted} />
@@ -359,14 +359,20 @@ export function JournalScreen({
 
         {entries.length === 0 ? (
           <View style={styles.emptyBox}>
+            <WashiTapeStrip
+              color={COLORS.washiSage}
+              width={68}
+              rotate="-4deg"
+              style={styles.emptyTape}
+            />
             <View style={styles.emptyStickerRow}>
-              <StickerSvg id="ginkgo" size={28} />
-              <StickerSvg id="gate" size={32} />
-              <StickerSvg id="persimmon" size={26} />
+              <StickerSvg id="ginkgo" size={38} />
+              <StickerSvg id="gate" size={54} />
+              <StickerSvg id="persimmon" size={38} />
             </View>
             <Text style={styles.emptyTitle}>还没有漫游手记</Text>
             <Text style={styles.emptySub}>
-              记录今天走过的门牌、光影与心情，选套 3:4 模板即可保存或分享。
+              记下今天路过的院门和树影，{'\n'}配上照片，做一张漫游纪念卡。
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -896,9 +902,12 @@ export function JournalScreen({
         animationType="fade"
         onRequestClose={() => setDeleteTarget(null)}>
         <Pressable
-          style={styles.confirmBackdrop}
+          style={[styles.confirmBackdrop, Platform.OS === 'web' && webBlur]}
           onPress={() => setDeleteTarget(null)}>
-          <Pressable style={styles.confirmCard} onPress={() => {}}>
+          <Pressable
+            accessibilityViewIsModal
+            style={styles.confirmCard}
+            onPress={event => event.stopPropagation()}>
             <Text style={styles.confirmTitle}>确认删除手记？</Text>
             <Text style={styles.confirmBody}>
               删除《{deleteTarget?.title ?? ''}》后无法恢复，关联的配图记录将一并移除。
@@ -926,7 +935,13 @@ export function JournalScreen({
   );
 }
 
+const webBlur = {
+  backdropFilter: 'blur(7px)',
+  WebkitBackdropFilter: 'blur(7px)',
+} as import('react-native').ViewStyle;
+
 const styles = StyleSheet.create({
+  blurred: { filter: [{ blur: 6 }] },
   root: {
     flex: 1,
     backgroundColor: COLORS.paper,
@@ -980,17 +995,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     gap: 12,
   },
-  summaryStrip: {
-    backgroundColor: '#F3ECE0',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+  emptyContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
-  summaryText: {
-    fontSize: 12,
-    color: COLORS.brick,
+  emptyTape: {
+    position: 'absolute',
+    top: -7,
+    alignSelf: 'center',
   },
   searchBar: {
+    minHeight: 42,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -1013,6 +1028,7 @@ const styles = StyleSheet.create({
     color: COLORS.vermilion,
   },
   emptyBox: {
+    marginVertical: 20,
     backgroundColor: COLORS.cream,
     borderRadius: 18,
     borderWidth: 1.6,

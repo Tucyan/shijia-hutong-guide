@@ -275,7 +275,7 @@ describe('JournalScreen', () => {
     });
 
     act(() => {
-      findPressableByLabel(renderer, '新建手记').props.onPress();
+      findPressableByLabel(renderer, '写第一篇手记').props.onPress();
     });
 
     // 确认不包含关联路线选择
