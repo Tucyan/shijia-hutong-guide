@@ -8,8 +8,7 @@ import {
   View,
 } from 'react-native';
 import Svg, { Circle, Line, Rect } from 'react-native-svg';
-import { ANCHORED_MAP_SPOTS } from './HutongVectorMap';
-import { MAP_WORLD, SOUTH_JUNCTIONS } from '../data/hutongPreviewData';
+import { MAP_SPOTS, MAP_WORLD, SOUTH_JUNCTIONS } from '../data/hutongPreviewData';
 import { COLORS } from '../theme/tokens';
 
 interface JoystickProps {
@@ -224,8 +223,8 @@ export function HutongMiniMap({
             strokeWidth={Math.max(1, width * sy)} />
         ))}
 
-        {/* 8 处锚点微圆点 */}
-        {ANCHORED_MAP_SPOTS.map(spot => {
+        {/* 首页地标 */}
+        {MAP_SPOTS.map(spot => {
           if (!spot.mapNode) {
             return null;
           }

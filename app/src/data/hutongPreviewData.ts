@@ -59,13 +59,13 @@ function frontage(side: 'north' | 'south', y: number, width: number, height: num
 
 const westJunction = SOUTH_JUNCTIONS.find(j => j.way === 59174597)!.y;
 
-// These are illustrative strips, never used as location or proximity anchors.
+// Schematic frontage only. Never write these display positions to the POI source.
 export const FRONTAGE_RANGES = [
-  { id: 'H01-P005', ...frontage('south', 1501, 106, 52) },
-  { id: 'H01-P006', ...frontage('north', 1335, 106, 52) },
-  { id: 'H01-P007', ...frontage('north', 1253, 106, 52) },
-  { id: 'H01-P008', ...frontage('north', 1171, 106, 52) },
-  { id: 'H01-P010', ...frontage('south', 1039, 106, 52) },
+  { id: 'H01-P005', ...frontage('south', 1501, 122, 56) },
+  { id: 'H01-P006', ...frontage('north', 1335, 122, 56) },
+  { id: 'H01-P007', ...frontage('north', 1253, 122, 56) },
+  { id: 'H01-P008', ...frontage('north', 1171, 122, 56) },
+  { id: 'H01-P010', ...frontage('south', 1039, 122, 56) },
 ];
 
 export const HUTONG_OVERVIEW = {
@@ -344,6 +344,13 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     motif: 'residence',
   },
 ];
+
+// Only the virtual walk uses approximate frontage positions.
+export const HOME_SPOTS = HUTONG_SPOTS.map(spot => {
+  const layout = FRONTAGE_RANGES.find(range => range.id === spot.id);
+  return layout ? { ...spot, mapNode: layout } : spot;
+});
+export const MAP_SPOTS = HOME_SPOTS.filter(spot => spot.mapNode != null);
 
 export const HUTONG_ROUTES: HutongRoute[] = [
   {

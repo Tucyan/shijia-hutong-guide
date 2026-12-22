@@ -1,14 +1,15 @@
 import {
   FRONTAGE_RANGES,
   HUTONG_SPOTS,
+  MAP_SPOTS,
   MAP_WORLD,
   SOUTH_JUNCTIONS,
 } from '../src/data/hutongPreviewData';
 
-const plots = HUTONG_SPOTS.flatMap(spot => {
-  const plot = spot.mapNode ?? FRONTAGE_RANGES.find(r => r.id === spot.id);
-  return plot ? [{ ...plot, number: spot.houseNumber }] : [];
-});
+const plots = MAP_SPOTS.map(spot => ({
+  ...spot.mapNode!,
+  number: spot.houseNumber,
+}));
 
 test('51号院中心与南侧丁字路口对齐', () => {
   const junction = SOUTH_JUNCTIONS.find(j => j.way === 59174597)!;
@@ -43,7 +44,8 @@ test('临街边对齐，体素场景两侧门牌从西向东依次排列且不�
   }
 });
 
-test('区间示意不作为坐标锚点', () => {
+test('首页显示十三处地标，保留原始八处坐标依据', () => {
+  expect(MAP_SPOTS).toHaveLength(13);
   expect(HUTONG_SPOTS.filter(p => p.mapNode)).toHaveLength(8);
   for (const range of FRONTAGE_RANGES) {
     expect(HUTONG_SPOTS.find(p => p.id === range.id)!.mapNode).toBeUndefined();

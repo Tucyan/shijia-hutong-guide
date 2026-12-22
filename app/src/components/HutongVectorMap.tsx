@@ -17,8 +17,7 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import {
-  FRONTAGE_RANGES,
-  HUTONG_SPOTS,
+  MAP_SPOTS,
   MAP_WORLD,
   SOUTH_JUNCTIONS,
 } from '../data/hutongPreviewData';
@@ -427,41 +426,7 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           <Circle cx={-5} cy={11} r={1.6} />
         </G>
       ))}
-      {FRONTAGE_RANGES.map(({ id, x, y, width, height }) => {
-        const spot = HUTONG_SPOTS.find(item => item.id === id);
-        if (!spot) return null;
-        return (
-          <G
-            key={id}
-            transform={`translate(${x} ${y})`}
-            onPress={() => onSelectSpot(id)}
-          >
-            <Rect
-              x={-width / 2}
-              y={-height / 2}
-              width={width}
-              height={height}
-              fill="#F6F1E4"
-              stroke={selectedSpotId === id ? COLORS.vermilion : '#AFA38D'}
-              strokeDasharray="5 4"
-              strokeWidth={1.5}
-              rx={7}
-            />
-            <SvgText
-              x={0}
-              y={5}
-              textAnchor="middle"
-              fontSize={15}
-              fontWeight="700"
-              fontFamily={SANS_FONT}
-              fill={COLORS.muted}
-            >
-              {spot.shortLabel}
-            </SvgText>
-          </G>
-        );
-      })}
-      {ANCHORED_MAP_SPOTS.map(spot => (
+      {MAP_SPOTS.map(spot => (
         <Landmark
           key={spot.id}
           spot={spot}
@@ -509,7 +474,7 @@ export function HutongVectorMap({
   onPanBy,
   onZoomAt,
 }: HutongVectorMapProps) {
-  const nearby = ANCHORED_MAP_SPOTS.find(
+  const nearby = MAP_SPOTS.find(
     spot => spot.mapNode && Math.abs(spot.mapNode.y - playerY) < 15,
   );
   const renderW = Math.round(MAP_WORLD.width * scale);
@@ -696,9 +661,6 @@ export function HutongVectorMap({
     </View>
   );
 }
-
-/** 供小地图读取有真实坐标的 8 处锚点 */
-export const ANCHORED_MAP_SPOTS = HUTONG_SPOTS.filter(s => s.mapNode != null);
 
 const styles = StyleSheet.create({
   world: { position: 'absolute', left: 0, top: 0 },

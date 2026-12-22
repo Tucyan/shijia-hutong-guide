@@ -23,8 +23,7 @@ import {
   TujianColorIcon,
 } from '../components/icons/FormalHomeAssets';
 import {
-  FRONTAGE_RANGES,
-  HUTONG_SPOTS,
+  HOME_SPOTS,
   MAP_WORLD,
   type HutongSpot,
 } from '../data/hutongPreviewData';
@@ -228,7 +227,7 @@ export function FormalHomeScreen({
   }, [camera, viewport]);
 
   const selectedSpot: HutongSpot | null = useMemo(
-    () => HUTONG_SPOTS.find(s => s.id === selectedSpotId) ?? null,
+    () => HOME_SPOTS.find(s => s.id === selectedSpotId) ?? null,
     [selectedSpotId],
   );
 
@@ -415,7 +414,7 @@ export function FormalHomeScreen({
     if (!focusedSpotId) {
       return;
     }
-    const target = HUTONG_SPOTS.find(s => s.id === focusedSpotId);
+    const target = HOME_SPOTS.find(s => s.id === focusedSpotId);
     if (target) {
       setSelectedSpotId(target.id);
       if (target.mapNode) {
@@ -433,7 +432,7 @@ export function FormalHomeScreen({
     if (!selectedSpot) {
       return null;
     }
-    const plot = selectedSpot.mapNode ?? FRONTAGE_RANGES.find(r => r.id === selectedSpot.id);
+    const plot = selectedSpot.mapNode;
     const anchorX = plot
       ? (plot.x - camera.x) * camera.scale
       : viewport.width / 2;
@@ -615,7 +614,7 @@ export function FormalHomeScreen({
         accessibilityRole="link"
         onPress={() => Linking.openURL('https://www.openstreetmap.org/copyright')}
         style={[styles.credit, { bottom: bottomPad - 21 }]}>
-        <Text style={styles.creditText}>非等比例 · 虚线为区间示意　© OpenStreetMap contributors</Text>
+        <Text style={styles.creditText}>位置示意 · 非等比例　© OpenStreetMap contributors</Text>
       </Pressable>
 
       {/* 点选院落后的三段式悬浮卡片（就近弹出、自动避让 HUD 与院落本体） */}
@@ -641,7 +640,6 @@ export function FormalHomeScreen({
                 {selectedSpot.name.replace(/\s/g, '').includes(selectedSpot.houseNumber)
                   ? selectedSpot.name
                   : `${selectedSpot.houseNumber} · ${selectedSpot.name}`}
-                {!selectedSpot.mapNode && '（位置为区间示意）'}
               </Text>
               <Pressable
                 hitSlop={10}
