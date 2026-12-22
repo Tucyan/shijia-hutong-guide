@@ -27,9 +27,10 @@ try{
  a=await shot('fly')
  await move('e')
  assert(!a.equals(await shot('above')))
- for(let n of [59,45,24,22,20,11]){
+ for(let n of [59,47,45,24,22,20,11]){
  await p.selectOption('#jump','yard-'+n)
  await shot('gate-'+n)
+ if(n===47)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P006')
  }
  for(const key of ['plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
   await p.selectOption('#jump',key)
@@ -51,6 +52,8 @@ try{
  await p.mouse.click(511,314)
  assert.equal(await p.locator('#fly').getAttribute('class'),'active')
  await p.setViewportSize({width:390,height:844})
+ await p.selectOption('#jump','yard-47')
+ await shot('mobile-47')
  await p.selectOption('#jump','yard-24')
  await shot('mobile')
  await p.evaluate(()=>document.getElementById('view').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())

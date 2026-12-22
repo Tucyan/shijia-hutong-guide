@@ -8,7 +8,7 @@ FUNC-VOXEL-01 / FUNC-UX-04 · 示意沙盘 · 非测绘复原
 
 ## 资产和取舍
 
-- [源场景](assets/voxel/scenes/shijia-hutong.json) 包括 799 个实例、130 个模型、10 个构件，秋色版展开为 228,850 个盒体（包括按距离隐藏的近景构件）。离线 HTML 约 1.08 MB，内嵌 Three.js、着色器及几何数据，不带参考照片。
+- [源场景](assets/voxel/scenes/shijia-hutong.json) 包括 799 个实例、130 个模型、10 个构件，秋色版展开为 227,952 个盒体（包括按距离隐藏的近景构件）。离线 HTML 约 1.09 MB，内嵌 Three.js、着色器及几何数据，不带参考照片。
 - 15 处地点、东西口和约 746 米主街。8 处保留原始平面锚点，门楼投影到临街面。6 处仅作区间展示，另有 50 号仅保留资料。42 号外观为推断。门牌定位、院内尺度、背街体量和树木均不可作为实测依据。
 - [OSM 提取数据](scripts/data/osm.json) © OpenStreetMap contributors，ODbL。读取 106 个建筑轮廓，优先给主街、院落与道路留位，裁剪后 92 个轮廓有剩余面积，沿主方向分条近似。空白部分按通用民居模数补齐。部分墙角可能相交或留缝。
 - 步行限主巷，飞行可穿过建筑。导览图按街序排列，无 WebGL 时仅供选点。网页版桥接按场景实例解析地点，预览内置 [地点快照](scripts/data/pois-voxel-contract.json)。接入 Android 时把入口复制到包内 assets/web3d/index.html，并对接数据库、消息和原生降级页。
@@ -33,7 +33,7 @@ python scripts/validate_and_build.py
 
 ## 胡同秋色 · 重点建筑图
 
-[36 个视角总览](qa-renders/plates.jpg) 中的单体图采用暖白底、独立底座及正交镜头。10 处建筑另含两张院景、四张砖墙局部、四张沿街视角与四张院内近景，另附十二张西段街景。独立 PNG 为 2560 × 1600。门楼、院墙、瓦和近景砖块细化由 [秋色几何脚本](src/web3d/autumn.js) 在加载时生成，源 JSON 单独打开不含全部细节。普通街屋仅近景增加砖面，远景保留简化着色。砖缝和凸出量为表现需要，未实测。单体图中的树、花箱、灯、院后截面为展示配景。
+[38 个视角总览](qa-renders/plates.jpg) 中的单体图采用暖白底、独立底座及正交镜头。11 处建筑另含两张院景、四张砖墙局部、五张沿街视角与四张院内近景，另附十二张西段街景。独立 PNG 为 2560 × 1600。门楼、院墙、瓦和近景砖块细化由 [秋色几何脚本](src/web3d/autumn.js) 在加载时生成，源 JSON 单独打开不含全部细节。普通街屋仅近景增加砖面，远景保留简化着色。砖缝和凸出量为表现需要，未实测。单体图中的树、花箱、灯、院后截面为展示配景。
 
 外观参照交接包 03-references 下的实拍。重点复核 59_gate_commons、55_gate_sohu、53_courtyard_visitbj、51_gate_sohu、45_gate_cri、41_facade_visitbj、24_gate_thehutong、22_facade_bjd、20_gate_focus、11_facade_sohu。照片不随成品分发。局部细节不同取景和时期存在差别，未作精确复原。
 
@@ -41,7 +41,7 @@ python scripts/validate_and_build.py
 
 ```powershell
 $env:NODE_PATH = (Resolve-Path tmp/node_modules).Path
-node scripts/render-plates.cjs 59 55 53 51 45 41-court 24 22 20 11 24-court 24-detail 53-detail 45-detail 22-detail 55-court street-45 street-22 street-53 street-55 inside-11 inside-24 inside-41 inside-55 palace link shops lights notices schoolwest plan courts junction turn eastplan arbour
+node scripts/render-plates.cjs 59 55 53 51 47 street-47 45 41-court 24 22 20 11 24-court 24-detail 53-detail 45-detail 22-detail 55-court street-45 street-22 street-53 street-55 inside-11 inside-24 inside-41 inside-55 palace link shops lights notices schoolwest plan courts junction turn eastplan arbour
 python scripts/plate_index.py
 ```
 
@@ -65,9 +65,9 @@ python scripts/plate_index.py
 
 **依据与边界**　截图只用于辨别外观与相对顺序，未收录原图、人物或真实车牌。不同季节的画面统一为秋景。国赫宫按用户称呼展示，店招仅表示截图中的街景，均未加入 POI。楼间距、门牌对应、车辆排列和院内布局仍为示意。盒体数为本机 Chrome 加载时统计，店招字形随本地字体可能略有差异。
 
-**复查结果**　桌面 Chrome 断网抽测通过十二个街景视角和原有漫游、点选、院景、竖屏与降级流程。36 张 PNG 已检查尺寸，附总览共 37 个文件，ZIP 校验通过。Android 真机性能待测。
+**复查结果**　桌面 Chrome 断网抽测通过十二个街景视角和原有漫游、点选、院景、竖屏与降级流程。38 张 PNG 已检查尺寸，附总览共 39 个文件，ZIP 校验通过。Android 真机性能待测。
 
-**下一段**　④ 仍需 45、47、41 号临街正面与相邻墙面，当前沿街远景不足以逐门认定。⑤–⑧ 博物馆、20 号院、11 号小楼、东口继续沿用上版参考。
+**下一段**　④ 仍需 45、41 号临街正面与相邻墙面，当前沿街远景不足以逐门认定。⑤–⑧ 博物馆、20 号院、11 号小楼、东口继续沿用上版参考。
 
 
 **国赫宫西侧调整 · FUNC-VOXEL-01**　按用户要求，[西口向东看](qa-renders/west-open.jpg)右侧至国赫宫之间留空，移除通用房屋与花箱，保留路面、树木和路灯。留空为建模取舍，不代表现场用地现状。已在桌面离线网页检查步行和飞行视角。
@@ -89,3 +89,9 @@ python scripts/plate_index.py
 **暂停点**　住宅区和丁字路口本轮调整已保存，桌面 Chrome 离线抽测通过，36 张视角图及总览已打包，交付网页与构建文件哈希一致。恢复时可从「丁字路口俯视」「住宅区俯视」继续核对。44 号楼牌和层数、34 号楼外观仍待补证，不补猜。
 
 **复核续记（`2026-12-21 20:47`）**　已核对 `manifest.json`（142/142 哈希一致）、`way/636389240` 北缘与旋转角（误差 `< 0.01 m`）、36 张 PNG 与 ZIP 完整性；修复「街景·宣传栏与院门」镜头被北侧国槐树冠裁切的问题（`src/web3d/main.js` `z` 偏移 `-2.4` → `.15`），重建离线网页、同步交付副本并重打总览与 ZIP，断网 Chrome 全流程复测通过（`boxes 228850`、`errors []`、`messages 14`）。④ 段 `45/47/41` 临街正面、44 号楼牌与层数、34 号楼外观及 Android 真机 `IT-09` 仍待补证/授权。详见 [会话记录 006](docs/04-process/session-logs/006-day2-voxel-build-and-west-segment.md)。
+
+### 47 号院临街面 · FUNC-VOXEL-01 / H01-P006
+
+依据用户提供的正面视频截图、百度全景和旧模型对照，已识别品味928以东、跨街灯笼以西的门楼。左侧红色门牌可见 47。沿用区间示意坐标，未从截图推算经纬度。照片中的节期旗帜、春联未作为常设构件，未采用字幕中的迁入年份。
+
+[门楼脚本](src/web3d/gate47.js) 在离线网页加载时替换原临街面，撤去石墩和高台阶，增加砖砌深门洞、灰色双扇铁门、红柱、蓝绿彩绘、金色椽头、起翘瓦檐与门牌。西侧白腰线接至咖啡店，补菱格高窗、设备罩和花箱，移开遮门线杆与灯串。院内未按图补建。查看[正面](qa-renders/gate-47.jpg)及[模拟竖屏](qa-renders/mobile-47.jpg)。原始 JSON 仍为基础体量，完整效果见离线网页。

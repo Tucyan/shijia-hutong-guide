@@ -1,3 +1,4 @@
+import {gate47} from './gate47.js'
 // West to east, in scene metres. Only the frontages already in the catalogue
 // are anchors. Intervening widths and setbacks are illustrative.
 export function west(data,plate,kit,rand){
@@ -241,6 +242,10 @@ export function west(data,plate,kit,rand){
    cage(2.42,2.24,.35)
   }
  }
+ if(!plate||plate===47){
+  model=yard(47)
+  gate47({model,b,run,paint,sign,masonry,roof,cage,planter,plate})
+ }
  if(plate)return
  // Suppress generic infill in the replacement strips, leaving all POI keys intact.
  const axis=x=>{
@@ -250,6 +255,7 @@ export function west(data,plate,kit,rand){
   return [z+(v-z)*(x-a)/(c-a),Math.atan2(z-v,c-a)*180/Math.PI]
  }
  scene.instances=scene.instances.filter(i=>{
+  if(i.assetId==='boundary'&&i.position[0]>=202&&i.position[0]<=204&&i.position[2]<0)return false
   if(i.assetId==='osm-41')return false // replaced below using the full footprint
   if(i.assetId==='osm-12')return false // superseded by the H-shaped mass
   if(i.instanceId==='yard-50')return false
@@ -325,13 +331,10 @@ export function west(data,plate,kit,rand){
  b(.62,.48,.57,1.82,.093,.28,honey)
  b(1.2,1.18,.6,.057,2.26,.061,honey)
  sign('CAFE',1.8,2.31,.79,.4,.17,iron)
- masonry(1.6,12.38,3.62);roof(1.6,12.38,3.71)
- b(7,.68,.074,10.81,.14,.11,chalk)
- for(let x of [3,5.5,8.1,10.7]){
-  windowBay(x,2.51,.11,1.3,.66,iron)
-  if(x<8)cage(x+1,2.72,.29)
-  planter(x,.58)
- }
+ // Return jamb at the change of setback from the cafe to the high wall.
+ b(1.56,1.69,.41,.16,3.38,.88,wood)
+ b(.67,.68,.627,1.88,.106,.36,honey)
+ for(let j=0;j<7;j++)b(.04+j*.178,.8,.674,.113,.11+.032*(j%3),.13,j%2?cream:glass)
  // Two courts visible beyond the low school frontage. Keep the earlier
  // illustrative school block west of the play area, away from the markings.
  group('playground',92,-1,26.7)
@@ -650,7 +653,7 @@ export function west(data,plate,kit,rand){
  for(let [j,x] of [72,79,86,93,106,126,133,201,220,225,230,235,240,256].entries())
   car(x,x===201?blue:[iron,chalk,red,wall,tar][j%5],x===201||x===230)
  for(let j=0;j<7;j++)car(188.55,[iron,wall,chalk][j%3],false,6+j*5.33)
- group('festoon',214,1,0)
+ group('festoon',222,1,0)
  b(0,5.68,0,.048,.05,11.22,iron)
  for(let z of [-5.35,5.35])b(0,2.84,z,.11,5.68,.11,iron)
  for(let z of [-3.85,-2.42,-.89,.89,2.42,3.85]){
@@ -663,7 +666,7 @@ export function west(data,plate,kit,rand){
   }
  }
  for(let j=0;j<6;j++){
-  const x=j*1.13
+  const x=8+j*1.13
   for(let i=0;i<6;i++)b(x,.09+i*.099,-2,.31-i*.04,.1,.31-i*.04,i%2?butter:iron)
  }
  for(let x of [72,85,104,135,206,220,228,251,258]){

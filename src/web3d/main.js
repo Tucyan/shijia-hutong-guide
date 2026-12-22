@@ -107,10 +107,11 @@ function populate(){
   for(const [start,end,side] of [[24,61,1],[118,181,-1],[193,258,-1],[235,306,-1],[355,397,1],[478,540,-1],[592,657,1],[681,722,-1]]){
    const batch=[]
    const spans=Math.ceil((end-start)/24)
-   const span=(end-start)/spans
+   // Keep the utility pole off the entrance to 47, with both cable spans attached.
+   const pole=j=>start===193&&j===1?219.8:start+(end-start)*j/spans
    const block=(x,y,z,w,h,d,c)=>batch.push([new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z),new T.Color(colors[c]),c])
    for(let j=0;j<=spans;j++){
-    const x=start+span*j,z=street(x)+side*4.05
+    const x=pole(j),span=pole(j+1)-x,z=street(x)+side*4.05
     block(x,3.29,z,.181,6.55,.181,6)
     block(x,.72,z,.225,1.39,.225,31)
     for(let h of [5.86,6.34]){
@@ -240,7 +241,10 @@ function focus(id,notify=false){
    const wide=Math.max(1,1.17/camera.aspect)*(id==='yard-59'?1.23:1)
    pos.set(x-3.55*t*Math.min(1.35,wide),3.19,street(x)+(camera.aspect<.8?1.92:3.12)*t)
   }
-  if(mode==='fly'&&['yard-11','yard-20'].includes(id)){
+  if(id==='yard-47'){
+   pos.set(x,mode==='fly'?2.59:1.68,street(x)+(camera.aspect<.8?2.34:1.16))
+   aim(x,2.58,z)
+  }else if(mode==='fly'&&['yard-11','yard-20'].includes(id)){
    const tall=id==='yard-20'
    pos.set(x-5*t,tall?13:10,street(x)+1*t)
    aim(x,tall?6:3.4,z-6*t)
@@ -425,6 +429,7 @@ function scenicView(name){
  else{
   focus(uid)
   const [x,,z]=site[uid],t=Math.sign(street(x)-z)
+  if(n==='47')return
   const offset=n==='45'?7.7:n==='22'?9:6.6
   pos.set(x-offset*t,1.72,street(x-offset*t)-t*.65)
   aim(x+.27*t,2.12,z+t*1.37)
