@@ -1,41 +1,45 @@
 # 系统设计说明书（`DOC-02` · 预算 4 页 A4 · Day 1 交付物 3 & 4）
 
-> **状态**：设计基线稿（对应已确认的 **史家胡同 + 可部署上线的安卓移动 App：`React Native + TypeScript`（Offline-First）**，详见 [ADR-003](../01-research/adr-003-react-native-android.md)）。  
+> **状态**：设计基线稿（对应已确认的 **史家胡同 + 可部署上线的安卓移动 App：`React Native + TypeScript`（Offline-First）**，详见 [ADR-003](../01-research/adr-003-react-native-android.md)；**五页面架构、目标用户画像与录音文件语音方案**见 [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md)）。  
 > **提交规范**：对应指导书 `5.1` 第 2 项（2–4 页 A4：系统架构简图、数据库/数据结构、核心界面原型）。
 
 ---
 
-## 1. 系统架构简图（RN Android · Offline-First + 上线期云端同步预留）
+## 1. 系统架构简图（RN Android · 五页面 + Offline-First + 云端同步预留）
 
 ```mermaid
 flowchart TB
     subgraph App["React Native + TypeScript（Android 优先 · Offline-First）"]
-        NAV["底部 5-Tab 导航 + 栈页（详情 / 概览 / 编辑器 / 拍照 / 灯箱）"]
-        T1["1. 俯视简约地图与路线"]
-        T2["2. 景点讲解与历史考据"]
-        T3["3. 体素胡同 3D 沙盘"]
-        T4["4. 漫游手记与模板导出"]
-        T5["5. 拍照打卡盖章册"]
-        SVC["能力层：TTS语音 · WebView Three.js · 相机/相册 · ViewShot海报导出 · 系统分享"]
+        NAV["5 页面导航 + 轻量弹层（介绍卡 / 概览 / 搜索 / 拍照确认 / 灯箱）"]
+        P1["1. 主页（俯视 2.5D 地图 + 轻 HUD）"]
+        P2["2. 图鉴（POI 列表 + 拍照打卡印章）"]
+        P3["3. 手记（图文记录 CRUD）"]
+        P4["4. 漫游中（体素 3D + 路线 + 录音播报）"]
+        P5["5. 手记导出页（模板 + 一键导出分享图）"]
+        SVC["能力层：本地录音播放 · WebView Three.js · 相机/相册 · ViewShot导出 · 系统分享"]
         REPO["DataRepository（抽象数据仓库：MVP 本地直读 / 上线期可切增量同步）"]
         DB["本地 SQLite（4 核心表 + 4 扩展表 = 8 张物理表）"]
-        FS["App 沙盒文件（打卡照 / 手记图 / 导图海报缓存 / 本地 SVG 素材）"]
+        FS["App 沙盒与随包资源（打卡照 / 手记图 / 导图缓存 / 本地 SVG / 录音文件）"]
     end
 
     subgraph Cloud["V1.x 正式上线期预留（MVP 不启用，零断网风险）"]
         API["只读内容同步 API + 音频/模型 CDN 对象存储"]
     end
 
-    NAV --> T1 & T2 & T3 & T4 & T5
-    T1 & T2 & T3 & T4 & T5 --> REPO
-    T2 & T3 & T4 & T5 --> SVC
+    NAV --> P1 & P2 & P3 & P4 & P5
+    P1 -->|"图鉴"| P2
+    P1 -->|"手记"| P3
+    P1 -->|"进入漫游"| P4
+    P3 -->|"导出"| P5
+    P1 & P2 & P3 & P4 & P5 --> REPO
+    P2 & P3 & P4 & P5 --> SVC
     REPO --> DB
     SVC --> FS
     REPO -. "V1.x 版本化增量拉取" .-> API
 ```
 
-- **MVP 部署与运行（Day 5）**：全部核心数据（`schema.sql` + `seed.sql`）、矢量地图、SVG 门楼插画/电子印章与离线体素 WebView 资源随包打入 Android APK，飞行模式下完整可用；**无外部 CDN 或地图 API Key 依赖**。
-- **规划工程目录（Day 2 获授权后创建）**：`app/`（或根 RN 工程 `src/screens/`、`src/components/`、`src/db/`、`src/services/`、`src/assets/`、`src/web3d/`），`docs/` 与 `scripts/` 保持分离。
+- **MVP 部署与运行（Day 5）**：全部核心数据（`schema.sql` + `seed.sql`）、矢量地图、SVG 门楼插画/电子印章、规划内本地录音文件与离线体素 WebView 资源随包打入 Android APK，飞行模式下完整可用；**无外部 CDN 或地图 API Key 依赖**。
+- **现行工程目录**：`app/`（Bare RN `0.81.6`：`src/screens/`、`src/components/`、`src/db/`、`src/services/`、`src/assets/`、`src/theme/`；Web 预览独立 `vite.config.ts`），`docs/` 与 `scripts/` 保持分离。
 
 ---
 
@@ -186,6 +190,8 @@ CREATE TABLE IF NOT EXISTS journal_media (
 CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 ```
 
+> **音频字段对齐提示（2026-12-22 · [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md)）**：下方 DDL 与当前已落盘的 `app/src/db/schema.sql` 保持一致，`audio_kind` 的 `CHECK` 枚举已支持 `'recorded_audio'`；因本次仅更新文档、未改 `app/` 代码，`DEFAULT` 仍保持 `'tts_script'`。后续编写 `seed.sql` 与接入录音文件时应统一显式写入 `'recorded_audio'`（或同步迁移 `DEFAULT` 值）。
+
 ### 核心 DataRepository 与服务契约（MVP 本地执行 · V1.x 可对接远程同步）
 
 | 服务 / 方法 | 职责与关联需求 | 参数化 / 容错规则 |
@@ -194,22 +200,22 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 | `listPois({ q, category, access, factStatus })` | 筛选与关键词搜索（`FUNC-CORE-02/04`） | 参数化 SQL `LIKE`，转义通配符防异常 |
 | `getPoiDetail(id)` | 详情 + 关联路线上下站 + 打卡/收藏状态 | 无效 ID 返回友好空态 |
 | `listRoutes()` | 返回 R01/R02 及严格西→东有序站点（`FUNC-CORE-03`） | 包含微花园 `tip` 解说 |
-| `AudioGuideService.play(poi, rate)` | 额外功能（非 P0 阻塞）：优先授权音频，否则走系统 TTS（`FUNC-AUDIO-01`） | 过往存在模拟器可播、真机不可播风险，须真机实测；不可用时降级高亮文字讲稿 |
-| `StampService.recordPhotoStamp(...)` | 复制照片至沙盒、写 `stamp_records`、触发动效（`FUNC-STAMP-01`） | 集章格默认显示最新枚，保留历史 |
-| `JournalService.saveAndExport(...)` | 读写 `journal_entries/media` + `ViewShot` 导出 PNG（`FUNC-JOURNAL-01`） | 保存相册 + 调用 Android Share Sheet |
+| `AudioGuideService.play(poi)` | 额外功能（非 P0 阻塞）：播放随包**录音文件** `audio_path`（`audio_kind='recorded_audio'`，`FUNC-AUDIO-01`） | 录音未就绪/解码或音频焦点失败时友好降级高亮文字讲稿 `audio_script`；**须真机实测** |
+| `StampService.recordPhotoStamp(...)` | 复制照片至沙盒、写 `stamp_records`、触发动效（`FUNC-STAMP-01`） | 图鉴格默认显示最新枚，保留历史 |
+| `JournalService.saveAndExport(...)` | 读写 `journal_entries/media` + `ViewShot` 在手记导出页一键生成 PNG（`FUNC-JOURNAL-01`） | 保存相册 + 调用 Android Share Sheet |
 | `VoxelBridge`（`postMessage`） | RN ↔ 离线 WebView Three.js 双向通信（`FUNC-VOXEL-01`） | `selectPoi` / `focusPoi` / `resetCamera` / `fallback2D` |
 
 ---
 
-## 3. 正式移动端界面原型（Day 2 定稿 · 竖屏小游戏风）
+## 3. 正式五页面信息架构与界面原型（Day 2 更新 · [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md)）
 
-> 现行产品首页已由 Day 1 五屏 5-Tab 线框升级为**竖屏轻治愈小游戏风全屏俯视地图首页**（去常驻底部 5-Tab 栏，仅保留轻 HUD 与底部主按钮）：
+> 现行产品已由 Day 1 底部 5-Tab 线框升级为**竖屏轻治愈小游戏风 · 5 个核心页面**（去常驻底部 5-Tab 栏，仅保留轻 HUD 与页面主按钮）：**主页 / 图鉴 / 手记 / 漫游中 / 手记导出页**。旧版底部 5-Tab ASCII 线框已归档至 [day1-5tab-persona-tts-baseline.md](archive/day1-5tab-persona-tts-baseline.md)。
 
 - **正式首页草图**：[formal-home-sketch.jpg](formal-home-sketch.jpg) · [说明](formal-home-sketch.md)
 - **正式首页高保真（定稿）**：[极简 2.5D 建筑矢量地图版（上东下西、左北右南）](formal-home-hifi-map.jpg) · [点选院落三段式卡片弹窗态](formal-home-hifi-popup.jpg)
 - **正式采用 SVG 资产（6 项）**：[formal-home-assets.md](formal-home-assets.md)（源码入库 `app/src/assets/svg/` 与 `app/src/components/icons/FormalHomeAssets.tsx`）
 - **次级交互界面参考（小游戏风）**：[故事卡](prototypes-game/02-game-story.jpg) · [体素 3D 沙盘](prototypes-game/03-game-voxel.jpg) · [漫游手账](prototypes-game/04-game-journal.jpg) · [胡同图鉴](prototypes-game/05-game-stamps.jpg)
-- **历史草图归档**：[archive/README.md](archive/README.md)（含 Day 1 低保真线框 [day1-prototype.html](archive/day1-prototype.html) 与 [PNG](archive/day1-prototype-wireframe.png)）
+- **历史草图与旧方案归档**：[archive/README.md](archive/README.md)（含 Day 1 低保真线框 [day1-prototype.html](archive/day1-prototype.html)、[PNG](archive/day1-prototype-wireframe.png) 及 [5-Tab/画像/TTS 归档基线](archive/day1-5tab-persona-tts-baseline.md)）
 
 ### 面向最终用户的展示规则（2026-12-22 确认）
 
@@ -220,37 +226,36 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 
 ```text
 +-----------------------+  +-----------------------+  +-----------------------+
-| 1. 导览地图（首页）    |  | 2. 景点与语音讲解      |  | 3. 体素胡同 3D 沙盘    |
+| 1. 主页（地图与HUD）   |  | 2. 图鉴（POI+打卡）    |  | 3. 手记（记录工具）    |
 +-----------------------+  +-----------------------+  +-----------------------+
-| [史家胡同·漫游志][概览]|  | ← 返回 [☆收藏][✓打卡] |  | [体素示意沙盘·非复原]  |
-| [🔍 搜门牌/人物/院落] |  | [实拍/SVG示意图+灯箱] |  |   +---+   +---+       |
-| [路线A:名人] [路线B:声]|  | 24号·史家胡同博物馆   |  |  / 53/   / 24/  [北↑] |
-| [俯视极简矢量平面图]   |  | [已核][免费][门牌点]  |  | +---+   +---+  [2.5D] |
-|  59 55 53 51  东→     |  | ▷ 语音(额外)·文字讲稿|  | 拖转·缩放·点院落跳转  |
-|  42   24 22 20        |  | 历史沿革 · 考据隔离区 |  | [区间条:7处待测门牌]  |
-| [区间条:7处待测门牌]   |  | [底栏迷你播放条 ⏸]   |  | [24号博物馆·听讲解 →] |
-| [卡片:24号博物馆 →]   |  | [上一站] [下一站 →]  |  | [重置视角] [进入详情] |
-+-----------------------+  +-----------------------+  +-----------------------+
-| 地图 讲解  3D  手记 印 |  | 地图 讲解  3D  手记 印 |  | 地图 讲解  3D  手记 印 |
+| [图鉴] 史家胡同 [记忆] |  | ← 主页   胡同图鉴 5/15 |  | ← 主页   漫游手记      |
+| [手记]          [小图] |  | [🔍 搜索/筛选院落]     |  | [+ 新建图文手记]       |
+|   ┌───────────────┐   |  | ┌─────┐┌─────┐┌─────┐ |  | ┌───────────────────┐ |
+|   │ 2.5D 俯视地图  │   |  | │[24] ││[20] ││ 59  │ |  | │ 秋日漫步史家胡同   │ |
+|   │  (上东 下西)   │   |  | │已打卡││已打卡││待打 │ |  | │ 照片 · 心情 · 院落 │ |
+|   │ [院落点选弹窗] │   |  | └─────┘└─────┘└─────┘ |  | │      [去导出 →]   │ |
+|   └───────────────┘   |  | [点卡片:介绍 / 拍照打卡]|  | └───────────────────┘ |
+| [罗盘] [概览/搜][缩放] |  | [🖼 导出图鉴长图]      |  | (本地 SQLite 持久化)   |
+|     [ 进入漫游 ]       |  | 注:App原创非官方实体章 |  |                       |
 +-----------------------+  +-----------------------+  +-----------------------+
 
 +-----------------------+  +-----------------------+
-| 4. 漫游手记与模板导出  |  | 5. 电子打卡盖章册      |
+| 4. 漫游中（3D+音频）   |  | 5. 手记导出页          |
 +-----------------------+  +-----------------------+
-| [新建手记]  [我的 2 篇]|  | 史家胡同漫游护照 3/15 |
-| 模板:[报刊][拍立得][影]|  | [路线章:名人宅院(待集)]|
-| 画幅:[3:4][1:1][9:16] |  | ┌─────┐┌─────┐┌─────┐ |
-| ┌───────────────────┐ |  | │[24印]││[20印]││ 59  │ |
-| │ ISSUE 01 · 东城卷 │ |  | │ 缩图 ││ 缩图 ││待打 │ |
-| │  [本地照片拼贴框]  │ |  | └─────┘└─────┘└─────┘ |
-| │  “海棠风吹旧砖瓦”  │ |  | [📷 拍照打卡盖章]     |
-| │  ━━ 迷你路线轨迹 ━ │ |  | (提醒:勿拍住户与学生) |
-| └───────────────────┘ |  | [🖼 导出集章海报长图] |
-| [复制文案] [保存/分享]|  | 注:App原创非官方实体章|
-+-----------------------+  +-----------------------+
-| 地图 讲解  3D  手记 印 |  | 地图 讲解  3D  手记 印 |
-+-----------------------+  +-----------------------+
+| ← 主页 [示意沙盘·非复原]|  | ← 手记   导出分享图    |
+| [路线:R01/R02][2.5D]  |  | 模板:[报刊][拍立得]    |
+|   +---+   +---+       |  | 画幅:[3:4][1:1][9:16] |
+|  / 53/   / 24/  [北↑] |  | ┌───────────────────┐ |
+| +---+   +---+         |  | │ ISSUE 01 · 东城卷 │ |
+| [24号·史家胡同博物馆]  |  | │  [本地照片拼贴框]  │ |
+| [介绍] [▶ 录音播报]   |  | │  “海棠风吹旧砖瓦”  │ |
+| (无音频自动降级文字稿) |  | │  ━━ 迷你路线轨迹 ━ │ |
+| [上一站] [打卡] [下站] |  | └───────────────────┘ |
++-----------------------+  | [复制文案] [一键导出] |
+                           +-----------------------+
 ```
+
+> **课程 4 项必做覆盖核验**：`FUNC-CORE-01`（胡同概览）→ 主页轻 HUD 弹窗；`FUNC-CORE-02`（POI 列表与详情）→ 图鉴网格列表 + 主页/图鉴/漫游中院落介绍弹窗；`FUNC-CORE-03`（推荐路线）→ 主页矢量地图与漫游中页 R01/R02 引导；`FUNC-CORE-04`（名称搜索）→ 主页/图鉴搜索面板。
 
 ---
 

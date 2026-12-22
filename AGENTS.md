@@ -5,9 +5,9 @@
 ## 整体目标（摘要）
 
 - 五天集中实训（每日下午 **`13:00–16:45`**，共 18.75 小时；Day 5 **`14:30–15:30`** 正式答辩），完成一套北京具体胡同数字化文化导览系统，解决“信息分散、导览体验单一、文化挖掘不足”痛点。
-- **产品整体定位（已修正 · [ADR-003](docs/01-research/adr-003-react-native-android.md)）**：面向**最终部署上线、主要服务于安卓移动设备**的沉浸式胡同数字文化漫游 App（《史家胡同 · 漫游志》）。五大功能模块：俯视简约地图导览（含路线推荐）、景点介绍/历史考据（含文字讲解稿；**语音播放 `FUNC-AUDIO-01` 为额外功能，非 P0 阻塞，须真机实测**）、体素胡同 3D 游览、漫游手记记录与潮流社交模板导出（适配小红书/朋友圈）、电子拍照打卡盖章册（可导出）。
+- **产品整体定位（[ADR-003](docs/01-research/adr-003-react-native-android.md) + [ADR-005](docs/01-research/adr-005-five-pages-persona-recorded-audio.md)）**：面向**最终部署上线、主要服务于安卓移动设备**的沉浸式胡同数字文化漫游 App（《史家胡同 · 漫游志》）。**目标用户画像**：对胡同感兴趣或可能对胡同感兴趣的人；**核心目的**：辅助游览并提供情绪价值与社交价值。规划 **5 个页面**（**主页 / 图鉴 / 手记 / 漫游中 / 手记导出页**）满足课程要求，辅助游览体现为：介绍与语音播报（`FUNC-AUDIO-01`，**计划改为采用录音文件实现**；非 P0 阻塞，须真机实测）、打卡图鉴、手记工具及模板一键导出可分享图片（并承载体素胡同 3D 游览）。
 - 课程核心底线：胡同概览、POI 列表与详情（Day 3 ≥8、Day 4 ≥10）、1–2 条推荐路线、基础搜索；正式文档合计 **≤10 页 A4**。总评（百分制）：平时 25 + 验收答辩 50 + 设计报告 25（详见 [课程要求矩阵](docs/00-course-requirements.md) 与 [成绩评定标准](docs/00-source/grading-criteria.md)）。
-- **当前阶段（2026-12-22 · Day 2）**：**小组（机器人学院 软件2401B，3 人：冯子轩[组长]/王瑔涛/王子熙）、选题与技术栈已确认** —— **史家胡同（`H01`）**（[ADR-001](docs/01-research/adr-001-topic-and-stack.md)）+ **`React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步 API 预留）**（[ADR-003](docs/01-research/adr-003-react-native-android.md)，替代 [ADR-002](docs/01-research/adr-002-react-ts-node-sqlite.md)）。**`app/`（Bare RN `0.81.6` + 8 表 `schema.sql` + 不侵入安卓的 `react-native-web` + Vite 预览）已初始化**；全街体素离线预览已完成桌面抽测；正式首页定稿为**竖屏小游戏风全屏俯视 2.5D 建筑矢量地图**，6 项采用 SVG 资产已入库（见 [资产清单](docs/03-design/formal-home-assets.md)）。待完成 `seed.sql` / `DataRepository`、体素 WebView 桥接与安卓真机/模拟器实测。
+- **当前阶段（2026-12-22 · Day 2）**：**小组（机器人学院 软件2401B，3 人：冯子轩[组长]/王瑔涛/王子熙）、选题、技术栈与五页面方案已确认** —— **史家胡同（`H01`）**（[ADR-001](docs/01-research/adr-001-topic-and-stack.md)）+ **`React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步 API 预留）**（[ADR-003](docs/01-research/adr-003-react-native-android.md)，替代 [ADR-002](docs/01-research/adr-002-react-ts-node-sqlite.md)）+ **五页面 / 用户画像 / 录音播报方向**（[ADR-005](docs/01-research/adr-005-five-pages-persona-recorded-audio.md)）。**`app/`（Bare RN `0.81.6` + 8 表 `schema.sql` + 不侵入安卓的 `react-native-web` + Vite 预览）已初始化**；全街体素离线预览已完成桌面抽测；正式首页定稿为**竖屏小游戏风全屏俯视 2.5D 建筑矢量地图**，6 项采用 SVG 资产已入库（见 [资产清单](docs/03-design/formal-home-assets.md)）。待完成 `seed.sql` / `DataRepository`、其余 4 页、录音文件资产与授权核验、体素 WebView 桥接及安卓真机/模拟器实测。
 
 ## 按任务读取上下文
 
@@ -18,7 +18,7 @@
 | 史实核验与纠错 | [核验规范](docs/01-research/research-guidelines.md) → [来源登记](docs/01-research/source-register.md) → [POI 表](docs/01-research/poi-data-sheet.md) → [H01 档案](docs/01-research/candidates/H01-shijia.md) |
 | 新候选与图片 | [调研流程](docs/01-research/README.md) · [候选模板](docs/01-research/candidate-template.md) · [图片规范](docs/01-research/asset-guidelines.md) |
 | 统计、入库或路线 | [POI 验收口径](docs/01-research/data-quality.md) · [坐标与步行路线](docs/01-research/geospatial-guidelines.md) |
-| 决策、排期与开发 | [ADR-003](docs/01-research/adr-003-react-native-android.md) · [技术对比](docs/01-research/tech-comparison.md) · [三人分工](docs/02-plan/task-allocation.md) · [优先级](docs/02-plan/requirements-and-priority.md) · [设计契约](docs/03-design/design-spec.md) · [工程约定](docs/03-design/engineering-guidelines.md) |
+| 决策、排期与开发 | [ADR-003](docs/01-research/adr-003-react-native-android.md) · [ADR-005（五页/画像/录音）](docs/01-research/adr-005-five-pages-persona-recorded-audio.md) · [技术对比](docs/01-research/tech-comparison.md) · [三人分工](docs/02-plan/task-allocation.md) · [优先级](docs/02-plan/requirements-and-priority.md) · [设计契约](docs/03-design/design-spec.md) · [工程约定](docs/03-design/engineering-guidelines.md) |
 | 体素建模、复用与离线打包 | [ADR-004（推荐）](docs/01-research/adr-004-voxel-assets.md) · [资产契约](docs/03-design/voxel-assets.md) · [单文件实验](experiments/voxel-hutong/index.html)（不作安卓验收） |
 | 并行协作、测试与交付 | [交接与追溯](docs/04-process/collaboration.md) · [阶段检查](docs/04-process/quality-gates.md) · [风险预案](docs/04-process/risk-and-contingency.md) · [会话记录](docs/04-process/session-logs/README.md) |
 

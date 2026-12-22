@@ -2,11 +2,11 @@
 
 - **日期 / 阶段**：Day 2（环境打通、RN 骨架与技术 Spike 日）
 - **关联检查项**：`PROC-03`、`DAY2`
-- **当前状态**：未开始（ADR-003 定位与 RN 技术栈已确认，待用户授权启动工程搭建）
+- **当前状态**：进行中（`app/` 工程初始化与首页 SVG/RN-Web 预览已落地；[ADR-005](../../01-research/adr-005-five-pages-persona-recorded-audio.md) 已确认五页面/画像/录音方案；站会纪要待实际召开后补齐）
 
 ## 议程清单
 
-1. 检查 Day 1 五项交付物、ADR-003 及移动端五屏原型。
-2. 确认今日分工与脚手架锁版（Expo Prebuild 本地构建 vs Bare RN CLI），配置 `ANDROID_HOME`/`PATH`/国内镜像与 `ndkVersion = "27.1.12297006"`。
-3. 执行 **30 分钟关键 Spike**（离线 WebView + Three.js 体素 3D、SQLite 驱动读写；若已接真机则预检额外功能 TTS），决定是否启用 2.5D 降级预案。
-4. 推进 8 表 `schema.sql`/`seed.sql` 非破坏式导入、5-Tab 壳与概览/列表基础页。
+1. 检查 Day 1 交付物、ADR-003 及 **ADR-005（主页/图鉴/手记/漫游中/手记导出页五页面 + 目标用户画像 + 录音文件播报）**。
+2. 确认今日分工与已初始化的 Bare RN CLI `0.81.6` 工程，配置 `ANDROID_HOME`/`PATH`/国内镜像与 `ndkVersion = "27.1.12297006"`。
+3. 执行 **30 分钟关键 Spike**（离线 WebView + Three.js 体素 3D、SQLite 驱动读写；若已备录音样例且接真机则预检本地音频播放），决定是否启用 2.5D 降级预案。
+4. 推进 8 表 `seed.sql` 非破坏式导入、5 页面框架与主页概览/搜索入口。

@@ -8,6 +8,7 @@
   - **具体工程脚手架与三方原生库版本（Expo Prebuild/Dev Client vs Bare RN CLI、3D 引擎、SQLite/相机/TTS/截图导出库）**：**推荐候选，待 Day 2 实测锁版**
 - **确认来源**：用户 2026-12-21 明确指令（“重新修正软件整体定位，最终计划是部署上线，主要服务于安卓移动设备，更正技术栈为 RN 安卓项目。重新设定软件功能：包括俯视简约地图导览、选择地点查看介绍了解历史并包括语音讲解、体素胡同 3D 游览、漫游手记的记录和导出、以及打卡盖章册”）
 - **替代关系**：替代 [ADR-002](adr-002-react-ts-node-sqlite.md) 中“前后端分离 `React + TypeScript + Vite + Node.js API + SQLite` Web 应用”的**技术栈与产品形态**；**保留** [ADR-001](adr-001-topic-and-stack.md) 中“史家胡同（`H01`）”选题、真实性核验体系（`S001`–`S038`）、OSM `WGS-84` 线性投影与本地兜底插画策略。
+- **后续部分替代说明（2026-12-22）**：本文件中原底部 5-Tab 导航/模块划分表述及“Android 系统 TTS 作为语音讲解主方案”已被 [ADR-005](adr-005-five-pages-persona-recorded-audio.md) 更新为 **5 页面（主页 / 图鉴 / 手记 / 漫游中 / 手记导出页）**、统一目标用户画像与**采用录音文件实现语音播报**；正文其余部分保留作 Day 1 历史记录。
 - **关联需求**：`REQ-BG-01`、`REQ-DATA-01`、`REQ-TECH-01`、`FUNC-CORE-01`~`04`、`FUNC-UX-01`~`04`、`FUNC-AUDIO-01`、`FUNC-VOXEL-01`、`FUNC-JOURNAL-01`、`FUNC-STAMP-01`、`EXT-01`、`EXT-03`、`EXT-05`、`RISK-01`
 
 ---

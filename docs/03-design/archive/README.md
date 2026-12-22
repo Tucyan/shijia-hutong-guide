@@ -13,3 +13,4 @@
 | [formal-home-hifi.jpg](formal-home-hifi.jpg) | 正式首页高保真（屋顶插画地图版） | 用户确认仅保留 HUD，底层地图更换为建筑 2.5D 矢量风 → [formal-home-hifi-map.jpg](../formal-home-hifi-map.jpg) |
 | [map-style-ref.jpg](map-style-ref.jpg) | 外部地图风格参考截图（百度地图） | 仅作样式参考，不随成品发布 |
 | [formal-home-svg-icons.html](formal-home-svg-icons.html) | 五套 SVG 图标候选选型交付页 | 选定的 6 项已提取至 `app/src/assets/svg/`，详见 [正式资产清单](../formal-home-assets.md) |
+| [day1-5tab-persona-tts-baseline.md](day1-5tab-persona-tts-baseline.md) | Day 1 底部 5-Tab 线框、四类用户画像与 TTS 优先语音方案 | 被 [ADR-005](../../01-research/adr-005-five-pages-persona-recorded-audio.md) 替代（现为 5 页面、统一目标画像、录音文件播报） |

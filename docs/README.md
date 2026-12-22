@@ -1,9 +1,10 @@
 # 北京胡同旅游导览 · 文档导航
 
-**当前阶段：Day 2 进行中（`app/` RN 工程、8 表 `schema.sql`、6 项正式 SVG 资产与 RN-Web 预览已落地；全街体素已完成桌面抽测；待接入 SQLite `seed.sql` 与安卓真机/模拟器实测）。**
+**当前阶段：Day 2 进行中（五页面架构、目标用户画像与录音文件语音方案已确认 [ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md)；`app/` RN 工程、8 表 `schema.sql`、6 项正式 SVG 资产与 RN-Web 预览已落地；全街体素已完成桌面抽测；待接入 SQLite `seed.sql`、录音资产及安卓真机/模拟器实测）。**
 
 - **已确认选题**：北京市东城区 · **史家胡同（`H01`）**（[ADR-001](01-research/adr-001-topic-and-stack.md)）
 - **已确认定位与技术栈**：面向部署上线的安卓移动 App · **`React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步预留）**（[ADR-003](01-research/adr-003-react-native-android.md)，替代 [ADR-002](01-research/adr-002-react-ts-node-sqlite.md)）
+- **已确认页面、画像与语音方案**：**主页 / 图鉴 / 手记 / 漫游中 / 手记导出页**五页面；面向**对胡同感兴趣或可能对胡同感兴趣的人**（辅助游览 + 情绪价值 + 社交价值）；语音播报计划改为采用**录音文件**实现（[ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md)）
 - **实训排期**：每日下午 **`13:00–16:45`**（Day 5 `14:30–15:30` 正式答辩）
 
 | 要做的事 | 文档入口 |
@@ -11,7 +12,7 @@
 | 查看整体目标、规范与总索引 | [AGENTS.md](../AGENTS.md) |
 | 查阅课程原始依据文档 | [指导书（9 页下午版）](00-source/course-guide-5day-pm.md) · [成绩评定标准（25/50/25）](00-source/grading-criteria.md) |
 | 核对课程要求、评分权重与页数预算 | [课程要求与追溯矩阵](00-course-requirements.md) |
-| 查看选题对比与 ADR 决策 | [7 胡同对比](01-research/topic-comparison.md) · [七项复核评分](01-research/scoring-rubric.md) · [技术对比](01-research/tech-comparison.md) · [ADR-001](01-research/adr-001-topic-and-stack.md) · [ADR-002（已替代）](01-research/adr-002-react-ts-node-sqlite.md) · [ADR-003（现行）](01-research/adr-003-react-native-android.md) |
+| 查看选题对比与 ADR 决策 | [7 胡同对比](01-research/topic-comparison.md) · [七项复核评分](01-research/scoring-rubric.md) · [技术对比](01-research/tech-comparison.md) · [ADR-001](01-research/adr-001-topic-and-stack.md) · [ADR-002（已替代）](01-research/adr-002-react-ts-node-sqlite.md) · [ADR-003（技术栈现行）](01-research/adr-003-react-native-android.md) · [ADR-005（五页/画像/录音现行）](01-research/adr-005-five-pages-persona-recorded-audio.md) |
 | 查阅调研流程、规范与模板 | [调研流程](01-research/README.md) · [核验规范](01-research/research-guidelines.md) · [候选模板](01-research/candidate-template.md) |
 | 复核数据、路线与图片 | [POI 计数与入库](01-research/data-quality.md) · [坐标与路线](01-research/geospatial-guidelines.md) · [图片与授权](01-research/asset-guidelines.md) |
 | 查阅各候选独立档案 | [H01 史家](01-research/candidates/H01-shijia.md) · [H02 杨梅竹](01-research/candidates/H02-yangmeizhuxiejie.md) · [H03 南锣](01-research/candidates/H03-nanluoguxiang.md) · [H04 砖塔](01-research/candidates/H04-zhuanta.md) · [H05 什刹海](01-research/candidates/H05-shichahai.md) · [H06 五道营](01-research/candidates/H06-wudaoying.md) · [H07 烟袋斜街](01-research/candidates/H07-yandaixiejie.md) |

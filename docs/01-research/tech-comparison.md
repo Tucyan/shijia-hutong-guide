@@ -1,6 +1,6 @@
 # 技术方案横向对比（`REQ-TECH-01`）
 
-- **当前有效决策**：**`React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期同步 API 预留）**（见 [ADR-003](adr-003-react-native-android.md)）。
+- **当前有效决策**：**`React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期同步 API 预留）**（见 [ADR-003](adr-003-react-native-android.md)）；**五页面架构与录音文件语音方案**见 [ADR-005](adr-005-five-pages-persona-recorded-audio.md)。
 - **历史决策记录**：首轮推荐「纯静态 HTML5 + CSS3 + JS + JSON」（[ADR-001](adr-001-topic-and-stack.md)）→ 第二轮确认「前后端分离 React + TS + Vite + Node API + SQLite」（[ADR-002](adr-002-react-ts-node-sqlite.md)），均已被替代但保留作比选依据。
 - **本机环境实测（2026-12-21）**：`Node v24.11.1`、`npm 11.6.2`、`Python 3.11.9`、`OpenJDK 17.0.17+10-LTS`（Microsoft）；已安装 Android Studio 与 SDK（`android-35/36/37.0`、`build-tools 34.0.0–37.0.0`、`ndk 27.1.12297006`[另存 `broken-codex` 残留目录]、AVD `Pixel_9a`）；**缺口**：`ANDROID_HOME`/`ANDROID_SDK_ROOT` 未配置，`adb`/`gradle`/`emulator` 不在 `PATH`，无已连接真机。
 
@@ -19,7 +19,7 @@
 | 维度 | 原生 Kotlin + Compose | Flutter | **React Native + TypeScript（已确认）** |
 |---|---|---|---|
 | 团队现有技能衔接 | 需新学 Kotlin/Compose 生态 | 需新学 Dart | **最佳（无缝衔接 React + TS 工程认知）** |
-| 相机、相册、系统分享、TTS、本地 SQLite | 原生最强 | 成熟插件生态 | **成熟（社区/Expo 原生模块覆盖完整）** |
+| 相机、相册、系统分享、本地音频播放、本地 SQLite | 原生最强 | 成熟插件生态 | **成熟（社区/Expo 原生模块覆盖完整）** |
 | 3D 体素与 SVG 矢量图 | SceneView/OpenGL 调试重 | 偏重（需 Impeller/插件） | **灵活（`react-native-svg` + 离线 WebView/Three.js 快路径）** |
 | 后续扩展至 iOS / 跨端 | 仅限 Android | 跨端强 | **跨端强（Android 优先，未来低成本扩展）** |
 | 5 天工期风险 | 高 | 中–高 | **高（靠离线优先、模块分级与 30min Spike 控制）** |
@@ -28,12 +28,12 @@
 
 | 子问题 | 候选 A | 候选 B | 当前推荐倾向 |
 |---|---|---|---|
-| **工程脚手架** | **Expo（Prebuild / Dev Client + 本地 Android Gradle 构建）**：模块 API 统一（`expo-sqlite`、`expo-speech`、`expo-image-picker`、`expo-media-library`、`expo-haptics`、`expo-sharing`），减少手动改原生 XML/Manifest 踩坑 | **Bare RN CLI（`@react-native-community/cli`）**：完全掌控 `android/` 目录，零 Expo 层依赖，但需逐个排雷 Gradle/NDK/新架构兼容 | **优先实测 Expo Prebuild 本地构建**（注意：必须能离线打 APK，不依赖 EAS 云构建）；若镜像/版本阻塞则切 Bare RN CLI |
+| **工程脚手架** | **Expo（Prebuild / Dev Client + 本地 Android Gradle 构建）**：模块 API 统一（`expo-sqlite`、`expo-image-picker`、`expo-media-library`、`expo-haptics`、`expo-sharing`），减少手动改原生 XML/Manifest 踩坑 | **Bare RN CLI（`@react-native-community/cli`）**：完全掌控 `android/` 目录，零 Expo 层依赖，但需逐个排雷 Gradle/NDK/新架构兼容 | **已选 Bare RN CLI `0.81.6`**（见 `app/`，显式锁定 NDK `27.1.12297006` 与阿里云 Maven 镜像） |
 | **SQLite 驱动** | `expo-sqlite`（Expo 体系集成度高、支持同步/异步事务） | `op-sqlite` / `react-native-sqlite-storage`（Bare 体系，注意 NDK 与新架构兼容） | 随脚手架联动实测；均以纯文本 `schema.sql` + `seed.sql` 为单一事实源 |
 | **体素胡同 3D** | **离线内嵌 WebView + 本地 Three.js `InstancedMesh`**：网页端可先调试，Android 离线加载 `assets/`，开发速度最快 | **`expo-gl` + `three` 原生 GL**：无 WebView 桥接，但 Android 模拟器/新架构兼容排雷耗时 | **优先 WebView + Three.js**；Day 2 限 30 分钟验证，失败立即降级为 **2.5D 等距体素 Canvas/SVG** |
-| **语音播放（额外功能）** | **Android 系统 TTS**（`expo-speech` / `react-native-tts`）：零体积增量、离线，但**过往项目曾有“模拟器可播、真机不可播”** | **预录 MP3/M4A 音频**：音质与声景最佳，但受版权/配音人力与 APK 体积约束 | **归为额外功能（P1/P2，非 P0 阻塞）**：须真机实测通过方可标验证，默认保留文字讲稿兜底 |
+| **语音播报（`FUNC-AUDIO-01` · 额外功能）** | **本地随包预录音频文件（`.m4a` / `.mp3`，`recorded_audio`，已确认方向 · [ADR-005](adr-005-five-pages-persona-recorded-audio.md)）**：音质稳定、避开厂商 ROM 中文 TTS 缺失问题，需管控录制工时、授权与 APK 体积 | **Android 系统 TTS**（原方案已归档，见 [归档基线](../03-design/archive/day1-5tab-persona-tts-baseline.md)）：曾存在“模拟器可播、真机不可播”风险 | **改为采用录音文件实现**（非 P0 阻塞，保留文字讲稿兜底；本地播放路径/编码/音频焦点仍须真机实测，未录制完成前不得虚构） |
 | **拍照与打卡** | `expo-image-picker` / 系统相机 Intent（稳妥、兼容模拟器与相册兜底） | `react-native-vision-camera`（自定义取景框强，但原生权限/编译更重） | **MVP 优先系统相机/相册选择器**，上线期按需升级自定义相机取景叠框 |
-| **手记/盖章册导出** | **`react-native-view-shot`** 截取高分 RN/SVG 视图 PNG + 保存相册 + Android 系统 Share Sheet | 原生 Canvas/Skia 离屏绘图 + PDF 生成（`react-native-print`） | **MVP 用 ViewShot PNG（3:4/1:1/9:16）**；多页 PDF 折页放 P2/上线期 |
+| **手记与图鉴导出** | **`react-native-view-shot`** 截取高分 RN/SVG 视图 PNG + 保存相册 + Android 系统 Share Sheet | 原生 Canvas/Skia 离屏绘图 + PDF 生成（`react-native-print`） | **MVP 手记导出页用 ViewShot PNG（3:4/1:1/9:16）**；多页 PDF 折页放 P2/上线期 |
 | **后端与上线部署** | MVP 纯本地离线运行（`DataRepository` 抽象） | V1.x 上线期接入轻量只读同步 API + 对象存储 CDN | **两阶段演进**：Day 1–5 不搭云端，避免分散工期与答辩断网风险 |
 
 ## 4. 地图、图片与版权合规策略
