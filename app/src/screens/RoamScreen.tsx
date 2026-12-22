@@ -26,7 +26,11 @@ import {
   WoodPlaqueHeader,
   useOptionalAppData,
 } from '../components/GamePrimitives';
-import { BackArrowIcon } from '../components/icons/HutongIcons';
+import {
+  ShoujiColorIcon,
+  TujianColorIcon,
+} from '../components/icons/FormalHomeAssets';
+import { BackArrowIcon, CameraIcon } from '../components/icons/HutongIcons';
 import {
   PaperHintGlyph,
   getMapPlacementForSpot,
@@ -84,6 +88,29 @@ export interface StoryOpenOptions {
 
 const LANE_TOP_BOUND = MAP_WORLD.eastY + 8;
 const LANE_BOTTOM_BOUND = MAP_WORLD.westY + 10;
+
+const CAPTURE_MISS_REASON_MAP: Record<string, string> = {
+  no_target: '画面未命中已核验建筑，请对准建筑正脸重试',
+  facing_away: '当前背对或未面向建筑正脸，请转身对准后再拍',
+  too_far: '距离建筑过远，请走近后再拍',
+  occluded: '建筑正门被遮挡，请换个角度重试',
+  'capture-timeout': '拍照响应超时，请重拍重试',
+  'webgl-unavailable': '当前 3D 沙盘暂不可用，请稍后重试',
+  'save-failed': '成片保存失败，请重拍重试',
+  'capture-failed': '未能生成有效成片，请重拍重试',
+  'invalid-image-payload': '成片数据异常，请重拍重试',
+};
+
+function formatCaptureMissReason(
+  rawReason: string | undefined,
+  fallback: string,
+): string {
+  const trimmed = rawReason?.trim();
+  if (!trimmed) {
+    return fallback;
+  }
+  return CAPTURE_MISS_REASON_MAP[trimmed] ?? trimmed;
+}
 
 function clampProgress(value: number): number {
   if (!Number.isFinite(value)) {
@@ -562,7 +589,10 @@ export function RoamScreen({
       let missReason: string | null = null;
 
       if (!rawUri) {
-        missReason = result?.reason?.trim() || '未获取到有效成片，请重拍重试';
+        missReason = formatCaptureMissReason(
+          result?.reason,
+          '未获取到有效成片，请重拍重试',
+        );
       } else if (requiredTargetId) {
         if (hitSpot && hitSpot.id === requiredTargetId) {
           matchedSpot = hitSpot;
@@ -571,15 +601,18 @@ export function RoamScreen({
             targetSpot?.houseNumber ?? ''
           }`;
         } else {
-          missReason =
-            result?.reason?.trim() ||
-            `未命中目标${targetSpot?.houseNumber ?? '建筑'}，请对准正脸重试`;
+          missReason = formatCaptureMissReason(
+            result?.reason,
+            `未命中目标${targetSpot?.houseNumber ?? '建筑'}，请对准正脸重试`,
+          );
         }
       } else if (hitSpot) {
         matchedSpot = hitSpot;
       } else {
-        missReason =
-          result?.reason?.trim() || '未命中已核验建筑，请对准建筑正脸重试';
+        missReason = formatCaptureMissReason(
+          result?.reason,
+          '未命中已核验建筑，请对准建筑正脸重试',
+        );
       }
 
       setCapturePreview({
@@ -695,12 +728,12 @@ export function RoamScreen({
           />
         </VoxelErrorBoundary>
 
-        {/* 游戏化简洁浮层：pointerEvents="box-none" 不挡手势，无左右彩条提示 */}
+        {/* 顶部居中状态与附近建筑交互卡：pointerEvents="box-none" 不挡手势，远离底部摇杆/前行与右侧工具区，无左右彩条 */}
         <View
           pointerEvents="box-none"
           style={[
-            styles.voxelHudWrap,
-            { paddingBottom: Math.max(insets.bottom, 12) },
+            styles.voxelTopHudWrap,
+            { top: Math.max(insets.top, 8) + 54 },
           ]}>
           {isAtEastEnd ? (
             <View pointerEvents="none" style={styles.voxelEastEndPill}>
@@ -758,44 +791,65 @@ export function RoamScreen({
               </View>
             </View>
           ) : null}
+        </View>
 
-          {/* 直达快捷栏：手记 / 图鉴 / 拍照（简洁紧凑，留白通畅不挡手势） */}
-          <View pointerEvents="box-none" style={styles.voxelShortcutRow}>
+        {/* 右侧中部紧凑小游戏悬浮工具区（图鉴 / 手记 / 拍照）：远离左下摇杆与右下前行，不挡手势，无彩条 */}
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.voxelSideToolsWrap,
+            {
+              paddingTop: Math.max(insets.top, 8) + 56,
+              paddingBottom: Math.max(insets.bottom, 12) + 124,
+            },
+          ]}>
+          <View pointerEvents="box-none" style={styles.voxelToolDock}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="打开图鉴"
               onPress={() => onOpenAtlas?.()}
               style={({ pressed }) => [
-                styles.voxelPillBtn,
+                styles.voxelToolBtn,
                 pressed && styles.cardPressed,
               ]}>
-              <Text style={styles.voxelPillBtnText}>图鉴</Text>
+              <TujianColorIcon size={22} />
+              <Text style={styles.voxelToolBtnText}>图鉴</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="打开手记"
               onPress={() => onOpenJournal?.()}
               style={({ pressed }) => [
-                styles.voxelPillBtn,
+                styles.voxelToolBtn,
                 pressed && styles.cardPressed,
               ]}>
-              <Text style={styles.voxelPillBtnText}>手记</Text>
+              <ShoujiColorIcon size={22} />
+              <Text style={styles.voxelToolBtnText}>手记</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="拍照打卡"
               onPress={() => triggerVoxelCapture(null)}
               style={({ pressed }) => [
-                styles.voxelCaptureBtn,
+                styles.voxelToolCaptureBtn,
                 pressed && styles.cardPressed,
               ]}>
-              <Text style={styles.voxelCaptureBtnText}>拍照</Text>
+              <CameraIcon size={20} color={COLORS.cream} />
+              <Text style={styles.voxelToolCaptureText}>拍照</Text>
             </Pressable>
           </View>
         </View>
 
         {inlineToast && !onNotify ? (
-          <View pointerEvents="none" style={styles.voxelInlineToastWrap}>
+          <View
+            pointerEvents="none"
+            style={[
+              styles.voxelInlineToastWrap,
+              {
+                top:
+                  Math.max(insets.top, 8) + (voxelCardSpot ? 156 : 68),
+              },
+            ]}>
             <Text style={styles.voxelInlineToastText}>{inlineToast}</Text>
           </View>
         ) : null}
@@ -1091,12 +1145,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F4ECDC',
   },
-  voxelHudWrap: {
+  voxelTopHudWrap: {
     position: 'absolute',
     left: 12,
     right: 12,
-    bottom: 0,
-    gap: 8,
+    top: 62,
+    gap: 6,
     alignItems: 'center',
     zIndex: 20,
   },
@@ -1115,16 +1169,16 @@ const styles = StyleSheet.create({
   },
   voxelNearbyCard: {
     width: '100%',
-    maxWidth: 320,
+    maxWidth: 278,
     backgroundColor: 'rgba(255, 249, 238, 0.96)',
     borderRadius: RADII.card,
     borderWidth: 1.5,
     borderColor: COLORS.woodLight,
     borderBottomWidth: 3.5,
     borderBottomColor: COLORS.wood,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    gap: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    gap: 7,
     ...SHADOWS.card,
   },
   voxelNearbyTop: {
@@ -1134,7 +1188,7 @@ const styles = StyleSheet.create({
   },
   voxelNearbyTitle: {
     flex: 1,
-    fontSize: 13.5,
+    fontSize: 13,
     fontWeight: '700',
     color: COLORS.brick,
     fontFamily: SERIF_FONT,
@@ -1157,8 +1211,8 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 10,
+    paddingVertical: 7,
+    paddingHorizontal: 8,
     borderRadius: 14,
     backgroundColor: COLORS.parchment,
     borderWidth: 1.3,
@@ -1171,39 +1225,50 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.slateRoof,
   },
-  voxelShortcutRow: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
+  voxelSideToolsWrap: {
+    position: 'absolute',
+    right: 10,
+    top: 0,
+    bottom: 0,
     justifyContent: 'center',
-    gap: 10,
+    alignItems: 'flex-end',
+    zIndex: 20,
   },
-  voxelPillBtn: {
-    minWidth: 68,
+  voxelToolDock: {
+    gap: 8,
+    alignItems: 'center',
+  },
+  voxelToolBtn: {
+    width: 52,
+    minHeight: 50,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 249, 238, 0.95)',
+    gap: 2,
+    paddingVertical: 5,
+    paddingHorizontal: 4,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255, 249, 238, 0.94)',
     borderWidth: 1.4,
     borderColor: COLORS.woodLight,
     borderBottomWidth: 3,
     borderBottomColor: COLORS.wood,
     ...SHADOWS.card,
   },
-  voxelPillBtnText: {
-    fontSize: 12.5,
+  voxelToolBtnText: {
+    fontSize: 10.5,
     fontWeight: '700',
     color: COLORS.brick,
+    lineHeight: 13,
   },
-  voxelCaptureBtn: {
-    minWidth: 84,
+  voxelToolCaptureBtn: {
+    width: 52,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: 20,
+    gap: 2,
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    borderRadius: 16,
     backgroundColor: COLORS.vermilion,
     borderWidth: 1.3,
     borderColor: COLORS.vermilionDeep,
@@ -1211,10 +1276,11 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.vermilionDeep,
     ...SHADOWS.card,
   },
-  voxelCaptureBtnText: {
-    fontSize: 13,
+  voxelToolCaptureText: {
+    fontSize: 10.5,
     fontWeight: '700',
     color: COLORS.cream,
+    lineHeight: 13,
   },
   voxelInlineToastWrap: {
     position: 'absolute',
