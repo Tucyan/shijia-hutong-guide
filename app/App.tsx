@@ -103,11 +103,12 @@ function AppShell() {
     ready,
     error,
     spots,
-    routes,
+    roamState,
     stampedIds,
     favoriteIds,
     journalEntries,
     retryInit,
+    selectRoamSpot,
     toggleFavorite,
     stampSpot,
     saveJournalEntry,
@@ -115,9 +116,6 @@ function AppShell() {
   } = useAppData();
 
   const [screen, setScreen] = useState<AppScreen>('home');
-  const [activeRouteId, setActiveRouteId] = useState<'R01' | 'R02' | null>(
-    'R02',
-  );
   const [roamSpotId, setRoamSpotId] = useState<string | null>(null);
   const [focusedHomeSpotId, setFocusedHomeSpotId] = useState<string | null>(
     null,
@@ -161,16 +159,6 @@ function AppShell() {
       }
     }, 2400);
   }, []);
-
-  // SQLite 路线驱动：若当前选中路线不在 SQLite 列表中，自动回退到可用路线
-  useEffect(() => {
-    if (!ready || routes.length === 0) {
-      return;
-    }
-    if (activeRouteId && !routes.some(r => r.id === activeRouteId)) {
-      setActiveRouteId(routes[0].id);
-    }
-  }, [ready, routes, activeRouteId]);
 
   const spotById = useMemo(
     () => new Map<string, HutongSpot>(spots.map(s => [s.id, s])),
@@ -252,6 +240,9 @@ function AppShell() {
       void stampSpot(valid, source)
         .then(res => {
           if (res.status === 'cancelled') {
+            if (res.reason === 'busy') {
+              return;
+            }
             notify('已取消选图，未新增打卡');
             return;
           }
@@ -360,10 +351,23 @@ function AppShell() {
     setFocusedHomeSpotId(null);
   }, []);
 
-  const handleOpenRoam = useCallback((spotId: string | null) => {
-    setRoamSpotId(spotId && isDisplaySpotId(spotId) ? spotId : null);
-    setScreen('roam');
-  }, []);
+  const handleOpenRoam = useCallback(
+    (spotId: string | null) => {
+      const validId =
+        spotId && isDisplaySpotId(spotId)
+          ? spotId
+          : roamState.currentSpotId ?? spots[0]?.id ?? null;
+      setRoamSpotId(validId);
+      if (validId) {
+        selectRoamSpot(validId);
+      }
+      setScreen('roam');
+    },
+    [roamState.currentSpotId, selectRoamSpot, spots],
+  );
+
+  // 暂取消推荐路线/选线/成就；保留回调签名以兼容尚未改造的 RoamScreen
+  const handleIgnoreLegacyRoute = useCallback((_routeId: 'R01' | 'R02') => {}, []);
 
   // Android 物理/手势返回键处理：先关弹层，再退子页，首页交给系统默认行为
   useEffect(() => {
@@ -481,13 +485,13 @@ function AppShell() {
 
       {screen === 'roam' && (
         <RoamScreen
-          initialSpotId={roamSpotId}
-          initialRouteId={activeRouteId}
+          initialSpotId={roamSpotId ?? roamState.currentSpotId}
+          initialRouteId={null}
           stampedIds={stampedIds}
           onBack={() => setScreen('home')}
           onOpenStory={handleOpenStory}
           onRequestCheckin={handleRequestCheckin}
-          onChangeRoute={setActiveRouteId}
+          onChangeRoute={handleIgnoreLegacyRoute}
         />
       )}
 

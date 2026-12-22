@@ -13,13 +13,23 @@ import type {
   StampRecord,
   UserMarkRecord,
 } from '../db/types';
-import type { HutongRoute, HutongSpot, JournalEntry } from '../types/models';
+import type {
+  FreeRoamState,
+  HutongRoute,
+  HutongSpot,
+  JournalEntry,
+  RoamDirection,
+} from '../types/models';
+import {
+  createFreeRoamState,
+  orderSpotsForDirection,
+  sortSpotsWestToEast,
+} from './freeRoam';
 import {
   filterDisplaySpotIds,
   isDisplaySpotId,
   mapJournalRecordToEntry,
   mapPoiRecordToHutongSpot,
-  mapRouteRecordToHutongRoute,
 } from './mappers';
 
 /**
@@ -58,8 +68,14 @@ export interface HydratedAppSnapshot {
   backend: 'android-sqlite' | 'web-fallback' | 'custom-sqlite';
   health: RepoHealth;
   overview: HutongOverviewRecord | null;
+  /** 严格按西→东排列的 verified 10 点 */
   spots: HutongSpot[];
+  /** 对外不再注入旧推荐路线，恒为空数组（保留字段兼容） */
   routes: HutongRoute[];
+  /** 东西双向自由漫游初始状态 */
+  roamState: FreeRoamState;
+  /** 历史手记中仍保留非空 route_id 的条数（只读兼容统计，不注入路线对象） */
+  legacyRouteHistoryCount: number;
   stats: RepoStats;
   stampedIds: string[];
   stamps: StampRecord[];
@@ -74,9 +90,10 @@ export function createDefaultRepository(): AppDataRepository {
 }
 
 /**
- * 执行真实非破坏初始化并一次性读取首页/图鉴/搜索/路线/手记所需的全部已核验数据快照。
- * - 不注入任何演示打卡、演示收藏或示例手记
- * - 所有互动/展示 ID 严格过滤至 verified 十点
+ * 执行真实非破坏初始化并一次性读取首页/图鉴/搜索/自由漫游/手记所需的全部已核验数据快照。
+ * - 不注入任何演示打卡、演示收藏、示例手记或旧推荐路线（routes 恒为空数组）
+ * - 保留 SQLite 8 表结构与历史手记中的 route_id（仅只读保留，不向外注入路线配置）
+ * - 所有互动/展示 ID 严格过滤至 verified 十点，并按西→东顺序输出
  */
 export async function hydrateAppSnapshot(
   repo: AppDataRepository,
@@ -87,7 +104,6 @@ export async function hydrateAppSnapshot(
     health,
     overview,
     poiRecords,
-    routeRecords,
     stats,
     stampedIdsRaw,
     stamps,
@@ -98,7 +114,6 @@ export async function hydrateAppSnapshot(
     repo.getHealth(),
     repo.getHutongOverview('H01'),
     repo.listPois({ includeUnverified: false }),
-    repo.listRoutes({ includeUnverified: false }),
     repo.getStats(),
     repo.getStampedPoiIds({ includeUnverified: false }),
     repo.listStamps(),
@@ -107,13 +122,13 @@ export async function hydrateAppSnapshot(
     repo.listJournalEntries(),
   ]);
 
-  const spots = poiRecords
-    .filter(p => p.factStatus === 'verified' && isDisplaySpotId(p.id))
-    .map(mapPoiRecordToHutongSpot);
+  const spots = sortSpotsWestToEast(
+    poiRecords
+      .filter(p => p.factStatus === 'verified' && isDisplaySpotId(p.id))
+      .map(mapPoiRecordToHutongSpot),
+  );
 
-  const routes = routeRecords
-    .map(mapRouteRecordToHutongRoute)
-    .filter((r): r is HutongRoute => r !== null);
+  const roamState = createFreeRoamState(spots, { direction: 'west_to_east' });
 
   const stampedIds = filterDisplaySpotIds(stampedIdsRaw);
   const filteredStamps = stamps.filter(s => isDisplaySpotId(s.poiId));
@@ -128,13 +143,18 @@ export async function hydrateAppSnapshot(
     marks.filter(m => m.isFavorite).map(m => m.poiId),
   );
   const journalEntries = journalRecords.map(mapJournalRecordToEntry);
+  const legacyRouteHistoryCount = journalEntries.filter(
+    entry => entry.routeId !== null,
+  ).length;
 
   return {
     backend: repo.backend,
     health,
     overview,
     spots,
-    routes,
+    routes: [],
+    roamState,
+    legacyRouteHistoryCount,
     stats,
     stampedIds,
     stamps: filteredStamps,
@@ -146,16 +166,19 @@ export async function hydrateAppSnapshot(
 }
 
 /**
- * SQLite 驱动的展示点位搜索与路线筛选：
+ * SQLite 驱动的展示点位搜索：
  * - 关键词交由 repo.listPois({ q, includeUnverified: false }) 在 SQL 层执行（含 LIKE 转义）
- * - 可叠加 routeId（R01/R02）、favoriteOnly / visitedOnly 过滤
+ * - 可叠加 direction（默认西→东）、favoriteOnly / visitedOnly 过滤
+ * - 兼容保留 routeId 参数签名，但不再注入或按旧主题路线过滤
  * - 始终保证只返回 verified 十点
  */
 export async function searchDisplaySpotsFromRepo(
   repo: AppDataRepository,
   options: {
     q?: string;
+    /** @deprecated 保留参数兼容；已暂停主题路线，不再按旧路线过滤 */
     routeId?: 'R01' | 'R02' | 'all';
+    direction?: RoamDirection;
     favoriteOnly?: boolean;
     visitedOnly?: boolean;
   } = {},
@@ -168,21 +191,9 @@ export async function searchDisplaySpotsFromRepo(
     includeUnverified: false,
   });
 
-  let mapped = poiRecords
+  const mapped = poiRecords
     .filter(p => p.factStatus === 'verified' && isDisplaySpotId(p.id))
     .map(mapPoiRecordToHutongSpot);
 
-  if (options.routeId === 'R01' || options.routeId === 'R02') {
-    const routes = await repo.listRoutes({ includeUnverified: false });
-    const targetRoute = routes.find(r => r.id === options.routeId);
-    const orderedIds = targetRoute
-      ? filterDisplaySpotIds(targetRoute.stops.map(s => s.poiId))
-      : [];
-    const byId = new Map(mapped.map(s => [s.id, s]));
-    mapped = orderedIds
-      .map(id => byId.get(id))
-      .filter((s): s is HutongSpot => Boolean(s));
-  }
-
-  return mapped;
+  return orderSpotsForDirection(mapped, options.direction ?? 'west_to_east');
 }

@@ -1,4 +1,5 @@
 import {
+  DISPLAY_SPOT_IDS,
   DISPLAY_SPOTS,
   HUTONG_ROUTES,
   HUTONG_SPOTS,
@@ -19,10 +20,15 @@ import type {
   HutongSpot,
   JournalEntry,
   JournalPhotoMeta,
+  RouteId,
   StampColor,
   StampSource,
   StickerId,
 } from '../types/models';
+
+const DISPLAY_STREET_ORDER = new Map<string, number>(
+  DISPLAY_SPOT_IDS.map((id, idx) => [id, idx + 1]),
+);
 
 const STAMP_COLOR_BY_ID: Record<string, StampColor> = {
   'stamp-p001': 'indigo',
@@ -157,7 +163,8 @@ function resolveShortLabel(poi: PoiRecord, template?: HutongSpot): string {
 /**
  * 将 SQLite PoiRecord 映射为 UI 通用的 HutongSpot：
  * - 文本与核验元数据以 SQLite 为权威源
- * - 视觉示意属性（mapNode / motif / stampColor / shortLabel）沿用 H01 15 条参照表
+ * - 视觉示意属性（motif / stampColor / shortLabel）沿用 H01 15 条参照表
+ * - 坐标严禁伪造：仅当 coordStatus 为 osm_node / osm_centroid 时才带出 mapNode；range_pending 强制 undefined
  * - 严格禁止无真实音频路径时置 hasAudio = true
  */
 export function mapPoiRecordToHutongSpot(poi: PoiRecord): HutongSpot {
@@ -171,6 +178,9 @@ export function mapPoiRecordToHutongSpot(poi: PoiRecord): HutongSpot {
   );
   const storyPages = splitStoryPages(poi.story, template?.storyPages);
   const visitTip = poi.openingNote.trim() || template?.visitTip || undefined;
+  const hasOsmCoords =
+    poi.coordStatus === 'osm_node' || poi.coordStatus === 'osm_centroid';
+  const verifiedDisplay = poi.factStatus === 'verified' && isDisplaySpotId(poi.id);
 
   return {
     id: poi.id,
@@ -185,12 +195,14 @@ export function mapPoiRecordToHutongSpot(poi: PoiRecord): HutongSpot {
     stampColor,
     stampWord: poi.stampTagline ?? template?.stampWord ?? '史家',
     motif: resolveMotif(poi.fallbackSvgId, template),
-    mapNode: template?.mapNode,
+    mapNode: hasOsmCoords ? template?.mapNode : undefined,
     visitTip,
     category: poi.category,
     aliasNames: poi.aliases,
     factStatus: poi.factStatus,
     coordStatus: poi.coordStatus,
+    hasOsmCoords,
+    streetOrder: verifiedDisplay ? DISPLAY_STREET_ORDER.get(poi.id) : undefined,
     protectionTier: poi.protectionTier,
     architecture: poi.architecture,
     openingNote: poi.openingNote,
@@ -198,12 +210,13 @@ export function mapPoiRecordToHutongSpot(poi: PoiRecord): HutongSpot {
     sourceIds: poi.sourceIds,
     soundTag: poi.soundTag,
     stampTagline: poi.stampTagline,
-    isDisplaySpot: poi.factStatus === 'verified' && isDisplaySpotId(poi.id),
+    isDisplaySpot: verifiedDisplay,
   };
 }
 
 /**
  * 将 SQLite RouteRecord 映射为 UI 通用的 HutongRoute，仅保留 verified 十点站点
+ * @deprecated 当前已暂停推荐路线，对外不再注入旧路线；仅保留函数签名兼容历史测试
  */
 export function mapRouteRecordToHutongRoute(route: RouteRecord): HutongRoute | null {
   if (route.id !== 'R01' && route.id !== 'R02') {
@@ -285,12 +298,23 @@ function normalizeAspectRatioId(id: string): AspectRatioId {
   return '3:4';
 }
 
+export interface MapSaveJournalOptions {
+  /** 是否保留入参自带的历史 routeId（默认 false：禁止为新手记注入旧路线） */
+  preserveInputRouteId?: boolean;
+  /** 更新历史记录时透传数据库原有的 route_id，避免擦除历史 */
+  existingRouteId?: string | null;
+}
+
 /**
  * 将 UI JournalEntry 转换为 SQLite SaveJournalInput：
  * - 严格过滤非 verified 10 点 poiIds
  * - 过滤伪造或空白 photoUri
+ * - 默认不注入旧路线 routeId（新建一律写 NULL）；编辑已有历史手记时可透传 existingRouteId 保留历史
  */
-export function mapEntryToSaveJournalInput(entry: JournalEntry): SaveJournalInput {
+export function mapEntryToSaveJournalInput(
+  entry: JournalEntry,
+  options: MapSaveJournalOptions = {},
+): SaveJournalInput {
   const cleanTitle = entry.title.trim();
   if (!cleanTitle) {
     throw new Error('手记标题不能为空');
@@ -334,11 +358,21 @@ export function mapEntryToSaveJournalInput(entry: JournalEntry): SaveJournalInpu
     pushPhoto(entry.photoUri, cleanPoiIds[0] ?? null);
   }
 
+  let resolvedRouteId: RouteId | null = null;
+  if (options.existingRouteId === 'R01' || options.existingRouteId === 'R02') {
+    resolvedRouteId = options.existingRouteId;
+  } else if (
+    options.preserveInputRouteId &&
+    (entry.routeId === 'R01' || entry.routeId === 'R02')
+  ) {
+    resolvedRouteId = entry.routeId;
+  }
+
   return {
     id: entry.id,
     title: cleanTitle,
     body: entry.body,
-    routeId: entry.routeId === 'R01' || entry.routeId === 'R02' ? entry.routeId : null,
+    routeId: resolvedRouteId,
     moodTags: [...entry.moodTags],
     weatherTag: entry.weatherTag?.trim() ? entry.weatherTag.trim() : null,
     templateId: normalizeExportTemplateId(entry.templateId),

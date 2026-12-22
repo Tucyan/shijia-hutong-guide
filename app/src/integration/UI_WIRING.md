@@ -1,45 +1,39 @@
-# UI 组接线说明（`app/src/integration`）
+# UI 组接线说明（`app/src/integration` · 自由漫游版）
 
-`App.tsx` 已通过 `AppDataProvider` 完成真实离线 SQLite（Web 回退 `WebFallbackDataStore`）初始化、去掉所有演示初值、过滤非核验点位、接入 `useAppData()` 与 Android `BackHandler`。
+本轮已按最新需求完成数据层适配与 `App.tsx` 调整：**暂时取消所有推荐路线、主题线、选线与成就，统一改为东西双向沿街自由漫游**；保留 SQLite 8 表结构与历史记录兼容，对外不再注入任何旧路线；仅以调研表 `verified` 十点（`P001/002/003/004/006/007/011/012/013/014`，含 47/45/11 号，不含 42 号）作为唯一图鉴及交互集合，不伪造 `range_pending` 坐标。
 
-因本轮开发不修改并行 UI 组文件，各页面与弹窗可按以下说明直接消费 `useAppData()`，完成端到端 SQLite 数据替换：
+## 1. 数据与接口兼容约定
 
-## 1. 可直接消费的 Hook
+- `app/src/data/hutongPreviewData.ts`
+  - `HUTONG_SPOTS`：保留 15 条参照点位（未改写坐标）。
+  - `DISPLAY_SPOTS` / `FREE_ROAM_SPOTS` / `FREE_ROAM_SPOT_IDS`：严格西→东顺序的 verified 全十点。
+  - `getOrderedDisplaySpots(direction)`: 按 `'west_to_east' | 'east_to_west'` 返回全十点。
+  - `HUTONG_ROUTES` / `INITIAL_STAMPED_IDS` / `SAMPLE_JOURNAL_ENTRIES`：标记 `@deprecated`，仅因未改动的 `RoamScreen.tsx` 直接读取 `HUTONG_ROUTES[1].stopIds` 而保留外形防崩溃；**`App.tsx` 与 `integration/` 不再对外注入它们**。
+- `useAppData()`（`app/src/integration`）保留全部既有字段，并新增双向自由漫游接口：
+  - `spots`：西→东 verified 十点，附带 `streetOrder`（1–10）与 `hasOsmCoords`（`P006/P007/P014` 为 `false` 且 `mapNode = undefined`）。
+  - `routes`：**恒为空数组 `[]`**；`getSpotDetail(id).routes` 亦恒为 `[]`。
+  - `roamMode`: `'free_street'`。
+  - `roamDirection`: `'west_to_east' | 'east_to_west'`。
+  - `freeRoamSpots`: 按当前 `roamDirection` 排列的全十点。
+  - `roamState`: `{ mode, direction, orderedSpotIds, currentSpotId, currentIndex, canStepPrev, canStepNext }`。
+  - `setRoamDirection(dir)` / `toggleRoamDirection()`：切换方向时保留当前 `currentSpotId`。
+  - `selectRoamSpot(id)` / `stepRoamSpot('east' | 'west' | 'forward' | 'backward')`：仅允许 verified 十点，到东西口边界停住不回环。
+  - `searchSpots(query, _routeId?, { direction? })`：保留可选 `routeId` 签名兼容，但**忽略旧路线过滤**。
+  - `saveJournalEntry(entry)`：**新建手记强制写 `route_id = NULL`**（即使旧 UI 草稿带 `'R02'` 也不会注入）；**编辑已有历史手记时保留库内原 `route_id`**，并暴露只读计数 `legacyRouteHistoryCount`。
 
-```ts
-import { useAppData } from '../integration';
+## 2. UI 组接手待改项
 
-const {
-  overview,        // HutongOverviewRecord | null（来自 hutongs 表）
-  spots,           // HutongSpot[]（SQLite verified 十点，保留原 mapNode/motif）
-  routes,          // HutongRoute[]（SQLite R01/R02，仅含 verified 站点与 stopTips）
-  stats,           // RepoStats | null
-  stampedIds,      // string[]（SQLite 持久化）
-  stamps,          // StampRecord[]（含真实 photoUri 或 null）
-  latestStampByPoi,// Record<string, StampRecord>
-  favoriteIds,     // string[]（SQLite 持久化）
-  marks,           // UserMarkRecord[]
-  journalEntries,  // JournalEntry[]（含 photos/photoUri/stickers）
-  searchSpots,     // (query, routeId?) => Promise<HutongSpot[]>（SQL LIKE + 转义）
-  getSpotDetail,   // (poiId) => Promise<PoiDetailResult | null>
-  savePoiNote,     // (poiId, note) => Promise<UserMarkRecord>
-  deleteStamp,     // (stampId) => Promise<boolean>
-} = useAppData();
-```
+1. **`RoamScreen` / `FormalHomeScreen` / `AtlasScreen` / `HomeUtilityModals`**
+   - 移除路线切换、主题线高亮、选线弹窗与路线成就章，改为消费 `freeRoamSpots` / `roamState` / `toggleRoamDirection` / `stepRoamSpot` 实现东西双向自由走。
+   - `47号(P006)` / `45号(P007)` / `11号(P014)` 按 `hasOsmCoords === false` 以列表/门牌区间呈现，勿写入虚假坐标。
+   - `SpotSearchModal` 改为调用 `searchSpots(query)`。
+   - `JournalScreen` 新建草稿可将 `routeId` 设为 `null`（`app/src/integration` 已做防注入兜底）。
 
-## 2. 待 UI 组对齐项
+## 3. 持久化、Web 接入与原生签名核查结论
 
-1. **`SpotSearchModal`（`app/src/components/HomeUtilityModals.tsx`）**
-   - 改为调用 `searchSpots(query, routeFilter)` 驱动真实 SQLite 搜索（当前仍读静态 `DISPLAY_SPOTS`）。
-2. **`HutongOverviewModal`（`app/src/components/HomeUtilityModals.tsx`）**
-   - 可直接读取 `overview`、`routes`、`stats` 替代静态 `HUTONG_OVERVIEW` / `HUTONG_ROUTES`。
-3. **`CheckinPrivacyModal`（`app/src/components/HomeUtilityModals.tsx`）**
-   - 将“模拟拍照并落章 / 原型预览模式”文案更新为真实“拍照并落章 / 相册选图 / 无图先打卡”；`App.tsx` 已通过 `mediaAdapter` 真实调用 `ShijiaMedia.capturePhoto()` / `pickFromAlbum()` 并处理取消与权限拒绝。
-4. **`JournalScreen`（`app/src/screens/JournalScreen.tsx`）**
-   - **重要签名不一致**：当前第 26 行 `import { pickPhoto } from '../native/media'`，但原生组实际导出为 `capturePhoto()` 与 `pickFromAlbum()`（均返回 `Promise<LocalMediaAsset | null>`）。请改为调用这两个真实导出，或复用 `createDefaultMediaAdapter()`。
-5. **`FormalHomeScreen` / `AtlasScreen` / `RoamScreen`**
-   - 可优先消费 `spots` / `routes` 替代静态 `DISPLAY_SPOTS` / `HUTONG_ROUTES`，并在打卡卡片/图鉴详情中展示 `latestStampByPoi[spot.id]?.photoUri`。
-   - **路线站点核对**：`seed.sql` 中 R01 verified 站点为 `P001/P002/P003/P004/P006`，R02 verified 站点为 `P007/P011/P012/P013/P014`；`hutongPreviewData.ts` 中 `HUTONG_ROUTES` 为 R01 含 `P013`、R02 含 `P003`。请数据组与 UI 组对齐单一事实源。
-6. **测试与并行文件提示**
-   - `app/__tests__/DataLayer.test.ts`：检索 `'博物馆'` 断言仅命中 `H01-P011`，因 `H01-P012` 正文含“紧邻 24 号博物馆”，SQLite 实际正确返回 `['H01-P011', 'H01-P012']`。
-   - `app/__tests__/GuideDisplayAndUI.test.tsx`：`jest.mock` 工厂内引用了外部变量 `React`，触发 Babel 校验错误，请改用 `require('react')`。
+- **持久化 / 8 表兼容**：`DataRepository` 保持 8 张物理表与 `PRAGMA foreign_keys = ON`，非破坏 upsert；`WebFallbackDataStore` 解析同一份 `seed.sql`，用户状态落 `localStorage`。
+- **原生签名一致性**：
+  - `ShijiaMediaModule.kt` ↔ `app/src/native/media.ts` ↔ `mediaAdapter.ts`：`capturePhoto` / `pickFromAlbum` / `saveToSandbox` / `deleteFromSandbox` / `copyText` / `captureAndExportView` 签名全部匹配；`media.ts` 与 `media.web.ts` 均已导出 `pickPhoto`。
+  - `ShijiaVoxelWebViewManager.kt` ↔ `VoxelView.tsx`：视图名 `ShijiaVoxelWebView`、`sourceUri`、`onWebMessage` / `onLoadReady` / `onLoadError` 与 `postMessage` / `reload` 命令全部匹配。
+  - `ShijiaSqliteModule.kt` ↔ `app/src/native/sqlite.ts`：方法签名全部匹配。**待原生组留意**：`ShijiaSqliteModule.toSelectionArgs` 将 `ReadableType.Null` 转成 `""`（当前现有查询未传 `null` 参数故未触发）。
+- **既有非本轮测试提示**：`app/__tests__/Journal.test.tsx:515` 存在 1 处 TS 类型报错（`element.props` 为 `unknown`）；`GuideDisplayAndUI.test.tsx` 结束后有 `Animated` 定时器未清理提示。

@@ -16,11 +16,22 @@ import type {
   UserMarkRecord,
 } from '../db/types';
 import type {
+  FreeRoamState,
   HutongRoute,
   HutongSpot,
   JournalEntry,
+  RoamDirection,
+  RoamMode,
   StampSource,
 } from '../types/models';
+import {
+  createFreeRoamState,
+  orderSpotsForDirection,
+  selectFreeRoamSpot,
+  setFreeRoamDirection,
+  stepFreeRoamState,
+  type FreeRoamStep,
+} from './freeRoam';
 import {
   filterDisplaySpotIds,
   isDisplaySpotId,
@@ -42,6 +53,7 @@ import {
 export interface StampSpotResult {
   status: 'stamped' | 'cancelled';
   photoUsed: boolean;
+  reason?: 'user_cancelled' | 'busy';
   record?: StampRecord;
 }
 
@@ -52,10 +64,18 @@ export interface AppDataContextValue {
   backend: 'android-sqlite' | 'web-fallback' | 'custom-sqlite';
   health: RepoHealth | null;
   overview: HutongOverviewRecord | null;
-  /** SQLite 驱动的 10 处 verified 图鉴/交互点位 */
+  /** SQLite 驱动的 10 处 verified 图鉴/交互点位（严格西→东顺序） */
   spots: HutongSpot[];
-  /** SQLite 驱动的推荐路线（仅含 verified 站点） */
+  /** 对外不再注入任何旧路线，恒为空数组（保留字段兼容） */
   routes: HutongRoute[];
+  /** 自由漫游模式与东西双向状态 */
+  roamMode: RoamMode;
+  roamDirection: RoamDirection;
+  /** 按当前 roamDirection 排列的 verified 全十点 */
+  freeRoamSpots: HutongSpot[];
+  roamState: FreeRoamState;
+  /** 历史手记中仍保留非空 route_id 的条数（只读统计，不注入路线） */
+  legacyRouteHistoryCount: number;
   stats: RepoStats | null;
   /** SQLite 持久化的已打卡 verified 点位 ID */
   stampedIds: string[];
@@ -69,9 +89,15 @@ export interface AppDataContextValue {
   /** 操作 */
   retryInit: () => Promise<void>;
   refreshAll: () => Promise<void>;
+  setRoamDirection: (direction: RoamDirection) => void;
+  toggleRoamDirection: () => void;
+  selectRoamSpot: (spotId: string | null) => void;
+  stepRoamSpot: (step: FreeRoamStep) => string | null;
   searchSpots: (
     query: string,
+    /** @deprecated 保留签名兼容；已暂停主题路线，不再按旧路线过滤 */
     routeId?: 'R01' | 'R02' | 'all',
+    options?: { direction?: RoamDirection },
   ) => Promise<HutongSpot[]>;
   getSpotDetail: (poiId: string) => Promise<PoiDetailResult | null>;
   toggleFavorite: (poiId: string) => Promise<boolean>;
@@ -143,7 +169,12 @@ export function AppDataProvider({
   const [health, setHealth] = useState<RepoHealth | null>(null);
   const [overview, setOverview] = useState<HutongOverviewRecord | null>(null);
   const [spots, setSpots] = useState<HutongSpot[]>([]);
-  const [routes, setRoutes] = useState<HutongRoute[]>([]);
+  const [roamState, setRoamState] = useState<FreeRoamState>(() =>
+    createFreeRoamState([], { direction: 'west_to_east' }),
+  );
+  const roamStateRef = useRef(roamState);
+  roamStateRef.current = roamState;
+  const [legacyRouteHistoryCount, setLegacyRouteHistoryCount] = useState(0);
   const [stats, setStats] = useState<RepoStats | null>(null);
   const [stampedIds, setStampedIds] = useState<string[]>([]);
   const [stamps, setStamps] = useState<StampRecord[]>([]);
@@ -163,7 +194,13 @@ export function AppDataProvider({
       setHealth(snapshot.health);
       setOverview(snapshot.overview);
       setSpots(snapshot.spots);
-      setRoutes(snapshot.routes);
+      setRoamState(prev =>
+        createFreeRoamState(snapshot.spots, {
+          direction: prev.direction,
+          initialSpotId: prev.currentSpotId ?? snapshot.roamState.currentSpotId,
+        }),
+      );
+      setLegacyRouteHistoryCount(snapshot.legacyRouteHistoryCount);
       setStats(snapshot.stats);
       setStampedIds(snapshot.stampedIds);
       setStamps(snapshot.stamps);
@@ -237,14 +274,53 @@ export function AppDataProvider({
     setLatestStampByPoi(filteredLatest);
   }, []);
 
+  const setRoamDirection = useCallback((direction: RoamDirection) => {
+    setRoamState(prev => {
+      const next = setFreeRoamDirection(prev, direction);
+      roamStateRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const toggleRoamDirection = useCallback(() => {
+    setRoamState(prev => {
+      const nextDir: RoamDirection =
+        prev.direction === 'west_to_east' ? 'east_to_west' : 'west_to_east';
+      const next = setFreeRoamDirection(prev, nextDir);
+      roamStateRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const selectRoamSpot = useCallback((spotId: string | null) => {
+    if (!spotId || !isDisplaySpotId(spotId)) {
+      return;
+    }
+    setRoamState(prev => {
+      const next = selectFreeRoamSpot(prev, spotId);
+      roamStateRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const stepRoamSpot = useCallback((step: FreeRoamStep): string | null => {
+    const next = stepFreeRoamState(roamStateRef.current, step);
+    roamStateRef.current = next;
+    if (mountedRef.current) {
+      setRoamState(next);
+    }
+    return next.currentSpotId;
+  }, []);
+
   const searchSpots = useCallback(
     async (
       query: string,
-      routeId: 'R01' | 'R02' | 'all' = 'all',
+      _routeId: 'R01' | 'R02' | 'all' = 'all',
+      options: { direction?: RoamDirection } = {},
     ): Promise<HutongSpot[]> => {
       return searchDisplaySpotsFromRepo(repoRef.current, {
         q: query,
-        routeId,
+        direction: options.direction ?? roamStateRef.current.direction,
       });
     },
     [],
@@ -255,7 +331,14 @@ export function AppDataProvider({
       if (!isDisplaySpotId(poiId)) {
         return null;
       }
-      return repoRef.current.getPoiDetail(poiId, { includeUnverified: false });
+      const detail = await repoRef.current.getPoiDetail(poiId, {
+        includeUnverified: false,
+      });
+      if (!detail) {
+        return null;
+      }
+      // 对外不注入旧路线，保留 PoiDetailResult 字段兼容
+      return { ...detail, routes: [] };
     },
     [],
   );
@@ -305,7 +388,7 @@ export function AppDataProvider({
         throw new Error('该院落暂未纳入可打卡的核验图鉴范围');
       }
       if (stampBusyRef.current) {
-        return { status: 'cancelled', photoUsed: false };
+        return { status: 'cancelled', photoUsed: false, reason: 'busy' };
       }
       stampBusyRef.current = true;
       try {
@@ -319,7 +402,11 @@ export function AppDataProvider({
                 ? await mediaRef.current.capturePhoto()
                 : await mediaRef.current.pickFromAlbum();
             if (!asset || !asset.uri || !asset.uri.trim()) {
-              return { status: 'cancelled', photoUsed: false };
+              return {
+                status: 'cancelled',
+                photoUsed: false,
+                reason: 'user_cancelled',
+              };
             }
             photoUri = asset.uri.trim();
           }
@@ -366,7 +453,13 @@ export function AppDataProvider({
 
   const saveJournalEntry = useCallback(
     async (entry: JournalEntry): Promise<JournalEntry> => {
-      const input = mapEntryToSaveJournalInput(entry);
+      // 保留历史手记已有 route_id；新建手记禁止注入任何旧路线（写 NULL）
+      const existing = entry.id
+        ? await repoRef.current.getJournalEntry(entry.id)
+        : null;
+      const input = mapEntryToSaveJournalInput(entry, {
+        existingRouteId: existing?.routeId ?? null,
+      });
       const savedRecord = await repoRef.current.saveJournalEntry(input);
       const mapped = mapJournalRecordToEntry(savedRecord);
       const [allRecords, nextStats] = await Promise.all([
@@ -374,7 +467,11 @@ export function AppDataProvider({
         repoRef.current.getStats(),
       ]);
       if (mountedRef.current) {
-        setJournalEntries(allRecords.map(mapJournalRecordToEntry));
+        const nextEntries = allRecords.map(mapJournalRecordToEntry);
+        setJournalEntries(nextEntries);
+        setLegacyRouteHistoryCount(
+          nextEntries.filter(item => item.routeId !== null).length,
+        );
         setStats(nextStats);
       }
       return mapped;
@@ -391,7 +488,11 @@ export function AppDataProvider({
           repoRef.current.getStats(),
         ]);
         if (mountedRef.current) {
-          setJournalEntries(allRecords.map(mapJournalRecordToEntry));
+          const nextEntries = allRecords.map(mapJournalRecordToEntry);
+          setJournalEntries(nextEntries);
+          setLegacyRouteHistoryCount(
+            nextEntries.filter(item => item.routeId !== null).length,
+          );
           setStats(nextStats);
         }
       }
@@ -404,6 +505,13 @@ export function AppDataProvider({
     return mediaRef.current.copyText(text);
   }, []);
 
+  const freeRoamSpots = useMemo(
+    () => orderSpotsForDirection(spots, roamState.direction),
+    [spots, roamState.direction],
+  );
+
+  const emptyRoutes = useMemo<HutongRoute[]>(() => [], []);
+
   const value = useMemo<AppDataContextValue>(
     () => ({
       loading,
@@ -413,7 +521,12 @@ export function AppDataProvider({
       health,
       overview,
       spots,
-      routes,
+      routes: emptyRoutes,
+      roamMode: roamState.mode,
+      roamDirection: roamState.direction,
+      freeRoamSpots,
+      roamState,
+      legacyRouteHistoryCount,
       stats,
       stampedIds,
       stamps,
@@ -423,6 +536,10 @@ export function AppDataProvider({
       journalEntries,
       retryInit: runHydrate,
       refreshAll: runHydrate,
+      setRoamDirection,
+      toggleRoamDirection,
+      selectRoamSpot,
+      stepRoamSpot,
       searchSpots,
       getSpotDetail,
       toggleFavorite,
@@ -441,7 +558,10 @@ export function AppDataProvider({
       health,
       overview,
       spots,
-      routes,
+      emptyRoutes,
+      roamState,
+      freeRoamSpots,
+      legacyRouteHistoryCount,
       stats,
       stampedIds,
       stamps,
@@ -450,6 +570,10 @@ export function AppDataProvider({
       marks,
       journalEntries,
       runHydrate,
+      setRoamDirection,
+      toggleRoamDirection,
+      selectRoamSpot,
+      stepRoamSpot,
       searchSpots,
       getSpotDetail,
       toggleFavorite,

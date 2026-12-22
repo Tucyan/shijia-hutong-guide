@@ -6,6 +6,17 @@ export {
   type StampSpotResult,
 } from './AppDataProvider';
 export {
+  FREE_ROAM_WEST_TO_EAST_IDS,
+  createFreeRoamState,
+  getWestToEastOrderIndex,
+  orderSpotsForDirection,
+  selectFreeRoamSpot,
+  setFreeRoamDirection,
+  sortSpotsWestToEast,
+  stepFreeRoamState,
+  type FreeRoamStep,
+} from './freeRoam';
+export {
   filterDisplaySpotIds,
   formatSpotLabel,
   getPreviewDisplaySpots,
@@ -16,6 +27,7 @@ export {
   mapPoiRecordToHutongSpot,
   mapRouteRecordToHutongRoute,
   resolveStampSourceLabel,
+  type MapSaveJournalOptions,
 } from './mappers';
 export {
   MediaAdapterError,
