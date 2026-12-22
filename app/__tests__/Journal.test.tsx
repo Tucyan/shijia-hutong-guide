@@ -6,15 +6,11 @@ const mockPickPhoto = jest.fn();
 const mockCopyText = jest.fn();
 const mockExportCard = jest.fn();
 
-jest.mock(
-  '../src/native/media',
-  () => ({
-    pickPhoto: (...args: unknown[]) => mockPickPhoto(...args),
-    copyText: (...args: unknown[]) => mockCopyText(...args),
-    exportCard: (...args: unknown[]) => mockExportCard(...args),
-  }),
-  { virtual: true },
-);
+jest.mock('../src/native/media', () => ({
+  pickPhoto: (...args: unknown[]) => mockPickPhoto(...args),
+  copyText: (...args: unknown[]) => mockCopyText(...args),
+  exportCard: (...args: unknown[]) => mockExportCard(...args),
+}));
 
 jest.mock('react-native-safe-area-context', () => {
   const ReactLib = require('react');
@@ -139,14 +135,16 @@ describe('journalHelpers', () => {
     ).toEqual(['H01-P001', 'H01-P011']);
   });
 
-  test('分享文案仅包含 DISPLAY_SPOTS 院落', () => {
+  test('分享文案仅包含 DISPLAY_SPOTS 院落且不含旧路线', () => {
     const copy = buildJournalShareCopy(createSampleEntry());
     expect(copy).toContain('【秋日午后漫步】');
     expect(copy).toContain('53号好园');
     expect(copy).toContain('24号博物馆');
     expect(copy).not.toContain('50号');
-    expect(copy).toContain('声音更新线');
+    expect(copy).not.toContain('声音更新线');
+    expect(copy).not.toContain('名人宅院线');
     expect(copy).toContain('#史家胡同');
+    expect(createEmptyJournalDraft(['H01-P011']).routeId).toBeNull();
   });
 
   test('草稿校验会去除空白、过滤非法点位、限制模板与比例', () => {
@@ -246,6 +244,8 @@ describe('JournalScreen', () => {
     expect(text).toContain('秋日午后漫步');
     expect(text).toContain('24号 博物馆');
     expect(text).not.toContain('50号');
+    expect(text).not.toContain('声音更新线');
+    expect(text).not.toContain('名人宅院线');
     expect(text).not.toContain('原型');
     expect(text).not.toContain('模拟拍照');
     expect(text).not.toContain('安卓端将');
@@ -277,6 +277,12 @@ describe('JournalScreen', () => {
     act(() => {
       findPressableByLabel(renderer, '新建手记').props.onPress();
     });
+
+    // 确认不包含关联路线选择
+    const editorText = collectText(renderer);
+    expect(editorText).not.toContain('关联路线');
+    expect(editorText).not.toContain('名人宅院线');
+    expect(editorText).not.toContain('声音更新线');
 
     // 确认地点选择严格为 10 个核验点
     const spotButtons = findSpotButtons(renderer);
@@ -512,7 +518,10 @@ describe('JournalExportScreen', () => {
         />,
         {
           createNodeMock: element =>
-            element.props.collapsable === false ? mockCardNode : null,
+            (element.props as { collapsable?: boolean } | undefined)
+              ?.collapsable === false
+              ? mockCardNode
+              : null,
         },
       );
     });

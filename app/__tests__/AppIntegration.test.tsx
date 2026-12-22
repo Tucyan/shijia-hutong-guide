@@ -197,8 +197,8 @@ describe('verified 十点、无伪造坐标与西→东自由漫游状态', () =
     expect(DISPLAY_SPOTS.map(s => s.id)).toEqual(VERIFIED_TEN_WEST_TO_EAST);
     expect([...FREE_ROAM_SPOT_IDS]).toEqual(VERIFIED_TEN_WEST_TO_EAST);
     expect(FREE_ROAM_MODE).toBe('free_street');
-    expect(getOrderedDisplaySpots('east_to_west').map(s => s.id)).toEqual(
-      [...VERIFIED_TEN_WEST_TO_EAST].reverse(),
+    expect(getOrderedDisplaySpots('west_to_east').map(s => s.id)).toEqual(
+      VERIFIED_TEN_WEST_TO_EAST,
     );
 
     for (const id of VERIFIED_TEN_WEST_TO_EAST) {
@@ -240,44 +240,47 @@ describe('verified 十点、无伪造坐标与西→东自由漫游状态', () =
     }
   });
 
-  test('freeRoam 状态机支持东西双向切换与方位/行进单步移动，不越界且忽略非展示点', () => {
+  test('freeRoam 状态机锁定西→东单向漫游，禁止换向、倒退、越界或循环且忽略非展示点', () => {
     const initial = createFreeRoamState(DISPLAY_SPOTS, {
       direction: 'west_to_east',
     });
     expect(initial.mode).toBe('free_street');
+    expect(initial.direction).toBe('west_to_east');
     expect(initial.orderedSpotIds).toEqual(VERIFIED_TEN_WEST_TO_EAST);
     expect(initial.currentSpotId).toBe('H01-P001');
     expect(initial.canStepPrev).toBe(false);
     expect(initial.canStepNext).toBe(true);
 
-    // 西口向西不越界
+    // 禁止向西倒退
     expect(stepFreeRoamState(initial, 'west').currentSpotId).toBe('H01-P001');
     expect(stepFreeRoamState(initial, 'backward').currentSpotId).toBe(
       'H01-P001',
     );
 
-    // 向东一步到 55 号
+    // 向东一步到 55 号，仍禁止倒退
     const s2 = stepFreeRoamState(initial, 'forward');
     expect(s2.currentSpotId).toBe('H01-P002');
-    expect(s2.canStepPrev).toBe(true);
+    expect(s2.canStepPrev).toBe(false);
+    expect(stepFreeRoamState(s2, 'backward').currentSpotId).toBe('H01-P002');
 
-    // 跳转到 45 号（range_pending），拒绝 42 号
+    // 向前推进到 45 号（range_pending），拒绝 42 号，也拒绝倒退回 55 号
     const s45 = selectFreeRoamSpot(s2, 'H01-P007');
     expect(s45.currentSpotId).toBe('H01-P007');
     expect(selectFreeRoamSpot(s45, 'H01-P009').currentSpotId).toBe('H01-P007');
+    expect(selectFreeRoamSpot(s45, 'H01-P002').currentSpotId).toBe('H01-P007');
 
-    // 切换为东→西：锚点保留在 45 号，顺序反转
-    const reversed = setFreeRoamDirection(s45, 'east_to_west');
-    expect(reversed.currentSpotId).toBe('H01-P007');
-    expect(reversed.orderedSpotIds).toEqual(
-      [...VERIFIED_TEN_WEST_TO_EAST].reverse(),
-    );
-    // 东→西模式下 forward 向西走（47号），east 仍物理向东走（24号）
-    expect(stepFreeRoamState(reversed, 'forward').currentSpotId).toBe(
-      'H01-P006',
-    );
-    expect(stepFreeRoamState(reversed, 'east').currentSpotId).toBe('H01-P011');
-    expect(stepFreeRoamState(reversed, 'west').currentSpotId).toBe('H01-P006');
+    // 尝试换向时保持西→东，不倒排、不换锚点
+    const locked = setFreeRoamDirection(s45, 'west_to_east');
+    expect(locked.direction).toBe('west_to_east');
+    expect(locked.currentSpotId).toBe('H01-P007');
+    expect(locked.orderedSpotIds).toEqual(VERIFIED_TEN_WEST_TO_EAST);
+    expect(stepFreeRoamState(locked, 'east').currentSpotId).toBe('H01-P011');
+
+    // 到达东端（11号）后不再循环或越界
+    const atEnd = selectFreeRoamSpot(locked, 'H01-P014');
+    expect(atEnd.canStepNext).toBe(false);
+    expect(stepFreeRoamState(atEnd, 'forward').currentSpotId).toBe('H01-P014');
+    expect(stepFreeRoamState(atEnd, 'east').currentSpotId).toBe('H01-P014');
   });
 
   test('新建手记默认不注入旧路线；历史手记可保留 routeId', async () => {
@@ -397,31 +400,31 @@ describe('AppDataProvider：无旧路线注入、双向自由漫游、持久化�
       expect(detail?.routes).toEqual([]);
       expect(await latestCtx.getSpotDetail('H01-P009')).toBeNull();
 
-      // 搜索忽略旧 routeId，并遵循方向排序
+      // 搜索忽略旧 routeId，始终按西→东排序
       const hitsW2E = await latestCtx.searchSpots('博物馆', 'R01');
       expect(hitsW2E.map(h => h.id)).toEqual(['H01-P011', 'H01-P012']);
-      const hitsE2W = await latestCtx.searchSpots('博物馆', 'R01', {
-        direction: 'east_to_west',
-      });
-      expect(hitsE2W.map(h => h.id)).toEqual(['H01-P012', 'H01-P011']);
       expect(await latestCtx.searchSpots('%')).toHaveLength(0);
       expect(await latestCtx.searchSpots('42号')).toHaveLength(0);
 
-      // 双向自由漫游控制
+      // 西→东单向自由漫游控制：仅向东推进，不倒退、不循环
       act(() => {
-        latestCtx.selectRoamSpot('H01-P014');
+        latestCtx.selectRoamSpot('H01-P013');
       });
-      expect(latestCtx.roamState.currentSpotId).toBe('H01-P014');
+      expect(latestCtx.roamDirection).toBe('west_to_east');
+      expect(latestCtx.roamState.currentSpotId).toBe('H01-P013');
       act(() => {
-        latestCtx.toggleRoamDirection();
+        latestCtx.selectRoamSpot('H01-P001'); // 尝试向西倒退被忽略
       });
-      expect(latestCtx.roamDirection).toBe('east_to_west');
-      expect(latestCtx.freeRoamSpots[0].id).toBe('H01-P014');
+      expect(latestCtx.roamState.currentSpotId).toBe('H01-P013');
       let stepped: string | null = null;
       act(() => {
         stepped = latestCtx.stepRoamSpot('forward');
       });
-      expect(stepped).toBe('H01-P013');
+      expect(stepped).toBe('H01-P014');
+      act(() => {
+        stepped = latestCtx.stepRoamSpot('east'); // 已到东端不循环
+      });
+      expect(stepped).toBe('H01-P014');
 
       // 收藏拒绝 42 号，接受 24 号
       await act(async () => {

@@ -432,7 +432,7 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     expect(collectText(renderer)).toContain('共找到 1 处展示院落');
   });
 
-  test('RoamScreen removes audio button, opens VoxelView, and falls back on error', () => {
+  test('RoamScreen is west-to-east one-way only, removes routes/audio, stops at east end, and falls back on 3D error', () => {
     const errorSpy = jest
       .spyOn(console, 'error')
       .mockImplementation(() => {});
@@ -442,12 +442,10 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
         wrapSafe(
           <RoamScreen
             initialSpotId="H01-P010"
-            initialRouteId="R02"
             stampedIds={INITIAL_STAMPED_IDS}
             onBack={jest.fn()}
             onOpenStory={jest.fn()}
             onRequestCheckin={jest.fn()}
-            onChangeRoute={jest.fn()}
           />,
         ),
       );
@@ -455,10 +453,38 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     const text = collectText(renderer);
     expect(text).not.toContain('录音播报');
     expect(text).not.toContain('播放录音');
+    expect(text).not.toContain('路线探索进度');
+    expect(text).not.toContain('名人宅院线');
+    expect(text).not.toContain('声音更新线');
+    expect(text).not.toContain('上一站');
     expect(text).toContain('示意沙盘');
-    expect(text).toContain('路线探索进度');
-    expect(text).toContain('名人宅院线');
-    expect(text).toContain('声音更新线');
+    expect(text).toContain('西→东单向漫游');
+    expect(text).toContain('东段资料不全');
+    expect(text).toContain('59号');
+
+    // 单向向东推进至第 2 站（55号），第 1 站（59号）不可倒退
+    act(() => {
+      renderer.root
+        .findByProps({ accessibilityLabel: '向东下一站' })
+        .props.onPress();
+    });
+    expect(collectText(renderer)).toContain('已选中：55号');
+    expect(
+      renderer.root.findByProps({
+        accessibilityLabel: '1.59号（已走过，不可倒退）',
+      }).props.disabled,
+    ).toBe(true);
+
+    // 推进至东端 11 号后停住并显示诚实提示（不循环）
+    act(() => {
+      renderer.root
+        .findByProps({ accessibilityLabel: '10.11号' })
+        .props.onPress();
+    });
+    const endText = collectText(renderer);
+    expect(endText).toContain('已选中：11号');
+    expect(endText).toContain('已至核验东端');
+    expect(endText).toContain('东段资料不全，待后续补充');
 
     // 打开 3D 沙盘入口
     const open3D = renderer.root.findByProps({
@@ -490,7 +516,7 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     errorSpy.mockRestore();
   });
 
-  test('FormalHomeScreen counts 10 display spots and opens story for range_pending verified spot', () => {
+  test('FormalHomeScreen counts 10 display spots, removes route toggle, and focuses 47 schematic map spot', () => {
     const onOpenStory = jest.fn();
     let renderer!: ReactTestRenderer.ReactTestRenderer;
     act(() => {
@@ -515,8 +541,13 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
       accessibilityLabel: '打开胡同图鉴，当前进度 5/10',
     });
     expect(atlasBtn).toBeDefined();
-    expect(onOpenStory).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'H01-P006' }),
-    );
+    expect(
+      renderer.root.findAllByProps({ accessibilityLabel: '切换路线高亮' }),
+    ).toHaveLength(0);
+    const homeText = collectText(renderer);
+    expect(homeText).toContain('47 号');
+    expect(homeText).toContain('荣毅仁故居');
+    expect(homeText).toContain('相对位置示意');
+    expect(homeText).not.toContain('路线');
   });
 });
