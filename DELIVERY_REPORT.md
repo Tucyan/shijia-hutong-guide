@@ -8,7 +8,7 @@ FUNC-VOXEL-01 / FUNC-UX-04 · 示意沙盘 · 非测绘复原
 
 ## 资产和取舍
 
-- [源场景](assets/voxel/scenes/shijia-hutong.json) 包括 799 个实例、130 个模型、10 个构件，秋色版展开为 212,944 个盒体（包括按距离隐藏的近景构件）。离线 HTML 约 1.12 MB，内嵌 Three.js、着色器及几何数据，不带参考照片。
+- [源场景](assets/voxel/scenes/shijia-hutong.json) 包括 799 个实例、130 个模型、10 个构件，秋色版展开为 210,964 个盒体（包括按距离隐藏的近景构件）。离线 HTML 约 1.12 MB，内嵌 Three.js、着色器及几何数据，不带参考照片。
 - 15 处地点、东西口和约 746 米主街。8 处保留原始平面锚点，门楼投影到临街面。6 处仅作区间展示，另有 50 号仅保留资料。42 号入口按街景示意，位置与尺度为估算。门牌定位、院内尺度、背街体量和树木均不可作为实测依据。
 - [OSM 提取数据](scripts/data/osm.json) © OpenStreetMap contributors，ODbL。读取 106 个建筑轮廓，优先给主街、院落与道路留位，裁剪后 92 个轮廓有剩余面积，沿主方向分条近似。空白部分按通用民居模数补齐。部分墙角可能相交或留缝。
 - 步行限主巷，飞行可穿过建筑。导览图按街序排列，无 WebGL 时仅供选点。网页版桥接按场景实例解析地点，预览内置 [地点快照](scripts/data/pois-voxel-contract.json)。接入 Android 时把入口复制到包内 assets/web3d/index.html，并对接数据库、消息和原生降级页。
@@ -33,7 +33,7 @@ python scripts/validate_and_build.py
 
 ## 胡同秋色 · 重点建筑图
 
-[60 个视角总览](qa-renders/plates.jpg) 中的单体图采用暖白底、独立底座及正交镜头。11 处建筑另含两张院景、四张砖墙局部、五张沿街视角与四张院内近景，另附十五张西段街景和十九张中段街景。独立 PNG 为 2560 × 1600。门楼、院墙、瓦和近景砖块细化由 [秋色几何脚本](src/web3d/autumn.js) 在加载时生成，源 JSON 单独打开不含全部细节。普通街屋仅近景增加砖面，远景保留简化着色。砖缝和凸出量为表现需要，未实测。单体图中的树、花箱、灯、院后截面为展示配景。
+[62 个视角总览](qa-renders/plates.jpg) 中的单体图采用暖白底、独立底座及正交镜头。11 处建筑另含两张院景、四张砖墙局部、五张沿街视角与四张院内近景，另附十五张西段街景和二十一张中段街景。独立 PNG 为 2560 × 1600。门楼、院墙、瓦和近景砖块细化由 [秋色几何脚本](src/web3d/autumn.js) 在加载时生成，源 JSON 单独打开不含全部细节。普通街屋仅近景增加砖面，远景保留简化着色。砖缝和凸出量为表现需要，未实测。单体图中的树、花箱、灯、院后截面为展示配景。
 
 外观参照交接包 03-references 下的实拍。重点复核 59_gate_commons、55_gate_sohu、53_courtyard_visitbj、51_gate_sohu、45_gate_cri、41_facade_visitbj、24_gate_thehutong、22_facade_bjd、20_gate_focus、11_facade_sohu。照片不随成品分发。局部细节不同取景和时期存在差别，未作精确复原。
 
@@ -41,7 +41,7 @@ python scripts/validate_and_build.py
 
 ```powershell
 $env:NODE_PATH = (Resolve-Path tmp/node_modules).Path
-node scripts/render-plates.cjs 59 55 53 51 47 street-47 45 41-court 24 22 20 11 24-court 24-detail 53-detail 45-detail 22-detail 55-court street-45 street-22 street-53 street-55 inside-11 inside-24 inside-41 inside-55 palace link shops lights notices schoolwest plan courts junction turn eastplan arbour seniors museum studio crossing mural hotel dormplan dormeast dormwest grilles lowgate to47 dormface redgate arbour42 east42 stone42 brick42 canopy42 northGate haoyuanWest cafe928
+node scripts/render-plates.cjs 59 55 53 51 47 street-47 45 41-court 24 22 20 11 24-court 24-detail 53-detail 45-detail 22-detail 55-court street-45 street-22 street-53 street-55 inside-11 inside-24 inside-41 inside-55 palace link shops lights notices schoolwest plan courts junction turn eastplan arbour seniors museum studio crossing mural hotel dormplan dormeast dormwest grilles lowgate to47 dormface redgate arbour42 east42 stone42 brick42 canopy42 northGate haoyuanWest cafe928 inn east35
 python scripts/plate_index.py
 ```
 
@@ -136,3 +136,8 @@ python scripts/plate_index.py
 
 - 按用户补充的三张街景，从[花架](qa-renders/arbour42.jpg)向西依次为[石墙双扇木门](qa-renders/stone42.jpg)、[灰砖高窗与低檐福字门](qa-renders/brick42.jpg)。以较短的石墙替换原来连续铺满的粗石立面，补门钉、分段雨檐、檐下灯笼和架空线。灯笼仅作配景。
 - [临街脚本](src/web3d/kindergarten.js)保留原花架入口及点选范围，西侧尺寸、窗间距及杆线端点均为示意。未给邻院添加门牌或认定归属。桌面 Chrome 离线检查两扇窗洞无遮挡，竖屏模拟点击入口回传 H01-P009，漫游及降级检查通过，页面错误 0。Android 真机待测。
+
+## 红墙酒店对街至老年之家 · FUNC-VOXEL-01
+
+- [红墙酒店对街](qa-renders/inn.jpg)按用户提供的朝东街景补灰石墙、铁艺院门、白楼、速8酒店黄招牌和矮砖房。招牌仅反映截图，不推断当前营业情况或门牌，不新增 POI。
+- [东望全国妇联老年之家](qa-renders/east35.jpg)按用户圈注保留路北朱柱门廊，补串灯笼、花箱和行道树。路南 32 号待考院落的区间示意模型东移并缩短进深，避免与酒店重叠。位置和尺度均为估算，原始资料与争议状态不变。

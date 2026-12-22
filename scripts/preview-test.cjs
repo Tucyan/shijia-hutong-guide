@@ -120,7 +120,7 @@ try{
  if(n===24)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P011')
  if(n===47)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P006')
  }
- for(const key of ['brick42','cafe928','northGate','haoyuanWest','arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
+ for(const key of ['inn','east35','brick42','cafe928','northGate','haoyuanWest','arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
   await p.selectOption('#jump',key)
   await p.waitForFunction(()=>document.getElementById('info').textContent.includes('街景示意'))
   assert.equal(await p.inputValue('#jump'),key)

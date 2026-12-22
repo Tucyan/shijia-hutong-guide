@@ -160,6 +160,69 @@ export function middleStreet({scene,plate,axis,b,part,paint,brickTone,sign,run,m
    b(u,y,.41,.051,.053,.02,gold)
   }
  }
+ // South frontage in the supplied eastbound panoramas. Local +X points west.
+ function oppositeHotel(){
+  create('south-inn',355,1)
+  const tile=paint('d7dce0'),black=paint('272631'),brown=brickTone('987d70'),yellow=paint('ffcf23')
+  // Banded stone screen, recessed court and two simple background blocks.
+  for(let i=0;i<7;i++)b(12.35,.29+i*.58,-.53,12.3,.58,1.06,ash,i%2?.86:1)
+  b(12.35,3.68,.02,12.34,.13,.09,dark)
+  b(12.35,.32,.05,12.4,.64,.16,2)
+  b(-1,.034,-3.7,18,.068,7.4,10)
+  for(const [u,w,h,n] of [[3,15,12,7],[-12,14,9,5]]){
+   b(u,h/2,-10.1,w,h,5.6,tile)
+   b(u,h,-10.1,w+.24,.35,5.85,ash)
+   run(u-w/2,u+w/2,w/n,(x,j,d)=>{
+    for(let y=1.55;y<h;y+=2.87){
+     windowBay(x,y,-7.26,1.42,1.39,1,2)
+     if(n===7&&j&&y>2)for(let k=-2;k<=2;k++)
+      b(x-d/2,y-1.41+k*.063,-7.26,.32-.11*Math.abs(k),.065,.07,dark)
+     if(n===5&&j%2)part('cooler',x,y-.94,-7.01,.66)
+    }
+   })
+  }
+  for(let j=0;j<6;j++)b(3,.08+j*.15,-4.37-j*.25,4,.16+j*.3,.27,1)
+  b(3,.45,-6.55,4,.9,1.5,2)
+  b(3,1.93,-7.14,3.12,2.8,.24,wine)
+  for(const t of sides){
+   b(3+t*1.78,2,-5.51,.33,3.98,.33,red)
+   b(3+t*3.79,1.55,-5.63,.16,3.1,.16,jade)
+   for(let j=0;j<12;j++)b(3+t*(j+.5)*.36,4.19-j*.098,-5.9,.4,.19,3.43,jade,.78)
+  }
+  b(3,4,-4.11,4.4,1.27,.23,black)
+  b(3,4,-3.98,4.25,1.13,.05,yellow)
+  for(const [j,ch] of [...'速8酒店'].entries())sign(ch,1.5+j,4,-3.94,.99,1.08,j===1?black:red)
+  // Two arched iron gates, globe lamps and the connecting fence.
+  for(const x of [3,-8]){
+   for(const t of sides){
+    b(x+t*2.42,1,0,.49,2,.53,dark)
+    b(x+t*2.42,2.03,0,.59,.1,.61,iron)
+    b(x+t*2.42,2.31,0,.38,.4,.38,white)
+    b(x+t*2.42,2.31,0,.48,.26,.48,white)
+   }
+   run(-2.2,2.2,.14,(u,j,d)=>{
+    const h=1.69+.6*Math.cos(u*.72)**2
+    b(x+u,h/2+.1,0,.037,h-.2,.06,black)
+    for(const y of [h,h-.23,.32])b(x+u,y,0,d+.01,.07,.08,black)
+   })
+  }
+  for(const [a,c] of [[-5.4,.4],[5.6,6.2]]){
+   run(a,c,.15,x=>b(x,.85,0,.038,1.7,.05,black))
+   for(const y of [.2,1.68])b((a+c)/2,y,0,c-a,.08,.08,black)
+  }
+  b(-2.5,1.23,-2,5.3,2.46,2.71,1)
+  b(-2.5,2.51,-2,5.59,.14,2.95,2)
+  // Low tiled wall with a stone plinth and barred windows.
+  b(-17.08,1.87,-2,12.88,3.74,4,brown)
+  b(-17.08,.31,.015,12.88,.62,.11,1)
+  for(const y of [3.76,4.14])b(-17.08,y,0,12.88,.055,.07,black)
+  run(-23.52,-10.64,.31,x=>b(x,3.95,0,.036,.39,.05,black))
+  run(-23.4,-10.8,2.52,(x,j)=>{
+   windowBay(x,1.84,.05,1.55,1.68,iron,2)
+   for(let k=-4;k<=4;k++)b(x+k*.18,1.37,.25,.033,j===4?2.52:.59,.05,black)
+   for(const y of [1.08,1.65])b(x,y,.25,1.51,.045,.056,black)
+  })
+ }
  function seniors(cx){
   create('north-porch',cx)
   const left=390.5-cx,right=415-cx
@@ -217,6 +280,11 @@ export function middleStreet({scene,plate,axis,b,part,paint,brickTone,sign,run,m
   // Raise the fork above the tiles and keep the trunk by the east pier.
   b(5.89,.435,1.62,.445,.87,.445,31)
   planter(3.36,1.35)
+  planter(-3.51,1.37)
+  b(-5.64,1.97,1.72,.08,3.94,.08,iron)
+  b(-5.64,3.92,1.72,.96,.07,.08,iron)
+  for(let j=0;j<5;j++)part('lantern',-5.64,3.9-j*.51,1.86,.48)
+  part('locust',-7.84,0,1.69,.98)
   create('porch-tree',cx)
   part('locust',5.89,.86,1.62,1.06)
  }
@@ -386,8 +454,17 @@ export function middleStreet({scene,plate,axis,b,part,paint,brickTone,sign,run,m
  scene.instances=scene.instances.filter(i=>{
   if(!i.position)return true
   const [x,,z]=i.position
+  if(x>=337&&x<398&&z>axis(x)[0]&&z<axis(x)[0]+9&&/^(lane-|prop-|boundary)/.test(i.assetId))return false
   return !(x>390&&x<427&&z<axis(x)[0]&&z>axis(x)[0]-8&&/^(lane-|prop-)/.test(i.assetId))
  })
+ // Keep the unverified 32 courtyard separate from the photographed sign.
+ const [z32,yaw32]=axis(388)
+ scene.frontages['yard-32']=[388,0,z32+6.09]
+ scene.instances.find(i=>i.instanceId==='yard-32').yawDeg=yaw32+180
+ const pending=select(32)
+ for(const v of pending[0]){v[2]*=.48;v[5]*=.48}
+ for(const c of pending[1])c.position[2]*=.48
+ oppositeHotel()
  // Match the actual outside edges at the pavement after both yaw transforms.
  const [mx]=scene.frontages['yard-24'],angle=axis(mx)[1]*Math.PI/180
  const line=mx-(door+stepHalf)*Math.cos(angle)+1.09*Math.sin(-angle)
