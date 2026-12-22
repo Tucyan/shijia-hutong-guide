@@ -688,6 +688,30 @@ describe('App 外壳：初始化恢复与 Android 返回键', () => {
         expect(backCallback!()).toBe(true);
       });
       expect(collectText(renderer)).not.toContain('史家胡同集章志');
+
+      // 直接从首页进入漫游（体素视图），打开「查看介绍」弹层后 BackHandler 先关弹层，再退回主页
+      act(() => {
+        findPressableByLabel(renderer, '进入漫游').props.onPress();
+      });
+      expect(collectText(renderer)).toContain('示意沙盘 · 非测绘复原');
+      expect(collectText(renderer)).not.toContain('2.5D 等距降级视图');
+
+      act(() => {
+        findPressableByLabel(renderer, '查看介绍').props.onPress();
+      });
+      act(() => {
+        expect(backCallback!()).toBe(true); // 先关闭介绍弹窗
+      });
+      expect(collectText(renderer)).toContain('示意沙盘 · 非测绘复原');
+
+      act(() => {
+        expect(backCallback!()).toBe(true); // 再从漫游退回首页
+      });
+      expect(
+        renderer.root.findAll(
+          n => n.props.accessibilityLabel === '进入漫游',
+        ).length,
+      ).toBeGreaterThan(0);
       expect(backCallback!()).toBe(false);
     } finally {
       addSpy.mockRestore();

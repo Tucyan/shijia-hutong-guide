@@ -7,7 +7,13 @@ const mockExportCard = jest.fn<Promise<void>, [unknown, 'share' | 'save']>(() =>
   Promise.resolve(),
 );
 let mockShouldVoxelThrow = false;
-let mockLastVoxelProps: { spotId: string; onClose: () => void } | null = null;
+let mockLastVoxelProps: {
+  spotId: string;
+  startProgress?: number;
+  onProgress?: (progress: number) => void;
+  onSelectSpot?: (spotId: string) => void;
+  onClose: () => void;
+} | null = null;
 
 jest.mock('../src/native/media', () => ({
   exportCard: (target: unknown, mode: 'share' | 'save') =>
@@ -18,7 +24,13 @@ jest.mock('../src/native/VoxelView', () => {
   const mockReact = require('react');
   const { View: MockView } = require('react-native');
   return {
-    VoxelView: (props: { spotId: string; onClose: () => void }) => {
+    VoxelView: (props: {
+      spotId: string;
+      startProgress?: number;
+      onProgress?: (progress: number) => void;
+      onSelectSpot?: (spotId: string) => void;
+      onClose: () => void;
+    }) => {
       mockLastVoxelProps = props;
       if (mockShouldVoxelThrow) {
         throw new Error('WebGL unavailable');
@@ -42,7 +54,13 @@ import { SpotPhotoPlaceholder } from '../src/components/SpotPhotoPlaceholder';
 import { SpotStoryModal } from '../src/components/SpotStoryModal';
 import { SpotSearchModal, CheckinPrivacyModal } from '../src/components/HomeUtilityModals';
 import { AtlasScreen } from '../src/screens/AtlasScreen';
-import { FormalHomeScreen } from '../src/screens/FormalHomeScreen';
+import {
+  FormalHomeScreen,
+  LANE_BOTTOM_BOUND,
+  LANE_TOP_BOUND,
+  playerYToRoamProgress,
+  roamProgressToPlayerY,
+} from '../src/screens/FormalHomeScreen';
 import { RoamScreen } from '../src/screens/RoamScreen';
 
 const INITIAL_METRICS = {
@@ -432,37 +450,140 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     expect(collectText(renderer)).toContain('共找到 1 处展示院落');
   });
 
-  test('RoamScreen is west-to-east one-way only, removes routes/audio, stops at east end, and falls back on 3D error', () => {
+  test('playerYToRoamProgress maps actual character lane range [west=0, east=1] without snapping', () => {
+    expect(playerYToRoamProgress(LANE_BOTTOM_BOUND)).toBe(0);
+    expect(playerYToRoamProgress(LANE_TOP_BOUND)).toBe(1);
+    const midY = (LANE_BOTTOM_BOUND + LANE_TOP_BOUND) / 2;
+    expect(playerYToRoamProgress(midY)).toBeCloseTo(0.5, 6);
+    // 默认出生点 1740 不等于西口 0，且不会吸附到 59 号
+    const defaultProgress = playerYToRoamProgress(1740);
+    expect(defaultProgress).toBeGreaterThan(0);
+    expect(defaultProgress).toBeLessThan(0.2);
+    expect(roamProgressToPlayerY(defaultProgress)).toBeCloseTo(1740, 6);
+    // 越界安全钳位
+    expect(playerYToRoamProgress(LANE_BOTTOM_BOUND + 120)).toBe(0);
+    expect(playerYToRoamProgress(LANE_TOP_BOUND - 120)).toBe(1);
+    expect(playerYToRoamProgress(Number.NaN)).toBe(0);
+  });
+
+  test('RoamScreen enters VoxelView directly from startProgress (no 2.5D selector page), keeps intro/check-in reachable, and falls back to 2.5D only on failure', () => {
     const errorSpy = jest
       .spyOn(console, 'error')
       .mockImplementation(() => {});
+    const onBack = jest.fn();
+    const onOpenStory = jest.fn();
+    const onRequestCheckin = jest.fn();
+    const onProgress = jest.fn();
     let renderer!: ReactTestRenderer.ReactTestRenderer;
     act(() => {
       renderer = ReactTestRenderer.create(
         wrapSafe(
           <RoamScreen
-            initialSpotId="H01-P010"
+            initialSpotId={null}
+            startProgress={0.42}
             stampedIds={INITIAL_STAMPED_IDS}
-            onBack={jest.fn()}
-            onOpenStory={jest.fn()}
-            onRequestCheckin={jest.fn()}
+            onBack={onBack}
+            onOpenStory={onOpenStory}
+            onRequestCheckin={onRequestCheckin}
+            onProgress={onProgress}
           />,
         ),
       );
     });
-    const text = collectText(renderer);
-    expect(text).not.toContain('录音播报');
-    expect(text).not.toContain('播放录音');
-    expect(text).not.toContain('路线探索进度');
-    expect(text).not.toContain('名人宅院线');
-    expect(text).not.toContain('声音更新线');
-    expect(text).not.toContain('上一站');
-    expect(text).toContain('示意沙盘');
-    expect(text).toContain('西→东单向漫游');
-    expect(text).toContain('东段资料不全');
-    expect(text).toContain('59号');
 
-    // 单向向东推进至第 2 站（55号），第 1 站（59号）不可倒退
+    // 直接渲染 VoxelView，不经过 2.5D 选站页
+    expect(
+      renderer.root.findAllByProps({ testID: 'mock-voxel-view' }).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(mockLastVoxelProps).not.toBeNull();
+    expect(mockLastVoxelProps!.startProgress).toBeCloseTo(0.42, 6);
+    expect(typeof mockLastVoxelProps!.onProgress).toBe('function');
+    expect(isDisplaySpot(mockLastVoxelProps!.spotId)).toBe(true);
+
+    // 不渲染旧 2.5D 选站页控件与旧路线/音频文案
+    const directText = collectText(renderer);
+    expect(directText).not.toContain('2.5D 等距降级视图');
+    expect(directText).not.toContain('录音播报');
+    expect(directText).not.toContain('名人宅院线');
+    expect(directText).not.toContain('声音更新线');
+    expect(directText).not.toContain('上一站');
+    expect(directText).toContain('东段资料不全');
+
+    // 浮层保持「介绍」与「打卡」可达
+    act(() => {
+      renderer.root
+        .findByProps({ accessibilityLabel: '查看介绍' })
+        .props.onPress();
+    });
+    expect(onOpenStory).toHaveBeenCalledTimes(1);
+    expect(isDisplaySpot(onOpenStory.mock.calls[0][0].id)).toBe(true);
+
+    const checkinBtn = renderer.root.findAll(
+      n =>
+        typeof n.props?.onPress === 'function' &&
+        (n.props.accessibilityLabel === '打卡' ||
+          n.props.accessibilityLabel === '已打卡'),
+    )[0];
+    act(() => {
+      checkinBtn.props.onPress();
+    });
+    expect(onRequestCheckin).toHaveBeenCalledTimes(1);
+
+    // 进度回调仅单向向东推进，忽略向西倒退与异常值
+    act(() => {
+      mockLastVoxelProps!.onProgress?.(0.2); // 倒退被忽略
+      mockLastVoxelProps!.onProgress?.(Number.NaN);
+      mockLastVoxelProps!.onProgress?.(0.68);
+    });
+    expect(onProgress).toHaveBeenCalledTimes(1);
+    expect(onProgress).toHaveBeenCalledWith(0.68);
+    // startProgress 不因进度推进或吸附改变
+    expect(mockLastVoxelProps!.startProgress).toBeCloseTo(0.42, 6);
+
+    // 点击体素地标回调更新浮层对象（拒绝非展示 42 号）
+    act(() => {
+      mockLastVoxelProps!.onSelectSpot?.('H01-P009');
+    });
+    act(() => {
+      mockLastVoxelProps!.onSelectSpot?.('H01-P013');
+    });
+    expect(collectText(renderer)).toContain('20号');
+
+    // 关闭体素直接回调 onBack 返回主页
+    act(() => {
+      mockLastVoxelProps!.onClose();
+    });
+    expect(onBack).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      renderer.unmount();
+    });
+
+    // 加载/渲染异常时才降级为 2.5D 单向视图
+    mockShouldVoxelThrow = true;
+    mockLastVoxelProps = null;
+    act(() => {
+      renderer = ReactTestRenderer.create(
+        wrapSafe(
+          <RoamScreen
+            initialSpotId="H01-P010"
+            startProgress={0}
+            stampedIds={INITIAL_STAMPED_IDS}
+            onBack={onBack}
+            onOpenStory={onOpenStory}
+            onRequestCheckin={onRequestCheckin}
+          />,
+        ),
+      );
+    });
+    const fallbackText = collectText(renderer);
+    expect(fallbackText).toContain('离线 3D 沙盘暂不可用');
+    expect(fallbackText).toContain('2.5D 等距降级视图');
+    expect(fallbackText).toContain('西→东单向漫游');
+    expect(fallbackText).toContain('东段资料不全');
+    expect(fallbackText).not.toContain('上一站');
+
+    // 降级视图内仍保持西→东单向推进、不可倒退、到东端停住
     act(() => {
       renderer.root
         .findByProps({ accessibilityLabel: '向东下一站' })
@@ -474,8 +595,6 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
         accessibilityLabel: '1.59号（已走过，不可倒退）',
       }).props.disabled,
     ).toBe(true);
-
-    // 推进至东端 11 号后停住并显示诚实提示（不循环）
     act(() => {
       renderer.root
         .findByProps({ accessibilityLabel: '10.11号' })
@@ -484,51 +603,31 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     const endText = collectText(renderer);
     expect(endText).toContain('已选中：11号');
     expect(endText).toContain('已至核验东端');
-    expect(endText).toContain('东段资料不全，待后续补充');
 
-    // 打开 3D 沙盘入口
-    const open3D = renderer.root.findByProps({
-      accessibilityLabel: '打开离线 3D 沙盘',
-    });
-    act(() => {
-      open3D.props.onPress();
-    });
-    expect(mockLastVoxelProps).not.toBeNull();
-    expect(isDisplaySpot(mockLastVoxelProps!.spotId)).toBe(true);
-
-    // 正常关闭回到 2.5D
-    act(() => {
-      mockLastVoxelProps!.onClose();
-    });
-    expect(
-      renderer.root.findAllByProps({ testID: 'mock-voxel-view' }),
-    ).toHaveLength(0);
-
-    // 异常时触发 ErrorBoundary 降级
-    mockShouldVoxelThrow = true;
-    act(() => {
-      open3D.props.onPress();
-    });
-    expect(collectText(renderer)).toContain('离线 3D 沙盘暂不可用');
     act(() => {
       renderer.unmount();
     });
     errorSpy.mockRestore();
   });
 
-  test('FormalHomeScreen counts 10 display spots, removes route toggle, and focuses 47 schematic map spot', () => {
+  test('FormalHomeScreen counts 10 display spots, removes route toggle, passes exact startProgress and restores player/camera', () => {
     const onOpenStory = jest.fn();
+    const onOpenRoam = jest.fn();
+    const savedPlayerY = 1120;
+    const savedCamera = { x: 24, y: 650, scale: 1.15 };
     let renderer!: ReactTestRenderer.ReactTestRenderer;
     act(() => {
       renderer = ReactTestRenderer.create(
         wrapSafe(
           <FormalHomeScreen
             stampedIds={[...INITIAL_STAMPED_IDS, 'H01-P009']}
+            initialPlayerY={savedPlayerY}
+            initialCamera={savedCamera}
             focusedSpotId="H01-P006"
             onFocusHandled={jest.fn()}
             onOpenAtlas={jest.fn()}
             onOpenJournal={jest.fn()}
-            onOpenRoam={jest.fn()}
+            onOpenRoam={onOpenRoam}
             onOpenOverview={jest.fn()}
             onOpenSearch={jest.fn()}
             onOpenStory={onOpenStory}
@@ -537,6 +636,13 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
         ),
       );
     });
+    // 模拟首次布局不应覆盖恢复的 camera
+    act(() => {
+      renderer.root
+        .findAll(n => typeof n.props?.onLayout === 'function')[0]
+        .props.onLayout({ nativeEvent: { layout: { width: 390, height: 844 } } });
+    });
+
     const atlasBtn = renderer.root.findByProps({
       accessibilityLabel: '打开胡同图鉴，当前进度 5/10',
     });
@@ -549,5 +655,19 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     expect(homeText).toContain('荣毅仁故居');
     expect(homeText).toContain('相对位置示意');
     expect(homeText).not.toContain('路线');
+
+    // 点击进入漫游，传递未吸附的 startProgress 与当前角色/视野快照
+    act(() => {
+      renderer.root
+        .findByProps({ accessibilityLabel: '进入漫游' })
+        .props.onPress();
+    });
+    expect(onOpenRoam).toHaveBeenCalledTimes(1);
+    const [spotArg, progressArg, snapshotArg] = onOpenRoam.mock.calls[0];
+    expect(spotArg).toBe('H01-P006');
+    expect(progressArg).toBeCloseTo(playerYToRoamProgress(savedPlayerY), 6);
+    expect(snapshotArg.playerY).toBe(savedPlayerY);
+    expect(snapshotArg.camera.scale).toBeCloseTo(savedCamera.scale, 3);
+    expect(snapshotArg.selectedSpotId).toBe('H01-P006');
   });
 });

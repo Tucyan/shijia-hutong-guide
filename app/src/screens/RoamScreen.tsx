@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -28,11 +27,15 @@ import {
   useOptionalAppData,
 } from '../components/GamePrimitives';
 import { BackArrowIcon } from '../components/icons/HutongIcons';
-import { PaperHintGlyph } from '../components/icons/MapArtwork';
+import {
+  PaperHintGlyph,
+  getMapPlacementForSpot,
+} from '../components/icons/MapArtwork';
 import { VoxelErrorBoundary } from '../components/VoxelErrorBoundary';
 import {
   DISPLAY_SPOTS,
   EAST_PENDING_NOTE,
+  MAP_WORLD,
   PHOTO_PRIVACY_TIP,
   VOXEL_DISCLAIMER_TEXT,
   isDisplaySpot,
@@ -50,12 +53,41 @@ import {
 
 type CameraZone = 'west' | 'east' | 'all';
 
+type VoxelViewWithProgressProps = React.ComponentProps<typeof VoxelView> & {
+  startProgress?: number;
+  onProgress?: (progress: number) => void;
+};
+
+/** 复用原生组 VoxelView 新增的可选 startProgress / onProgress 契约（不改动 native/ 目录） */
+const VoxelViewWithProgress =
+  VoxelView as React.ComponentType<VoxelViewWithProgressProps>;
+
+const LANE_TOP_BOUND = MAP_WORLD.eastY + 8;
+const LANE_BOTTOM_BOUND = MAP_WORLD.westY + 10;
+
+function clampProgress(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  return Math.max(0, Math.min(1, value));
+}
+
+function progressToWorldY(progress: number): number {
+  return (
+    LANE_BOTTOM_BOUND -
+    clampProgress(progress) * (LANE_BOTTOM_BOUND - LANE_TOP_BOUND)
+  );
+}
+
 interface RoamScreenProps {
   initialSpotId: string | null;
+  /** 进入漫游时的归一化位置（0 西口 ~ 1 东口），来自首页角色当前世界纵向坐标，不吸附最近点 */
+  startProgress?: number;
   stampedIds: string[];
   onBack: () => void;
   onOpenStory: (spot: HutongSpot) => void;
   onRequestCheckin: (spot: HutongSpot) => void;
+  onProgress?: (progress: number) => void;
 }
 
 /** 等距体素风胡同示意地块（2.5D 降级视图 · 无汽车、黄叶秋景） */
@@ -197,17 +229,20 @@ function VoxelDioramaSvg({
 }
 
 /**
- * 4. 漫游中页（2.5D 示意降级视图 + 离线体素 3D 沙盘入口 + 西→东单向漫游进度）
- * - 严格从西口（59号小学）出发，仅允许向东前进至当前核验东端（11号）
- * - 不提供推荐路线、路线章、换向、倒退或循环；东段资料不全待后续补充
- * - 已移除音频播放按钮，保留 VoxelErrorBoundary 自动降级回 2.5D
+ * 4. 漫游中页（按首页角色当前纵向位置直接进入离线体素 3D 世界 · 仅西向东单向）
+ * - 直接渲染全屏 VoxelView 并传入未吸附的 startProgress（0 西口 ~ 1 东口），不经过 2.5D 选站页
+ * - 只有加载/渲染失败时才降级为 2.5D 等距示意视图（保留 PaperHintGlyph 样式）
+ * - 浮层保留当前附近/选中院落的「介绍」与「打卡」入口，退出恢复首页角色与地图视野
+ * - 不提供推荐路线、路线章、换向、倒退或循环；无音频播放按钮；东段资料不全待后续补充
  */
 export function RoamScreen({
   initialSpotId,
+  startProgress,
   stampedIds,
   onBack,
   onOpenStory,
   onRequestCheckin,
+  onProgress,
 }: RoamScreenProps) {
   const insets = useSafeAreaInsets();
   const { width: winWidth } = useWindowDimensions();
@@ -238,15 +273,58 @@ export function RoamScreen({
     [stampedIds, displayIdSet],
   );
 
-  // 漫游西起仅向东：默认自西口首站（59号）出发，仅接受合法 verified 展示点
-  const resolvedInitialSpotId =
-    initialSpotId && displayIdSet.has(initialSpotId)
-      ? initialSpotId
-      : orderedSpotIds[0] ?? 'H01-P001';
+  // 固定本次进入体素的原始归一化位置（0 西口 ~ 1 东口），不吸附最近点、不固定西口
+  const entryProgressRef = useRef<number>(
+    startProgress != null ? clampProgress(startProgress) : 0,
+  );
+  const entryProgress = entryProgressRef.current;
+
+  const findNearestDisplaySpot = useCallback(
+    (progress: number): HutongSpot | undefined => {
+      if (orderedSpots.length === 0) {
+        return undefined;
+      }
+      const targetY = progressToWorldY(progress);
+      let best = orderedSpots[0];
+      let bestDist = Number.POSITIVE_INFINITY;
+      for (const spot of orderedSpots) {
+        const placement = getMapPlacementForSpot(spot);
+        if (!placement) {
+          continue;
+        }
+        const dist = Math.abs(placement.node.y - targetY);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = spot;
+        }
+      }
+      return best;
+    },
+    [orderedSpots],
+  );
+
+  // 仅用于底部浮层「介绍 / 打卡」的默认目标，绝不覆盖传入 VoxelView 的 startProgress
+  const resolvedInitialSpotId = useMemo(() => {
+    if (initialSpotId && displayIdSet.has(initialSpotId)) {
+      return initialSpotId;
+    }
+    const nearest = findNearestDisplaySpot(entryProgress);
+    return nearest?.id ?? orderedSpotIds[0] ?? 'H01-P001';
+  }, [
+    displayIdSet,
+    entryProgress,
+    findNearestDisplaySpot,
+    initialSpotId,
+    orderedSpotIds,
+  ]);
 
   const [zone, setZone] = useState<CameraZone>('all');
-  const [voxelOpen, setVoxelOpen] = useState(false);
+  const [voxelFailed, setVoxelFailed] = useState(false);
   const [voxelFallbackMsg, setVoxelFallbackMsg] = useState<string | null>(null);
+  const [currentProgress, setCurrentProgress] = useState<number>(entryProgress);
+  const [hasUserSelectedSpot, setHasUserSelectedSpot] = useState<boolean>(
+    Boolean(initialSpotId && displayIdSet.has(initialSpotId)),
+  );
   const [spotId, setSpotId] = useState<string>(resolvedInitialSpotId);
 
   useEffect(() => {
@@ -264,7 +342,9 @@ export function RoamScreen({
 
   const currentIdx = selectedSpot ? orderedSpotIds.indexOf(selectedSpot.id) : -1;
   const totalStops = orderedSpotIds.length;
-  const isAtEastEnd = totalStops > 0 && currentIdx >= totalStops - 1;
+  const isAtEastEnd =
+    currentProgress >= 0.99 ||
+    (totalStops > 0 && currentIdx >= totalStops - 1 && voxelFailed);
   const isStamped = selectedSpot
     ? displayStampedIds.includes(selectedSpot.id)
     : false;
@@ -272,13 +352,51 @@ export function RoamScreen({
     ? STAMP_COLOR_MAP[selectedSpot.stampColor]
     : COLORS.vermilion;
 
-  // 仅允许向东前进（禁止倒退、换向或循环）
+  // 接收体素 3D 进度回调（仅允许西→东单向推进，不倒退、不循环）
+  const handleVoxelProgress = useCallback(
+    (nextRaw: number) => {
+      if (!Number.isFinite(nextRaw)) {
+        return;
+      }
+      const clamped = clampProgress(nextRaw);
+      setCurrentProgress(prev => {
+        const next = Math.max(prev, clamped);
+        if (next !== prev) {
+          onProgress?.(next);
+          if (!hasUserSelectedSpot) {
+            const nearest = findNearestDisplaySpot(next);
+            if (nearest && displayIdSet.has(nearest.id)) {
+              setSpotId(nearest.id);
+            }
+          }
+        }
+        return next;
+      });
+    },
+    [displayIdSet, findNearestDisplaySpot, hasUserSelectedSpot, onProgress],
+  );
+
+  // 接收体素 3D 内点击地标回调（白名单校验，更新浮层「介绍 / 打卡」目标）
+  const handleVoxelSelectSpot = useCallback(
+    (targetId: string) => {
+      if (!displayIdSet.has(targetId)) {
+        return;
+      }
+      setHasUserSelectedSpot(true);
+      setSpotId(targetId);
+      appData?.selectRoamSpot?.(targetId);
+    },
+    [appData, displayIdSet],
+  );
+
+  // 降级视图内仅允许向东前进（禁止倒退、换向或循环）
   const advanceEastTo = useCallback(
     (targetId: string) => {
       const targetIdx = orderedSpotIds.indexOf(targetId);
       if (targetIdx < 0 || targetIdx < currentIdx) {
         return;
       }
+      setHasUserSelectedSpot(true);
       setSpotId(targetId);
       appData?.selectRoamSpot?.(targetId);
     },
@@ -286,54 +404,119 @@ export function RoamScreen({
   );
 
   const stepEast = () => {
-    if (totalStops === 0 || currentIdx < 0 || isAtEastEnd) {
+    if (totalStops === 0 || currentIdx < 0 || currentIdx >= totalStops - 1) {
       return;
     }
     const nextId = orderedSpotIds[currentIdx + 1];
+    setHasUserSelectedSpot(true);
     setSpotId(nextId);
     appData?.stepRoamSpot?.('east');
   };
 
-  const handleOpenVoxel = useCallback(() => {
-    setVoxelFallbackMsg(null);
-    setVoxelOpen(true);
-  }, []);
-
-  const handleCloseVoxel = useCallback(() => {
-    setVoxelOpen(false);
-  }, []);
-
   const handleVoxelError = useCallback(() => {
-    setVoxelOpen(false);
+    setVoxelFailed(true);
     setVoxelFallbackMsg(
       '离线 3D 沙盘暂不可用，已自动切换为 2.5D 等距示意视图。',
     );
   }, []);
 
+  // 默认直接进入体素 3D 世界（不经过 2.5D 选站页；仅加载失败降级）
+  if (!voxelFailed) {
+    return (
+      <View style={styles.voxelRoot}>
+        <VoxelErrorBoundary
+          onError={handleVoxelError}
+          fallback={
+            <View style={styles.voxelFallbackScreen}>
+              <Text style={styles.voxelFallbackTitle}>
+                离线 3D 沙盘暂不可用
+              </Text>
+              <Text style={styles.voxelFallbackBody}>
+                已准备 2.5D 等距矢量示意视图，点击切换即可继续漫游。
+              </Text>
+              <GameButton
+                label="切换 2.5D 视图"
+                variant="vermilion"
+                onPress={handleVoxelError}
+              />
+            </View>
+          }>
+          <VoxelViewWithProgress
+            spotId={selectedSpot?.id ?? orderedSpotIds[0] ?? 'H01-P001'}
+            startProgress={entryProgress}
+            onProgress={handleVoxelProgress}
+            onSelectSpot={handleVoxelSelectSpot}
+            onClose={onBack}
+          />
+        </VoxelErrorBoundary>
+
+        {/* 轻量悬浮底栏：保持介绍与打卡可达，不遮挡主体体素漫游视野 */}
+        {selectedSpot ? (
+          <View
+            pointerEvents="box-none"
+            style={[
+              styles.voxelOverlayDockWrap,
+              { paddingBottom: Math.max(insets.bottom, 12) },
+            ]}>
+            <View style={styles.voxelOverlayDock}>
+              <View style={styles.voxelDockMeta}>
+                <View style={styles.voxelDockTitleRow}>
+                  <View style={[styles.dot, { backgroundColor: accent }]} />
+                  <Text style={styles.voxelDockTitle} numberOfLines={1}>
+                    {selectedSpot.houseNumber} · {selectedSpot.name}
+                  </Text>
+                </View>
+                <Text style={styles.voxelDockSub} numberOfLines={1}>
+                  {isAtEastEnd
+                    ? '已至核验东端 · 东段资料不全，待后续补充'
+                    : EAST_PENDING_NOTE}
+                </Text>
+              </View>
+              <View style={styles.voxelDockActions}>
+                <GameButton
+                  label="介绍"
+                  variant="paper"
+                  compact
+                  accessibilityLabel="查看介绍"
+                  onPress={() => onOpenStory(selectedSpot)}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={isStamped ? '已打卡' : '打卡'}
+                  onPress={() => onRequestCheckin(selectedSpot)}
+                  style={({ pressed }) => [
+                    styles.stepBtn,
+                    isStamped && styles.stepBtnDone,
+                    pressed && styles.cardPressed,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.stepBtnText,
+                      isStamped && { color: COLORS.pine },
+                    ]}>
+                    {isStamped ? '已打卡' : '打卡'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        ) : null}
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
       <PaperTextureOverlay tint="#C7B695" opacity={0.28} />
 
-      {/* 纸木牌匾顶栏 */}
+      {/* 降级视图纸木牌匾顶栏 */}
       <WoodPlaqueHeader
-        title="漫游中"
+        title="漫游降级"
         subtitle={VOXEL_DISCLAIMER_TEXT}
         left={
           <TactileIconBtn accessibilityLabel="返回主页" onPress={onBack}>
             <BackArrowIcon size={20} />
           </TactileIconBtn>
-        }
-        right={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="打开离线 3D 沙盘"
-            onPress={handleOpenVoxel}
-            style={({ pressed }) => [
-              styles.modeBtn,
-              pressed && styles.modeBtnPressed,
-            ]}>
-            <Text style={styles.modeBtnText}>3D 沙盘</Text>
-          </Pressable>
         }
       />
 
@@ -468,17 +651,8 @@ export function RoamScreen({
           ) : null}
           <View style={styles.stageFooter}>
             <Text style={styles.stageNoteText} numberOfLines={1}>
-              2.5D 等距降级视图 · 西 → 东（无 WebGL 自动保底）
+              2.5D 等距降级视图 · 西 → 东（3D 加载失败自动保底）
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={handleOpenVoxel}
-              style={({ pressed }) => [
-                styles.voxelEntryBtn,
-                pressed && styles.modeBtnPressed,
-              ]}>
-              <Text style={styles.voxelEntryText}>进入 3D</Text>
-            </Pressable>
           </View>
         </View>
 
@@ -596,42 +770,63 @@ export function RoamScreen({
           </View>
         ) : null}
       </ScrollView>
-
-      {/* 原生离线体素 3D 入口（带错误边界自动降级回 2.5D） */}
-      <Modal
-        visible={voxelOpen}
-        animationType="fade"
-        onRequestClose={handleCloseVoxel}>
-        <View style={styles.voxelModalRoot}>
-          <VoxelErrorBoundary
-            onError={handleVoxelError}
-            fallback={
-              <View style={styles.voxelFallbackScreen}>
-                <Text style={styles.voxelFallbackTitle}>
-                  离线 3D 沙盘暂不可用
-                </Text>
-                <Text style={styles.voxelFallbackBody}>
-                  已准备 2.5D 等距矢量示意视图，点击返回即可继续漫游。
-                </Text>
-                <GameButton
-                  label="返回 2.5D 视图"
-                  variant="vermilion"
-                  onPress={handleVoxelError}
-                />
-              </View>
-            }>
-            <VoxelView
-              spotId={selectedSpot?.id ?? 'H01-P011'}
-              onClose={handleCloseVoxel}
-            />
-          </VoxelErrorBoundary>
-        </View>
-      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  voxelRoot: {
+    flex: 1,
+    backgroundColor: '#F4ECDC',
+  },
+  voxelOverlayDockWrap: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 0,
+    zIndex: 20,
+  },
+  voxelOverlayDock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    backgroundColor: 'rgba(255, 249, 238, 0.94)',
+    borderRadius: RADII.card,
+    borderWidth: 1.4,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 3.5,
+    borderBottomColor: COLORS.wood,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    ...SHADOWS.card,
+  },
+  voxelDockMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  voxelDockTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  voxelDockTitle: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+  },
+  voxelDockSub: {
+    fontSize: 10.5,
+    color: COLORS.slateRoof,
+    fontWeight: '600',
+  },
+  voxelDockActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   root: {
     flex: 1,
     backgroundColor: '#F4ECDC',

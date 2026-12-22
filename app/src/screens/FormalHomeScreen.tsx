@@ -48,11 +48,42 @@ const WALK_SPEED = 240;
 const SIDE_PAN_SPEED = 320;
 const PAN_MARGIN_X = 160;
 const PAN_MARGIN_Y = 130;
-const LANE_TOP_BOUND = MAP_WORLD.eastY + 8;
-const LANE_BOTTOM_BOUND = MAP_WORLD.westY + 10;
+export const LANE_TOP_BOUND = MAP_WORLD.eastY + 8;
+export const LANE_BOTTOM_BOUND = MAP_WORLD.westY + 10;
+export const DEFAULT_PLAYER_Y = 1740;
 
 function clamp(v: number, min: number, max: number) {
   return Math.max(min, Math.min(max, v));
+}
+
+/** 按首页角色实际纵向活动范围换算漫游归一化进度：0 = 西口，1 = 东口（不吸附最近点） */
+export function playerYToRoamProgress(y: number): number {
+  const span = LANE_BOTTOM_BOUND - LANE_TOP_BOUND;
+  if (span <= 0 || !Number.isFinite(y)) {
+    return 0;
+  }
+  return clamp((LANE_BOTTOM_BOUND - y) / span, 0, 1);
+}
+
+/** 将归一化漫游进度（0 西口 ~ 1 东口）还原为首页角色世界纵向坐标 */
+export function roamProgressToPlayerY(progress: number): number {
+  if (!Number.isFinite(progress)) {
+    return DEFAULT_PLAYER_Y;
+  }
+  const p = clamp(progress, 0, 1);
+  return LANE_BOTTOM_BOUND - p * (LANE_BOTTOM_BOUND - LANE_TOP_BOUND);
+}
+
+export interface HomeCameraState {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+export interface HomeRoamSnapshot {
+  playerY: number;
+  camera: HomeCameraState;
+  selectedSpotId: string | null;
 }
 
 function clampCamera(
@@ -172,10 +203,18 @@ function computeSmartPopupPlacement(
 export interface FormalHomeScreenProps {
   stampedIds: string[];
   focusedSpotId?: string | null;
+  /** 从漫游返回时恢复角色纵向位置与地图视野 */
+  initialPlayerY?: number;
+  initialCamera?: HomeCameraState | null;
+  initialSelectedSpotId?: string | null;
   onFocusHandled?: () => void;
   onOpenAtlas: () => void;
   onOpenJournal: () => void;
-  onOpenRoam: (spotId: string | null) => void;
+  onOpenRoam: (
+    spotId: string | null,
+    startProgress: number,
+    snapshot: HomeRoamSnapshot,
+  ) => void;
   onOpenOverview: () => void;
   onOpenSearch: () => void;
   onOpenStory: (spot: HutongSpot) => void;
@@ -185,6 +224,9 @@ export interface FormalHomeScreenProps {
 export function FormalHomeScreen({
   stampedIds,
   focusedSpotId,
+  initialPlayerY,
+  initialCamera,
+  initialSelectedSpotId,
   onFocusHandled,
   onOpenAtlas,
   onOpenJournal,
@@ -197,13 +239,25 @@ export function FormalHomeScreen({
   const insets = useSafeAreaInsets();
   const appData = useOptionalAppData();
   const [viewport, setViewport] = useState({ width: 390, height: 820 });
-  const [player, setPlayer] = useState<{ x: number; y: number }>({
+  const [player, setPlayer] = useState<{ x: number; y: number }>(() => ({
     x: MAP_WORLD.laneX,
-    y: 1740,
-  });
-  const [camera, setCamera] = useState({ x: 40, y: 980, scale: 0.85 });
-  const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
+    y:
+      typeof initialPlayerY === 'number' && Number.isFinite(initialPlayerY)
+        ? clamp(initialPlayerY, LANE_TOP_BOUND, LANE_BOTTOM_BOUND)
+        : DEFAULT_PLAYER_Y,
+  }));
+  const [camera, setCamera] = useState<HomeCameraState>(() =>
+    initialCamera
+      ? { x: initialCamera.x, y: initialCamera.y, scale: initialCamera.scale }
+      : { x: 40, y: 980, scale: 0.85 },
+  );
+  const [selectedSpotId, setSelectedSpotId] = useState<string | null>(() =>
+    initialSelectedSpotId && isDisplaySpot(initialSelectedSpotId)
+      ? initialSelectedSpotId
+      : null,
+  );
   const [popupHeight, setPopupHeight] = useState(156);
+  const hasInitialCameraRef = useRef(Boolean(initialCamera));
 
   const velRef = useRef({ vx: 0, vy: 0 });
   const rafRef = useRef<number | null>(null);
@@ -439,16 +493,22 @@ export function FormalHomeScreen({
       setViewport({ width, height });
       setCamera(prev => {
         const nextMin = Math.max(MIN_ZOOM_FLOOR, width / MAP_WORLD.width);
+        const shouldUseDefaultFraming =
+          firstLayout && !hasInitialCameraRef.current;
         const initial = width < 385 || height < 720 ? 0.76 : 0.85;
-        const s = clamp(firstLayout ? initial : prev.scale, nextMin, MAX_ZOOM);
+        const s = clamp(
+          shouldUseDefaultFraming ? initial : prev.scale,
+          nextMin,
+          MAX_ZOOM,
+        );
         // Frame the hall below the floating title and keep the school above the joystick.
         const playerScreenY = Math.min(
           Math.max(height * 0.65, topPad + 98 + (player.y - HALL_Y) * s),
           height - bottomPad - 144,
         );
         const clamped = clampCamera(
-          firstLayout ? MAP_WORLD.laneX - width / (2 * s) : prev.x,
-          firstLayout ? player.y - playerScreenY / s : prev.y,
+          shouldUseDefaultFraming ? MAP_WORLD.laneX - width / (2 * s) : prev.x,
+          shouldUseDefaultFraming ? player.y - playerScreenY / s : prev.y,
           s, width, height,
         );
         return { x: clamped.x, y: clamped.y, scale: s };
@@ -671,14 +731,26 @@ export function FormalHomeScreen({
         />
       </View>
 
-      {/* 底部居中主按钮：进入漫游（进入第 4 页：漫游中） */}
+      {/* 底部居中主按钮：进入漫游（按当前地图角色纵向位置直入体素 3D 世界） */}
       <View
         pointerEvents="box-none"
         style={[styles.roamCtaAnchor, { bottom: bottomPad + 4 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="进入漫游"
-          onPress={() => onOpenRoam(selectedSpotId)}>
+          onPress={() => {
+            const currentY = playerRef.current.y;
+            const currentCam = cameraRef.current;
+            onOpenRoam(selectedSpotId, playerYToRoamProgress(currentY), {
+              playerY: currentY,
+              camera: {
+                x: currentCam.x,
+                y: currentCam.y,
+                scale: currentCam.scale,
+              },
+              selectedSpotId,
+            });
+          }}>
           {({ pressed }) => (
             <EnterRoamButtonGraphic width={compact ? 152 : 182} pressed={pressed} />
           )}

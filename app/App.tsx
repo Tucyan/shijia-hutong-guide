@@ -32,7 +32,10 @@ import {
   type MediaAdapter,
 } from './src/integration';
 import { AtlasScreen } from './src/screens/AtlasScreen';
-import { FormalHomeScreen } from './src/screens/FormalHomeScreen';
+import {
+  FormalHomeScreen,
+  type HomeRoamSnapshot,
+} from './src/screens/FormalHomeScreen';
 import { JournalExportScreen } from './src/screens/JournalExportScreen';
 import { JournalScreen } from './src/screens/JournalScreen';
 import { RoamScreen } from './src/screens/RoamScreen';
@@ -118,6 +121,10 @@ function AppShell() {
 
   const [screen, setScreen] = useState<AppScreen>('home');
   const [roamSpotId, setRoamSpotId] = useState<string | null>(null);
+  const [roamStartProgress, setRoamStartProgress] = useState<number>(0);
+  const [homeSnapshot, setHomeSnapshot] = useState<HomeRoamSnapshot | null>(
+    null,
+  );
   const [focusedHomeSpotId, setFocusedHomeSpotId] = useState<string | null>(
     null,
   );
@@ -353,16 +360,27 @@ function AppShell() {
   }, []);
 
   const handleOpenRoam = useCallback(
-    (_spotId: string | null) => {
-      // 漫游西起仅向东：统一从西口首站（59号）出发
-      const westStartId = spots[0]?.id ?? null;
-      setRoamSpotId(westStartId);
-      if (westStartId) {
-        selectRoamSpot(westStartId);
+    (
+      spotId: string | null,
+      startProgress = 0,
+      snapshot?: HomeRoamSnapshot,
+    ) => {
+      // 直接根据首页角色当前世界纵向位置进入体素 3D 世界（不固定西口、不吸附最近点）
+      const validSpotId = spotId && isDisplaySpotId(spotId) ? spotId : null;
+      const clampedProgress = Number.isFinite(startProgress)
+        ? Math.max(0, Math.min(1, startProgress))
+        : 0;
+      setRoamSpotId(validSpotId);
+      setRoamStartProgress(clampedProgress);
+      if (snapshot) {
+        setHomeSnapshot(snapshot);
+      }
+      if (validSpotId) {
+        selectRoamSpot(validSpotId);
       }
       setScreen('roam');
     },
-    [selectRoamSpot, spots],
+    [selectRoamSpot],
   );
 
   // Android 物理/手势返回键处理：先关弹层，再退子页，首页交给系统默认行为
@@ -445,6 +463,9 @@ function AppShell() {
         <FormalHomeScreen
           stampedIds={stampedIds}
           focusedSpotId={focusedHomeSpotId}
+          initialPlayerY={homeSnapshot?.playerY}
+          initialCamera={homeSnapshot?.camera ?? null}
+          initialSelectedSpotId={homeSnapshot?.selectedSpotId ?? null}
           onFocusHandled={handleFocusHandled}
           onOpenAtlas={() => setScreen('atlas')}
           onOpenJournal={() => setScreen('journal')}
@@ -481,7 +502,8 @@ function AppShell() {
 
       {screen === 'roam' && (
         <RoamScreen
-          initialSpotId={roamSpotId ?? roamState.currentSpotId}
+          initialSpotId={roamSpotId ?? null}
+          startProgress={roamStartProgress}
           stampedIds={stampedIds}
           onBack={() => setScreen('home')}
           onOpenStory={handleOpenStory}
