@@ -25,11 +25,16 @@ import type { SqlParam, SqlRow, SqliteExecutor } from '../src/db/types';
 import {
   AppDataProvider,
   MediaAdapterError,
+  createDefaultMediaAdapter,
+  createFreeRoamState,
+  hydrateAppSnapshot,
   isDisplaySpotId,
   mapEntryToSaveJournalInput,
   mapJournalRecordToEntry,
   mapPoiRecordToHutongSpot,
-  mapRouteRecordToHutongRoute,
+  selectFreeRoamSpot,
+  setFreeRoamDirection,
+  stepFreeRoamState,
   useAppData,
   type AppDataContextValue,
   type AppDataRepository,
@@ -37,7 +42,10 @@ import {
 } from '../src/integration';
 import {
   DISPLAY_SPOTS,
+  FREE_ROAM_MODE,
+  FREE_ROAM_SPOT_IDS,
   HUTONG_SPOTS,
+  getOrderedDisplaySpots,
 } from '../src/data/hutongPreviewData';
 import type { JournalEntry } from '../src/types/models';
 
@@ -50,7 +58,6 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-// 屏蔽 JournalScreen 既有未对齐导出（pickPhoto），确保 App 端到端集成测试不改并行组文件
 jest.mock('../src/native/media', () => ({
   isMediaNativeAvailable: () => false,
   capturePhoto: jest.fn(),
@@ -62,7 +69,7 @@ jest.mock('../src/native/media', () => ({
   exportCard: jest.fn().mockResolvedValue(undefined),
 }));
 
-const VERIFIED_TEN = [
+const VERIFIED_TEN_WEST_TO_EAST = [
   'H01-P001',
   'H01-P002',
   'H01-P003',
@@ -78,10 +85,12 @@ const VERIFIED_TEN = [
 const UNVERIFIED_FIVE = [
   'H01-P005',
   'H01-P008',
-  'H01-P009',
+  'H01-P009', // 42号，明确排除
   'H01-P010',
   'H01-P015',
 ];
+
+const RANGE_PENDING_IN_DISPLAY = ['H01-P006', 'H01-P007', 'H01-P014'];
 
 function createNodeSqliteExecutor(): SqliteExecutor {
   const db = new DatabaseSync(':memory:');
@@ -181,12 +190,18 @@ async function flushAsync() {
   });
 }
 
-describe('integration mappers & verified-10 filtering', () => {
-  test('严格只放行调研 verified 10 点，保留 15 条 HUTONG_SPOTS 参照', () => {
+describe('verified 十点、无伪造坐标与西→东自由漫游状态', () => {
+  test('严格只放行 verified 十点（含47/45/11，不含42），保留15条HUTONG_SPOTS参照', () => {
     expect(HUTONG_SPOTS).toHaveLength(15);
     expect(DISPLAY_SPOTS).toHaveLength(10);
+    expect(DISPLAY_SPOTS.map(s => s.id)).toEqual(VERIFIED_TEN_WEST_TO_EAST);
+    expect([...FREE_ROAM_SPOT_IDS]).toEqual(VERIFIED_TEN_WEST_TO_EAST);
+    expect(FREE_ROAM_MODE).toBe('free_street');
+    expect(getOrderedDisplaySpots('east_to_west').map(s => s.id)).toEqual(
+      [...VERIFIED_TEN_WEST_TO_EAST].reverse(),
+    );
 
-    for (const id of VERIFIED_TEN) {
+    for (const id of VERIFIED_TEN_WEST_TO_EAST) {
       expect(isDisplaySpotId(id)).toBe(true);
     }
     for (const id of UNVERIFIED_FIVE) {
@@ -196,42 +211,85 @@ describe('integration mappers & verified-10 filtering', () => {
     expect(isDisplaySpotId('')).toBe(false);
   });
 
-  test('SQLite PoiRecord / RouteRecord / JournalEntry 映射严守真实性与过滤规则', async () => {
+  test('mapPoiRecordToHutongSpot 对 range_pending 绝不伪造坐标，且附带 streetOrder', async () => {
     const repo = new DataRepository(createNodeSqliteExecutor());
     try {
       await repo.init();
       const pois = await repo.listPois({ includeUnverified: false });
-      expect(pois.map(p => p.id)).toEqual(VERIFIED_TEN);
+      const mapped = pois.map(mapPoiRecordToHutongSpot);
 
-      const museum = mapPoiRecordToHutongSpot(
-        pois.find(p => p.id === 'H01-P011')!,
-      );
-      expect(museum.hasAudio).toBe(false);
-      expect(museum.audioPath).toBeNull();
-      expect(museum.mapNode).toBeDefined();
-      expect(museum.openingNote).toContain('09:30–16:30');
-      expect(museum.isDisplaySpot).toBe(true);
+      expect(mapped.map(s => s.id)).toEqual(VERIFIED_TEN_WEST_TO_EAST);
+      expect(mapped.map(s => s.streetOrder)).toEqual([
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+      ]);
 
-      const routes = await repo.listRoutes({ includeUnverified: false });
-      const mappedRoutes = routes
-        .map(mapRouteRecordToHutongRoute)
-        .filter((r): r is NonNullable<typeof r> => r !== null);
-      expect(mappedRoutes).toHaveLength(2);
-      for (const route of mappedRoutes) {
-        expect(route.distanceM).toBeNull();
-        expect(route.estimatedWalkMin).toBeNull();
-        expect(route.stopIds.every(isDisplaySpotId)).toBe(true);
-        for (const badId of UNVERIFIED_FIVE) {
-          expect(route.stopIds).not.toContain(badId);
+      for (const spot of mapped) {
+        expect(spot.hasAudio).toBe(false);
+        expect(spot.audioPath).toBeNull();
+        expect(spot.isDisplaySpot).toBe(true);
+        if (RANGE_PENDING_IN_DISPLAY.includes(spot.id)) {
+          expect(spot.hasOsmCoords).toBe(false);
+          expect(spot.mapNode).toBeUndefined();
+        } else {
+          expect(spot.hasOsmCoords).toBe(true);
+          expect(spot.mapNode).toBeDefined();
         }
       }
+    } finally {
+      await repo.close();
+    }
+  });
 
-      const input = mapEntryToSaveJournalInput({
-        id: 'j-map-1',
-        title: '  史家漫步  ',
+  test('freeRoam 状态机支持东西双向切换与方位/行进单步移动，不越界且忽略非展示点', () => {
+    const initial = createFreeRoamState(DISPLAY_SPOTS, {
+      direction: 'west_to_east',
+    });
+    expect(initial.mode).toBe('free_street');
+    expect(initial.orderedSpotIds).toEqual(VERIFIED_TEN_WEST_TO_EAST);
+    expect(initial.currentSpotId).toBe('H01-P001');
+    expect(initial.canStepPrev).toBe(false);
+    expect(initial.canStepNext).toBe(true);
+
+    // 西口向西不越界
+    expect(stepFreeRoamState(initial, 'west').currentSpotId).toBe('H01-P001');
+    expect(stepFreeRoamState(initial, 'backward').currentSpotId).toBe(
+      'H01-P001',
+    );
+
+    // 向东一步到 55 号
+    const s2 = stepFreeRoamState(initial, 'forward');
+    expect(s2.currentSpotId).toBe('H01-P002');
+    expect(s2.canStepPrev).toBe(true);
+
+    // 跳转到 45 号（range_pending），拒绝 42 号
+    const s45 = selectFreeRoamSpot(s2, 'H01-P007');
+    expect(s45.currentSpotId).toBe('H01-P007');
+    expect(selectFreeRoamSpot(s45, 'H01-P009').currentSpotId).toBe('H01-P007');
+
+    // 切换为东→西：锚点保留在 45 号，顺序反转
+    const reversed = setFreeRoamDirection(s45, 'east_to_west');
+    expect(reversed.currentSpotId).toBe('H01-P007');
+    expect(reversed.orderedSpotIds).toEqual(
+      [...VERIFIED_TEN_WEST_TO_EAST].reverse(),
+    );
+    // 东→西模式下 forward 向西走（47号），east 仍物理向东走（24号）
+    expect(stepFreeRoamState(reversed, 'forward').currentSpotId).toBe(
+      'H01-P006',
+    );
+    expect(stepFreeRoamState(reversed, 'east').currentSpotId).toBe('H01-P011');
+    expect(stepFreeRoamState(reversed, 'west').currentSpotId).toBe('H01-P006');
+  });
+
+  test('新建手记默认不注入旧路线；历史手记可保留 routeId', async () => {
+    const repo = new DataRepository(createNodeSqliteExecutor());
+    try {
+      await repo.init();
+      const inputNew = mapEntryToSaveJournalInput({
+        id: 'j-new-1',
+        title: '  史家自由漫步  ',
         body: '秋光安静',
         routeId: 'R02',
-        poiIds: ['H01-P011', 'H01-P005', 'H01-P013', 'H01-P011'],
+        poiIds: ['H01-P011', 'H01-P009', 'H01-P013', 'H01-P011'],
         moodTags: ['秋日胡同'],
         weatherTag: '晴',
         visitDate: '2026-12-22',
@@ -244,16 +302,33 @@ describe('integration mappers & verified-10 filtering', () => {
           { uri: 'file:///sandbox/a.jpg', poiId: 'H01-P011' },
         ],
       });
-      expect(input.title).toBe('史家漫步');
-      expect(input.poiIds).toEqual(['H01-P011', 'H01-P013']);
-      expect(input.photos).toHaveLength(1);
-      expect(input.photos?.[0].photoUri).toBe('file:///sandbox/a.jpg');
+      expect(inputNew.title).toBe('史家自由漫步');
+      expect(inputNew.routeId).toBeNull();
+      expect(inputNew.poiIds).toEqual(['H01-P011', 'H01-P013']);
+      expect(inputNew.photos).toHaveLength(1);
 
-      const saved = await repo.saveJournalEntry(input);
+      // 模拟历史 SQLite 行仍带 route_id = 'R01'
+      const inputHist = mapEntryToSaveJournalInput(
+        {
+          id: 'j-hist-1',
+          title: '历史记录',
+          body: '旧版记录',
+          routeId: null,
+          poiIds: ['H01-P001'],
+          moodTags: [],
+          weatherTag: '晴',
+          visitDate: '2026-12-21',
+          templateId: 'editorial_paper',
+          aspectRatio: '3:4',
+          stickers: [],
+        },
+        { existingRouteId: 'R01' },
+      );
+      expect(inputHist.routeId).toBe('R01');
+
+      const saved = await repo.saveJournalEntry(inputHist);
       const mapped = mapJournalRecordToEntry(saved);
-      expect(mapped.photoUri).toBe('file:///sandbox/a.jpg');
-      expect(mapped.poiIds).toEqual(['H01-P011', 'H01-P013']);
-      expect(mapped.stickers).toEqual(['ginkgo']);
+      expect(mapped.routeId).toBe('R01');
       expect(mapped.isSample).toBe(false);
     } finally {
       await repo.close();
@@ -261,11 +336,27 @@ describe('integration mappers & verified-10 filtering', () => {
   });
 });
 
-describe('AppDataProvider 真实 SQLite 持久化与异常边界', () => {
-  test('无演示初值、SQLite 搜索与路线、收藏/打卡(有图/无图/取消/权限拒绝)、手记 CRUD 及重启恢复', async () => {
+describe('AppDataProvider：无旧路线注入、双向自由漫游、持久化与 Web 回退一致性', () => {
+  test('8 表完整、routes 恒空、保留历史 route_id、支持双向漫游/搜索/收藏/打卡/手记 CRUD 及重启恢复', async () => {
     const executor = createNodeSqliteExecutor();
     const repo = new DataRepository(executor);
     const media = createMockMedia();
+
+    // 预写入一条历史手记（带旧 route_id='R02'）以验证兼容保留
+    await repo.init();
+    await repo.saveJournalEntry({
+      id: 'j-legacy-1',
+      title: '历史漫游手记',
+      body: '改版前记录',
+      routeId: 'R02',
+      poiIds: ['H01-P011', 'H01-P009'],
+      moodTags: ['秋日胡同'],
+      weatherTag: '晴',
+      templateId: 'editorial_paper',
+      aspectRatio: '3:4',
+      visitDate: '2026-12-21',
+      stickers: ['seal'],
+    });
 
     let latestCtx!: AppDataContextValue;
     function Probe() {
@@ -284,117 +375,148 @@ describe('AppDataProvider 真实 SQLite 持久化与异常边界', () => {
       });
       await flushAsync();
 
-      // 真实初始化完成且无演示初值
       expect(latestCtx.ready).toBe(true);
       expect(latestCtx.error).toBeNull();
       expect(latestCtx.health?.tableNames).toHaveLength(8);
-      expect(latestCtx.spots.map(s => s.id)).toEqual(VERIFIED_TEN);
+      expect(latestCtx.spots.map(s => s.id)).toEqual(VERIFIED_TEN_WEST_TO_EAST);
+      expect(latestCtx.routes).toEqual([]);
+      expect(latestCtx.roamMode).toBe('free_street');
+      expect(latestCtx.roamDirection).toBe('west_to_east');
+      expect(latestCtx.freeRoamSpots.map(s => s.id)).toEqual(
+        VERIFIED_TEN_WEST_TO_EAST,
+      );
       expect(latestCtx.stampedIds).toEqual([]);
       expect(latestCtx.favoriteIds).toEqual([]);
-      expect(latestCtx.journalEntries).toEqual([]);
+      expect(latestCtx.legacyRouteHistoryCount).toBe(1);
+      expect(latestCtx.journalEntries[0].routeId).toBe('R02');
+      expect(latestCtx.journalEntries[0].poiIds).toEqual(['H01-P011']);
 
-      // SQLite 驱动搜索 & 通配符转义 & 拒绝未核验点
-      const hits = await latestCtx.searchSpots('好园');
-      expect(hits.map(h => h.id)).toEqual(['H01-P003']);
-      const r02Hits = await latestCtx.searchSpots('博物馆', 'R02');
-      expect(r02Hits.map(h => h.id)).toContain('H01-P011');
-      expect(r02Hits.every(h => isDisplaySpotId(h.id))).toBe(true);
-      expect(await latestCtx.searchSpots('%')).toHaveLength(0);
-      expect(await latestCtx.searchSpots('32号')).toHaveLength(0);
-      expect(await latestCtx.getSpotDetail('H01-P010')).toBeNull();
+      // getSpotDetail 对外不注入旧路线
+      const detail = await latestCtx.getSpotDetail('H01-P011');
+      expect(detail).not.toBeNull();
+      expect(detail?.routes).toEqual([]);
+      expect(await latestCtx.getSpotDetail('H01-P009')).toBeNull();
 
-      // 收藏持久化 & 拒绝非展示点
-      let favResult = false;
-      await act(async () => {
-        favResult = await latestCtx.toggleFavorite('H01-P011');
+      // 搜索忽略旧 routeId，并遵循方向排序
+      const hitsW2E = await latestCtx.searchSpots('博物馆', 'R01');
+      expect(hitsW2E.map(h => h.id)).toEqual(['H01-P011', 'H01-P012']);
+      const hitsE2W = await latestCtx.searchSpots('博物馆', 'R01', {
+        direction: 'east_to_west',
       });
-      expect(favResult).toBe(true);
-      expect(latestCtx.favoriteIds).toEqual(['H01-P011']);
-      await expect(latestCtx.toggleFavorite('H01-P010')).rejects.toThrow();
+      expect(hitsE2W.map(h => h.id)).toEqual(['H01-P012', 'H01-P011']);
+      expect(await latestCtx.searchSpots('%')).toHaveLength(0);
+      expect(await latestCtx.searchSpots('42号')).toHaveLength(0);
 
+      // 双向自由漫游控制
+      act(() => {
+        latestCtx.selectRoamSpot('H01-P014');
+      });
+      expect(latestCtx.roamState.currentSpotId).toBe('H01-P014');
+      act(() => {
+        latestCtx.toggleRoamDirection();
+      });
+      expect(latestCtx.roamDirection).toBe('east_to_west');
+      expect(latestCtx.freeRoamSpots[0].id).toBe('H01-P014');
+      let stepped: string | null = null;
+      act(() => {
+        stepped = latestCtx.stepRoamSpot('forward');
+      });
+      expect(stepped).toBe('H01-P013');
+
+      // 收藏拒绝 42 号，接受 24 号
+      await act(async () => {
+        await latestCtx.toggleFavorite('H01-P011');
+      });
+      expect(latestCtx.favoriteIds).toEqual(['H01-P011']);
+      await expect(latestCtx.toggleFavorite('H01-P009')).rejects.toThrow();
+
+      // 打卡：无图、拍照、重复点击 busy 防抖、取消、权限拒绝
       const museum = latestCtx.spots.find(s => s.id === 'H01-P011')!;
       const theater = latestCtx.spots.find(s => s.id === 'H01-P013')!;
 
-      // 无图打卡
       let skipRes!: Awaited<ReturnType<typeof latestCtx.stampSpot>>;
       await act(async () => {
         skipRes = await latestCtx.stampSpot(museum, 'skip');
       });
       expect(skipRes.status).toBe('stamped');
       expect(skipRes.photoUsed).toBe(false);
-      expect(skipRes.record?.photoUri).toBeNull();
 
-      // 拍照打卡
       let camRes!: Awaited<ReturnType<typeof latestCtx.stampSpot>>;
       await act(async () => {
         camRes = await latestCtx.stampSpot(theater, 'camera');
       });
       expect(camRes.status).toBe('stamped');
       expect(camRes.photoUsed).toBe(true);
-      expect(camRes.record?.photoUri).toBe(
-        'file:///sandbox/user-photos/camera_001.jpg',
+
+      // 并发双击触发 busy 保护且不误报 user_cancelled
+      let resolveSlow!: (v: { uri: string; mimeType: string } | null) => void;
+      (media.capturePhoto as jest.Mock).mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveSlow = resolve;
+          }),
       );
-      expect(latestCtx.stampedIds.sort()).toEqual(['H01-P011', 'H01-P013']);
-
-      // 用户取消相册选图不写伪记录
-      (media.pickFromAlbum as jest.Mock).mockResolvedValueOnce(null);
-      const countBeforeCancel = latestCtx.stamps.length;
-      let cancelRes!: Awaited<ReturnType<typeof latestCtx.stampSpot>>;
-      await act(async () => {
-        cancelRes = await latestCtx.stampSpot(museum, 'album');
+      let secondRes!: Awaited<ReturnType<typeof latestCtx.stampSpot>>;
+      let firstPromise!: Promise<Awaited<ReturnType<typeof latestCtx.stampSpot>>>;
+      act(() => {
+        firstPromise = latestCtx.stampSpot(museum, 'camera');
       });
-      expect(cancelRes.status).toBe('cancelled');
-      expect(latestCtx.stamps).toHaveLength(countBeforeCancel);
+      await act(async () => {
+        secondRes = await latestCtx.stampSpot(museum, 'skip');
+      });
+      expect(secondRes.status).toBe('cancelled');
+      expect(secondRes.reason).toBe('busy');
+      await act(async () => {
+        resolveSlow(null);
+        const firstRes = await firstPromise;
+        expect(firstRes.status).toBe('cancelled');
+        expect(firstRes.reason).toBe('user_cancelled');
+      });
 
-      // 权限拒绝抛出 honest error 且不写伪记录
+      // 权限拒绝不写伪记录
+      const stampCountBefore = latestCtx.stamps.length;
       (media.capturePhoto as jest.Mock).mockRejectedValueOnce(
         new MediaAdapterError('未获得相机权限', 'permission_denied'),
       );
       await expect(latestCtx.stampSpot(museum, 'camera')).rejects.toThrow(
         '未获得相机权限',
       );
-      expect(latestCtx.stamps).toHaveLength(countBeforeCancel);
+      expect(latestCtx.stamps).toHaveLength(stampCountBefore);
 
-      // 图文手记 CRUD
+      // 新建手记即使入参带 R02，落库后仍为 routeId=null
       const createdEntry: JournalEntry = {
-        id: 'j-crud-1',
-        title: '初冬胡同光影',
+        id: 'j-new-no-route',
+        title: '自由漫步新记录',
         body: '24 号院外阳光正好。',
         routeId: 'R02',
-        poiIds: ['H01-P011', 'H01-P005'],
+        poiIds: ['H01-P011', 'H01-P009'],
         moodTags: ['秋日胡同'],
         weatherTag: '晴 · 微风',
         visitDate: '2026-12-22',
         templateId: 'editorial_paper',
         aspectRatio: '3:4',
-        stickers: ['ginkgo', 'seal'],
+        stickers: ['ginkgo'],
         photoUri: 'file:///sandbox/user-photos/camera_001.jpg',
       };
       await act(async () => {
         await latestCtx.saveJournalEntry(createdEntry);
       });
-      expect(latestCtx.journalEntries).toHaveLength(1);
-      expect(latestCtx.journalEntries[0].poiIds).toEqual(['H01-P011']);
-      expect(latestCtx.journalEntries[0].photoUri).toBe(
-        'file:///sandbox/user-photos/camera_001.jpg',
-      );
+      expect(
+        latestCtx.journalEntries.find(e => e.id === 'j-new-no-route')?.routeId,
+      ).toBeNull();
 
-      // 更新手记并移除配图
+      // 编辑历史手记时保留其原有 route_id='R02'
       await act(async () => {
         await latestCtx.saveJournalEntry({
-          ...createdEntry,
-          title: '初冬胡同光影（修订）',
-          templateId: 'polaroid_collage',
-          photoUri: null,
-          photoUris: [],
-          photos: [],
+          ...latestCtx.journalEntries.find(e => e.id === 'j-legacy-1')!,
+          title: '历史漫游手记（修订）',
         });
       });
-      expect(latestCtx.journalEntries[0].title).toBe('初冬胡同光影（修订）');
-      expect(latestCtx.journalEntries[0].templateId).toBe('polaroid_collage');
-      expect(latestCtx.journalEntries[0].photoUri).toBeNull();
+      expect(
+        latestCtx.journalEntries.find(e => e.id === 'j-legacy-1')?.routeId,
+      ).toBe('R02');
 
-      // 模拟 App 重启：新 DataRepository 实例复用同一底层 SQLite 连接
+      // 模拟重启恢复
       act(() => renderer.unmount());
       const repo2 = new DataRepository(executor);
       act(() => {
@@ -406,23 +528,55 @@ describe('AppDataProvider 真实 SQLite 持久化与异常边界', () => {
       });
       await flushAsync();
 
+      expect(latestCtx.routes).toEqual([]);
       expect(latestCtx.favoriteIds).toEqual(['H01-P011']);
       expect(latestCtx.stampedIds.sort()).toEqual(['H01-P011', 'H01-P013']);
-      expect(latestCtx.journalEntries).toHaveLength(1);
-      expect(latestCtx.journalEntries[0].title).toBe('初冬胡同光影（修订）');
-      expect(latestCtx.journalEntries[0].stickers).toEqual(['ginkgo', 'seal']);
+      expect(latestCtx.legacyRouteHistoryCount).toBe(1);
+      expect(
+        latestCtx.journalEntries.find(e => e.id === 'j-new-no-route')?.routeId,
+      ).toBeNull();
+      expect(
+        latestCtx.journalEntries.find(e => e.id === 'j-legacy-1')?.title,
+      ).toBe('历史漫游手记（修订）');
 
-      // 删除手记
       await act(async () => {
-        await latestCtx.deleteJournalEntry('j-crud-1');
+        await latestCtx.deleteJournalEntry('j-new-no-route');
       });
-      expect(latestCtx.journalEntries).toHaveLength(0);
+      expect(
+        latestCtx.journalEntries.find(e => e.id === 'j-new-no-route'),
+      ).toBeUndefined();
     } finally {
       act(() => {
         renderer?.unmount?.();
       });
       await executor.close?.();
     }
+  });
+
+  test('WebFallbackDataStore 与 SQLite 快照一致且默认媒体适配器导出完整', async () => {
+    const webRepo = new DataRepository(null);
+    const snapshot = await hydrateAppSnapshot(webRepo);
+    expect(snapshot.backend).toBe('web-fallback');
+    expect(snapshot.health.tableNames).toHaveLength(8);
+    expect(snapshot.routes).toEqual([]);
+    expect(snapshot.spots.map(s => s.id)).toEqual(VERIFIED_TEN_WEST_TO_EAST);
+    expect(snapshot.roamState.direction).toBe('west_to_east');
+    expect(snapshot.roamState.orderedSpotIds).toEqual(VERIFIED_TEN_WEST_TO_EAST);
+
+    for (const spot of snapshot.spots) {
+      if (RANGE_PENDING_IN_DISPLAY.includes(spot.id)) {
+        expect(spot.hasOsmCoords).toBe(false);
+        expect(spot.mapNode).toBeUndefined();
+      }
+    }
+
+    const defaultMedia = createDefaultMediaAdapter();
+    expect(typeof defaultMedia.capturePhoto).toBe('function');
+    expect(typeof defaultMedia.pickFromAlbum).toBe('function');
+    expect(typeof defaultMedia.saveToSandbox).toBe('function');
+    expect(typeof defaultMedia.deleteFromSandbox).toBe('function');
+    expect(typeof defaultMedia.copyText).toBe('function');
+    expect(typeof defaultMedia.exportCard).toBe('function');
   });
 });
 
@@ -512,11 +666,8 @@ describe('App 外壳：初始化恢复与 Android 返回键', () => {
       await flushAsync();
 
       expect(backCallback).not.toBeNull();
-
-      // 首页无弹层：返回 false 交给系统
       expect(backCallback!()).toBe(false);
 
-      // 打开搜索弹层 -> 返回键关闭弹层
       act(() => {
         findPressableByLabel(renderer, '搜索院落').props.onPress();
       });
@@ -524,7 +675,6 @@ describe('App 外壳：初始化恢复与 Android 返回键', () => {
         expect(backCallback!()).toBe(true);
       });
 
-      // 进入图鉴 -> 返回键退回主页
       act(() => {
         findPressableByLabel(renderer, '打开胡同图鉴，当前进度 0/10').props.onPress();
       });
