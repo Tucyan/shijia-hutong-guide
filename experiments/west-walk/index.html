@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小学至好园 · 史家胡同漫游志</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e2dfd3;color:#343c36;font:15px "Microsoft YaHei",sans-serif;display:grid;place-items:center;height:100dvh}
+main{position:relative;width:min(100vw,54dvh);height:100%;overflow:hidden;background:#e8dbc1;box-shadow:0 0 55px #50453338;user-select:none}
+button{font:inherit;font-weight:bold;color:inherit;cursor:pointer;background:#fffaeb;border:1px solid #baa98a;border-radius:14px;box-shadow:0 3px 0 #5e503646,0 4px 10px #45392721;min-height:42px;min-width:42px}
+button:active{translate:0 2px}
+#map{position:absolute;inset:0;touch-action:none;cursor:grab}
+#map:active{cursor:grabbing}
+#world{position:absolute;transform-origin:0 0;width:400px;height:800px}
+#world svg{display:block}
+.tag{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:5px 10px 5px 5px;display:flex;align-items:center;gap:7px;border-radius:9px;min-height:38px;font-size:14px}
+.tag b{background:#435e56;color:#fff9de;padding:5px;border-radius:5px;font: bold 15px Georgia}
+.tag::after{content:'';width:8px;height:8px;position:absolute;right:-5px;rotate:45deg;background:#fffaeb;border-top:1px solid #baaa8b;border-right:1px solid #baaa8b}
+.tag.current b,#go{background:#ae422d;color:#fff8e4}
+header,footer{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+header{top:0;padding:16px 0 50px;background:linear-gradient(#fff9e9 10%,#fff9e9eb 49%,transparent)}
+h1{margin:0 0 6px;font: bold 28px STKaiti,KaiTi,serif;letter-spacing:5px}
+small{font-size:12px;letter-spacing:2px}
+header button,footer button{pointer-events:auto}
+#list{position:absolute;top:17px;right:15px;font-size:13px}
+.compass{position:absolute;top:16px;left:24px;font-weight:bold;font-size:13px}
+.compass svg{display:block;margin:3px auto}
+aside{position:absolute;right:12px;bottom:20%;display:grid;gap:8px}
+aside button{font-size:21px;border-radius:50%}
+footer{bottom:0;padding:52px 0 10px;background:linear-gradient(transparent,#fff9e9ed 58%,#fff9e9)}
+#go{border-color:#7c3426;border-radius:30px;width:170px;height:48px;font-size:17px;letter-spacing:2px;box-shadow:0 3px #733720, inset 0 0 0 3px #b94934,inset 0 0 0 4px #ffe3bc66}
+footer small{display:block;margin-top:11px;letter-spacing:1px;color:#61594c}
+dialog{width:min(90vw,360px);border:1px solid #a0947c;border-radius:20px;background:#fff9ea;color:inherit;padding:22px;line-height:1.8}
+dialog::backdrop{background:#29281f55}
+dialog button{display:block;width:100%;margin-top:12px}
+#close{float:right;width:42px;margin:0}
+h2{margin:0 0 10px;font-size:18px}
+@media(max-height:650px){header{padding-top:9px}h1{font-size:22px}aside{bottom:15%}#go{height:42px}}
+</style>
+<main>
+<div id="map">
+<div id="world">
+<svg width="400" height="800" viewBox="0 0 400 800" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="tile" width="5" height="12" patternUnits="userSpaceOnUse">
+<path d="M1 0V12" stroke="#303e41" opacity=".28"/>
+<path d="M2 0V12" stroke="white" opacity=".22"/>
+</pattern>
+<pattern id="paving" width="44" height="32" patternUnits="userSpaceOnUse">
+<path d="M0 0H44M0 16H44M12 0V16M34 16V32" fill="none" stroke="#b8a993" opacity=".38"/>
+</pattern>
+<pattern id="curb" width="8" height="18" patternUnits="userSpaceOnUse">
+<rect width="8" height="18" fill="#c1b49a" stroke="#a69880"/>
+<path d="M1 0V18" stroke="#eee4ce" stroke-width="2"/>
+</pattern>
+<g id="lion" stroke="#837966" stroke-width="1">
+<rect x="-6" y="-6" width="13" height="13" rx="2" fill="#c7bda5"/>
+<circle r="5" fill="#fff2d3"/><circle cx="3" r="3.6" fill="#e6dbc1"/>
+<path d="M4 -2v1M4 1v1" stroke="#5a5244"/>
+</g>
+</defs>
+<rect width="400" height="800" fill="#e7d9bb"/>
+<path d="M0 0H179V800H0M300 0H400V800H300" fill="#dfd5bc"/>
+<rect x="180" width="120" height="800" fill="#f7eed9"/>
+<rect x="180" width="120" height="800" fill="url(#paving)"/>
+<rect x="180" width="8" height="800" fill="url(#curb)"/>
+<rect x="292" width="8" height="800" fill="url(#curb)"/>
+<g id="blocks"></g>
+<g id="foliage"></g>
+<path d="M240 620V177" stroke="#af5239" stroke-width="3.5" stroke-linecap="round" stroke-dasharray=".4 11" fill="none"/>
+<path id="covered" stroke="#567d69" stroke-width="4" stroke-linecap="round"/>
+<path d="M234 488l6 -6 6 6M234 264l6 -6 6 6" stroke="#a64c35" stroke-linejoin="round" stroke-linecap="round" stroke-width="3" fill="none"/>
+<g id="pins"></g>
+<g id="walker">
+<ellipse cy="9" rx="14" ry="8" fill="#49352233"/>
+<g stroke="#293934" stroke-width="1.6">
+<rect x="-12" y="-5" width="24" height="17" rx="8" fill="#39746d"/>
+<rect x="-8" y="0" width="16" height="13" rx="4" fill="#b86b36"/>
+<path d="M-6 5H6" stroke="#efbb68"/>
+<ellipse cy="-8" rx="14" ry="10" fill="#edbb62"/>
+<ellipse cy="-10" rx="10" ry="8" fill="#ffdc8a"/>
+<path d="M-8 -6Q0 -2 8 -6" stroke="#995034" fill="none"/>
+</g></g>
+</svg></div></div>
+<header><div class="compass">东<svg width="20" height="24" viewBox="0 0 20 24"><path d="M10 0L1 23 10 17" fill="#ad412c"/><path d="M10 0L19 23 10 17" fill="#593d31"/></svg></div>
+<h1>史家胡同</h1><small>史家小学　→　好园</small><button id="list">图鉴</button></header>
+<aside><button id="plus" aria-label="放大">＋</button><button id="fit" aria-label="全览">◎</button><button id="minus" aria-label="缩小">−</button></aside>
+<footer><button id="go">▶　开始漫步</button><small>示意图 · 不按比例 · 仅沿街参观</small></footer>
+<dialog id="card"><button id="close" aria-label="关闭">×</button><section></section></dialog>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const stops=[
+ [59,620,'史家小学','史家胡同小学二年级部创办于 1939 年。图中用金色格栅标出校门。请轻声经过，避开上下学高峰。'],
+ [55,350,'55号院','留意灰瓦门楼下的广亮大门。院落北部另属内务部街 44 号。这里不对外开放，请在街上欣赏。'],
+ [53,177,'好园','53 号曾为全国妇联早期办公地，1984 年改建为好园宾馆。图中用朱门与一对石狮标出这座院落。']
+];
+function roof(x,y,w,h,angle=0){
+ const a=w/2,b=h/2;
+ return `<g transform="translate(${x} ${y}) rotate(${angle}) translate(${-a} ${-b})">
+ <rect x="4" y="5" width="${w}" height="${h}" fill="#584c3f" opacity=".22"/>
+ <rect width="${w}" height="${h}" rx="2" fill="#86938f" stroke="#485551" stroke-width="2"/>
+ <path d="M0 ${h}L10 ${b}H${w-10}L${w} ${h}" fill="#667573"/>
+ <rect width="${w}" height="${h}" fill="url(#tile)"/>
+ <path d="M0 0L10 ${b} 0 ${h}M${w} 0L${w-10} ${b} ${w} ${h}M7 ${b}H${w-7}" fill="none" stroke="#465450" stroke-width="2.5"/>
+ <path d="M8 ${b-1}H${w-8}" stroke="#bec6b6"/></g>`;
+}
+function yard(x,y,w,h){
+ return `<g transform="translate(${x} ${y})"><rect width="${w}" height="${h}" fill="#ebe0c6" stroke="#a99e85" stroke-width="5"/>
+ ${roof(w/2,23,w-12,34)}${roof(w/2,h-20,w-12,30)}
+ ${roof(20,h/2,h-88,28,90)}${roof(w-20,h/2,h-88,28,90)}</g>`;
+}
+let blocks=yard(-27,55,196,209)+yard(-19,278,188,191)+yard(-42,482,211,260);
+for(const y of [-130,70,270,470,670]) blocks+=yard(309,y,155,187);
+blocks+=roof(79,13,181,58)+roof(80,783,186,57);
+for(const [n,y] of stops){
+ const color=n===53?'#b94832':n===59?'#dba043':'#665146';
+ blocks+=`<g transform="translate(169 ${y})">
+ <rect x="-14" y="-29" width="33" height="58" fill="#e5d5b7" stroke="#aa967c"/>
+ <path d="M12 -27V27M16 -27V27" stroke="#a99b80"/>
+ <rect x="-12" y="-25" width="22" height="50" rx="1" fill="${color}" stroke="#604633" stroke-width="2"/>
+ <path d="M-5 0H10" stroke="#503a30" stroke-width="2"/>
+ ${n===59?'<rect x="-22" y="-36" width="28" height="72" fill="#e4a345" stroke="#915629" stroke-width="2"/><path d="M-17 -35V35M-11 -35V35M-5 -35V35M1 -35V35" stroke="#ffda85" stroke-width="3"/>':roof(n===53?-19:-16,0,66,30,90)}
+ ${n===53?'<use href="#lion" x="20" y="-23"/><use href="#lion" x="20" y="23"/>':''}</g>`;
+}
+$('#blocks').innerHTML=blocks;
+let seed=13;
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+function tree(x,y,r,gold){
+ const [dark,mid,light]=gold?['#c6913e','#e9b951','#f6d77b']:['#647d59','#8ea76c','#b5c789'];
+ let s=`<g transform="translate(${x} ${y}) scale(${r/30})"><circle cx="7" cy="9" r="30" fill="#4a452d" opacity=".19"/>`;
+ for(let i=0;i<9;i++){
+  const a=i*2.4,u=Math.cos(a)*15,v=Math.sin(a)*15;
+  s+=`<circle cx="${u}" cy="${v}" r="16" fill="${dark}"/><circle cx="${u-1}" cy="${v-3}" r="15" fill="${mid}"/>`;
+ }
+ s+=`<circle cx="-4" cy="-5" r="21" fill="${mid}"/>`;
+ for(let i=0;i<21;i++)s+=`<ellipse cx="${rand()*32-22}" cy="${rand()*32-23}" rx="3" ry="2" fill="${light}" transform="rotate(${rand()*80-40})"/>`;
+ return s+'</g>';
+}
+let trees='';
+for(const t of [[15,97,38,1],[153,73,26],[76,229,24],[145,253,35,1],[176,276,17],[12,306,27],[5,446,41,1],[51,434,21],[154,490,39],[83,558,20,1],[12,679,36],[158,724,32,1],[323,127,32],[388,193,28,1],[297,246,22,1],[367,345,48],[315,410,25,1],[300,537,31],[380,653,39,1],[311,739,29]])trees+=tree(...t);
+for(let i=0;i<82;i++)trees+=`<ellipse rx="2.7" ry="1.3" fill="#da9d35" opacity=".65" transform="translate(${(i%2?190:292)+rand()*30-15} ${rand()*800}) rotate(${rand()*180})"/>`;
+$('#foliage').innerHTML=trees;
+
+const map=$('#map'),world=$('#world'),card=$('#card'),go=$('#go');
+let scale=1,zoom=1,x=0,y=0,pos=620,target=620,frame=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const tags=stops.map(([n,h,name],i)=>{
+ const tag=document.createElement('button');
+ tag.className='tag';
+ tag.innerHTML='<b>'+n+'</b>'+(n===55?'号院':name);
+ tag.onclick=()=>detail(i);
+ map.append(tag);
+ $('#pins').insertAdjacentHTML('beforeend',`<circle cx="240" cy="${h}" r="7" fill="#b44a32" stroke="#fff9e3" stroke-width="3"/>`);
+ return tag;
+});
+function draw(){
+ const w=map.clientWidth,h=map.clientHeight;
+ x=clamp(x,w-400*scale,0);y=clamp(y,h-800*scale,0);
+ world.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
+ tags.forEach((el,i)=>{
+  el.style.left=x+87*scale+'px';el.style.top=y+stops[i][1]*scale+'px';
+  el.classList.toggle('current',Math.abs(pos-stops[i][1])<18);
+ });
+ $('#covered').setAttribute('d',`M240 620V${pos}`);
+ $('#walker').setAttribute('transform',`translate(240 ${pos}) rotate(${frame?Math.sin(pos/4)*8:0})`);
+}
+function reset(){
+ zoom=1;scale=Math.max(map.clientWidth/400,map.clientHeight/800);
+ x=(map.clientWidth-400*scale)*.55;y=(map.clientHeight-800*scale)*.5;draw();
+}
+function magnify(f,a=map.clientWidth/2,b=map.clientHeight/2){
+ const z=clamp(zoom*f,1,2.8),k=z/zoom;
+ if(z===1)return reset();
+ x=a+(x-a)*k;y=b+(y-b)*k;scale*=k;zoom=z;draw();
+}
+function pause(){
+ cancelAnimationFrame(frame);frame=0;
+ go.textContent=pos===177?'↺　回到小学':pos===620?'▶　开始漫步':'▶　继续漫步';draw();
+}
+function walk(to){
+ pause();target=clamp(to,177,620);
+ let last=performance.now();
+ function step(now){
+  const d=target-pos;
+  pos+=Math.sign(d)*Math.min(Math.abs(d),Math.max(0,now-last)*.055);last=now;
+  if(zoom>1 || map.clientWidth/map.clientHeight>.57){
+   x=map.clientWidth*.6-240*scale;y=map.clientHeight*.55-pos*scale;
+  }
+  if(pos===target)return pause();
+  draw();frame=requestAnimationFrame(step);
+ }
+ go.textContent='Ⅱ　暂停漫步';frame=requestAnimationFrame(step);
+}
+go.onclick=()=>{
+ if(frame)return pause();
+ if(pos===177){pos=620;reset();pause();return}
+ walk(177);
+};
+function show(title,body){
+ pause();$('section').innerHTML='<h2>'+title+'</h2>'+body;
+ if(!card.open)card.showModal();
+}
+function detail(i){
+ const [n,h,name,story]=stops[i];
+ show(n===55?name:n+' 号 · '+name,'<p>'+story+'</p><button id="to">沿街走到这里</button>');
+ $('#to').onclick=()=>{card.close();walk(h)};
+}
+$('#list').onclick=()=>{
+ show('西段图鉴','<small>由西向东 · 轻点门牌查看介绍</small>'+stops.map(([n,,name],i)=>`<button data-stop="${i}">${n===55?name:n+' 号 · '+name}　›</button>`).join('')+'<p>点路面行走，拖动或双指缩放。◎ 恢复全览。</p>');
+ document.querySelectorAll('[data-stop]').forEach(el=>el.onclick=()=>detail(+el.dataset.stop));
+};
+$('#close').onclick=()=>card.close();
+$('#plus').onclick=()=>magnify(1.3);
+$('#minus').onclick=()=>magnify(1/1.3);
+$('#fit').onclick=reset;
+const fingers=new Map();
+let moved=false,start;
+function point(e){
+ const r=map.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];
+}
+function gesture(){
+ const [[a,b],[c,d]=[a,b]]=[...fingers.values()];
+ return [(a+c)/2,(b+d)/2,Math.hypot(a-c,b-d)];
+}
+map.onpointerdown=e=>{
+ if(e.target.closest('button'))return;
+ map.setPointerCapture(e.pointerId);
+ fingers.set(e.pointerId,point(e));moved=fingers.size>1;start=point(e);
+};
+map.onpointermove=e=>{
+ if(!fingers.has(e.pointerId))return;
+ const [a,b,r]=gesture();
+ fingers.set(e.pointerId,point(e));
+ const [u,v,s]=gesture();
+ if(!moved&&Math.hypot(u-start[0],v-start[1])<4)return;
+ if(frame)pause();
+ moved=true;
+ if(r)magnify(s/r,a,b);
+ else if(zoom===1)magnify(1.15,a,b);
+ x+=u-a;y+=v-b;draw();
+};
+map.onpointercancel=e=>fingers.delete(e.pointerId);
+map.onpointerup=e=>{
+ if(!fingers.delete(e.pointerId)||moved)return;
+ const [a,b]=point(e),u=(a-x)/scale,v=(b-y)/scale;
+ if(u>=198&&u<=294)walk(v);
+ else if(u>125&&u<198){
+  const i=stops.findIndex(t=>Math.abs(t[1]-v)<38);
+  if(i>=0)detail(i);
+ }
+};
+map.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.002),...point(e))};
+window.onresize=reset;reset();
+</script></html>
+
