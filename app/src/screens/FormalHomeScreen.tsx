@@ -102,7 +102,7 @@ function computeSmartPopupPlacement(
   const safeL = 14;
   const safeR = viewW - 14;
   const safeT = topPad + 72;
-  const safeB = viewH - bottomPad - 82;
+  const safeB = viewH - bottomPad - 84;
   const gap = 16;
 
   // 实际 HUD 避让矩形（左上 图鉴/手记 · 右上 北京记忆/小地图）
@@ -413,7 +413,7 @@ export function FormalHomeScreen() {
   };
 
   const topPad = Math.max(insets.top, 12);
-  const bottomPad = Math.max(insets.bottom, 14);
+  const bottomPad = Math.max(insets.bottom, 34);
 
   const popupCardW = Math.min(242, Math.max(198, viewport.width - 36));
   const popupPos = useMemo(() => {
@@ -535,7 +535,7 @@ export function FormalHomeScreen() {
         <>
           <View
             pointerEvents="none"
-            style={[styles.compassAnchor, { bottom: bottomPad + 84 }]}>
+            style={[styles.compassAnchor, { bottom: bottomPad + 86 }]}>
             <HutongCompass size={54} />
           </View>
           <Pressable
@@ -544,7 +544,7 @@ export function FormalHomeScreen() {
             onPress={handleRecenter}
             style={({ pressed }) => [
               styles.recenterBtn,
-              { bottom: bottomPad + 112 },
+              { bottom: bottomPad + 104 },
               pressed && styles.recenterBtnPressed,
             ]}>
             <View style={styles.recenterOuter}>
@@ -619,6 +619,7 @@ export function FormalHomeScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="进入漫游"
+          style={styles.roamCtaLift}
           onPress={() => setPanel('roam')}>
           {({ pressed }) => (
             <EnterRoamButtonGraphic width={182} pressed={pressed} />
@@ -827,12 +828,12 @@ const styles = StyleSheet.create({
   },
   compassAnchor: {
     position: 'absolute',
-    left: 24,
+    left: 32,
     zIndex: 9,
   },
   recenterBtn: {
     position: 'absolute',
-    right: 15,
+    right: 23,
     width: 38,
     height: 38,
     borderRadius: 19,
@@ -1009,13 +1010,16 @@ const styles = StyleSheet.create({
   },
   bottomHud: {
     position: 'absolute',
-    left: 14,
-    right: 14,
+    left: 22,
+    right: 22,
     bottom: 0,
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     zIndex: 10,
+  },
+  roamCtaLift: {
+    marginBottom: 11,
   },
   toastWrap: {
     position: 'absolute',
