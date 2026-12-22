@@ -1,0 +1,348 @@
+// FUNC-VOXEL-01. Viewer coordinates: +x is right when facing a facade.
+// At the museum +x therefore points WEST. Only the street skin is replaced.
+export function middleStreet({scene,plate,axis,b,part,paint,sign,run,masonry,roof,windowBay,cage,planter,select,create}){
+ if(plate&&![22,24,41].includes(plate))return
+ const [cream,red,wine,jade,blue,gold,wood,dark,iron,glass,ash,white,rose,leaf]=
+ 'eee8d9 b73321 722524 20634f 23528b edbc63 996038 261f21 424b56 324953 929da6 f6edd6 c8564b 69783d'.split(' ').map(paint)
+ const sides=[-1,1],door=.79,stepHalf=2.12,porchHalf=4.8
+ function cut(n,limit){
+  const model=select(n)
+  model[0]=model[0].flatMap(v=>{
+   const back=v[2]-v[5]/2,end=Math.min(limit,v[2]+v[5]/2)
+   if(v.wing||end<=back)return []
+   v[2]=(back+end)/2;v[5]=end-back
+   return [v]
+  })
+  model[1]=model[1].filter(c=>c.position[2]<limit)
+ }
+ function lattice(x,y,z,w,h,m){
+  for(const t of sides){
+   b(x+t*w/2,y,z,.048,h,.052,m)
+   b(x,y+t*h/2,z,w+.04,.046,.052,m)
+   b(x+t*w*.31,y,z,.028,h,.044,m)
+   b(x,y+t*h*.32,z,w*.62,.03,.044,m)
+   b(x+t*w*.13,y,z,.025,h*.64,.04,m)
+   b(x+t*w*.4,y,z,w*.18,.03,.04,m)
+  }
+ }
+ function lantern(x,y,z,k){
+  part('lantern',x,y,z,k)
+  b(x,y+.17,z,.024,.34,.024,dark)
+ }
+ function eaves(a,c,y,trim,tip){
+  roof(a,c,y)
+  b((a+c)/2,y-.14,.33,c-a,.21,.15,trim)
+  run(a,c,.185,(u,j)=>{
+   b(u,y-.27,.06,.094,.103,.78,trim,.73)
+   b(u,y-.27,.46,.093,.098,.042,tip,j%2?.93:1.09)
+  })
+ }
+ function museum(){
+  cut(24,-4.56)
+  const x=door
+  for(const t of sides){
+   const edge=x+t*1.64
+   const a=t<0?-6.7:edge,c=t<0?edge:9.45
+   masonry(a,c,3.8,0,0,4.56)
+   if(t>0)roof(a,c,3.88)
+   else for(let i=0;i<3;i++)b((a+c)/2,3.7+i*.11,-.15,c-a,.105,.51+i*.083,2)
+   const p=x+t*1.89
+   b(p,2.21,.18,.52,4.42,.58,0)
+   for(let i=0;i<5;i++)b(p,3.78+i*.116,.26,.54+i*.024,.114,.58+i*.08,i%2?2:0)
+   b(x+t*1.56,2.23,.34,.115,3.55,.17,wood)
+   for(let j=0;j<5;j++)b(x+t*(1.48-j*.06),3.26+j*.072,.414,.18+j*.115,.075,.16,wood,1.06)
+   for(let j=0;j<2;j++)b(x+t*1.14,1.67+j*.181,-1.023,.851,.035,.04,14)
+   b(x+t*1.14,1.64,-1.19,.97,2.37,.22,14)
+   for(let j=0;j<4;j++)b(x+t*(.78+j*.24),1.64,-1.062,.233,2.36,.05,wood,.75+j%2*.08)
+   part('drum',x+t*.91,.46,-.73,.55)
+   lantern(x+t*1.22,3.13,.05,.79)
+   b(x+t*1.22,3.51,.05,.035,.25,.035,dark)
+   b(x+t*1.22,3.6,.25,.045,.07,.46,wood)
+   const u=x+t*2.78
+   cage(u,2.33,.25)
+   lattice(u,2.33,.524,.99,.87,ash)
+   for(let j=0;j<4;j++)b(u+t*(.23+j*.09),.985,.13,.063,1.97,.072,ash)
+   planter(u,.92,.94)
+   for(let i=0;i<3;i++)b(x+t*(stepHalf-.14),.096+i*.15,1.41-i*.32,.28,.192+i*.3,.32,1)
+  }
+  b(x,.23,-1.91,3.32,.46,5.32,10)
+  for(let i=0;i<3;i++)b(x,.075+i*.075,1.41-i*.32,3.68,.15+i*.15,.32,10)
+  for(let j=0;j<3;j++)b(x,.075+j*.075,-5.31+j*.3,3.25,.15+j*.15,.3,10)
+  b(x,.51,-1.18,1.38,.12,.21,14)
+  b(x,4.37,-1.94,4.32,.2,4.23,14)
+  b(x,3.51,-2.26,3.32,1.72,4.6,14)
+  for(let i=0;i<4;i++)b(x,3.71+i*.163,.42,3.12,.157,.16,wood,1.1-i*.08)
+  lattice(x,2.74,-1.03,1.33,.29,wood)
+  b(x,3.19,.075,2.12,.644,.12,14)
+  b(x,3.19,.19,2.12,.644,.14,dark)
+  sign('史家胡同博物馆',x+.07,3.19,.281,1.99,.44,gold)
+  b(x-1.89,2.76,.51,.45,.33,.064,gold)
+  sign('史家胡同',x-1.87,2.827,.56,.41,.12,dark)
+  sign('24',x-1.87,2.688,.56,.31,.19,dark)
+  b(x+1.89,2.1,.51,.34,.22,.06,gold)
+  b(x-3.78,2.34,.21,.88,.91,.39,iron)
+  b(x-3.78,2.34,.41,.022,.87,.021,dark)
+  cage(x-4.82,2.3,.23)
+  windowBay(x+4.12,2.73,.11,1.13,.74,14)
+  eaves(x-2.34,x+2.34,4.53,wood,gold)
+ }
+ function studio(){
+  const model=select(22)
+  model[0]=[];model[1]=[]
+  masonry(-5,3.88,4.04,ash,0,4)
+  eaves(-5,3.88,4.11,wine,14)
+  b(4.44,3.23,-2.02,1.12,.68,3.96,ash)
+  b(4.44,1.46,-2.38,1.12,2.92,3.24,2)
+  b(4.44,1.21,-.73,.89,2.42,.09,dark)
+  b(4.44,2.68,-.31,1.14,.13,1.11,4)
+  b(-.56,.06,.98,8.88,.12,2.03,leaf,.8)
+  for(const t of sides){
+   const x=-.56+t*2.15
+   b(x,3.18,.093,3.91,.89,.17,cream)
+   b(x,3.18,.19,3.76,.76,.04,wine)
+   sign(t>0?'史家胡同文创社':'朝阳门文创中心',x+.14,3.18,.23,3.49,.61,white)
+   const u=x+.88
+   b(u,1.43,.131,1.81,2.62,.14,wine)
+   for(const k of sides){
+    b(u+k*.42,1.36,.223,.74,2.14,.068,t>0?glass:14)
+    lattice(u+k*.42,1.42,.27,.68,1.98,wine)
+   }
+   lattice(u,2.57,.24,1.66,.23,red)
+   // Painted poster panels. No photographic textures or copied QR codes.
+   const a=x-.93
+   b(a,1.81,.122,1.68,1.82,.124,t>0?ash:cream)
+   if(t>0){
+    b(a+.31,2.39,.2,.3,.31,.04,rose)
+    for(let j=0;j<8;j++){
+     const h=.22+.087*(j*5%6)
+     b(a-.67+j*.19,1.29+h/2,.204,.18,h,.036,[wine,blue,wood,white][j%4])
+     b(a-.67+j*.19,1.29+h,.226,.198,.07,.033,iron)
+    }
+    b(a,1.09,.2,1.67,.35,.04,wine)
+    for(let j=0;j<5;j++){
+     const u=a-.61+j*.264
+     b(u,1.43,.24,.176,.29,.025,[blue,cream,rose,wood,jade][j])
+     b(u,1.65,.24,.127,.133,.025,cream)
+     b(u,1.73,.24,.148,.066,.025,dark)
+    }
+    b(u-.91,1.25,.69,.094,2.26,1.03,wine)
+   }else for(let j=0;j<8;j++)for(let i=0;i<9;i++)
+    b(a-.72+i*.18,1.06+j*.21,.202,.161,.18,.04,[ash,wood,rose,glass,white][(i*7+j*j)%5])
+   for(let k of sides)b(a+k*.65,.33,.58,.063,.42,.44,iron)
+   for(let j=0;j<3;j++)b(a,.56+j*.15,j?.33:.58,1.67,.107,j?.09:.58,wood,1.25)
+  }
+  if(!plate){
+   // Project the shop onto the east end of the short equipment wall.
+   const [x,,z]=scene.frontages['yard-24'],r=axis(x)[1]*Math.PI/180
+   scene.frontages['yard-22']=[x+11.7*Math.cos(r),0,z-11.7*Math.sin(r)]
+  }
+ }
+ if(!plate||plate===24)museum()
+ if(!plate||plate===22)studio()
+ function paintedBeam(x,flowers){
+  // Stepped half-round cartouches, ink hills at either end, blossoms in the middle.
+  for(let j=-10;j<=10;j++){
+   const h=.19+.36*Math.sqrt(1-(j/10)**2),u=x+j*.053
+   b(u,3.91-h/2,.33,.054,h,.035,white)
+   for(let k=0;k<3;k++)b(u,3.91-h+.035*k,.357,.054,.036,.028,[jade,cream,wine][k])
+   if(Math.abs(j)<9){
+    const y=3.62+.054*Math.sin(j*.8)+.035*Math.cos(j*1.5)
+    b(u,y,.368,.054,.086,.02,flowers?jade:iron)
+    if(!flowers)b(u,y+.083,.369,.054,.081,.021,ash)
+   }
+  }
+  if(flowers)for(let j=-1;j<=1;j++){
+   const u=x+j*.23,y=3.69+.062*j
+   b(u,y,.39,.183,.09,.028,rose)
+   b(u,y,.391,.091,.167,.028,rose)
+   b(u,y,.41,.051,.053,.02,gold)
+  }
+ }
+ function seniors(cx){
+  create('north-porch',cx)
+  const left=390.5-cx,right=415-cx
+  for(const t of sides){
+   const a=t<0?left:porchHalf,c=t<0?-porchHalf:right,w=c-a
+   b((a+c)/2,1.81,-1.83,w,3.62,3.66,cream)
+   b((a+c)/2,.49,.023,w,.98,.07,iron)
+   eaves(a,c,3.78,red,jade)
+   run(a+.17,c-.17,1.59,u=>{
+    b(u,2.44,.074,1.14,1.12,.11,ash)
+    windowBay(u,2.44,.138,.87,.85,wine,2)
+    lattice(u,2.44,.28,.73,.73,jade)
+   })
+   b(t*4.62,2.13,-.62,.36,4.26,1.91,cream)
+   b(t*4.62,.5,-.59,.37,1,1.92,iron)
+   b(t*3,.18,-.43,3.6,.36,2.14,10)
+   b(t*3,.093,.78,3.6,.186,.28,1)
+   for(let i=0;i<5;i++)b(t*(1.51+i*.73),.36,-.44,.013,.01,2.12,2)
+   const x=t*2.93
+   b(x,1.98,-1.393,2.45,1.62,.137,wine)
+   for(let j=-1;j<=1;j++){
+    const u=x+.761*j
+    b(u,1.98,-1.3,.678,1.42,.06,glass)
+    lattice(u,1.98,-1.246,.599,1.29,jade)
+   }
+   for(let y of [1.84,2.28])b(t*1.445,y,-1.38,.34,.31,.111,wood,1.25)
+   b(t*.61,1.4,-1.37,1.205,2.7,.17,red,.83)
+   for(let j=0;j<3;j++)b(t*(.21+j*.39),1.4,-1.274,.018,2.63,.034,wine)
+   b(t*.128,1.25,-1.24,.092,.103,.082,gold)
+   for(let j=0;j<5;j++)b(t*(.06+j*.105),.45-j*.067,-1.242,.104,.79-j*.134,.048,dark)
+   lantern(x,2.81,.123,.89)
+  }
+  b(0,2.06,-2.55,9.6,4.12,2.16,cream)
+  b(0,.595,-1.46,8.91,1.19,.095,iron)
+  b(0,.032,-.43,2.4,.064,2.14,10)
+  b(0,3.66,.116,8.9,.65,.403,wine)
+  b(0,4.04,-.58,9.15,.22,1.86,14)
+  for(let j=-1;j<=1;j++){
+   const x=j*2.88
+   paintedBeam(x,j===0)
+   for(let k=0;k<4;k++)b(x,2.99+k*.093,.12,2.88,.033,.068,k?jade:wine)
+   for(let k=-2;k<=2;k++)b(x+k*.51,3.15,.139,.035,.363,.061,jade)
+  }
+  for(const x of [-4.32,-1.44,1.44,4.32]){
+   b(x,1.89,.113,.275,3.06,.279,red)
+   b(x,1.89,.113,.223,3.06,.33,red)
+   b(x,3.646,.3,.48,.64,.21,blue)
+   for(const t of sides){
+    b(x+t*.17,3.64,.426,.067,.61,.047,jade)
+    for(let j=0;j<6;j++)b(x+t*.101,3.39+j*.1,.432,.034,.039,.042,gold)
+   }
+   lattice(x,3.68,.435,.167,.31,gold)
+  }
+  eaves(-4.91,4.91,4.21,red,jade)
+  // Raise the fork above the tiles and keep the trunk by the east pier.
+  b(5.89,.435,1.62,.445,.87,.445,31)
+  planter(3.36,1.35)
+  create('porch-tree',cx)
+  part('locust',5.89,.86,1.62,1.06)
+ }
+ // A shallow voxel painting, kept flush with the blue-grey boards.
+ function mural(x){
+  const mist=paint('99abc6'),skin=paint('edb28a'),ochre=paint('cb802a')
+  b(x,1.24,.093,3.24,2.48,.095,iron)
+  for(let i=0;i<16;i++){
+   const u=x-1.5+i*.2
+   b(u,1.22,.146,.197,2.44,.035,mist,.92+.018*(i*7%6))
+   b(u,1.47+.16*(i%4),.166,.014,.74,.009,ash)
+  }
+  for(let y of [.84,2.36])b(x,y,.169,3.21,.076,.017,ash)
+  b(x,1.22,.176,.023,2.44,.016,iron)
+  for(const t of sides){
+   b(x+t*.081,1.2,.18,.047,.13,.019,iron)
+   for(let j=0;j<4;j++)b(x+t*1.52,.56+j*.49,.18,.141,.038,.016,2)
+  }
+  for(let j=0;j<36;j++)b(x-1.49+(j*47%31)*.098,.21+(j*19%22)*.088,.174,.018,.042+j%5*.027,.008,2,.97)
+  const stamps=[dark,skin,blue,ochre,white,iron]
+  function pixels(u,y,k,rows){
+   rows.forEach((line,j)=>[...line].forEach((v,i)=>{
+    if(v!=='.')b(x+u+i*k,y-j*k,.184,k,k,.012,stamps[+v])
+   }))
+  }
+  pixels(-1.28,1.38,.034,[
+   '...00.0','..000000','..0000000','..1001100','..1111111','..1011011',
+   '..1111111','...11111','11..11122','112222222'])
+  pixels(-1.02,1.05,.043,[
+   '..00000','..000000','.1100000','.1111000','..1111033','..51133333',
+   '.33.3333333','.3333333333','..333333333','...53333333','....5333333',
+   '....2222222','...22222222','..2222..222','..222...222','...222...222',
+   '....222..222','.....222..222','......22...222','....4444....22','..........4444'])
+  // Only the legible lower characters of the right column are transcribed.
+  for(let j=0;j<6;j++)b(x+1.076+.023*Math.sin(j*3),1.99-j*.054,.19,.049+.041*(j%2),.021,.014,14)
+  for(const [i,line] of ['  长别日','追忆少年时'].entries()){
+   for(let j=0;j<line.length;j++)if(i||j>=2)sign(line[j],x+1.08-i*.214,1.96-j*.179-i*.1,.197,.154,.171,14)
+  }
+ }
+ function courtyard33(){
+  create('north-mural',418.8)
+  masonry(-3.8,-1.51,3.42,0,0,3.7)
+  masonry(1.51,7.7,3.42,0,0,3.7)
+  for(const [a,c] of [[-3.8,-1.51],[1.51,7.7]])roof(a,c,3.5)
+  b(0,.045,-1.65,3.04,.09,3.77,10)
+  b(0,1.69,-2.51,3.04,3.38,2.08,14)
+  for(const t of sides){
+   b(t*.73,1.59,-1.396,1.448,3,.15,wine)
+   b(t*.09,1.39,-1.28,.099,.104,.091,gold)
+   b(t*1.52,1.93,.071,.38,3.86,.51,2)
+   b(t*1.31,1.72,.064,.13,3.44,.21,14)
+   for(let j=0;j<5;j++)b(t*1.52,3.29+j*.12,.17,.41+j*.041,.108,.41+j*.123,0)
+   part('drum',t*1.088,.09,-1,.51)
+   lantern(t*.67,3.21,-.18,.83)
+  }
+  for(let j=0;j<6;j++)b(0,.37+j*.1,-1.309,[.37,.45,.35,.19,.26,.13][j],.102,.034,wood,1.32)
+  b(0,1.56,-1.284,.02,2.95,.02,dark)
+  b(1.98,1.29,.24,.044,2.58,.056,iron)
+  for(let j=0;j<8;j++)b(1.98+j*.037,2.54+j*.038,.24,.063,.063,.057,iron)
+  b(0,3.61,-1.66,3.02,.65,3.86,14)
+  eaves(-1.95,1.95,3.99,14,wood)
+  b(1.52,1.91,.36,.34,.32,.07,cream)
+  cage(-2.37,2.33,.3)
+  cage(5.94,2.38,.31)
+  b(2.25,2.9,.186,.61,.63,.28,iron)
+  mural(3.43)
+ }
+ function hotel(){
+  cut(41,-4.59)
+  const brown=paint('624a42'),cap=paint('702e29'),brick=paint('983e32')
+  masonry(-9.5,-1.69,2.42,brown,0,.41)
+  b(-5.6,2.47,-.14,7.82,.18,.64,cap)
+  // Visible red-brick return beneath the projecting enclosed balcony.
+  masonry(-9.5,-3.15,6.24,brick,-2.14,2.45)
+  for(const u of [-8.33,-5.86])windowBay(u,4.21,-2.06,1.63,1.77,iron,2)
+  b(-3.13,4.21,-1.76,.075,1.66,.78,glass)
+  b(-4.14,4.56,-1.76,1.97,3.35,.79,cream)
+  windowBay(-4.14,4.21,-1.34,1.96,1.66,iron,3)
+  b(-6.32,6.28,-3.32,6.46,.13,2.62,iron)
+  b(0,.023,-.21,4.29,.057,1.53,10)
+  for(const t of sides){
+   const x=t*1.86
+   b(x,1.39,-.38,.56,2.78,1.09,brown)
+   for(let j=0;j<3;j++)b(x,2.63+j*.105,-.38,.69-j*.061,.109,1.22-j*.079,cap)
+   b(t*.786,1.09,-.833,1.563,2.18,.108,dark)
+   for(let j=0;j<13;j++){
+    const h=2.58-.36*(j/12)**2
+    b(t*(.067+j*.12),h/2,-.764,.114,h,.081,wood,.74+j%3*.046)
+   }
+   for(let y of [.51,1.34,2.09])b(t*.79,y,-.713,1.59,.047,.041,dark)
+   b(t*.12,1.04,-.66,.067,.143,.09,iron)
+  }
+  b(1.86,1.75,.205,.73,.615,.073,wood)
+  b(1.86,1.75,.25,.683,.563,.027,cream)
+  sign('车辆出入',1.89,1.88,.285,.66,.226,iron)
+  sign('禁止停车',1.89,1.62,.285,.66,.226,iron)
+  masonry(2.14,6.25,3.04,brown,0,4.59)
+  for(let j=0;j<4;j++)b(4.17,3.095+j*.105,-1.94,4.49,.101,5.29,14,1+j*.046)
+  for(const x of [2.79,3.52]){
+   b(x,1.81,.09,.739,1.99,.138,14)
+   b(x,1.81,.174,.61,1.83,.046,dark)
+   for(let j=-1;j<=1;j++)lattice(x,1.81+j*.586,.21,.47,.554,iron)
+  }
+  b(3.15,.79,.143,1.65,.091,.33,14)
+  b(7.83,1.43,-.19,3.16,2.86,.41,ash)
+  for(let j=0;j<6;j++){
+   b(6.6+j*.49,2.53,.026,.31,.101,.034,iron)
+   b(6.6+j*.49,2.53,.027,.113,.31,.034,iron)
+  }
+  for(let x of [6.82,7.69])b(x,1.83,.153,.8,.74,.34,iron)
+  for(let j=0;j<3;j++)b(6.51+j*.09,.8,.133,.076,1.6,.088,2)
+  planter(-7.85,.54)
+ }
+ if(!plate||plate===41)hotel()
+ if(plate)return
+ scene.instances=scene.instances.filter(i=>{
+  if(!i.position)return true
+  const [x,,z]=i.position
+  return !(x>390&&x<427&&z<axis(x)[0]&&z>axis(x)[0]-8&&/^(lane-|prop-)/.test(i.assetId))
+ })
+ // Match the actual outside edges at the pavement after both yaw transforms.
+ const [mx]=scene.frontages['yard-24'],angle=axis(mx)[1]*Math.PI/180
+ const line=mx-(door+stepHalf)*Math.cos(angle)+1.09*Math.sin(-angle)
+ seniors(line-porchHalf*Math.cos(angle)+.43*Math.sin(angle))
+ courtyard33()
+ create('studio-east',425.56,1)
+ b(0,1.49,-1.96,3.93,2.98,3.92,ash)
+ b(0,.44,.021,3.93,.88,.081,iron)
+ roof(-1.965,1.965,3.04)
+ for(const u of [-.96,.96])windowBay(u,2.05,.073,.87,.76,iron,2)
+}

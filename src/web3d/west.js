@@ -1,3 +1,4 @@
+import {middleStreet} from './middle.js'
 import {gate47} from './gate47.js'
 // West to east, in scene metres. Only the frontages already in the catalogue
 // are anchors. Intervening widths and setbacks are illustrative.
@@ -246,7 +247,6 @@ export function west(data,plate,kit,rand){
   model=yard(47)
   gate47({model,b,run,paint,sign,masonry,roof,cage,planter,plate})
  }
- if(plate)return
  // Suppress generic infill in the replacement strips, leaving all POI keys intact.
  const axis=x=>{
   const pts=scene.centerline
@@ -254,6 +254,14 @@ export function west(data,plate,kit,rand){
   const [a,z]=pts[i-1],[c,v]=pts[i]
   return [z+(v-z)*(x-a)/(c-a),Math.atan2(z-v,c-a)*180/Math.PI]
  }
+ function middle(){
+  // Use a separate seed so brick variation here cannot change unrelated lane houses.
+  let seed=35
+  rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+  middleStreet({scene,plate,axis,b,part,paint,sign,run,masonry,roof,windowBay,cage,planter,
+   select:n=>model=yard(n),create:(id,x,side=-1)=>{group(id,x,side,6.09);return model}})
+ }
+ if(plate){middle();return}
  scene.instances=scene.instances.filter(i=>{
   if(i.assetId==='boundary'&&i.position[0]>=202&&i.position[0]<=204&&i.position[2]<0)return false
   if(i.assetId==='osm-41')return false // replaced below using the full footprint
@@ -674,4 +682,5 @@ export function west(data,plate,kit,rand){
   const [z,yawDeg]=axis(x)
   scene.instances.push({instanceId:'tree'+x,assetId:'prop-ginkgo',position:[x,0,z+4.25],yawDeg,scale:s})
  }
+ middle()
 }

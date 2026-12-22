@@ -22,6 +22,12 @@ for(let id of entries){
 }
 for(let [id,name] of [['west','西口'],['east','东口']])jump.add(new Option(name,id))
 const walks={
+ seniors:['35号全国妇联老年之家',398.45,1.94,2.64,399.3,2.17,-6],
+ museum:['24号博物馆正面',406.65,1.93,-1.35,406.24,2.27,6],
+ studio:['博物馆与文创社',404.2,2.19,-2.87,411.11,2.02,6],
+ crossing:['博物馆对街俯视',404.15,24,1,404.15,0,0],
+ mural:['33号与墙画',420.43,1.76,1.21,420.38,1.9,-6],
+ hotel:['红墙酒店与宿舍楼东侧',288.14,1.78,-.25,285.31,1.98,-6],
  schoolwest:['小学西侧',30,2.4,2.93,37,2.79,-6],
  courts:['小学双球场',91,47,1,91,0,-25],
  turn:['丁字路口俯视',186,39,9,186,0,8],
@@ -90,7 +96,7 @@ function populate(){
  }
  for(let i of (plate?[{instanceId:'yard-'+plate,position:[0,0,0],scale:1}]:scene.instances)){
   const id=i.instanceId,p=i.position||site[id],model=exhibit||models[i.assetId||places[id][0]]
-  const key=i.poiId?id:Math.floor(p[0]/35)+'/'+Math.floor(p[2]/35)
+  const key=i.poiId||id==='porch-tree'?id:Math.floor(p[0]/35)+'/'+Math.floor(p[2]/35)
   if(!batches.has(key))batches.set(key,[])
   add(model,transform(p,i.yawDeg,i.scale),batches.get(key))
   if(i.assetId?.startsWith('lane-')){
@@ -241,7 +247,10 @@ function focus(id,notify=false){
    const wide=Math.max(1,1.17/camera.aspect)*(id==='yard-59'?1.23:1)
    pos.set(x-3.55*t*Math.min(1.35,wide),3.19,street(x)+(camera.aspect<.8?1.92:3.12)*t)
   }
-  if(id==='yard-47'){
+  if(id==='yard-24'){
+   pos.set(x-.35,mode==='fly'?2.11:1.68,street(x)-(camera.aspect<.8?3.46:1.61))
+   aim(x-.79,2.24,z)
+  }else if(id==='yard-47'){
    pos.set(x,mode==='fly'?2.59:1.68,street(x)+(camera.aspect<.8?2.34:1.16))
    aim(x,2.58,z)
   }else if(mode==='fly'&&['yard-11','yard-20'].includes(id)){
@@ -413,6 +422,10 @@ function frame(time){
   if(!mesh.boundingSphere)mesh.computeBoundingSphere()
   const bounds=mesh.boundingSphere
   const distance=bounds.center.distanceTo(pos)-bounds.radius
+  if(mesh.name==='porch-tree'&&selected==='crossing'&&pos.y>12&&mode==='fly'){
+   mesh.visible=false
+   continue
+  }
   mesh.castShadow=distance<46
   mesh.visible=mesh.name.startsWith('near-')?!all&&distance<26:all||distance<(places[mesh.name]?88:184)+pos.y*2
  }
@@ -457,7 +470,7 @@ function showPlate(){
  }
  const ratio=innerWidth/innerHeight
  const size=bounds.getSize(new V()),center=bounds.getCenter(new V())
- if(detail)center.copy(new V(plate===24?-7.84:2.92,2.19,.48).applyMatrix4(cam.matrixWorldInverse))
+ if(detail)center.copy(new V(plate===24?-2.34:2.92,2.19,.48).applyMatrix4(cam.matrixWorldInverse))
  const w=detail?6.8:Math.max(size.x,size.y*ratio)*1.145
  Object.assign(cam,{left:center.x-w/2,right:center.x+w/2,top:center.y+w/ratio/2,bottom:center.y-w/ratio/2})
  cam.updateProjectionMatrix()
