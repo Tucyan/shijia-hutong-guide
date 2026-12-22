@@ -2,17 +2,20 @@ import type {
   HutongRoute,
   HutongSpot,
   JournalEntry,
+  RoamDirection,
   StickerId,
 } from '../types/models';
 
-export type { HutongSpot };
+export type { HutongSpot, RoamDirection };
 
 /**
  * 正式五页面展示数据（面向最终用户的干净口径）
  * - HUTONG_SPOTS 保留 15 条完整候选供地图与参照对齐
- * - DISPLAY_SPOTS / isDisplaySpot 严格过滤为调研表 fact_status = verified 的 10 处点位，
- *   作为图鉴、搜索、首页互动、路线、漫游与分享海报的唯一展示集合
+ * - DISPLAY_SPOTS / isDisplaySpot 严格过滤为调研表 fact_status = verified 的 10 处点位（西→东顺序），
+ *   含 47 号（P006）、45 号（P007）、11 号（P014），不含 42 号（P009），
+ *   作为图鉴、搜索、首页互动、自由漫游与分享海报的唯一展示集合
  * - 地图锚点仅落位有 OSM 节点或地块参考点的院落，其余点位绝不伪造坐标
+ * - 暂时取消所有推荐路线、主题线、选线与成就；统一采用东西双向沿街自由漫游
  * - 争议条目采用证据最充分的主流说法，详情底注保留灰色小字免责声明
  * - 当前无随包录音文件，所有条目 hasAudio = false，界面不展示音频按钮
  */
@@ -381,10 +384,24 @@ export const HUTONG_SPOTS: HutongSpot[] = [
   },
 ];
 
-/** 仅包含调研表 verified 的 10 处点位（图鉴、搜索、首页互动、路线、漫游与海报唯一展示集合） */
-export const DISPLAY_SPOTS: HutongSpot[] = HUTONG_SPOTS.filter(spot =>
-  isDisplaySpot(spot.id),
-);
+/** 仅包含调研表 verified 的 10 处点位（严格西→东顺序，唯一图鉴/搜索/漫游/海报集合） */
+export const DISPLAY_SPOTS: HutongSpot[] = DISPLAY_SPOT_IDS.map(id =>
+  HUTONG_SPOTS.find(spot => spot.id === id),
+).filter((spot): spot is HutongSpot => Boolean(spot));
+
+/** 沿街双向自由漫游配置（替代旧主题线/选线/成就） */
+export const FREE_ROAM_MODE = 'free_street' as const;
+export const FREE_ROAM_SPOT_IDS = DISPLAY_SPOT_IDS;
+export const FREE_ROAM_SPOTS: HutongSpot[] = DISPLAY_SPOTS;
+
+/** 按东西方向返回 verified 全十点（默认西→东） */
+export function getOrderedDisplaySpots(
+  direction: RoamDirection = 'west_to_east',
+): HutongSpot[] {
+  return direction === 'east_to_west'
+    ? [...DISPLAY_SPOTS].reverse()
+    : [...DISPLAY_SPOTS];
+}
 
 /** 图鉴 10 点位实拍图纯色占位色板（无字纯色矩形，待替换为核验授权实拍图） */
 export const SPOT_PLACEHOLDER_COLORS: Record<string, string> = {
@@ -407,6 +424,10 @@ export const HOME_SPOTS = HUTONG_SPOTS.map(spot => {
 });
 export const MAP_SPOTS = HUTONG_SPOTS.filter(spot => spot.mapNode != null);
 
+/**
+ * 历史路线定义（仅保留给尚未改造的 UI 组件与类型做兼容，以免 RoamScreen 索引越界崩溃）
+ * @deprecated 暂时取消所有推荐路线、主题线、选线与成就；App 与 integration 层不再对外注入本数组
+ */
 export const HUTONG_ROUTES: HutongRoute[] = [
   {
     id: 'R01',
@@ -432,6 +453,9 @@ export const HUTONG_ROUTES: HutongRoute[] = [
   },
 ];
 
+/**
+ * @deprecated 仅保留给既有单元测试复用，运行态已移除所有演示初值
+ */
 export const INITIAL_STAMPED_IDS = [
   'H01-P001',
   'H01-P003',
@@ -456,12 +480,15 @@ export const STICKER_OPTIONS: { id: StickerId; label: string }[] = [
   { id: 'seal', label: '小印' },
 ];
 
+/**
+ * @deprecated 仅保留类型/预览参考，运行态不注入任何示例手记
+ */
 export const SAMPLE_JOURNAL_ENTRIES: JournalEntry[] = [
   {
     id: 'sample-1',
     title: '秋日漫游史家胡同',
     body: '从西口走进来，砖瓦和黄叶把日光切得很柔和。24 号博物馆里听见久违的鸽哨声，转角 20 号院静静立在秋风里，很适合慢慢走一遍。',
-    routeId: 'R02',
+    routeId: null,
     poiIds: ['H01-P003', 'H01-P011', 'H01-P012', 'H01-P013'],
     moodTags: ['秋日胡同', '老城声景', '松弛感漫步'],
     weatherTag: '晴 · 微风',

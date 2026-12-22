@@ -2,6 +2,30 @@ export type AppScreen = 'home' | 'atlas' | 'journal' | 'roam' | 'export';
 
 export type StampColor = 'vermilion' | 'indigo' | 'ochre' | 'pine';
 
+/** 沿街自由漫游方向：西→东 或 东→西 */
+export type RoamDirection = 'west_to_east' | 'east_to_west';
+
+/** 当前漫游模式：暂时取消推荐路线，统一沿街双向自由漫游 */
+export type RoamMode = 'free_street';
+
+/**
+ * 历史路线编号（保留类型兼容与历史手记反序列化，对外不再注入推荐路线/选线/成就）
+ * @deprecated 仅用于兼容历史 SQLite 数据与既有界面 props
+ */
+export type RouteId = 'R01' | 'R02';
+
+/** 东西双向自由漫游运行状态（仅包含 verified 十点） */
+export interface FreeRoamState {
+  mode: RoamMode;
+  direction: RoamDirection;
+  /** 按当前 direction 排序的 verified 10 点 ID 列表 */
+  orderedSpotIds: string[];
+  currentSpotId: string | null;
+  currentIndex: number;
+  canStepPrev: boolean;
+  canStepNext: boolean;
+}
+
 export type ExportTemplateId =
   | 'editorial_paper'
   | 'polaroid_collage'
@@ -49,7 +73,7 @@ export interface HutongSpot {
     | 'craft'
     | 'theater'
     | 'villa';
-  /** 有 OSM 依据的地点在示意图中的中心及尺寸，非实测入口 */
+  /** 有 OSM 依据的地点在示意图中的中心及尺寸，非实测入口；range_pending 严禁伪造坐标 */
   mapNode?: { x: number; y: number; side: 'north' | 'south'; width: number; height: number };
   /** 如有明确公开开放提示则显示，缺失则留空不渲染 */
   visitTip?: string;
@@ -58,6 +82,10 @@ export interface HutongSpot {
   aliasNames?: string[];
   factStatus?: 'verified' | 'partial' | 'conflict';
   coordStatus?: 'osm_node' | 'osm_centroid' | 'range_pending';
+  /** 是否具有真实 OSM 坐标（osm_node / osm_centroid），range_pending 必须为 false */
+  hasOsmCoords?: boolean;
+  /** verified 十点按西→东沿街顺序的 1-based 序号 */
+  streetOrder?: number;
   protectionTier?: string | null;
   architecture?: string | null;
   openingNote?: string;
@@ -68,8 +96,12 @@ export interface HutongSpot {
   isDisplaySpot?: boolean;
 }
 
+/**
+ * 历史推荐路线结构（保留类型兼容，当前对外不注入任何推荐路线、主题线、选线或成就）
+ * @deprecated 仅保留给尚未改造的界面/测试做类型兼容
+ */
 export interface HutongRoute {
-  id: 'R01' | 'R02';
+  id: RouteId;
   title: string;
   subtitle: string;
   badgeLabel: string;
@@ -88,7 +120,8 @@ export interface JournalEntry {
   id: string;
   title: string;
   body: string;
-  routeId: 'R01' | 'R02' | null;
+  /** 仅用于兼容与保留历史 SQLite 手记的 route_id；新建手记不再注入旧路线 */
+  routeId: RouteId | null;
   poiIds: string[];
   moodTags: string[];
   weatherTag: string;
