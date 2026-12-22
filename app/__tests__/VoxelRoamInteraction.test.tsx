@@ -427,7 +427,7 @@ describe('体素漫游最新交互上层契约', () => {
     );
     expect(boxNoneViews.length).toBeGreaterThanOrEqual(2);
 
-    // 验证左侧工具组与右侧窄竖排地点组位于同一对齐行，且仅附近出现右侧地点组
+    // 验证左侧工具组与右侧双层地点栏位于同一对齐行，且仅附近出现右侧地点组
     const midRow = tree.root.find(
       n => typeof n.type === 'string' && n.props?.testID === 'voxel-mid-hud-row',
     );
@@ -454,6 +454,16 @@ describe('体素漫游最新交互上层契约', () => {
     ) as ReactTestRenderer.ReactTestInstance[];
     expect(hostChildren[0].props.testID).toBe('voxel-tool-dock');
     expect(hostChildren[1].props.testID).toBe('voxel-nearby-card');
+    const card = midRow.find(
+      n => typeof n.type === 'string' && n.props?.testID === 'voxel-nearby-card',
+    );
+    const [title, actions] = card.children as ReactTestRenderer.ReactTestInstance[];
+    expect(title.findAllByType(Text).some(t => t.props.children === '45号院')).toBe(true);
+    expect(actions.props.style.flexDirection).toBe('row');
+    expect(actions.findAllByType(Text).map(label => label.props.children)).toEqual([
+      '介绍',
+      '播放讲解',
+    ]);
 
     act(() => {
       tree.root.findByProps({ accessibilityLabel: '打开图鉴' }).props.onPress();

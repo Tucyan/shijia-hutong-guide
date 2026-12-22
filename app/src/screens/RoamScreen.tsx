@@ -112,7 +112,7 @@ function formatCaptureMissReason(
   return CAPTURE_MISS_REASON_MAP[trimmed] ?? trimmed;
 }
 
-/** 窄竖排附近地点标题：避免门牌重复（如 45号 + 45号院 → 45号院，11号 + 11号 → 11号） */
+/** 附近地点标题：避免门牌重复（如 45号 + 45号院 → 45号院，11号 + 11号 → 11号） */
 function formatVoxelSpotTitle(spot: HutongSpot): string {
   const houseNumber = spot.houseNumber.trim();
   const shortLabel = spot.shortLabel.trim();
@@ -763,7 +763,7 @@ export function RoamScreen({
           ) : null}
         </View>
 
-        {/* 中部左右对齐悬浮 HUD：左侧工具（图鉴/手记/拍照），右侧窄竖排地点组（附近或点选时出现）；均避开摇杆/前进按钮且不挡手势 */}
+        {/* 中部左右对齐悬浮 HUD：左侧工具（图鉴/手记/拍照），右侧双层地点栏（附近或点选时出现）；均避开摇杆/前进按钮且不挡手势 */}
         <View
           pointerEvents="box-none"
           style={[
@@ -845,31 +845,35 @@ export function RoamScreen({
                     </Pressable>
                   ) : null}
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="查看介绍"
-                  onPress={() =>
-                    onOpenStory(voxelCardSpot, {
-                      fromVoxel: true,
-                      showAudioPlaceholder: true,
-                    })
-                  }
-                  style={({ pressed }) => [
-                    styles.voxelNearbyIntroBtn,
-                    pressed && styles.cardPressed,
-                  ]}>
-                  <Text style={styles.voxelNearbyIntroText}>介绍</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="播放讲解"
-                  onPress={handlePlayGuidePlaceholder}
-                  style={({ pressed }) => [
-                    styles.voxelAudioBtn,
-                    pressed && styles.cardPressed,
-                  ]}>
-                  <Text style={styles.voxelAudioBtnText}>播放讲解</Text>
-                </Pressable>
+                <View testID="voxel-nearby-actions" style={styles.nearbyActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="查看介绍"
+                    onPress={() =>
+                      onOpenStory(voxelCardSpot, {
+                        fromVoxel: true,
+                        showAudioPlaceholder: true,
+                      })
+                    }
+                    style={({ pressed }) => [
+                      styles.nearbyAction,
+                      styles.voxelNearbyIntroBtn,
+                      pressed && styles.cardPressed,
+                    ]}>
+                    <Text style={styles.voxelNearbyIntroText}>介绍</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="播放讲解"
+                    onPress={handlePlayGuidePlaceholder}
+                    style={({ pressed }) => [
+                      styles.nearbyAction,
+                      styles.voxelAudioBtn,
+                      pressed && styles.cardPressed,
+                    ]}>
+                    <Text style={styles.voxelAudioBtnText}>播放讲解</Text>
+                  </Pressable>
+                </View>
               </View>
             ) : null}
           </View>
@@ -1217,25 +1221,24 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   voxelNearbyGroup: {
-    width: 116,
-    gap: 8,
-    alignItems: 'stretch',
-  },
-  voxelNearbyHeader: {
-    minHeight: 50,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 15,
-    backgroundColor: 'rgba(255, 249, 238, 0.95)',
+    width: 148,
+    paddingHorizontal: 7,
+    paddingBottom: 7,
+    borderRadius: 16,
+    backgroundColor: COLORS.cream,
     borderWidth: 1.4,
     borderColor: COLORS.woodLight,
     borderBottomWidth: 3,
     borderBottomColor: COLORS.wood,
     ...SHADOWS.card,
+  },
+  voxelNearbyHeader: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 6,
   },
   voxelNearbyDot: {
     width: 8,
@@ -1258,45 +1261,35 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     paddingHorizontal: 1,
   },
-  voxelNearbyIntroBtn: {
-    minHeight: 50,
+  nearbyActions: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  nearbyAction: {
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 9,
-    paddingHorizontal: 10,
-    borderRadius: 15,
-    backgroundColor: 'rgba(255, 249, 238, 0.95)',
-    borderWidth: 1.4,
-    borderColor: COLORS.woodLight,
-    borderBottomWidth: 3,
-    borderBottomColor: COLORS.wood,
-    ...SHADOWS.card,
+    borderRadius: 10,
+  },
+  voxelNearbyIntroBtn: {
+    flex: 1,
+    backgroundColor: COLORS.slateRoof,
   },
   voxelNearbyIntroText: {
-    fontSize: 13.5,
+    fontSize: 13,
     fontWeight: '700',
-    color: COLORS.brick,
-    letterSpacing: 0.4,
+    color: COLORS.cream,
   },
   voxelAudioBtn: {
-    minHeight: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 9,
-    paddingHorizontal: 10,
-    borderRadius: 15,
-    backgroundColor: 'rgba(245, 237, 222, 0.95)',
-    borderWidth: 1.4,
+    flex: 1.4,
+    backgroundColor: COLORS.parchment,
+    borderWidth: 1,
     borderColor: COLORS.woodLight,
-    borderBottomWidth: 3,
-    borderBottomColor: '#C8B89A',
-    ...SHADOWS.card,
   },
   voxelAudioBtnText: {
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.slateRoof,
-    letterSpacing: 0.2,
   },
   voxelToolDock: {
     width: 52,
