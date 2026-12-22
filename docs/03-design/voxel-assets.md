@@ -1,6 +1,6 @@
 # 体素资产契约 · FUNC-VOXEL-01
 
-[ADR-004 推荐方案](../01-research/adr-004-voxel-assets.md)的工程附录。适用于后续开发，以下目录、数据和校验流程均为规划。现有[胡同秋色](../../experiments/voxel-hutong/index.html)仍为独立实验，未拆模、未绑定 POI、未集成 Android。
+[ADR-004 推荐方案](../01-research/adr-004-voxel-assets.md)的工程附录。*2026-12-22 现状更新*：当前 `app/` 已集成原生 `ShijiaVoxelWebViewManager.kt` + `app/src/native/VoxelView.tsx` + `app/android/app/src/main/assets/web3d/index.html`（离线包）与 `VoxelFallback2D` 等距 SVG 自动降级（拦截外网请求、8 秒超时/异常回退，点击经 `isVerifiedDisplayPoiId` 白名单校验核验 10 点）；但**安卓模拟器运行态帧率、触控与内存仍待实测验收**。现有[胡同秋色](../../experiments/voxel-hutong/index.html)仍为独立桌面实验页，不作安卓验收依据。
 
 ## 秋景与无汽车通行要求（已确认）
 

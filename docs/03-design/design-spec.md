@@ -1,7 +1,7 @@
 # 系统设计说明书（`DOC-02` · 预算 4 页 A4 · Day 1 交付物 3 & 4）
 
-> **状态**：设计基线稿（对应已确认的 **史家胡同 + 可部署上线的安卓移动 App：`React Native + TypeScript`（Offline-First）**，详见 [ADR-003](../01-research/adr-003-react-native-android.md)；**五页面架构、目标用户画像与录音文件语音方案**见 [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md)）。  
-> **提交规范**：对应指导书 `5.1` 第 2 项（2–4 页 A4：系统架构简图、数据库/数据结构、核心界面原型）。
+> **状态**：设计说明书（对应已确认的 **史家胡同 + 可部署上线的安卓移动 App：`React Native + TypeScript`（Offline-First）**；五页面架构、小游戏风 UI 及 2026-12-22 范围收敛见 [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md)）。  
+> **提交规范**：对应课程设计说明书要求（2–4 页 A4：系统架构简图、数据库/数据结构、核心界面原型）。
 
 ---
 
@@ -14,12 +14,12 @@ flowchart TB
         P1["1. 主页（俯视 2.5D 地图 + 轻 HUD）"]
         P2["2. 图鉴（POI 列表 + 拍照打卡印章）"]
         P3["3. 手记（图文记录 CRUD）"]
-        P4["4. 漫游中（体素 3D + 路线 + 录音播报）"]
+        P4["4. 漫游中（体素 3D + 路线 + 文字讲稿）"]
         P5["5. 手记导出页（模板 + 一键导出分享图）"]
-        SVC["能力层：本地录音播放 · WebView Three.js · 相机/相册 · ViewShot导出 · 系统分享"]
+        SVC["原生能力层 ShijiaNativePackage：SQLite · 媒体/导出/分享 · 离线体素 WebView"]
         REPO["DataRepository（抽象数据仓库：MVP 本地直读 / 上线期可切增量同步）"]
         DB["本地 SQLite（4 核心表 + 4 扩展表 = 8 张物理表）"]
-        FS["App 沙盒与随包资源（打卡照 / 手记图 / 导图缓存 / 本地 SVG / 录音文件）"]
+        FS["App 沙盒与随包资源（打卡照 / 手记图 / 导图缓存 / 离线 web3d / 本地 SVG）"]
     end
 
     subgraph Cloud["V1.x 正式上线期预留（MVP 不启用，零断网风险）"]
@@ -190,20 +190,19 @@ CREATE TABLE IF NOT EXISTS journal_media (
 CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 ```
 
-> **音频字段对齐提示（2026-12-22 · [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md)）**：下方 DDL 与当前已落盘的 `app/src/db/schema.sql` 保持一致，`audio_kind` 的 `CHECK` 枚举已支持 `'recorded_audio'`；因本次仅更新文档、未改 `app/` 代码，`DEFAULT` 仍保持 `'tts_script'`。后续编写 `seed.sql` 与接入录音文件时应统一显式写入 `'recorded_audio'`（或同步迁移 `DEFAULT` 值）。
+> **音频字段对齐提示（2026-12-22 晚）**：下方 DDL 与 `app/src/db/schema.sql` 保持一致。**本期不做录音播放**，界面不展示音频按钮；`seed.sql` 显式写入 `audio_kind = 'recorded_audio'`、`audio_path = NULL` 以兼容既有表结构，可读文字讲解稿保留在 `audio_script` 字段。
 
-### 核心 DataRepository 与服务契约（MVP 本地执行 · V1.x 可对接远程同步）
+### 核心 DataRepository 与服务契约（已编码 · 待安卓模拟器实测）
 
 | 服务 / 方法 | 职责与关联需求 | 参数化 / 容错规则 |
 |---|---|---|
 | `getHutongOverview()` | 读取胡同主信息、交通与礼仪（`FUNC-CORE-01`） | 失败时给出可读重试页 |
-| `listPois({ q, category, access, factStatus })` | 筛选与关键词搜索（`FUNC-CORE-02/04`） | 参数化 SQL `LIKE`，转义通配符防异常 |
+| `listPois({ q, category, access, includeUnverified })` | 筛选与关键词搜索（`FUNC-CORE-02/04`），默认仅返回 `verified` 10 点 | 参数化 SQL `LIKE`，转义通配符防异常 |
 | `getPoiDetail(id)` | 详情 + 关联路线上下站 + 打卡/收藏状态 | 无效 ID 返回友好空态 |
-| `listRoutes()` | 返回 R01/R02 及严格西→东有序站点（`FUNC-CORE-03`） | 包含微花园 `tip` 解说 |
-| `AudioGuideService.play(poi)` | 额外功能（非 P0 阻塞）：播放随包**录音文件** `audio_path`（`audio_kind='recorded_audio'`，`FUNC-AUDIO-01`） | 录音未就绪/解码或音频焦点失败时友好降级高亮文字讲稿 `audio_script`；**须真机实测** |
-| `StampService.recordPhotoStamp(...)` | 复制照片至沙盒、写 `stamp_records`、触发动效（`FUNC-STAMP-01`） | 图鉴格默认显示最新枚，保留历史 |
-| `JournalService.saveAndExport(...)` | 读写 `journal_entries/media` + `ViewShot` 在手记导出页一键生成 PNG（`FUNC-JOURNAL-01`） | 保存相册 + 调用 Android Share Sheet |
-| `VoxelBridge`（`postMessage`） | RN ↔ 离线 WebView Three.js 双向通信（`FUNC-VOXEL-01`） | `selectPoi` / `focusPoi` / `resetCamera` / `fallback2D` |
+| `listRoutes({ includeUnverified })` | 返回 R01/R02 及西→东有序站点（`FUNC-CORE-03`），默认仅返回 `verified` 站点 | 逐段距离/耗时未实测存 `NULL`，含微花园 `tip` |
+| `AudioGuideService` | **本期不做**（`FUNC-AUDIO-01` 已裁剪） | 无录音文件、界面无音频按钮，保留 `audio_script` 文字稿 |
+| `ShijiaMedia`（`capturePhoto` / `pickFromAlbum` / `exportCard`） | 复制照片至沙盒、写 `stamp_records`、卡片保存相册与系统分享（`FUNC-STAMP-01` / `FUNC-JOURNAL-01`） | 拒绝权限/取消返回空或提示不崩溃 |
+| `ShijiaVoxelWebView`（`postMessage`） | 离线加载 `file:///android_asset/web3d/index.html`（拦截外网返回 403） | 异常/8s 超时自动降级 `VoxelFallback2D`，白名单校验 10 点 |
 
 ---
 
@@ -240,7 +239,7 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 +-----------------------+  +-----------------------+  +-----------------------+
 
 +-----------------------+  +-----------------------+
-| 4. 漫游中（3D+音频）   |  | 5. 手记导出页          |
+| 4. 漫游中（3D+讲稿）   |  | 5. 手记导出页          |
 +-----------------------+  +-----------------------+
 | ← 主页 [示意沙盘·非复原]|  | ← 手记   导出分享图    |
 | [路线:R01/R02][2.5D]  |  | 模板:[报刊][拍立得]    |
@@ -248,8 +247,8 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 |  / 53/   / 24/  [北↑] |  | ┌───────────────────┐ |
 | +---+   +---+         |  | │ ISSUE 01 · 东城卷 │ |
 | [24号·史家胡同博物馆]  |  | │  [本地照片拼贴框]  │ |
-| [介绍] [▶ 录音播报]   |  | │  “海棠风吹旧砖瓦”  │ |
-| (无音频自动降级文字稿) |  | │  ━━ 迷你路线轨迹 ━ │ |
+| [介绍] [文字讲解稿]    |  | │  “海棠风吹旧砖瓦”  │ |
+| (本期不做录音播放)     |  | │  ━━ 迷你路线轨迹 ━ │ |
 | [上一站] [打卡] [下站] |  | └───────────────────┘ |
 +-----------------------+  | [复制文案] [一键导出] |
                            +-----------------------+
@@ -261,7 +260,8 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 
 ## 4. 关键视觉与交互规范
 
-1. **俯视简约地图投影与避让**：在 `lat0 = 39.917°N` 处按 `1°经度 ≈ 85,200 m`、`1°纬度 ≈ 111,030 m` 投影仅 **8 个有坐标点位**（`osm_node`/`osm_centroid`）；`55/53/51` 与 `24/22/20` 密集簇错层引线避让；7 个 `range_pending` 点位落入底部「区间索引条」，**绝不伪造坐标**。
-2. **体素 3D 沙盘协议与降级**：WebView 加载本地 `assets/web3d/index.html`；使用 `InstancedMesh` 控制渲染批次；`onError` 或 WebGL 不可用时发送 `fallback2D` 切换 **2.5D 等距矢量切片**。按 8 个 OSM 节点或面中心相对布设，3D 与降级视图常驻「示意沙盘 · 非测绘复原」。模型绑定、清单、桥接方向与 RN 独立兜底见[体素资产契约](voxel-assets.md)。
-3. **社交媒体传播模板规格**：输出宽度统一 `1080 px`（`3:4` = `1080×1440`、`1:1` = `1080×1080`、`9:16` = `1080×1920`），采用安全边距留白避免小红书/朋友圈裁切，预留底栏署名但不伪造网址/二维码。
-4. **电子印章与拍照合规**：印章以 `react-native-svg` 绘制（朱红/靛青/赭石/松墨四色），附时间戳与缩略图预览；点击拍照前弹窗提醒「勿对准住户正门与小学生拍摄」，所有照片仅存本地沙盒。
+1. **俯视简约地图投影与避让**：在 `lat0 = 39.917°N` 处按 `1°经度 ≈ 85,200 m`、`1°纬度 ≈ 111,030 m` 投影仅 **8 个有坐标点位**（`osm_node`/`osm_centroid`）；`55/53/51` 与 `24/22/20` 密集簇错层引线避让；保留 15 条 `HUTONG_SPOTS` 供底图参照，互动与图鉴仅限 `verified` 10 点（`DISPLAY_SPOTS`）。7 个 `range_pending` 点位在数据库中强制 `NULL`，不伪造坐标。
+2. **图鉴 10 个独立图标与纯色实拍占位**：`SpotEmblemIcon` 为 `P001/002/003/004/006/007/011/012/013/014` 各自绘制独立图标（书卷校门、广亮大门、松竹花木、红门铜铺首、戒欺书室、垂花门、声景沙盘、文创手作、舞台海棠、西洋山花楼）；实拍图位统一采用 `SpotPhotoPlaceholder` **无字纯色矩形**（点击支持 `1× / 1.5× / 2×` 放大预览）。
+3. **体素 3D 沙盘协议与降级**：`ShijiaVoxelWebView` 加载本地 `assets/web3d/index.html` 并拦截外网请求（403）；加载错误、WebGL 异常、渲染进程崩溃或 8 秒超时自动切换 **`VoxelFallback2D` 等距 SVG 切片**。两种视图均常驻「示意沙盘 · 非测绘复原」。
+4. **社交媒体传播模板规格**：输出宽度基于 RN 视图与 `react-native-svg` 绘制（含 `3:4` 京城报刊特刊 / 拍立得手账碎片 2 套模板），由原生 `ShijiaMedia.captureAndExportView` 保存相册或调用系统分享，预留底栏署名但不伪造网址/二维码。
+5. **电子印章与拍照合规**：印章以 `react-native-svg` 绘制（朱红/靛青/赭石/松墨四色），标注「App 原创电子纪念章 · 非馆方官方实体印章」；点击拍照前弹窗提醒「勿对准住户正门与小学生拍摄」，所有照片仅存本地沙盒。

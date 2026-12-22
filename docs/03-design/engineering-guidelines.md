@@ -16,10 +16,11 @@
 
 ## 3. 原生能力、隐私与降级规范
 
-- **语音播报（`FUNC-AUDIO-01` · 额外功能 P1/P2，[ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md)）**：非 P0 阻塞项，**计划改为采用随包本地录音文件（`audio_kind='recorded_audio'`，推荐 `.m4a` / `.mp3`）实现**，替代原系统 TTS 主方案；介绍弹层与漫游中页面默认保留可读文字讲稿（`audio_script`）。须控制音频体积与授权（`audio_credit`），且**必须在安卓真机实测**（重点核查打包路径/URI、音频解码格式、音频焦点与媒体音量）；未录制或播放失败时友好降级为高亮文字讲稿卡片。注：现有 `app/src/db/schema.sql` 已允许 `'recorded_audio'`，`DEFAULT` 仍为 `'tts_script'`，后续接入 `seed.sql` 时须显式写入 `'recorded_audio'` 并评估同步迁移 `DEFAULT`。
-- **体素资产（推荐）**：按 [ADR-004](../01-research/adr-004-voxel-assets.md) 和[资产契约](voxel-assets.md)分离源模型、场景与运行资源。构建前检查 ID、引用、数值和发布范围，构建后核对清单与离线依赖。禁止直接复制实验页作为产品入口。
-- **体素 3D Spike（`FUNC-VOXEL-01`）**：Day 2 严格限 **30 分钟**验证离线 WebView + Three.js 方案（帧率、触控、内存、无白屏）。不达标或 WebGL 报错时自动启用 **2.5D 等距体素矢量降级视图**，不得拖慢 P0 交付。
-- **拍照、相册与导出（`FUNC-STAMP-01` / `FUNC-JOURNAL-01`）**：按需动态申请 Android 相机与媒体权限（适配 Android 13+ 分区媒体权限），拒绝权限时引导至设置或相册兜底；拍照前展示活态社区与未成年人隐私提醒；照片复制入 App 私有沙盒，不自动联网上传。
+- **语音播报（`FUNC-AUDIO-01` · 本期已裁剪不做，[ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md) 2026-12-22 续记）**：当前无录音素材且无真机环境，本期**取消录音文件播放与界面音频按钮**，保留 `audio_script` 文字讲解稿可读；`seed.sql` 兼容保留 `audio_kind='recorded_audio'`、`audio_path=NULL`（`schema.sql` `DEFAULT` 仍为 `'tts_script'`，暂不改动）。
+- **图鉴数据集与实拍占位**：`app/src/data/hutongPreviewData.ts` 保留 15 条 `HUTONG_SPOTS` 供地图参照，并导出 `DISPLAY_SPOTS: HutongSpot[]` 与 `isDisplaySpot(id: string): boolean` 严格限定为调研表 `verified` 的 10 处点位（`P001/002/003/004/006/007/011/012/013/014`）；图鉴每点配备独立矢量图标（`SpotEmblemIcon`），实拍图位统一采用无字纯色矩形（`SpotPhotoPlaceholder`，点击放大预览）。
+- **体素资产与原生模块**：项目内原生能力通过 Kotlin 包 `ShijiaNativePackage` 提供（`ShijiaSqliteModule` / `ShijiaMediaModule` / `ShijiaVoxelWebViewManager`），零新增第三方 Maven/npm 原生依赖。`ShijiaVoxelWebView` 加载 `file:///android_asset/web3d/index.html` 并拦截外网请求（返回 403），加载失败/WebGL 异常/8 秒超时自动降级至 `VoxelFallback2D`。
+- **拍照、相册与导出（`FUNC-STAMP-01` / `FUNC-JOURNAL-01`）**：通过 `ShijiaMedia` 动态调用 `CAMERA` / `FileProvider` / `ACTION_GET_CONTENT` / `MediaStore` / `ClipboardManager` 实现拍照、相册选图、私有沙盒保存、复制文案与 `captureAndExportView` 保存/系统分享。拍照前展示活态社区与未成年人隐私提醒，照片仅存本地沙盒。
+- **安卓验证边界**：无真机，课程期安卓验证与演示**仅使用模拟器（AVD `Pixel_9a`）**；Web 预览仅用于 UI 调优，不能替代模拟器验收。
 - **UI 与无障碍**：**5 个核心页面（主页 / 图鉴 / 手记 / 漫游中 / 手记导出页）** 共用宣纸米白/青灰砖瓦/朱漆门红主题变量，状态同时用文字表达；检查常见竖屏（360×800~412×915）、空态、加载、错误重试与图片单次兜底。
 - **UI 浏览器预览（不侵入安卓工程）**：`app/` 提供独立 `vite.config.ts` / `index.html` / `src/main.web.tsx`（`react-native-web` + `vite` 仅放 `devDependencies`，不改动 `android/`、`metro.config.js`、`babel.config.js` 或 `index.js`），通过 `npm run web` 热更新预览共用 `src/` 组件与 `react-native-svg` 资产。**Web 预览仅用于调 UI/交互，不能替代安卓真机或 `Pixel_9a` 模拟器验收**（SQLite、相机、`view-shot`、录音播报 `FUNC-AUDIO-01`、WebGL 3D `IT-09` 均以安卓实测为准）。
 - **阶段检查**：未实施的扩展明确标明，按 [验收清单](../04-process/quality-gates.md) 留证，不以静态草图或降级演示代替运行态验收。

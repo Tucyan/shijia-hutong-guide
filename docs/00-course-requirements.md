@@ -1,10 +1,10 @@
 # 课程要求与全流程追溯矩阵
 
-**当前阶段：Day 2 进行中（五页面架构、用户画像与录音播报方案已确认 [ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md)；`app/` Bare RN `0.81.6` 工程、8 表 `schema.sql`、正式首页原型与 RN-Web 预览已初始化；待完成 `seed.sql`、`DataRepository`、录音文件资产及安卓真机/模拟器验收）。**
+**当前阶段：Day 2 进行中（五页面架构与范围已收敛 [ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md)：小游戏风 UI、图鉴与交互仅限 `verified` 10 点且每点配独立图标、实拍图位仅用纯色矩形占位、**本期不做录音**、**安卓仅用模拟器**；`app/` 原生 SQLite、媒体、离线体素 WebView、`seed.sql`、`DataRepository`、`AppDataProvider`、五页面与 6 份 Jest 测试文件均**已编码**，安卓模拟器运行、APK 打包与全量测试处于**待验**状态）。**
 
 - 选题：**史家胡同（`H01`）** 已确认（[ADR-001](01-research/adr-001-topic-and-stack.md)）；
-- 产品定位与技术栈：**面向部署上线的安卓移动 App · `React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步 API 预留）** 已确认（[ADR-003](01-research/adr-003-react-native-android.md)，替代 [ADR-002](01-research/adr-002-react-ts-node-sqlite.md)）；
-- 页面架构、用户画像与语音方案：**主页 / 图鉴 / 手记 / 漫游中 / 手记导出页**五页面；面向**对胡同感兴趣或可能对胡同感兴趣的人**（辅助游览 + 情绪价值 + 社交价值）；语音播报计划改为采用**录音文件**实现（[ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md)）。
+- 产品定位与技术栈：**面向部署上线的安卓移动 App · `React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步 API 预留，本期不扩张）** 已确认（[ADR-003](01-research/adr-003-react-native-android.md)，替代 [ADR-002](01-research/adr-002-react-ts-node-sqlite.md)）；
+- 页面架构、用户画像与当前裁剪：**主页 / 图鉴 / 手记 / 漫游中 / 手记导出页**五页面；面向**对胡同感兴趣或可能对胡同感兴趣的人**（辅助游览 + 情绪价值 + 社交价值）；**录音播报本期不做**（保留文字讲解稿与数据库字段，无音频按钮），无真机仅用模拟器（[ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md) 及其 2026-12-22 续记）。
 - 原始依据（已转录入库）：[指导书（五天集中实训 · 下午 13:00–16:45 版，9 页）](00-source/course-guide-5day-pm.md) 与 [成绩评定标准（1 页）](00-source/grading-criteria.md)。返回 [文档导航](README.md)。
 
 - **MUST** 表示课程要求；**SHOULD** 表示项目质量目标或建议做法；**COULD** 表示可选增强或候选方案。
@@ -30,23 +30,23 @@
 
 | 编号 | MUST 课程要求 | 五页面对应位置与目标 | 规划验证 | 状态 |
 |---|---|---|---|---|
-| `FUNC-CORE-01` | 展示胡同基本信息 | **主页**内轻 HUD「胡同概览」弹窗/折叠卡（区位、726m、起源、交通、24 号馆规则与礼仪） | Day 2 基础，`IT-01` | 未开始 |
-| `FUNC-CORE-02` | POI 列表与详情（≥8 个完整 POI；Day 4 ≥10 个） | **图鉴**承载完整 POI 列表与状态，**主页 / 图鉴 / 漫游中**点击院落弹出介绍与详情（15 候选已采集；Day 2–3 补齐 SVG 示意图） | `IT-02`、`ST-03` | 调研中（缺示意图） |
-| `FUNC-CORE-03` | 1–2 条完整游览路线，路线点关联 POI | **主页**俯视 2.5D 矢量地图 + **漫游中**页面承接 R01/R02 西→东单向路线（微花园走 `route_stops.tip`） | `IT-03`、`ST-02` | 调研中（逐段待测距） |
-| `FUNC-CORE-04` | 按名称搜索 POI | **主页 / 图鉴**轻量搜索入口与面板，参数化 SQLite `LIKE` 查询、空态与清空重置 | `IT-04`、`ST-01` | 未开始 |
+| `FUNC-CORE-01` | 展示胡同基本信息 | **主页**内轻 HUD「胡同概览」弹窗（区位、726m、起源、交通、24 号馆规则与礼仪） | Day 2 基础，`IT-01` | 已编码（待模拟器验） |
+| `FUNC-CORE-02` | POI 列表与详情（≥8 个完整 POI；Day 4 ≥10 个） | **图鉴**承载 `verified` 10 点（`P001/002/003/004/006/007/011/012/013/014`）及每点独立图标；**主页 / 图鉴 / 漫游中**点击弹出介绍与详情（保留 15 条 `HUTONG_SPOTS` 供地图参照）；实拍图位仅纯色矩形 | `IT-02`、`ST-03` | 已编码（待模拟器验；实拍缺） |
+| `FUNC-CORE-03` | 1–2 条完整游览路线，路线点关联 POI | **主页**俯视 2.5D 矢量地图 + **漫游中**页面承接 R01/R02 西→东路线（默认仅展示 `verified` 站点，微花园走 `route_stops.tip`；逐段距离/耗时无实测留 `NULL`） | `IT-03`、`ST-02` | 已编码（待模拟器验；路线未实测） |
+| `FUNC-CORE-04` | 按名称搜索 POI | **主页 / 图鉴**轻量搜索入口与面板，参数化 SQLite `LIKE` 查询（转义通配符），仅检索 `verified` 10 点、支持空态与清空 | `IT-04`、`ST-01` | 已编码（待模拟器验） |
 
 ### 2.2 基础交互与新增移动端特色模块
 
 | 编号 | 层级与要求 | 对应页面与关键标准 | 规划验证 | 状态 |
 |---|---|---|---|---|
-| `FUNC-UX-01` | MUST 界面间导航 | **5 个核心页面**（**主页 / 图鉴 / 手记 / 漫游中 / 手记导出页**）+ 页内弹层/模态（院落介绍、胡同概览、搜索、拍照确认、灯箱）往返流畅（替代原底部 5-Tab，见 [ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md)） | `IT-06` | 主页预览中（其余 4 页待建） |
-| `FUNC-UX-02` | MUST 图片查看 | 缩略图、详情全屏灯箱与 SVG 单次兜底、手记/打卡本地照片预览 | `IT-05a`、`IT-05b` | 未开始 |
-| `FUNC-UX-03` | MUST 文字内容展示 | 京味高对比度排版、开放与礼仪/隐私提醒；对外展示隐藏内部待核标签 | `IT-02` | 未开始 |
-| `FUNC-UX-04` | MUST 基本错误处理 | 权限拒绝降级、SQLite 异常恢复、3D WebGL 降级、音频缺失降级文字稿、空搜索/空手记态 | `IT-04`、`IT-05b`、`ST-04a/b/c` | 未开始 |
-| `FUNC-AUDIO-01` | COULD/额外功能（P1/P2） | 语音播报（**计划改为采用录音文件 `recorded_audio` 实现**，替代原 Android 系统 TTS 主方案；保留 `audio_script` 文字讲解稿作字幕/兜底；非 P0 阻塞，须真机实测编码/路径/音频焦点） | `IT-08`（真机必测）、`ST-04a` | 规划中（音频未录制） |
-| `FUNC-VOXEL-01` | P1 体素胡同 3D 游览 | **漫游中**页离线 WebView + Three.js 轻量化廊道（按 8 个 OSM 节点或面中心相对落位，标「示意沙盘 · 非测绘复原」；支持 2.5D 降级） | [资产契约](03-design/voxel-assets.md)、Day 2 Spike、`IT-09` | [全街离线预览](../DELIVERY_REPORT.md)已完成桌面抽测，App 未集成 |
-| `FUNC-JOURNAL-01` | P1 漫游手记与模板一键导出 | **手记**页图文记录 CRUD + **手记导出页** 2 套社交模板率先落地（报刊特刊/拍立得 `3:4`）+ 复制文案 + 一键 ViewShot 导出可分享图片 | `ST-06` | 未开始 |
-| `FUNC-STAMP-01` | P1 电子拍照打卡图鉴 | **图鉴**页原创矢量印章（标「非官方实体章」）+ 拍照/相册打卡 + 隐私提示 + 动效入库 + 长图导出 | `ST-07` | 未开始 |
+| `FUNC-UX-01` | MUST 界面间导航 | **5 个核心页面**（**主页 / 图鉴 / 手记 / 漫游中 / 手记导出页**）+ 页内弹层/模态往返及 Android 返回键处理（替代原底部 5-Tab，见 [ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md)） | `IT-06` | 已编码（待模拟器验） |
+| `FUNC-UX-02` | MUST 图片查看 | 图鉴实拍图位采用**纯色矩形占位**（点击可 `1×/1.5×/2×` 放大预览），10 点独立矢量图标；手记/打卡支持本地照片预览（拍照/相册沙盒副本） | `IT-05a`、`IT-05b` | 已编码（待模拟器验；实拍待补） |
+| `FUNC-UX-03` | MUST 文字内容展示 | 轻治愈小游戏风、京味宣纸高对比度排版、开放与礼仪/隐私提醒；对外展示隐藏内部待核标签，争议条目底注免责声明 | `IT-02` | 已编码（待模拟器验） |
+| `FUNC-UX-04` | MUST 基本错误处理 | `AppDataProvider` 初始化失败重试、权限拒绝降级、SQLite 异常恢复、3D WebView 异常/8s 超时自动降级 2.5D、空搜索/空手记态、`VoxelErrorBoundary` | `IT-04`、`IT-05b`、`ST-04a/b/c` | 已编码（待模拟器验） |
+| `FUNC-AUDIO-01` | COULD/额外功能（P1/P2） | 语音播报（原计划录音文件实现）：**本期不做录音**（无录音素材、无真机测试条件），界面已移除音频播放按钮；`seed.sql` 保留 `audio_kind='recorded_audio'`、`audio_path=NULL`，保留 `audio_script` 文字讲解稿可读 | `IT-08`（不适用/延后） | **已裁剪（本期不做，文字稿保留）** |
+| `FUNC-VOXEL-01` | P1 体素胡同 3D 游览 | **漫游中**页离线 `ShijiaVoxelWebView`（`assets/web3d/index.html`）+ 外网拦截（`403`）+ `VoxelFallback2D` 等距 SVG 降级；标「示意沙盘 · 非测绘复原」，白名单校验 `verified` 10 点 | [资产契约](03-design/voxel-assets.md)、`IT-09` | 已编码（桌面有抽测；模拟器待验） |
+| `FUNC-JOURNAL-01` | P1 漫游手记与模板一键导出 | **手记**页图文记录 CRUD（SQLite 持久化 + 拍照/相册选图 + 贴纸）+ **手记导出页** 2 套社交模板（报刊特刊/拍立得 `3:4`）+ 复制文案 + `ShijiaMedia.captureAndExportView` 保存相册/系统分享 | `ST-06` | 已编码（待模拟器验） |
+| `FUNC-STAMP-01` | P1 电子拍照打卡图鉴 | **图鉴**页仅展示核验 10 点独立图标与原创矢量印章（标「App 原创 · 非官方实体章」）+ 拍照/相册打卡（`ShijiaMedia`）+ 隐私提示 + 长图导出 | `ST-07` | 已编码（待模拟器验） |
 
 ### 2.3 扩展功能（指导书 `4.3` 对应处置）
 
@@ -66,10 +66,10 @@
 | 天数 | 阶段与交付要求 | 依据或规划路径 | 状态 |
 |---|---|---|---|
 | **Day 1** | 调研摘要、初版 4 类用户画像（已归档）、ADR-003/004、优先级、8 表架构、5 屏低保真线框及 PNG 导出、任务分配 | [调研](01-research/README.md)、[计划](02-plan/project-plan.md)、[设计](03-design/design-spec.md)、[五屏线框 HTML（归档）](03-design/archive/day1-prototype.html)、[线框 PNG（归档）](03-design/archive/day1-prototype-wireframe.png)、[Day 1 日报](04-process/daily-reports/day1.md) | 已收口 |
-| **Day 2** | 配置 Android SDK/镜像、RN 工程骨架、8 表 `schema.sql` 校验、正式首页与 SVG 资产、RN-Web 预览、体素全街离线预览、[ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md) 五页面/画像/录音方案确立；待跑 `Pixel_9a`、`seed.sql` 与 30min 3D/音频 Spike | `app/`（已初始化）、[正式资产清单](03-design/formal-home-assets.md)、[全街体素预览](../DELIVERY_REPORT.md) | 实施中 |
-| **Day 3** | 完整 POI 介绍详情（≥8）+ 录音文件播报（视素材与真机实测）、主页/漫游中路线与搜索、轻量化 3D（或 2.5D 降级）、图鉴页骨架、集成测试报告 | [集成测试模板](04-process/tests/integration-test-day3.md) | 未开始 |
-| **Day 4** | POI ≥10、图鉴拍照打卡+导出、手记工具+手记导出页（2 套潮流模板一键导出分享）、APK 打包验证、用户手册、系统测试报告 | APK（不入 Git）、`DOC-03`、[系统测试模板](04-process/tests/system-test-day4.md) | 未开始 |
-| **Day 5** | 完整源码、≤10 页 A4 正式文档包、8–10 页答辩 PPT、项目总结报告 | 全仓、`docs/06-summary-defense/` | 未开始 |
+| **Day 2** | `app/` RN `0.81.6` 工程、8 表 `schema.sql`/`seed.sql`/`DataRepository`、原生 SQLite/媒体/离线体素 WebView 模块、`AppDataProvider`、五页面小游戏风 UI（10 点图鉴+独立图标+纯色矩形实拍占位）、离线 HTML 幻灯片与 ≤10 页可打印文档包、6 个 Jest 测试文件；待在安卓模拟器（`Pixel_9a`）运行验证并补齐 APK 构建 | `app/`（已编码）、[正式资产清单](03-design/formal-home-assets.md)、[离线幻灯片](06-summary-defense/defense-slides.html)、[正式文档包](06-summary-defense/formal-doc-pack.html) | 实施中（已编码待模拟器验） |
+| **Day 3** | 安卓模拟器跑通 `IT-01~IT-09`（`IT-08` 录音不做，标记不适用）、核验 10 个 `verified` 点位展示与 2.5D/3D 切换、修复问题并填集成测试报告 | [集成测试报告模板](04-process/tests/integration-test-day3.md) | 待执行 |
+| **Day 4** | 安卓模拟器完成 `ST-01~ST-07` 系统测试（飞行模式、权限拒绝、持久化、导出与分享）、APK 打包记录、用户手册定稿 | APK（不入 Git）、`DOC-03`、[系统测试报告模板](04-process/tests/system-test-day4.md) | 待执行 |
+| **Day 5** | 最终源码、≤10 页 A4 正式文档包导出核页、9 页离线答辩幻灯片彩排、项目总结回填与正式答辩（`14:30–15:30`） | 全仓、`docs/06-summary-defense/` | 模板/离线 HTML 已备，待实测回填 |
 
 ## 4. 正式文档与页数预算（指导书第 5 节）
 

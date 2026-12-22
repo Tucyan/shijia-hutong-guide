@@ -1,10 +1,10 @@
 # 北京胡同旅游导览 · 文档导航
 
-**当前阶段：Day 2 进行中（五页面架构、目标用户画像与录音文件语音方案已确认 [ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md)；`app/` RN 工程、8 表 `schema.sql`、6 项正式 SVG 资产与 RN-Web 预览已落地；全街体素已完成桌面抽测；待接入 SQLite `seed.sql`、录音资产及安卓真机/模拟器实测）。**
+**当前阶段：Day 2 进行中（五页面架构与范围已定型 [ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md)：小游戏风 UI、图鉴与交互仅限已核验 10 点且各配独立图标、实拍图位仅用纯色矩形、本期不做录音、安卓仅用模拟器。`app/` 已编码 8 表 `schema.sql`/`seed.sql`/`DataRepository`、原生 SQLite/媒体/体素 WebView 模块、五页面及 `AppDataProvider`；安卓模拟器联调、APK 打包与全量测试待验）。**
 
 - **已确认选题**：北京市东城区 · **史家胡同（`H01`）**（[ADR-001](01-research/adr-001-topic-and-stack.md)）
-- **已确认定位与技术栈**：面向部署上线的安卓移动 App · **`React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步预留）**（[ADR-003](01-research/adr-003-react-native-android.md)，替代 [ADR-002](01-research/adr-002-react-ts-node-sqlite.md)）
-- **已确认页面、画像与语音方案**：**主页 / 图鉴 / 手记 / 漫游中 / 手记导出页**五页面；面向**对胡同感兴趣或可能对胡同感兴趣的人**（辅助游览 + 情绪价值 + 社交价值）；语音播报计划改为采用**录音文件**实现（[ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md)）
+- **已确认定位与技术栈**：面向部署上线的安卓移动 App · **`React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步预留，本期不扩张）**（[ADR-003](01-research/adr-003-react-native-android.md)，替代 [ADR-002](01-research/adr-002-react-ts-node-sqlite.md)）
+- **已确认页面、画像与范围**：**主页 / 图鉴 / 手记 / 漫游中 / 手记导出页**五页面；面向**对胡同感兴趣或可能对胡同感兴趣的人**（辅助游览 + 情绪价值 + 社交价值）；**录音本期不做**（仅保留文字讲解稿，界面无音频按钮），图鉴仅展示核验 10 点，实拍仅用纯色矩形占位，安卓仅模拟器（[ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md) 及其 2026-12-22 续记）
 - **实训排期**：每日下午 **`13:00–16:45`**（Day 5 `14:30–15:30` 正式答辩）
 
 | 要做的事 | 文档入口 |
@@ -24,6 +24,6 @@
 | 查阅每日站会记录（`13:00`） | [Day 1](04-process/standups/day1.md) · [Day 2](04-process/standups/day2.md) · [Day 3](04-process/standups/day3.md) · [Day 4](04-process/standups/day4.md) · [Day 5](04-process/standups/day5.md) |
 | 查阅每日进度报告（`16:45` 前） | [Day 1](04-process/daily-reports/day1.md) · [Day 2](04-process/daily-reports/day2.md) · [Day 3](04-process/daily-reports/day3.md) · [Day 4](04-process/daily-reports/day4.md) · [Day 5](04-process/daily-reports/day5.md) |
 | 评估风险、审查、Bug 与测试 | [风险预案](04-process/risk-and-contingency.md) · [问题台账](04-process/bugs.md) · [审查记录](04-process/reviews/README.md) · [Day 3 集成测试](04-process/tests/integration-test-day3.md) · [Day 4 系统测试](04-process/tests/system-test-day4.md) · [会话记录](04-process/session-logs/README.md) |
-| 查阅用户手册与答辩总结 | [用户手册 (DOC-03)](05-manual/user-manual.md) · [项目总结 (DOC-04)](06-summary-defense/project-summary.md) · [PPT 大纲与演示脚本](06-summary-defense/defense-outline-and-script.md) |
+| 查阅用户手册、正式文档包与答辩幻灯片 | [用户手册 (DOC-03)](05-manual/user-manual.md) · [项目总结 (DOC-04)](06-summary-defense/project-summary.md) · [PPT 大纲与演示脚本](06-summary-defense/defense-outline-and-script.md) · [正式文档包（≤10页 A4 可打印 HTML）](06-summary-defense/formal-doc-pack.html) · [答辩幻灯片（离线 HTML）](06-summary-defense/defense-slides.html) |
 
 > 正式提交包 `DOC-01`~`DOC-04` 合计预算 **10 页 A4**（上限 10 页）；`docs/00-source/`、`docs/01-research/` 与 `docs/04-process/` 为依据与内部追溯档案。

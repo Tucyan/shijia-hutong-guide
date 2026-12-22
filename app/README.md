@@ -1,97 +1,55 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# 《史家胡同 · 漫游志》React Native 客户端（`app/`）
 
-# Getting Started
+> **当前状态（2026-12-22）**：核心代码、原生 Kotlin 模块、8 表 SQLite 种子数据与五页面界面均**已编码**，待在安卓模拟器（`Pixel_9a`）完成运行、离线、导出与 APK 构建实测。课程阶段**无真机、无随包录音文件**，云端同步等上线期能力本期不扩张。
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## 1. 产品范围与设计要点
 
-## Step 1: Start Metro
+- **目标平台**：`React Native 0.81.6` + `TypeScript`（Android 优先，Offline-First 本地 SQLite）。
+- **视觉风格**：轻治愈**小游戏风**（宣纸米白、瓦青、朱漆红、秋金与胡桃描边）。
+- **五个核心页面**：
+  1. **主页**（`src/screens/FormalHomeScreen.tsx`）：全屏俯视 2.5D 建筑矢量地图（保留 15 条 `HUTONG_SPOTS` 供底图参照）、胡同概览、搜索、路线切换与「进入漫游」入口。
+  2. **图鉴**（`src/screens/AtlasScreen.tsx`）：仅展示调研表 `fact_status='verified'` 的 **10 处点位**（`P001/002/003/004/006/007/011/012/013/014`），每个点位配备独立矢量图标（`SpotEmblemIcon`）；实拍图位采用**无字纯色矩形占位**（`SpotPhotoPlaceholder`，点击可 `1×/1.5×/2×` 放大预览），支持拍照/相册电子打卡（标「App 原创 · 非官方实体章」）与长图导出。
+  3. **手记**（`src/screens/JournalScreen.tsx`）：图文手记增删改查、关联已核验点位与路线、心情标签、贴纸与本地照片预览。
+  4. **漫游中**（`src/screens/RoamScreen.tsx`）：离线体素 3D 沙盘（`VoxelView`，常驻「示意沙盘 · 非测绘复原」，异常或超时自动降级至 `VoxelFallback2D`）、西→东路线引导与可读文字讲解稿（**本期不做录音播放**，界面不展示音频按钮）。
+  5. **手记导出页**（`src/screens/JournalExportScreen.tsx`）：2 套 `3:4` 社交传播模板（「京城报刊特刊」「拍立得手账碎片」）、一键复制文案、保存相册与调用安卓系统分享面板。
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## 2. 目录结构
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+- `src/data/hutongPreviewData.ts`：保留 15 条 `HUTONG_SPOTS` 供地图参照；导出 `DISPLAY_SPOTS: HutongSpot[]` 与 `isDisplaySpot(id: string): boolean` 过滤出已核验的 10 点，路线逐段距离/耗时未实测留空。
+- `src/db/`：`schema.sql`（8 张物理表）、`seed.sql`（幂等非破坏式导入，7 处 `range_pending` 坐标为 `NULL`，`audio_path` 为 `NULL`）、`repository.ts`（`DataRepository` 参数化查询与事务保护）。
+- `src/native/` + `android/.../ShijiaNativePackage.kt`：零新增第三方原生依赖的 Kotlin 封装——
+  - `ShijiaSqliteModule.kt`：真实本地 `SQLiteDatabase`（`PRAGMA foreign_keys = ON`）
+  - `ShijiaMediaModule.kt`：拍照、相册选图、私有沙盒、`ClipboardManager`、`captureAndExportView` 保存/分享
+  - `ShijiaVoxelWebViewManager.kt`：离线 `file:///android_asset/web3d/index.html`（拦截外网请求返回 403）与 `VoxelFallback2D` 降级
+  - `.web.ts` / `.web.tsx`：Web 浏览器预览回退实现，不侵入 Android 工程。
+- `src/integration/`：`AppDataProvider` 与数据/媒体适配器，统一管理初始化重试、持久化与 10 点白名单过滤。
+- `__tests__/`：包含 `App.test.tsx`、`AppIntegration.test.tsx`、`DataLayer.test.ts`、`GuideDisplayAndUI.test.tsx`、`Journal.test.tsx`、`MapFrontages.test.ts` 共 6 份 Jest 测试文件。
+
+## 3. 常用命令
 
 ```sh
-# Using npm
+# 安装依赖
+npm install
+
+# 桌面浏览器 UI 预览（仅调样式/交互，不替代安卓模拟器验收）
+npm run web
+
+# 网页端类型检查与构建
+npm run typecheck:web
+npm run build:web
+
+# 启动 Metro 与安卓模拟器（仅使用 AVD Pixel_9a，无真机）
 npm start
-
-# OR using Yarn
-yarn start
-```
-
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
 npm run android
 
-# OR using Yarn
-yarn android
+# 单元测试与代码检查
+npm test
+npm run lint
 ```
 
-### iOS
+## 4. 已知边界与待验证项
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+- **已编码、待模拟器验收**：安卓模拟器（`Pixel_9a`）冷启动、飞行模式全离线运行、SQLite 跨重启持久化、相机/相册权限拒绝降级、导出图片与系统分享、`VoxelView` 渲染帧率与降级切换、APK 打包与体积记录。
+- **本期不做 / 暂缺**：随包录音文件与音频播放按钮、授权实拍照片（统一以纯色矩形占位）、路线逐段步行距离与耗时实测、云端内容同步与第三方社交 SDK。
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+更多项目说明与设计文档见仓库根 [docs/README.md](../docs/README.md) 与 [src/native/README.md](src/native/README.md)。
