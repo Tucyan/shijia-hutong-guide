@@ -14,7 +14,7 @@ import {
   useOptionalAppData,
 } from './GamePrimitives';
 import { CameraIcon, SearchIcon, SpotEmblemIcon } from './icons/HutongIcons';
-import { getMapPlacementForSpot } from './icons/MapArtwork';
+import { PaperHintGlyph, getMapPlacementForSpot } from './icons/MapArtwork';
 import {
   DISPLAY_SPOTS,
   EAST_PENDING_NOTE,
@@ -127,6 +127,13 @@ export function HutongOverviewModal({
               漫游说明（共 {displaySpots.length} 处已核验院落）
             </Text>
             <View style={styles.noteBox}>
+              <View style={styles.noteIconWrap}>
+                <PaperHintGlyph
+                  variant="east"
+                  size={15}
+                  color={COLORS.slateRoof}
+                />
+              </View>
               <Text style={styles.noteText}>
                 由西口（东四南大街）向东沿街自由漫游，展示 {displaySpots.length}{' '}
                 处已核验院落。{EAST_PENDING_NOTE}，不提供推荐路线、换向倒退或循环。
@@ -135,6 +142,13 @@ export function HutongOverviewModal({
 
             <Text style={styles.subHead}>24 号博物馆开放提示</Text>
             <View style={styles.noteBox}>
+              <View style={styles.noteIconWrap}>
+                <PaperHintGlyph
+                  variant="tip"
+                  size={15}
+                  color={COLORS.slateRoof}
+                />
+              </View>
               <Text style={styles.noteText}>{HUTONG_OVERVIEW.museumRule}</Text>
             </View>
 
@@ -410,6 +424,13 @@ export function CheckinPrivacyModal({
           </View>
 
           <View style={styles.noteBox}>
+            <View style={styles.noteIconWrap}>
+              <PaperHintGlyph
+                variant="privacy"
+                size={15}
+                color={COLORS.slateRoof}
+              />
+            </View>
             <Text style={styles.noteText}>{PHOTO_PRIVACY_TIP}</Text>
           </View>
 
@@ -523,15 +544,19 @@ const styles = StyleSheet.create({
     color: COLORS.walnut,
   },
   noteBox: {
-    backgroundColor: COLORS.paperWarm,
-    borderLeftWidth: 3.5,
-    borderLeftColor: COLORS.slateRoof,
-    borderRadius: 8,
-    padding: 10,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: 2,
+    paddingVertical: 4,
+  },
+  noteIconWrap: {
+    marginTop: 2,
   },
   noteText: {
-    fontSize: 12,
-    lineHeight: 19,
+    flex: 1,
+    fontSize: 12.2,
+    lineHeight: 19.5,
     color: COLORS.brick,
   },
   searchBar: {

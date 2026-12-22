@@ -27,6 +27,7 @@ import {
   SpotEmblemIcon,
   StarIcon,
 } from '../components/icons/HutongIcons';
+import { PaperHintGlyph } from '../components/icons/MapArtwork';
 import { SpotPhotoPlaceholder } from '../components/SpotPhotoPlaceholder';
 import {
   DISCLAIMER_TEXT,
@@ -460,8 +461,17 @@ export function AtlasScreen({
 
                 {activeSpot.visitTip ? (
                   <View style={styles.tipBox}>
-                    <Text style={styles.tipHead}>参观提示</Text>
-                    <Text style={styles.tipText}>{activeSpot.visitTip}</Text>
+                    <View style={styles.tipIconWrap}>
+                      <PaperHintGlyph
+                        variant="tip"
+                        size={15}
+                        color={COLORS.slateRoof}
+                      />
+                    </View>
+                    <View style={styles.tipBody}>
+                      <Text style={styles.tipHead}>参观提示</Text>
+                      <Text style={styles.tipText}>{activeSpot.visitTip}</Text>
+                    </View>
                   </View>
                 ) : null}
 
@@ -524,7 +534,16 @@ export function AtlasScreen({
                   </SoftPopIn>
                 ) : null}
 
-                <Text style={styles.privacyHint}>{PHOTO_PRIVACY_TIP}</Text>
+                <View style={styles.privacyRow}>
+                  <View style={styles.privacyIconWrap}>
+                    <PaperHintGlyph
+                      variant="privacy"
+                      size={14}
+                      color={COLORS.muted}
+                    />
+                  </View>
+                  <Text style={styles.privacyHint}>{PHOTO_PRIVACY_TIP}</Text>
+                </View>
 
                 <View style={styles.spotSheetBtns}>
                   <GameButton
@@ -982,22 +1001,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   tipBox: {
-    backgroundColor: COLORS.paperWarm,
-    borderLeftWidth: 3.5,
-    borderLeftColor: COLORS.slateRoof,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: 2,
+    paddingVertical: 4,
+  },
+  tipIconWrap: {
+    marginTop: 2,
+  },
+  tipBody: {
+    flex: 1,
     gap: 2,
   },
   tipHead: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '700',
     color: COLORS.slateRoof,
   },
   tipText: {
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 12.2,
+    lineHeight: 19,
     color: COLORS.brick,
   },
   storyToggleBtn: {
@@ -1085,9 +1109,20 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: COLORS.line,
   },
+  privacyRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 7,
+    paddingHorizontal: 2,
+    paddingVertical: 2,
+  },
+  privacyIconWrap: {
+    marginTop: 1.5,
+  },
   privacyHint: {
-    fontSize: 11,
-    lineHeight: 16,
+    flex: 1,
+    fontSize: 11.2,
+    lineHeight: 17,
     color: COLORS.muted,
   },
   spotSheetBtns: {

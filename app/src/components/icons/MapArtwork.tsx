@@ -240,6 +240,100 @@ const fills: Partial<Record<HutongSpot['motif'], string>> = {
   museum: '#FFF5DB',
 };
 
+export function PaperHintGlyph({
+  variant = 'tip',
+  size = 15,
+  color = COLORS.slateRoof,
+}: {
+  variant?: 'tip' | 'notice' | 'privacy' | 'east';
+  size?: number;
+  color?: string;
+}) {
+  if (variant === 'east') {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+        <Circle cx={3} cy={8} r={1.6} fill={color} fillOpacity={0.22} stroke={color} strokeWidth={1.2} />
+        <Line x1={4.8} y1={8} x2={13} y2={8} stroke={color} strokeWidth={1.35} strokeLinecap="round" />
+        <Path
+          d="M10.1 5.1L13.1 8L10.1 10.9"
+          stroke={color}
+          strokeWidth={1.35}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
+    );
+  }
+  if (variant === 'privacy') {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+        <Path
+          d="M8 1.9L12.8 3.6V7.5C12.8 10.6 10.8 12.9 8 14.1C5.2 12.9 3.2 10.6 3.2 7.5V3.6L8 1.9Z"
+          fill={color}
+          fillOpacity={0.08}
+          stroke={color}
+          strokeWidth={1.25}
+          strokeLinejoin="round"
+        />
+        <Path
+          d="M5.7 8.1L7.3 9.7L10.4 6.4"
+          stroke={color}
+          strokeWidth={1.3}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
+    );
+  }
+  if (variant === 'notice') {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+        <Circle
+          cx={8}
+          cy={8}
+          r={6.1}
+          fill={color}
+          fillOpacity={0.08}
+          stroke={color}
+          strokeWidth={1.25}
+        />
+        <Path
+          d="M10.5 5.5L8.9 8.9L5.5 10.5L7.1 7.1L10.5 5.5Z"
+          fill={color}
+          fillOpacity={0.28}
+          stroke={color}
+          strokeWidth={1.05}
+          strokeLinejoin="round"
+        />
+        <Circle cx={8} cy={8} r={0.8} fill={color} />
+      </Svg>
+    );
+  }
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <Circle
+        cx={8}
+        cy={8}
+        r={6.1}
+        fill={color}
+        fillOpacity={0.08}
+        stroke={color}
+        strokeWidth={1.25}
+      />
+      <Circle cx={8} cy={5.1} r={0.95} fill={color} />
+      <Line
+        x1={8}
+        y1={7.4}
+        x2={8}
+        y2={11.1}
+        stroke={color}
+        strokeWidth={1.45}
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
 export function Landmark({
   spot,
   nodeOverride,
@@ -285,15 +379,19 @@ export function Landmark({
     ? '#7B8F9A'
     : '#B6C5BB';
   const a11yLabel = `${houseNumber} ${spot.name}${isSchematic ? '（相对位置示意）' : ''}${stamped ? '，已打卡' : ''}`;
+  // Web 端 react-native-web 会把 role/accessibilityRole="button" 的 SVG <g> 替换成 HTML <button>，导致 SVG 子节点不可见
   const a11yProps: Record<string, string> =
     Platform.OS === 'web'
-      ? { role: 'button', 'aria-label': a11yLabel }
+      ? { 'aria-label': a11yLabel }
       : { accessibilityRole: 'button', accessibilityLabel: a11yLabel };
+  const webInteractiveStyle =
+    Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : undefined;
 
   return (
     <G
       transform={`translate(${node.x - w / 2} ${node.y - h / 2})`}
       {...a11yProps}
+      style={webInteractiveStyle}
       onPress={() => onSelect(spot.id)}
     >
       <Rect x={1} y={2.5} width={w} height={h} rx={8} fill="#DCE2DA" />

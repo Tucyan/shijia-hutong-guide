@@ -28,6 +28,7 @@ import {
   useOptionalAppData,
 } from '../components/GamePrimitives';
 import { BackArrowIcon } from '../components/icons/HutongIcons';
+import { PaperHintGlyph } from '../components/icons/MapArtwork';
 import { VoxelErrorBoundary } from '../components/VoxelErrorBoundary';
 import {
   DISPLAY_SPOTS,
@@ -367,7 +368,16 @@ export function RoamScreen({
             accessibilityLabel={`西向东漫游进度 ${Math.max(1, currentIdx + 1)}/${totalStops}`}
           />
 
-          <Text style={styles.directionNote}>{EAST_PENDING_NOTE}</Text>
+          <View style={styles.directionNoteRow}>
+            <View style={styles.directionIconWrap}>
+              <PaperHintGlyph
+                variant="east"
+                size={14}
+                color={COLORS.slateRoof}
+              />
+            </View>
+            <Text style={styles.directionNote}>{EAST_PENDING_NOTE}</Text>
+          </View>
 
           {/* 严格西 → 东站点条：已走过站不可回退，前方站点可向东前进 */}
           <ScrollView
@@ -417,6 +427,13 @@ export function RoamScreen({
 
         {isAtEastEnd ? (
           <View style={styles.fallbackNotice}>
+            <View style={styles.noticeIconWrap}>
+              <PaperHintGlyph
+                variant="notice"
+                size={15}
+                color={COLORS.ochre}
+              />
+            </View>
             <Text style={styles.fallbackNoticeText}>
               已到达当前已核验东端（11号）。东段资料不全，待后续补充，暂不支持换向、倒退或循环。
             </Text>
@@ -425,6 +442,13 @@ export function RoamScreen({
 
         {voxelFallbackMsg ? (
           <View style={styles.fallbackNotice}>
+            <View style={styles.noticeIconWrap}>
+              <PaperHintGlyph
+                variant="notice"
+                size={15}
+                color={COLORS.ochre}
+              />
+            </View>
             <Text style={styles.fallbackNoticeText}>{voxelFallbackMsg}</Text>
           </View>
         ) : null}
@@ -507,12 +531,30 @@ export function RoamScreen({
 
             {selectedSpot.visitTip ? (
               <View style={styles.tipBox}>
-                <Text style={styles.tipHead}>参观提示</Text>
-                <Text style={styles.tipText}>{selectedSpot.visitTip}</Text>
+                <View style={styles.noticeIconWrap}>
+                  <PaperHintGlyph
+                    variant="tip"
+                    size={15}
+                    color={COLORS.slateRoof}
+                  />
+                </View>
+                <View style={styles.tipBody}>
+                  <Text style={styles.tipHead}>参观提示</Text>
+                  <Text style={styles.tipText}>{selectedSpot.visitTip}</Text>
+                </View>
               </View>
             ) : null}
 
-            <Text style={styles.privacyText}>{PHOTO_PRIVACY_TIP}</Text>
+            <View style={styles.privacyRow}>
+              <View style={styles.privacyIconWrap}>
+                <PaperHintGlyph
+                  variant="privacy"
+                  size={14}
+                  color={COLORS.muted}
+                />
+              </View>
+              <Text style={styles.privacyText}>{PHOTO_PRIVACY_TIP}</Text>
+            </View>
 
             <View style={[styles.actionRow, narrow && styles.actionRowNarrow]}>
               <GameButton
@@ -757,8 +799,19 @@ const styles = StyleSheet.create({
   stopPillTextActive: {
     color: COLORS.cream,
   },
+  directionNoteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 1,
+  },
+  directionIconWrap: {
+    flexShrink: 0,
+  },
   directionNote: {
-    fontSize: 11,
+    flex: 1,
+    fontSize: 11.2,
+    lineHeight: 16.5,
     color: COLORS.slateRoof,
     fontWeight: '600',
   },
@@ -766,15 +819,20 @@ const styles = StyleSheet.create({
     flex: 1.35,
   },
   fallbackNotice: {
-    backgroundColor: '#F3ECE0',
-    borderLeftWidth: 3.5,
-    borderLeftColor: COLORS.ochre,
-    borderRadius: 8,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
+  },
+  noticeIconWrap: {
+    marginTop: 2,
+    flexShrink: 0,
   },
   fallbackNoticeText: {
-    fontSize: 11.5,
+    flex: 1,
+    fontSize: 11.8,
+    lineHeight: 18,
     color: COLORS.brick,
   },
   stageCard: {
@@ -890,27 +948,41 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
   },
   tipBox: {
-    backgroundColor: COLORS.paperWarm,
-    borderLeftWidth: 3.5,
-    borderLeftColor: COLORS.slateRoof,
-    borderRadius: 7,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: 2,
+    paddingVertical: 4,
+  },
+  tipBody: {
+    flex: 1,
     gap: 2,
   },
   tipHead: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '700',
     color: COLORS.slateRoof,
   },
   tipText: {
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 12.2,
+    lineHeight: 19,
     color: COLORS.brick,
   },
+  privacyRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 7,
+    paddingHorizontal: 2,
+    paddingVertical: 2,
+  },
+  privacyIconWrap: {
+    marginTop: 1.5,
+    flexShrink: 0,
+  },
   privacyText: {
-    fontSize: 11,
-    lineHeight: 16,
+    flex: 1,
+    fontSize: 11.2,
+    lineHeight: 17,
     color: COLORS.muted,
   },
   actionRow: {

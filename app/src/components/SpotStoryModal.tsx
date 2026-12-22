@@ -17,6 +17,7 @@ import {
   HutongGateIllustration,
   StarIcon,
 } from './icons/HutongIcons';
+import { PaperHintGlyph } from './icons/MapArtwork';
 import {
   DISCLAIMER_TEXT,
   PHOTO_PRIVACY_TIP,
@@ -127,12 +128,28 @@ export function SpotStoryModal({
 
             {spot.visitTip ? (
               <View style={styles.tipBox}>
-                <Text style={styles.tipHead}>参观提示</Text>
-                <Text style={styles.tipText}>{spot.visitTip}</Text>
+                <View style={styles.tipIconWrap}>
+                  <PaperHintGlyph
+                    variant="tip"
+                    size={15}
+                    color={COLORS.slateRoof}
+                  />
+                </View>
+                <View style={styles.tipBody}>
+                  <Text style={styles.tipHead}>参观提示</Text>
+                  <Text style={styles.tipText}>{spot.visitTip}</Text>
+                </View>
               </View>
             ) : null}
 
             <View style={styles.privacyBox}>
+              <View style={styles.privacyIconWrap}>
+                <PaperHintGlyph
+                  variant="privacy"
+                  size={14}
+                  color={COLORS.muted}
+                />
+              </View>
               <Text style={styles.privacyText}>{PHOTO_PRIVACY_TIP}</Text>
             </View>
 
@@ -289,35 +306,43 @@ const styles = StyleSheet.create({
     color: COLORS.walnut,
   },
   tipBox: {
-    backgroundColor: '#F3ECE0',
-    borderLeftWidth: 3,
-    borderLeftColor: COLORS.slateRoof,
-    borderRadius: 6,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-    gap: 3,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: 2,
+    paddingVertical: 4,
+  },
+  tipIconWrap: {
+    marginTop: 2,
+  },
+  tipBody: {
+    flex: 1,
+    gap: 2,
   },
   tipHead: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '700',
     color: COLORS.slateRoof,
   },
   tipText: {
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 12.2,
+    lineHeight: 19,
     color: COLORS.brick,
   },
   privacyBox: {
-    backgroundColor: COLORS.paper,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 7,
+    paddingHorizontal: 2,
+    paddingVertical: 2,
+  },
+  privacyIconWrap: {
+    marginTop: 1.5,
   },
   privacyText: {
-    fontSize: 11.2,
-    lineHeight: 17,
+    flex: 1,
+    fontSize: 11.4,
+    lineHeight: 17.5,
     color: COLORS.muted,
   },
   footerRow: {
