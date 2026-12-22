@@ -530,29 +530,57 @@ export function FormalHomeScreen() {
         </View>
       </View>
 
-      {/* 底部两侧轻盈辅助控件（弹层打开时自动避让，保持界面干净） */}
-      {!(selectedSpot && panel === null) ? (
-        <>
-          <View
-            pointerEvents="none"
-            style={[styles.compassAnchor, { bottom: bottomPad + 86 }]}>
+      {/* 底部左右两组控制栏整体上移（与居中「进入漫游 >」错落舒展，远离圆角边缘） */}
+      <View
+        pointerEvents="box-none"
+        style={[styles.leftControlGroup, { bottom: bottomPad + 44 }]}>
+        {!(selectedSpot && panel === null) ? (
+          <View pointerEvents="none" style={styles.compassInGroup}>
             <HutongCompass size={54} />
           </View>
+        ) : null}
+        <MapJoystick onMove={handleJoystickMove} size={74} />
+      </View>
+
+      <View
+        pointerEvents="box-none"
+        style={[styles.rightControlGroup, { bottom: bottomPad + 44 }]}>
+        {!(selectedSpot && panel === null) ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="回到当前位置"
             onPress={handleRecenter}
             style={({ pressed }) => [
               styles.recenterBtn,
-              { bottom: bottomPad + 104 },
               pressed && styles.recenterBtnPressed,
             ]}>
             <View style={styles.recenterOuter}>
               <View style={styles.recenterInner} />
             </View>
           </Pressable>
-        </>
-      ) : null}
+        ) : null}
+        <MapZoomControls
+          scale={camera.scale}
+          minZoom={minZoom}
+          maxZoom={MAX_ZOOM}
+          onZoomIn={() => applyZoom(ZOOM_STEP)}
+          onZoomOut={() => applyZoom(-ZOOM_STEP)}
+        />
+      </View>
+
+      {/* 底部居中主按钮：进入漫游（维持原底部锚点） */}
+      <View
+        pointerEvents="box-none"
+        style={[styles.roamCtaAnchor, { bottom: bottomPad + 4 }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="进入漫游"
+          onPress={() => setPanel('roam')}>
+          {({ pressed }) => (
+            <EnterRoamButtonGraphic width={182} pressed={pressed} />
+          )}
+        </Pressable>
+      </View>
 
       {/* 点选院落后的三段式悬浮卡片（就近弹出、自动避让 HUD 与院落本体） */}
       {selectedSpot && popupPos ? (
@@ -610,29 +638,6 @@ export function FormalHomeScreen() {
           </View>
         </View>
       ) : null}
-
-      {/* 底部 HUD：左摇杆 · 居中「进入漫游 >」 · 右缩放按钮 */}
-      <View
-        pointerEvents="box-none"
-        style={[styles.bottomHud, { paddingBottom: bottomPad }]}>
-        <MapJoystick onMove={handleJoystickMove} size={74} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="进入漫游"
-          style={styles.roamCtaLift}
-          onPress={() => setPanel('roam')}>
-          {({ pressed }) => (
-            <EnterRoamButtonGraphic width={182} pressed={pressed} />
-          )}
-        </Pressable>
-        <MapZoomControls
-          scale={camera.scale}
-          minZoom={minZoom}
-          maxZoom={MAX_ZOOM}
-          onZoomIn={() => applyZoom(ZOOM_STEP)}
-          onZoomOut={() => applyZoom(-ZOOM_STEP)}
-        />
-      </View>
 
       {/* 轻提示 Toast */}
       {toast ? (
@@ -826,14 +831,31 @@ const styles = StyleSheet.create({
     gap: 12,
     alignItems: 'center',
   },
-  compassAnchor: {
+  leftControlGroup: {
     position: 'absolute',
-    left: 32,
-    zIndex: 9,
+    left: 22,
+    alignItems: 'center',
+    gap: 12,
+    zIndex: 10,
+  },
+  compassInGroup: {
+    alignItems: 'center',
+  },
+  rightControlGroup: {
+    position: 'absolute',
+    right: 22,
+    alignItems: 'center',
+    gap: 12,
+    zIndex: 10,
+  },
+  roamCtaAnchor: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 10,
   },
   recenterBtn: {
-    position: 'absolute',
-    right: 23,
     width: 38,
     height: 38,
     borderRadius: 19,
@@ -1007,19 +1029,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     letterSpacing: 2,
-  },
-  bottomHud: {
-    position: 'absolute',
-    left: 22,
-    right: 22,
-    bottom: 0,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    zIndex: 10,
-  },
-  roamCtaLift: {
-    marginBottom: 11,
   },
   toastWrap: {
     position: 'absolute',
