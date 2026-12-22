@@ -680,6 +680,9 @@ export function west(data,plate,kit,rand){
  }
  for(let [j,x] of [72,79,86,93,106,126,133,201,220,225,230,235,240,256].entries())
   car(x,x===201?blue:[iron,chalk,red,wall,tar][j%5],x===201||x===230)
+ car(307.2,blue,false,null,true)
+ car(302.14,paint('8c2926'))
+ car(297.04,iron)
  car(321.85,paint('8c2926'),false,null,true)
  car(326.86,iron)
  car(331.92,wall)

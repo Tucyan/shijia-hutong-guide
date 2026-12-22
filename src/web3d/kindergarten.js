@@ -4,7 +4,7 @@
 export const entranceX=317
 export const openingHalf=1.35
 
-export function kindergarten({scene,axis,select,create,b,paint,windowBay}){
+export function kindergarten({scene,axis,select,create,b,paint,windowBay,roof,run,sign}){
  const [oak,walnut,umber,stone,slab,joint,metal,ivory,wine,red,pink,blush,leaf,glass]=
   '674334 44302b 332626 997d66 b5a296 77685e 686268 e6ded0 6d2824 a33739 d86b96 f5b4c5 647847 42575a'.split(' ').map(paint)
  const sides=[-1,1]
@@ -97,26 +97,130 @@ export function kindergarten({scene,axis,select,create,b,paint,windowBay}){
    }
   }
  }
- const west=25.52
- b((span+west)/2,1.53,-2.18,west-span,3.06,4.36,joint)
- for(const [a,c] of [[span,3.05],[6.07,west]])courses(a,c,3.05,.291,stone,true)
- b(4.56,1.36,.042,3.02,2.72,.101,umber)
- for(let i=0;i<4;i++){
-  const x=3.44+i*.747
-  b(x,1.325,.109,.723,2.638,.08,oak,.87+.04*(i%2))
-  for(const [y,h] of [[.296,.344],[1.28,1.46],[2.32,.402]]){
-   b(x,y,.159,.607,h,.033,walnut)
-   b(x,y,.18,.536,h-.079,.029,oak,.91)
+ // The three westward references meet at the return of the taller brick wall.
+ const endStone=7.21,endBrick=21.18,west=25.52
+ const [soot,clay,brick,lintel,tile,brass,scarlet]=
+  '393637 867975 786d69 65524a 494649 b68652 be3526'.split(' ').map(paint)
+ const door=4.28
+ b((span+endStone)/2,1.55,-2.18,endStone-span,3.1,4.36,joint)
+ for(const [a,c] of [[span,door-1.04],[door+1.04,endStone]])courses(a,c,3.1,.302,stone,true)
+ courses(door-1.04,door+1.04,.64,.302,stone,true,2.46)
+ b(door,1.22,.044,2.16,2.44,.12,umber)
+ b(door,.073,.183,2.23,.146,.42,lintel)
+ for(const t of sides){
+  const x=door+t*.472
+  b(door+t*1.01,1.23,.155,.144,2.46,.219,walnut)
+  b(x,1.25,.113,.919,2.25,.09,walnut)
+  for(const [y,h] of [[.36,.37],[1.26,1.32],[2.133,.367]]){
+   b(x,y,.17,.79,h,.033,umber)
+   b(x,y,.187,.712,h-.07,.024,oak,y<.5?1.03:.81)
   }
-  for(let j=0;j<6;j++)b(x-.27+j*.106,.174,.194,.021,.199+.12*Math.sin(i+2*j),.012,stone,.72)
+  for(const edge of [-.424,.424])for(let j=0;j<16;j++)
+   b(x+edge,.23+j*.134,.18,.023,.023,.021,brass,.68)
+  b(x,1.31,.205,.096,.108,.053,umber)
  }
- for(const t of sides)b(4.56+t*.103,1.25,.213,.038,.245,.065,umber)
- b(4.56,2.809,.115,3.34,.273,.298,walnut)
- for(let j=0;j<10;j++)b(4.625,3.09+j*.085,-1.8,7.18,.117,5.12-j*.456,j%2?walnut:oak)
- for(let j=0;j<6;j++)b(4.625,3.94+j*.176,-1.61,6.69,.103,.136,walnut)
- for(let i=0;i<5;i++)b(1.45+i*1.59,4.32,-1.68,.105,1.05,.122,umber)
- b((8.22+west)/2,3.104,-2.06,west-8.22,.159,4.61,metal)
+ b(door,2.5,.19,2.49,.224,.36,walnut)
+ b(5.91,1.75,.175,.34,.243,.07,brass)
+ // Overlapping pitched canopies with a slightly raised central bay.
+ for(const [a,c,lift] of [[.85,2.52,0],[2.52,5.96,.17],[5.96,7.43,0]]){
+  for(let j=0;j<12;j++){
+   const d=5.25-j*.416
+   b((a+c)/2,3.12+lift+j*.071,-1.76,c-a,.09,d,walnut)
+   b((a+c)/2,3.17+lift+j*.071,-1.76+d/2,c-a,.039,.071,lintel)
+  }
+  b((a+c)/2,3.045+lift,.73,c-a,.135,.214,umber)
+ }
+ for(let j=0;j<9;j++)b(2.21,3.93+j*.134,-1.63,1.97,.086,.124,walnut)
+ for(const x of [1.3,3.12])b(x,4.35,-1.72,.105,1.4,.12,umber)
+ // Decorations in the supplied view, without implying year-round placement.
+ function lantern(x,y,v,k){
+  for(const [dy,w] of [[0,.53],[-.126,.391],[.126,.391]])
+   b(x,y+dy*k,v,w*k,.156*k,w*k,scarlet,dy?.85:1)
+  for(const t of sides){
+   b(x,y+t*.203*k,v,.165*k,.064*k,.165*k,brass)
+   b(x+t*.105*k,y,v+.267*k,.016*k,.18*k,.013*k,wine)
+  }
+ }
+ for(const t of sides){
+  const x=door+1.39*t
+  b(x,2.99,.604,.024,.34,.024,umber)
+  lantern(x,2.668,.604,1)
+  b(x,2.235,.604,.031,.43,.031,scarlet)
+  for(let i=0;i<5;i++)lantern(t*1.08,2.274-i*.235,.419,.526)
+  b(t*1.08,1.89,.419,.018,1.31,.019,brass)
+ }
+ b(1.92,2.85,.96,.154,5.7,.154,metal)
+ b(1.92,5.38,.96,.132,.097,.94,soot)
+ for(const x of [-8.1,west])b(x,2.72,.96,.13,5.44,.13,metal)
+ for(const x of [-8.1,west])b(x,5.37,.96,.13,.09,.84,soot)
+ for(const t of sides){
+  b(1.92,5.5,.96+t*.35,.089,.18,.096,ivory)
+  run(-8.1,west,.24,(x,j,d)=>{
+   const u=x<1.92?(1.92-x)/10.02:(x-1.92)/(west-1.92)
+   b(x,5.59-u*.19-1.03*u*(1-u),.96+t*.35,d+.01,.025,.026,soot)
+  })
+ }
+ b(1.92,4.78,.96,.42,.63,.241,soot)
+ for(let i=0;i<3;i++)b(1.92,4.64+i*.13,1.091,.35,.03,.027,metal)
 
+ // Warm grey brickwork returns towards the kerb. Leave the two openings
+ // out of the actual brick courses so the timber frames sit in shadow.
+ const windows=[13.07,18.71],face=.54
+ b((endStone+endBrick)/2,1.89,-2.03,endBrick-endStone,3.78,4.66,soot)
+ for(let j=0;j<36;j++){
+  const y=(j+.5)*.105
+  for(let i=0,u=endStone-j%2*.134;u<endBrick;i++,u+=.268){
+   let a=Math.max(endStone,u),c=Math.min(endBrick,u+.268)
+   if(j>=18&&j<29)for(const x of windows){
+    if(a<x+.82&&c>x-.82){
+     if(a<x-.82)c=x-.82
+     else a=x+.82
+    }
+   }
+   if(c-a<.017)continue
+   const f=Math.sin(i*2.36+j*3.17+i*j*.73)
+   b((a+c)/2,y,face-.098,c-a-.012,.095,.192+.018*f,brick,.98+.136*f+.048*Math.sin(i*.42+j*.17))
+  }
+  b(endStone+.044,y,.144,.092,.098,.73,brick,.93+.071*Math.cos(j))
+ }
+ for(const x of windows){
+  b(x,2.468,.387,1.74,1.187,.135,umber)
+  for(const t of sides)b(x+t*.784,2.468,.483,.079,1.155,.111,umber)
+  b(x,2.465,.466,1.482,1.025,.037,lintel)
+  for(let j=0;j<9;j++)b(x,2.028+j*.109,.49,1.44,.102,.016,clay,.72+.04*Math.cos(j))
+  b(x,3.165,.538,2.48,.249,.173,lintel)
+  b(x,1.869,.548,1.812,.092,.183,lintel)
+  for(const t of sides)b(x+t*.63,3.145,.63,.043,.043,.028,soot)
+ }
+ roof(endStone,endBrick,3.84)
+ b((endStone+endBrick)/2,3.738,.59,endBrick-endStone,.151,.31,soot)
+ run(endStone,endBrick,.206,(x,j)=>{
+  b(x,3.69,.72,.108,.116,.235,lintel)
+  b(x,3.842,.62,.156,.13,.65,tile,j%2?.92:1)
+  b(x,3.855,.948,.083,.064,.026,soot)
+ })
+ // Low adjoining bay with three transoms and a red paper diamond.
+ const mid=(endBrick+west)/2
+ b(mid,1.54,-2.23,west-endBrick,3.08,4.22,clay)
+ for(const t of sides)b(mid+t*1.842,1.54,.056,.651,3.08,.41,brick)
+ b(mid,1.44,.012,3.06,2.79,.283,umber)
+ for(let i=0;i<3;i++){
+  const x=mid+(i-1)*.975
+  b(x,1.352,.161,.889,1.62,.062,i?walnut:stone)
+  for(const t of sides){
+   b(x+t*.441,1.42,.224,.076,2.53,.094,walnut)
+   for(let k=0;k<3;k++){
+    b(x+t*(.355-k*.063),2.446,.23,.032,.305,.045,oak)
+    b(x,2.446+t*(.15-k*.064),.227,.754,.026,.042,oak)
+   }
+   b(x+t*.326,1.37,.224,.038,1.51,.049,umber)
+   for(const y of [.81,1.92])b(x+t*.316,y,.239,.231,.037,.065,umber)
+  }
+ }
+ for(const y of [.49,2.18,2.72])b(mid,y,.205,3.04,.094,.14,walnut)
+ for(let j=-8;j<=8;j++)b(mid-.975,1.39+j*.036,.254,.613-Math.abs(j)*.072,.038,.025,scarlet)
+ sign('福',mid-.963,1.39,.279,.327,.357,brass)
+ for(let j=0;j<9;j++)b(mid,3.1+j*.065,-1.79,west-endBrick+.09,.089,4.72-j*.48,tile)
  // Eastern neighbour. Stone plinth, plain service door and curved canopy.
  create('garden-east-wall',entranceX,1)
  const east=-19.5

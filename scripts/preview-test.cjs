@@ -52,6 +52,13 @@ try{
  assert(dorm.end-dorm.start>48&&dorm.depth>12&&dorm.roof>12&&dorm.roof<14&&dorm.setback>2)
  await p.mouse.click(514,300)
  assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P003')
+ const windows42=await p.evaluate(()=>{
+  const boxes=DATA.models['garden-west-wall'][0]
+  const lintels=boxes.filter(v=>v[3]===2.48&&v[4]===.249)
+  return lintels.map(([x])=>({x,blocked:boxes.some(([u,y,z,w,h,d])=>
+   Math.abs(x-u)<w/2+.72&&Math.abs(y-2.465)<h/2+.48&&z+d/2>.51)}))
+ })
+ assert(windows42.length===2&&windows42.every(v=>!v.blocked))
  const west=await p.evaluate(()=>{
   const {models,scene}=DATA
   const garage=scene.instances.find(i=>i.assetId==='garage')
@@ -100,7 +107,7 @@ try{
  if(n===24)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P011')
  if(n===47)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P006')
  }
- for(const key of ['cafe928','northGate','haoyuanWest','arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
+ for(const key of ['brick42','cafe928','northGate','haoyuanWest','arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
   await p.selectOption('#jump',key)
   await p.waitForFunction(()=>document.getElementById('info').textContent.includes('街景示意'))
   assert.equal(await p.inputValue('#jump'),key)
