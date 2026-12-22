@@ -71,11 +71,15 @@
 
 WebView → RN 使用 `selectPoi(poiId)`、`fallback2D(reason)`，RN → WebView 使用 `focusPoi(poiId)`、`resetCamera()`。按方向、消息类型和当前 POI 白名单验证。详情由 RN 打开，文字讲稿始终可用。两种视图均常驻「示意沙盘 · 非测绘复原」。
 
-### `VoxelView` 位置直入契约（2026-12-22 晚补充）
+### `VoxelView` 位置直入与交互上层契约（2026-12-22 晚更新）
 
-- 首页点击「进入漫游」须**直接根据当前地图角色纵向位置进入体素 3D 世界**，向东游览，**不固定西口、不吸附最近点、不经过 2.5D 选站页**；退出时恢复角色位置与地图视野。
-- `VoxelView` 可选 props：`startProgress?: number`（`0` = 西口、`1` = 东口，由地图实际角色活动范围 `[LANE_TOP_BOUND, LANE_BOTTOM_BOUND]` 线性换算）与 `onProgress?: (progress: number) => void`。
-- 当传入 `startProgress` 时，原生 `VoxelView` / 离线网页应优先以该归一化位置朝东初始化视角，而非发送 `focusPoi` 强制吸附到某个点位；仅加载/渲染失败或超时才降级为 2.5D 等距视图。
+- 首页与体素世界之间**只同步东西位置**（`startProgress` / `onProgress`，`0` = 西口、`1` = 东口），来回切换保存位置，**不吸附建筑、不固定西口、不经过 2.5D 选站页**；仅加载/渲染失败或 8s 超时才降级为 2.5D 等距视图。
+- 现有 `VoxelView` props（`34142c7` 已实现）：`spotId: string`、`onClose: () => void`、`onSelectSpot?: (spotId: string) => void`、`startProgress?: number`、`onProgress?: (progress: number) => void`。
+- **底层组新增契约 props（待底层交付接线）**：
+  - `onNearbyChange?: (id: string | null) => void`：当用户靠近带有体素模型的 verified 建筑时通知上层当前附近点位 ID（无则 `null`），上层据此提供简洁的「查看介绍」与「播放讲解」（**仅预留，点击提示「录音待提供」，绝不播放音频或 TTS**）。
+  - `captureRequest?: number`：递增触发一次体素画布真实截图拍照。
+  - `onCapture?: (result: { uri: string; poiId: string | null; reason?: string }) => void`：回传真实成片 URI、命中的 verified `poiId`（未命中为 `null`）及未命中原因 `reason`；上层预览真实成片、支持写入手记，**仅当 `poiId` 命中目标核验点位时才允许确认打卡**，未命中时显示 `reason`。
+- **体素 HUD 规范**：游戏化简洁，外层使用 `pointerEvents="box-none"` 不可挡手势，**无左右彩条提示**，保持手记、图鉴、拍照/打卡入口直达；从体素内打开手记/图鉴/详情返回后保留当前位置，共享同一份 SQLite 进度；体素内图鉴/详情等所有打卡入口均不可绕过拍照验证（普通地图保留原功能）。
 
 ## 交接顺序
 

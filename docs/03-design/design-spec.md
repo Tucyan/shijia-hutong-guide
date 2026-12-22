@@ -202,7 +202,7 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 | `listRoutes({ includeUnverified })` | **兼容保留（UI 已取消推荐路线）**：返回历史调研 `R01/R02` 供底层兼容，界面改由 `freeRoam.ts` 提供仅西向东单向沿街漫游（不允许换向倒退或循环） | 逐段距离/耗时未实测存 `NULL`，含微花园 `tip` |
 | `AudioGuideService` | **本期不做**（`FUNC-AUDIO-01` 已裁剪） | 无录音文件、界面无音频按钮，保留 `audio_script` 文字稿 |
 | `ShijiaMedia`（`capturePhoto` / `pickFromAlbum` / `exportCard`） | 复制照片至沙盒、写 `stamp_records`、卡片保存相册与系统分享（`FUNC-STAMP-01` / `FUNC-JOURNAL-01`） | 拒绝权限/取消返回空或提示不崩溃 |
-| `ShijiaVoxelWebView`（`postMessage`） | 从首页角色当前纵向位置按活动范围换算 `startProgress`（`0` 西口、`1` 东口）直入离线 `file:///android_asset/web3d/index.html`（不固定西口、不吸附最近点、不经过 2.5D 选站页，拦截外网返回 403），支持 `onProgress` 回调 | 仅加载失败/WebGL 异常/8s 超时自动降级 `VoxelFallback2D`；退出恢复首页角色与地图视野；白名单校验 10 点 |
+| `ShijiaVoxelWebView`（`postMessage`） | 两边**只同步东西位置**（`startProgress` / `onProgress`，`0` 西口、`1` 东口），来回切换保存，**不吸附建筑、不固定西口、不经过 2.5D 选站页**，直入离线 `file:///android_asset/web3d/index.html`（拦截外网返回 403）；新增 `onNearbyChange` / `captureRequest` / `onCapture` 支撑附近建筑交互与拍照打卡命中校验 | 仅加载失败/WebGL 异常/8s 超时自动降级 `VoxelFallback2D`；体素内直达手记/图鉴/打卡且共享 SQLite 进度；体素内所有打卡入口不可绕过拍照验证；HUD 不挡手势、无左右彩条提示 |
 
 ---
 
@@ -262,6 +262,6 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 
 1. **俯视简约地图投影与避让**：在 `lat0 = 39.917°N` 处按 `1°经度 ≈ 85,200 m`、`1°纬度 ≈ 111,030 m` 投影仅 **8 个有坐标点位**（`osm_node`/`osm_centroid`）；`55/53/51` 与 `24/22/20` 密集簇错层引线避让；保留 15 条 `HUTONG_SPOTS` 供底图参照，互动与图鉴仅限 `verified` 10 点（`DISPLAY_SPOTS`）。7 个 `range_pending` 点位在数据库中强制 `NULL`，不伪造坐标。
 2. **图鉴 10 个独立图标、原地展开故事与纯色实拍占位**：`SpotEmblemIcon` 为 `P001/002/003/004/006/007/011/012/013/014`（**含 47/45/11 号，不含 42 号**）各自绘制独立图标（书卷校门、广亮大门、松竹花木、红门铜铺首、戒欺书室、垂花门、声景沙盘、文创手作、舞台海棠、西洋山花楼）；取消路线章与筛选条，点击任意地点**无需打卡即可原地展开/收起完整故事**；实拍图位统一采用 `SpotPhotoPlaceholder` **无字纯色矩形**（点击支持 `1× / 1.5× / 2×` 放大预览）。
-3. **体素 3D 沙盘入口、协议与降级**：首页点击「进入漫游」按地图角色实际活动范围将 `player.y` 线性换算为归一化 `startProgress`（`0` = 西口、`1` = 东口），**直接全屏进入** `ShijiaVoxelWebView`（本地 `assets/web3d/index.html`，拦截外网返回 403）朝向东游览，**不固定西口、不吸附最近点、不经过 2.5D 选站页**；通过可选 `onProgress?: (progress: number) => void` 同步单向进度，浮层保持「介绍」与「打卡」可达。仅在加载错误、WebGL 异常、渲染进程崩溃或 8 秒超时时自动切换 **`VoxelFallback2D` 等距 SVG 视图**。退出漫游或按系统返回键时，恢复进入前的首页角色位置与地图视野。两种视图均常驻「示意沙盘 · 非测绘复原」。
+3. **体素 3D 沙盘入口、协议与降级**：首页与体素世界之间**只同步东西位置**（`startProgress` / `onProgress`，`0` = 西口、`1` = 东口），来回切换保存，**不吸附建筑、不固定西口、不经过 2.5D 选站页**。体素世界内必须可**直达手记、图鉴、打卡**（返回保留位置，共享同一份 SQLite 进度）；**附近有模型的建筑**（`onNearbyChange`）可点查看介绍与**「播放讲解」（只预留按钮，点击提示「录音待提供」，绝不播放音频或 TTS）**；体素内点击**拍照**（递增 `captureRequest`）通过 `onCapture` 预览真实成片、支持写入手记，**仅命中目标核验 POI 方可确认打卡，未命中显示 `reason` 原因**；**体素内图鉴/详情等所有打卡入口均不可绕过拍照验证（普通地图保留原功能）**。体素 HUD 游戏化简洁、使用 `pointerEvents="box-none"` 不挡手势、**无左右彩条提示**。仅在加载错误、WebGL 异常、渲染进程崩溃或 8 秒超时时自动切换 **`VoxelFallback2D` 等距 SVG 视图**。两种视图均常驻「示意沙盘 · 非测绘复原」。
 4. **社交媒体传播模板规格**：输出宽度基于 RN 视图与 `react-native-svg` 绘制（含 `3:4` 京城报刊特刊 / 拍立得手账碎片 2 套模板），由原生 `ShijiaMedia.captureAndExportView` 保存相册或调用系统分享，预留底栏署名但不伪造网址/二维码。
 5. **电子印章与拍照合规**：印章以 `react-native-svg` 绘制（朱红/靛青/赭石/松墨四色），标注「App 原创电子纪念章 · 非馆方官方实体印章」；点击拍照前弹窗提醒「勿对准住户正门与小学生拍摄」，所有照片仅存本地沙盒。
