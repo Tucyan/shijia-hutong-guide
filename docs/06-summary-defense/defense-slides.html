@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>史家胡同 · 漫游志 —— 课程设计答辩幻灯片</title>
+  <style>
+    :root {
+      --bg: #26211c;
+      --paper: #faf7ed;
+      --card: #fffdf7;
+      --ink: #2c241d;
+      --muted: #665a4f;
+      --teal: #3b5b5b;
+      --teal-dark: #243c3c;
+      --red: #c74532;
+      --gold: #ebb24a;
+      --line: #d9cfbe;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+      overflow: hidden;
+    }
+
+    .deck-shell {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 20px 64px;
+    }
+
+    .stage {
+      position: relative;
+      width: min(100%, 1180px, calc((100vh - 96px) * 16 / 9));
+      aspect-ratio: 16 / 9;
+      background: var(--paper);
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      border: 2px solid #4a4035;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      height: 100%;
+      padding: 4.5% 5.5% 5.5%;
+      flex-direction: column;
+      justify-content: flex-start;
+      position: relative;
+      background: var(--paper);
+    }
+
+    .slide.active { display: flex; }
+
+    .slide.cover {
+      background: linear-gradient(135deg, #243c3c 0%, #3b5b5b 62%, #4c6d6b 100%);
+      color: #fffaf0;
+      justify-content: center;
+    }
+
+    .cover-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(235, 178, 74, 0.22);
+      border: 1px solid rgba(235, 178, 74, 0.65);
+      color: #fae1aa;
+      font-size: clamp(11px, 1.1vw, 15px);
+      font-weight: 700;
+      margin-bottom: 14px;
+      letter-spacing: 0.5px;
+    }
+
+    .cover h1 {
+      margin: 0 0 12px;
+      font-family: "Songti SC", "STSong", "SimSun", serif;
+      font-size: clamp(32px, 4.4vw, 60px);
+      letter-spacing: 2px;
+      line-height: 1.12;
+    }
+
+    .cover p.subtitle {
+      margin: 0 0 24px;
+      font-size: clamp(14px, 1.55vw, 21px);
+      opacity: 0.92;
+      line-height: 1.5;
+    }
+
+    .cover-meta {
+      font-size: clamp(12px, 1.15vw, 15px);
+      opacity: 0.88;
+      line-height: 1.8;
+      border-left: 3px solid var(--gold);
+      padding-left: 14px;
+    }
+
+    .seal-big {
+      width: clamp(130px, 16vw, 210px);
+      aspect-ratio: 1;
+      margin: 0 auto;
+      background: var(--red);
+      border: 5px solid #f7d99a;
+      border-radius: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      justify-items: center;
+      padding: 16px;
+      font-family: "Songti SC", "STSong", "SimSun", serif;
+      font-size: clamp(36px, 4.2vw, 58px);
+      font-weight: 700;
+      color: #fffaf0;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+      transform: rotate(-3deg);
+    }
+
+    .slide-kicker {
+      font-size: clamp(10px, 0.95vw, 13px);
+      font-weight: 700;
+      color: var(--red);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .slide h2 {
+      margin: 0 0 14px;
+      font-family: "Songti SC", "STSong", "SimSun", serif;
+      font-size: clamp(22px, 2.5vw, 34px);
+      color: var(--teal-dark);
+      border-bottom: 2px solid var(--teal);
+      padding-bottom: 7px;
+    }
+
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .cols-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: clamp(11px, 1.08vw, 14.5px);
+      line-height: 1.52;
+    }
+
+    .card.accent { border-top: 4px solid var(--teal); }
+    .card.red { border-top: 4px solid var(--red); }
+    .card.gold { border-top: 4px solid var(--gold); background: #fdf9ee; }
+
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: clamp(12.5px, 1.25vw, 17px);
+      color: var(--teal-dark);
+    }
+
+    .card ul { margin: 4px 0 0; padding-left: 18px; }
+    .card li { margin-bottom: 4px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .kpi b {
+      display: block;
+      font-family: "Songti SC", "SimSun", serif;
+      font-size: clamp(20px, 2.3vw, 31px);
+      color: var(--red);
+      line-height: 1.15;
+    }
+
+    .kpi span {
+      font-size: clamp(10px, 0.95vw, 12.5px);
+      color: var(--muted);
+    }
+
+    .spots-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .spot-tile {
+      background: var(--card);
+      border: 1.2px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-size: clamp(10px, 0.92vw, 12.2px);
+    }
+
+    .spot-color {
+      height: 18px;
+      border-radius: 4px;
+      margin-bottom: 5px;
+    }
+
+    .phone-card {
+      background: var(--card);
+      border: 1.6px solid var(--teal-dark);
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: clamp(10px, 0.95vw, 12.5px);
+    }
+
+    .phone-top {
+      background: #efe6d5;
+      color: var(--teal-dark);
+      font-weight: 700;
+      text-align: center;
+      padding: 4px;
+      border-radius: 6px;
+    }
+
+    .phone-mid {
+      flex: 1;
+      border: 1px dashed #bfb39f;
+      border-radius: 6px;
+      padding: 8px 6px;
+      background: #fffdf9;
+      color: var(--muted);
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .phone-foot {
+      background: var(--teal);
+      color: #fff;
+      text-align: center;
+      padding: 4px;
+      border-radius: 6px;
+      font-size: clamp(9.5px, 0.88vw, 11.5px);
+      font-weight: 700;
+    }
+
+    .phone-foot.red { background: var(--red); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: clamp(10.5px, 0.98vw, 13px);
+      background: var(--card);
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+      line-height: 1.38;
+    }
+
+    th { background: #eee7d8; color: var(--teal-dark); }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: clamp(9.5px, 0.85vw, 11.5px);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pill-ok { background: #e1f0eb; color: #205044; }
+    .pill-wait { background: #fbf0d8; color: #7e5510; }
+    .pill-no { background: #ece6dc; color: #5b5046; }
+
+    .slide-foot {
+      position: absolute;
+      left: 5.5%;
+      right: 5.5%;
+      bottom: 2.2%;
+      display: flex;
+      justify-content: space-between;
+      font-size: clamp(9.5px, 0.85vw, 11.5px);
+      color: var(--muted);
+    }
+
+    .slide.cover .slide-foot { color: rgba(255, 250, 240, 0.7); }
+
+    .controls {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(34, 29, 24, 0.92);
+      border: 1px solid #594d41;
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: #f6efe3;
+      font-size: 13px;
+      z-index: 200;
+    }
+
+    .controls button {
+      border: 0;
+      background: #40372f;
+      color: #f6efe3;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 12.5px;
+    }
+
+    .controls button:hover { background: var(--teal); }
+    .controls .counter { min-width: 58px; text-align: center; font-weight: 700; }
+
+    .progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      background: var(--gold);
+      transition: width 0.25s ease;
+      z-index: 300;
+    }
+
+    .notes-panel {
+      position: fixed;
+      right: 18px;
+      bottom: 62px;
+      width: min(380px, 90vw);
+      background: #231e19;
+      color: #f4ecde;
+      border: 1px solid #6b5d4e;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      display: none;
+      z-index: 250;
+      box-shadow: 0 14px 34px rgba(0,0,0,0.45);
+    }
+
+    .notes-panel.open { display: block; }
+    .notes-panel strong { color: var(--gold); display: block; margin-bottom: 4px; }
+
+    .overview {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 20, 17, 0.96);
+      z-index: 400;
+      display: none;
+      padding: 28px;
+      overflow-y: auto;
+    }
+
+    .overview.open { display: block; }
+    .overview-grid {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .ov-item {
+      background: var(--paper);
+      color: var(--ink);
+      border: 2px solid transparent;
+      border-radius: 10px;
+      padding: 14px;
+      cursor: pointer;
+    }
+
+    .ov-item.current { border-color: var(--gold); }
+    .ov-item small { color: var(--red); font-weight: 700; }
+    .ov-item h4 { margin: 4px 0 0; font-size: 15px; color: var(--teal-dark); }
+
+    @media print {
+      html, body { height: auto; overflow: visible; background: #fff; }
+      .deck-shell { height: auto; padding: 0; display: block; }
+      .stage { width: 100%; aspect-ratio: auto; box-shadow: none; border: 0; }
+      .slide { display: flex !important; width: 297mm; height: 167mm; page-break-after: always; }
+      .controls, .progress, .notes-panel, .overview { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" id="progressBar"></div>
+
+  <main class="deck-shell">
+    <div class="stage" id="stage">
+
+      <!-- Slide 1: 封面 -->
+      <section class="slide cover active" data-title="封面" data-note="开场约 20 秒：介绍小组三人、项目名称与核心定位——面向安卓移动设备的轻治愈小游戏风胡同文化导览应用。">
+        <div class="cover-grid">
+          <div>
+            <span class="badge">软件工程课程设计 · 正式答辩（离线版）</span>
+            <h1>史家胡同 · 漫游志</h1>
+            <p class="subtitle">轻治愈小游戏风北京胡同数字文化导览 App<br>辅助游览 · 情绪价值 · 社交价值</p>
+            <div class="cover-meta">
+              学院班级：机器人学院 · 软件2401B<br>
+              小组成员：冯子轩（组长）、王瑔涛、王子熙<br>
+              技术方案：React Native + TypeScript · 离线优先安卓应用
+            </div>
+          </div>
+          <div>
+            <div class="seal-big"><span>史</span><span>家</span><span>胡</span><span>同</span></div>
+          </div>
+        </div>
+        <div class="slide-foot"><span>史家胡同 · 漫游志</span><span>1 / 9</span></div>
+      </section>
+
+      <!-- Slide 2: 背景与定位 -->
+      <section class="slide" data-title="背景、用户与定位" data-note="约 35 秒：强调三个痛点、目标用户画像（对胡同感兴趣或可能感兴趣的人），以及为什么做离线优先的安卓应用。">
+        <div class="slide-kicker">01 · 项目背景与定位</div>
+        <h2>解决信息分散，让胡同游览更有趣、好记录</h2>
+        <div class="content">
+          <div class="cols-3">
+            <div class="card red">
+              <h3>三大现实痛点</h3>
+              <ul>
+                <li>网上信息分散、门牌说法混淆</li>
+                <li>游览体验单一，闭门宅院难了解</li>
+                <li>缺乏适合年轻人记录分享的载体</li>
+              </ul>
+            </div>
+            <div class="card accent">
+              <h3>目标用户画像</h3>
+              <p><strong>对胡同感兴趣，或可能对胡同感兴趣的人</strong></p>
+              <p style="color:var(--muted);margin-bottom:0;">兼顾实地漫步的游客与希望在线了解老北京胡同的读者。</p>
+            </div>
+            <div class="card gold">
+              <h3>产品核心目的</h3>
+              <ul>
+                <li><strong>辅助游览</strong>：地图、路线与文字讲稿</li>
+                <li><strong>情绪价值</strong>：独立图标打卡与手账</li>
+                <li><strong>社交价值</strong>：模板一键导出分享图</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;">
+            <div>
+              <strong>整体风格与部署定位：</strong>
+              轻治愈<strong>小游戏风</strong>界面，面向安卓移动设备设计；课程阶段采用<strong>离线优先</strong>架构（不依赖外网和地图 API 密钥），云端同步等上线期能力留待后续版本，本期不扩张。
+            </div>
+            <span class="pill pill-ok">Offline-First · 安卓模拟器验收</span>
+          </div>
+        </div>
+        <div class="slide-foot"><span>史家胡同 · 漫游志 · 背景与定位</span><span>2 / 9</span></div>
+      </section>
+
+      <!-- Slide 3: 调研与十点筛选 -->
+      <section class="slide" data-title="调研与核验十点" data-note="约 45 秒：说明 7 条胡同对比 93 分选定史家胡同；解释为什么保留 15 条参照但图鉴与交互只用已核验 10 点，以及实拍暂时用纯色矩形。">
+        <div class="slide-kicker">02 · 胡同调研与数据筛选</div>
+        <h2>史家胡同 93 分居首，图鉴严格只放已核验 10 点</h2>
+        <div class="content">
+          <div class="kpi-grid">
+            <div class="kpi"><b>93/100</b><span>7 条候选胡同首轮第一</span></div>
+            <div class="kpi"><b>15 处</b><span>候选点位（供地图参照）</span></div>
+            <div class="kpi"><b>10 处</b><span>已核验（唯一图鉴交互集）</span></div>
+            <div class="kpi"><b>7 处</b><span>暂缺精确坐标（库内留空）</span></div>
+          </div>
+          <div class="spots-grid">
+            <div class="spot-tile"><div class="spot-color" style="background:#7D95AB;"></div><strong>59 号</strong> · 小学<br><span style="color:var(--muted);">校门钟楼与书卷</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#B67768;"></div><strong>55 号</strong> · 宅院<br><span style="color:var(--muted);">广亮大门与门墩</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#7FA18C;"></div><strong>53 号</strong> · 好园<br><span style="color:var(--muted);">松竹花木与题匾</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#A85C50;"></div><strong>51 号</strong> · 宅院<br><span style="color:var(--muted);">厚重大红门铺首</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#6D859B;"></div><strong>47 号</strong> · 故居<br><span style="color:var(--muted);">匾额与六角窗</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#8EA68B;"></div><strong>45 号</strong> · 微更新<br><span style="color:var(--muted);">垂花门与嫩芽</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#C06E5B;"></div><strong>24 号</strong> · 博物馆<br><span style="color:var(--muted);">声景弧波与沙盘</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#D4A564;"></div><strong>22 号</strong> · 文创社<br><span style="color:var(--muted);">灯笼毛笔与印泥</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#698D7B;"></div><strong>20 号</strong> · 人艺院<br><span style="color:var(--muted);">舞台红幕与海棠</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#7E8FA5;"></div><strong>11 号</strong> · 历史楼<br><span style="color:var(--muted);">西洋山花与倒座</span></div>
+          </div>
+          <p style="margin:0;font-size:clamp(10.5px,0.95vw,13px);color:var(--muted);">
+            <strong>说明：</strong>上方色块对应 App 内无字<strong>纯色矩形实拍占位</strong>（轻触可放大预览 1×/1.5×/2×）；其余 5 处存在资料缺口或门牌争议（如 32 号），仅保留在底图参照与资料档案中，不进入图鉴、搜索、手记和海报导出。
+          </p>
+        </div>
+        <div class="slide-foot"><span>史家胡同 · 漫游志 · 调研与数据</span><span>3 / 9</span></div>
+      </section>
+
+      <!-- Slide 4: 五个核心页面 -->
+      <section class="slide" data-title="五页面产品结构" data-note="约 45 秒：介绍去掉厚重底部五栏后，如何通过主页/图鉴/手记/漫游中/手记导出页覆盖全部课程必做和特色功能。">
+        <div class="slide-kicker">03 · 产品信息架构</div>
+        <h2>五个核心页面，像逛小游戏一样探索胡同</h2>
+        <div class="content" style="justify-content:center;">
+          <div class="cols-5" style="height:68%;">
+            <div class="phone-card">
+              <div class="phone-top">1. 主页</div>
+              <div class="phone-mid">全屏俯视 2.5D<br>建筑矢量地图<br><br>保留 15 处参照<br>概览 · 搜索 · 路线</div>
+              <div class="phone-foot red">进入漫游 →</div>
+            </div>
+            <div class="phone-card">
+              <div class="phone-top">2. 图鉴</div>
+              <div class="phone-mid">核验 10 点列表<br>独立原创图标<br><br>纯色实拍占位<br>拍照 / 相册打卡</div>
+              <div class="phone-foot">导出图鉴长图</div>
+            </div>
+            <div class="phone-card">
+              <div class="phone-top">3. 手记</div>
+              <div class="phone-mid">图文手记增删改查<br>关联核验点位<br><br>心情标签 · 贴纸<br>本地照片预览</div>
+              <div class="phone-foot">去导出 →</div>
+            </div>
+            <div class="phone-card">
+              <div class="phone-top">4. 漫游中</div>
+              <div class="phone-mid">离线体素 3D 沙盘<br>2.5D 自动降级<br><br>西→东路线引导<br>文字讲解稿可读</div>
+              <div class="phone-foot">本期不做录音</div>
+            </div>
+            <div class="phone-card">
+              <div class="phone-top">5. 手记导出页</div>
+              <div class="phone-mid">京城报刊特刊 3:4<br>拍立得手账 3:4<br><br>复制分享文案<br>保存相册与分享</div>
+              <div class="phone-foot red">一键导出</div>
+            </div>
+          </div>
+          <div class="card gold" style="padding:8px 14px;text-align:center;">
+            <strong>课程必做全覆盖：</strong>胡同概览（主页弹窗） · 点位列表与详情（图鉴 + 弹层） · 两条西向东推荐路线（主页 + 漫游中） · 名称/门牌搜索（主页 / 图鉴）
+          </div>
+        </div>
+        <div class="slide-foot"><span>史家胡同 · 漫游志 · 五页面架构</span><span>4 / 9</span></div>
+      </section>
+
+      <!-- Slide 5: 技术架构与范围取舍 -->
+      <section class="slide" data-title="技术架构与范围取舍" data-note="约 45 秒：突出零新增第三方 Maven 原生依赖、Kotlin 封装三大模块、以及诚实清楚的四大取舍边界。">
+        <div class="slide-kicker">04 · 技术架构与工程取舍</div>
+        <h2>轻量化原生封装，主动收敛范围保稳定</h2>
+        <div class="content">
+          <div class="cols-2" style="flex:1;">
+            <div class="card accent">
+              <h3>技术栈与原生模块</h3>
+              <svg viewBox="0 0 420 190" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简化架构图">
+                <rect x="8" y="8" width="404" height="42" rx="7" fill="#f3ede0" stroke="#3b5b5b" stroke-width="1.3"/>
+                <text x="210" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#243c3c">React Native 0.81 + TypeScript（五页面）</text>
+                <rect x="8" y="64" width="404" height="40" rx="7" fill="#e7f0ee" stroke="#3b5b5b" stroke-width="1.2"/>
+                <text x="210" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#243c3c">AppDataProvider + DataRepository（统一过滤 10 点）</text>
+                <rect x="8" y="120" width="126" height="60" rx="7" fill="#fffdf7" stroke="#c74532" stroke-width="1.2"/>
+                <text x="71" y="146" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2c241d">SQLite 模块</text>
+                <text x="71" y="164" text-anchor="middle" font-size="10" fill="#665a4f">8 张本地表</text>
+                <rect x="147" y="120" width="126" height="60" rx="7" fill="#fffdf7" stroke="#c74532" stroke-width="1.2"/>
+                <text x="210" y="146" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2c241d">媒体与导出模块</text>
+                <text x="210" y="164" text-anchor="middle" font-size="10" fill="#665a4f">拍照 · 选图 · 分享</text>
+                <rect x="286" y="120" width="126" height="60" rx="7" fill="#fffdf7" stroke="#c74532" stroke-width="1.2"/>
+                <text x="349" y="146" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2c241d">离线体素容器</text>
+                <text x="349" y="164" text-anchor="middle" font-size="10" fill="#665a4f">拦外网 · 降级 2.5D</text>
+              </svg>
+              <p style="margin:6px 0 0;font-size:clamp(10px,0.92vw,12.5px);color:var(--muted);">
+                零新增第三方 Maven 原生依赖，附带浏览器回退实现方便调试样式。
+              </p>
+            </div>
+            <div class="card red">
+              <h3>本期四项明确取舍</h3>
+              <ul>
+                <li><strong>录音不做：</strong>无授权音频素材与真机环境，移除播放按钮，保留完整可读文字讲解稿。</li>
+                <li><strong>实拍仅纯色矩形：</strong>授权照片未齐全前不混用外链，点击纯色占位可放大预览。</li>
+                <li><strong>安卓仅模拟器：</strong>无实体手机，课程验收与演示统一使用 Pixel 9a 模拟器。</li>
+                <li><strong>不扩张云端：</strong>云端同步 API、微信 SDK 与商店合规留在后续上线期。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot"><span>史家胡同 · 漫游志 · 技术架构</span><span>5 / 9</span></div>
+      </section>
+
+      <!-- Slide 6: 数据库设计 -->
+      <section class="slide" data-title="8表本地数据库" data-note="约 35 秒：讲清 4 张核心表和 4 张扩展表，重点强调外键保护、非破坏更新、缺坐标留空和未测距不估算。">
+        <div class="slide-kicker">05 · 数据可靠性设计</div>
+        <h2>8 张 SQLite 本地表：断网可用，重启不丢数据</h2>
+        <div class="content">
+          <div class="cols-2">
+            <div class="card accent">
+              <h3>4 张核心内容表（只读字典）</h3>
+              <ul>
+                <li><strong>hutongs：</strong>胡同区位、长度、交通、礼仪与规则</li>
+                <li><strong>pois：</strong>15 处候选（10 核验），独立状态枚举</li>
+                <li><strong>routes：</strong>两条西向东主题路线（距离未测留空）</li>
+                <li><strong>route_stops：</strong>有序站点与微花园沿途提示</li>
+              </ul>
+            </div>
+            <div class="card gold">
+              <h3>4 张用户扩展表（持久化数据）</h3>
+              <ul>
+                <li><strong>user_marks：</strong>收藏与个人短笔记</li>
+                <li><strong>stamp_records：</strong>打卡印章、本地照片与时间</li>
+                <li><strong>journal_entries：</strong>手记正文、心情与导出模板</li>
+                <li><strong>journal_media：</strong>手记配图与关联点位</li>
+              </ul>
+            </div>
+          </div>
+          <div class="cols-3">
+            <div class="card"><strong>非破坏更新：</strong>种子在事务内仅更新字典字段，不清空用户打卡与手记。</div>
+            <div class="card"><strong>外键保护：</strong>开启外键约束，用户表关联设为限制删除，防止误删数据。</div>
+            <div class="card"><strong>如实留空：</strong>7 处无节点点位经纬度为空；<code>audio_path</code> 全为空；路线耗时未测留空。</div>
+          </div>
+        </div>
+        <div class="slide-foot"><span>史家胡同 · 漫游志 · 数据库设计</span><span>6 / 9</span></div>
+      </section>
+
+      <!-- Slide 7: 演示导览与当前状态 -->
+      <section class="slide" data-title="演示流程与状态" data-note="约 4 分钟配合安卓模拟器 Live 演示。先说明哪些已编码、哪些待模拟器验收，避免夸大。">
+        <div class="slide-kicker">06 · 功能演示与状态说明</div>
+        <h2>安卓模拟器演示路径（区分已编码与待验证）</h2>
+        <div class="content">
+          <table>
+            <thead>
+              <tr><th style="width:10%;">顺序</th><th style="width:20%;">演示页面</th><th>计划现场操作要点</th><th style="width:18%;">当前状态</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>①</strong></td><td>主页（地图）</td><td>打开胡同概览与礼仪 → 关键词搜索 → 切换路线 → 点开 24 号院落卡片</td><td><span class="pill pill-wait">已编码 · 待模拟器验</span></td></tr>
+              <tr><td><strong>②</strong></td><td>图鉴（10 点）</td><td>展示 10 个独立图标 → 点击纯色占位放大 2× → 相册/跳过打卡落章</td><td><span class="pill pill-wait">已编码 · 待模拟器验</span></td></tr>
+              <tr><td><strong>③</strong></td><td>漫游中（沙盘）</td><td>打开离线体素 3D（或展示 2.5D 自动降级）→ 阅读文字讲解稿（无音频按钮）</td><td><span class="pill pill-wait">已编码 · 待模拟器验</span></td></tr>
+              <tr><td><strong>④</strong></td><td>手记 &amp; 导出页</td><td>新建一条图文手记 → 切换报刊/拍立得 3:4 模板 → 复制文案与导出分享</td><td><span class="pill pill-wait">已编码 · 待模拟器验</span></td></tr>
+              <tr><td><strong>⑤</strong></td><td>离线与持久化</td><td>飞行模式浏览 → 彻底关闭应用后重开，核对打卡与手记是否保留</td><td><span class="pill pill-wait">待模拟器实测</span></td></tr>
+            </tbody>
+          </table>
+          <div class="card accent" style="padding:10px 14px;">
+            <strong>透明演示提示：</strong>若答辩现场模拟器 3D 渲染较慢，应用自带 <strong>2.5D 等距矢量降级视图</strong>；音频播放本期不做，界面仅展示可读文字讲解稿。
+          </div>
+        </div>
+        <div class="slide-foot"><span>史家胡同 · 漫游志 · 演示与状态</span><span>7 / 9</span></div>
+      </section>
+
+      <!-- Slide 8: 测试、问题与合规 -->
+      <section class="slide" data-title="测试计划与问题" data-note="约 40 秒：诚实汇报 6 份单元测试文件待在正常终端执行、模拟器测试用例待执行，以及静态审查发现的路线差异问题。">
+        <div class="slide-kicker">07 · 测试计划、问题与合规</div>
+        <h2>已编写测试与静态初审，问题透明追踪</h2>
+        <div class="content">
+          <div class="cols-2">
+            <div class="card accent">
+              <h3>测试覆盖准备</h3>
+              <ul>
+                <li><strong>6 份 Jest 测试文件：</strong>覆盖 8 表约束、10 点过滤、10 个独立图标、纯色占位放大、手记 CRUD 与地图门牌对齐</li>
+                <li><strong>Day 3/4 模拟器测试清单：</strong>飞行模式、拒绝权限、重启持久化、导出分享与 3D 降级</li>
+                <li><span class="pill pill-wait">待执行</span> 受限终端执行测试遇权限拦截，待本地终端与 Pixel 9a 实测回填</li>
+              </ul>
+            </div>
+            <div class="card red">
+              <h3>初审发现的已知问题</h3>
+              <ul>
+                <li><strong>路线站点小幅差异：</strong>SQL 种子与静态预览文件的两条路线站点不完全一致，联调前统一</li>
+                <li><strong>字段默认值残留：</strong>建表脚本音频类型默认值未改，但种子已显式覆盖且路径全为空（低风险）</li>
+                <li><strong>无实测路线距离：</strong>暂未实地步行测距，数据库严格留空</li>
+              </ul>
+            </div>
+          </div>
+          <div class="cols-3">
+            <div class="card gold" style="text-align:center;"><strong>示意沙盘 · 非测绘复原</strong><br><span style="color:var(--muted);">3D 与 2.5D 视图固定标注</span></div>
+            <div class="card gold" style="text-align:center;"><strong>App 原创 · 非官方实体章</strong><br><span style="color:var(--muted);">电子印章固定标注</span></div>
+            <div class="card gold" style="text-align:center;"><strong>电子纪念卡 · 无假二维码</strong><br><span style="color:var(--muted);">导出海报底栏固定标注</span></div>
+          </div>
+        </div>
+        <div class="slide-foot"><span>史家胡同 · 漫游志 · 测试与合规</span><span>8 / 9</span></div>
+      </section>
+
+      <!-- Slide 9: 后续计划与致谢 -->
+      <section class="slide cover" data-title="后续计划与致谢" data-note="收尾约 30 秒：清晰说明后续三步规划，感谢老师与同学，进入 5 分钟问答。">
+        <div class="cover-grid" style="grid-template-columns: 1.15fr 0.85fr;">
+          <div>
+            <span class="badge">08 · 后续规划与致谢</span>
+            <h1 style="font-size:clamp(28px,3.6vw,48px);">感谢聆听，欢迎指正</h1>
+            <p class="subtitle">五天做好一个克制、离线、真实可信的胡同小应用</p>
+            <div class="cover-meta">
+              下一步计划（本期不扩张）：<br>
+              1. 完成本地单元测试与 Pixel 9a 模拟器全量实测<br>
+              2. 实地测距、补查门牌争议并替换经授权的实拍照片<br>
+              3. 后续上线期再规划讲解录音、云端同步与官方分享 SDK
+            </div>
+          </div>
+          <div style="background:rgba(255,250,240,0.12);border:1px solid rgba(255,250,240,0.3);border-radius:14px;padding:18px 20px;font-size:clamp(12px,1.1vw,15px);line-height:1.85;">
+            <strong style="color:#fae1aa;font-size:clamp(14px,1.35vw,18px);display:block;margin-bottom:6px;">问答准备要点（5 分钟）</strong>
+            • 为何保留 15 条但图鉴只放 10 点？<br>
+            • 为何本期不做录音、实拍用纯色块？<br>
+            • 无真机条件下如何确保演示稳定？<br>
+            • 哪些代码已实现、哪些仍待实测？
+          </div>
+        </div>
+        <div class="slide-foot"><span>史家胡同 · 漫游志 · 机器人学院 软件2401B</span><span>9 / 9</span></div>
+      </section>
+
+    </div>
+  </main>
+
+  <div class="notes-panel" id="notesPanel">
+    <strong>演讲者备注</strong>
+    <div id="notesText"></div>
+  </div>
+
+  <div class="overview" id="overview">
+    <div style="max-width:1120px;margin:0 auto 14px;display:flex;justify-content:space-between;align-items:center;color:#f6efe3;">
+      <strong style="font-size:18px;">幻灯片总览（点击跳转 · 按 O 或 Esc 关闭）</strong>
+      <button type="button" onclick="toggleOverview()" style="border:0;border-radius:6px;padding:6px 12px;background:#c74532;color:#fff;cursor:pointer;">关闭</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <nav class="controls" aria-label="幻灯片控制条">
+    <button type="button" onclick="prevSlide()">← 上页</button>
+    <span class="counter" id="counter">1 / 9</span>
+    <button type="button" onclick="nextSlide()">下页 →</button>
+    <button type="button" onclick="toggleOverview()">总览 (O)</button>
+    <button type="button" onclick="toggleNotes()">备注 (N)</button>
+    <button type="button" onclick="toggleFullscreen()">全屏 (F)</button>
+  </nav>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const progressBar = document.getElementById('progressBar');
+    const notesPanel = document.getElementById('notesPanel');
+    const notesText = document.getElementById('notesText');
+    const overview = document.getElementById('overview');
+    const overviewGrid = document.getElementById('overviewGrid');
+    let current = 0;
+
+    function renderOverview() {
+      overviewGrid.innerHTML = '';
+      slides.forEach((s, idx) => {
+        const el = document.createElement('div');
+        el.className = 'ov-item' + (idx === current ? ' current' : '');
+        el.innerHTML = `<small>第 ${idx + 1} 页</small><h4>${s.dataset.title || ('幻灯片 ' + (idx + 1))}</h4>`;
+        el.onclick = () => { goTo(idx); toggleOverview(false); };
+        overviewGrid.appendChild(el);
+      });
+    }
+
+    function goTo(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+      notesText.textContent = slides[current].dataset.note || '无备注';
+      if (overview.classList.contains('open')) renderOverview();
+    }
+
+    function nextSlide() { goTo(current + 1); }
+    function prevSlide() { goTo(current - 1); }
+    function toggleNotes() { notesPanel.classList.toggle('open'); }
+    function toggleOverview(force) {
+      const next = typeof force === 'boolean' ? force : !overview.classList.contains('open');
+      overview.classList.toggle('open', next);
+      if (next) renderOverview();
+    }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+        e.preventDefault(); nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault(); prevSlide();
+      } else if (e.key === 'Home') {
+        goTo(0);
+      } else if (e.key === 'End') {
+        goTo(slides.length - 1);
+      } else if (e.key.toLowerCase() === 'o') {
+        toggleOverview();
+      } else if (e.key.toLowerCase() === 'n') {
+        toggleNotes();
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
+      } else if (e.key === 'Escape') {
+        toggleOverview(false);
+        notesPanel.classList.remove('open');
+      }
+    });
+
+    goTo(0);
+  </script>
+</body>
+</html>

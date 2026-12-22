@@ -1,0 +1,1190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>史家胡同 · 漫游志 —— 课程设计正式文档（10页 A4）</title>
+  <style>
+    :root {
+      --paper: #faf7ed;
+      --card: #fffdf7;
+      --ink: #2c241d;
+      --muted: #65594e;
+      --teal: #3b5b5b;
+      --teal-dark: #243c3c;
+      --red: #c74532;
+      --gold: #ebb24a;
+      --line: #d9cfbe;
+      --soft: #f2ece0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #e9e4d8;
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+      font-size: 9.2pt;
+      line-height: 1.5;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      background: var(--teal-dark);
+      color: #fff;
+      font-size: 13px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+    }
+
+    .toolbar button {
+      border: 0;
+      border-radius: 6px;
+      padding: 7px 14px;
+      background: var(--gold);
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .toolbar .meta {
+      opacity: 0.9;
+      font-size: 12px;
+    }
+
+    .pages {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 0 32px;
+    }
+
+    .page {
+      position: relative;
+      width: 210mm;
+      height: 296.5mm;
+      padding: 13mm 14mm 12mm;
+      background: var(--card);
+      box-shadow: 0 6px 24px rgba(44, 36, 29, 0.14);
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      border-bottom: 1.5px solid var(--teal);
+      font-size: 8.2pt;
+      color: var(--teal-dark);
+    }
+
+    .page-header .sec {
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .page-footer {
+      position: absolute;
+      left: 14mm;
+      right: 14mm;
+      bottom: 7mm;
+      display: flex;
+      justify-content: space-between;
+      padding-top: 4px;
+      border-top: 0.75px solid var(--line);
+      font-size: 7.6pt;
+      color: var(--muted);
+    }
+
+    .doc-hero {
+      background: linear-gradient(135deg, #243c3c 0%, #3b5b5b 100%);
+      color: #fffaf0;
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .doc-hero h1 {
+      margin: 0 0 4px;
+      font-family: "Songti SC", "STSong", "SimSun", serif;
+      font-size: 20pt;
+      letter-spacing: 1px;
+    }
+
+    .doc-hero p {
+      margin: 0;
+      font-size: 8.8pt;
+      opacity: 0.92;
+    }
+
+    .seal-badge {
+      flex-shrink: 0;
+      width: 56px;
+      height: 56px;
+      border: 2px solid #f7d99a;
+      border-radius: 8px;
+      background: var(--red);
+      color: #fffaf0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      justify-items: center;
+      font-family: "Songti SC", "STSong", "SimSun", serif;
+      font-weight: 700;
+      font-size: 13pt;
+      line-height: 1;
+      padding: 5px;
+    }
+
+    h2 {
+      margin: 10px 0 5px;
+      font-size: 11.4pt;
+      color: var(--teal-dark);
+      padding-left: 7px;
+      border-left: 3.5px solid var(--red);
+      line-height: 1.25;
+    }
+
+    h3 {
+      margin: 7px 0 3px;
+      font-size: 9.4pt;
+      color: var(--teal);
+    }
+
+    p { margin: 0 0 5px; text-align: justify; }
+    ul, ol { margin: 3px 0 6px; padding-left: 18px; }
+    li { margin-bottom: 2.5px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 7px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 7px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0; }
+
+    .box {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 7px 9px;
+    }
+
+    .box.accent {
+      border-left: 3px solid var(--teal);
+      background: #f6f8f7;
+    }
+
+    .box.warn {
+      border-left: 3px solid var(--gold);
+      background: #fdf8eb;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 6px 0 9px;
+    }
+
+    .kpi {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .kpi strong {
+      display: block;
+      font-size: 14pt;
+      color: var(--red);
+      font-family: "Songti SC", "SimSun", serif;
+      line-height: 1.2;
+    }
+
+    .kpi span { font-size: 7.8pt; color: var(--muted); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 5px 0 7px;
+      font-size: 8.1pt;
+    }
+
+    th, td {
+      border: 0.75px solid var(--line);
+      padding: 4px 6px;
+      text-align: left;
+      vertical-align: top;
+      line-height: 1.38;
+    }
+
+    th {
+      background: var(--soft);
+      color: var(--teal-dark);
+      font-weight: 700;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 7.4pt;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tag-coded { background: #e3f0ec; color: #215145; }
+    .tag-pending { background: #fbf0d9; color: #805712; }
+    .tag-off { background: #eee8df; color: #5c5146; }
+
+    .swatch-list {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 6px 0;
+    }
+
+    .swatch-card {
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      overflow: hidden;
+      background: #fff;
+      font-size: 7.5pt;
+    }
+
+    .swatch-bar { height: 22px; }
+    .swatch-info { padding: 3px 5px; }
+
+    .color-chip {
+      display: inline-block;
+      width: 18px;
+      height: 11px;
+      border-radius: 2px;
+      border: 0.5px solid rgba(0,0,0,0.18);
+      vertical-align: middle;
+    }
+
+    .wireframe-phone {
+      border: 1.2px solid var(--teal-dark);
+      border-radius: 9px;
+      background: var(--paper);
+      padding: 5px;
+      height: 152px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 7pt;
+    }
+
+    .wf-head {
+      background: #efe7d6;
+      border-radius: 4px;
+      padding: 2px 4px;
+      font-weight: 700;
+      text-align: center;
+      color: var(--teal-dark);
+    }
+
+    .wf-body {
+      flex: 1;
+      margin: 4px 0;
+      border: 0.75px dashed #b9ae9c;
+      border-radius: 4px;
+      padding: 4px;
+      background: #fffdf8;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      color: var(--muted);
+    }
+
+    .wf-btn {
+      background: var(--teal);
+      color: #fff;
+      border-radius: 4px;
+      text-align: center;
+      padding: 2px 3px;
+      font-size: 6.7pt;
+      font-weight: 700;
+    }
+
+    .wf-btn.red { background: var(--red); }
+
+    .mini-note {
+      font-size: 7.8pt;
+      color: var(--muted);
+    }
+
+    .arch-wrap {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--paper);
+      padding: 8px;
+      margin: 6px 0 8px;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none; }
+      .pages { gap: 0; padding: 0; }
+      .page {
+        box-shadow: none;
+        margin: 0;
+        width: 210mm;
+        height: 296.5mm;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div>
+      <strong>《史家胡同 · 漫游志》正式文档包（可打印分页版）</strong>
+      <div class="meta">涵盖项目计划书（2页）、设计说明书（4页）、用户手册（2页）、项目总结（2页）· 共计 10 页 A4</div>
+    </div>
+    <button type="button" onclick="window.print()">打印 / 导出 PDF（10 页 A4）</button>
+  </div>
+
+  <main class="pages">
+
+    <!-- Page 1: 项目计划书 1/2 -->
+    <section class="page">
+      <div class="page-header">
+        <span class="sec">一、项目计划书（1 / 2）</span>
+        <span>《史家胡同 · 漫游志》软件工程课程设计</span>
+      </div>
+
+      <div class="doc-hero">
+        <div>
+          <h1>史家胡同 · 漫游志</h1>
+          <p>面向安卓移动设备的轻治愈小游戏风北京胡同数字文化导览应用</p>
+          <p style="margin-top:6px;opacity:0.85;font-size:8.2pt;">机器人学院 · 软件2401B ｜ 冯子轩（组长）、王瑔涛、王子熙 ｜ 5 天集中实训（2026 年 12 月 21–25 日）</p>
+        </div>
+        <div class="seal-badge"><span>史</span><span>家</span><span>胡</span><span>同</span></div>
+      </div>
+
+      <h2>1.1 项目背景与目标用户</h2>
+      <p>北京胡同旅游普遍面临<strong>信息分散、导览体验单一、文化挖掘不足</strong>三个问题。具体到史家胡同这样的活态居民街区，还存在闭门宅院较多、网上门牌信息混淆、缺少适合年轻人记录与分享的视觉载体，以及游览时需兼顾居民安静和小学上下学秩序等现实情况。</p>
+      <div class="grid-2">
+        <div class="box accent">
+          <h3>目标用户画像</h3>
+          <p style="margin:0;">面向<strong>对胡同感兴趣，或可能对胡同感兴趣的人</strong>。产品既服务实际走到胡同里的游客，也照顾希望提前了解或在线云逛的年轻读者。</p>
+        </div>
+        <div class="box accent">
+          <h3>核心产品目的</h3>
+          <p style="margin:0;">以<strong>辅助游览</strong>为基础，同时提供<strong>情绪价值</strong>（探索收集、手账记录）与<strong>社交价值</strong>（模板导出可分享图片）。</p>
+        </div>
+      </div>
+
+      <h2>1.2 为什么选择史家胡同</h2>
+      <p>前期共横向比较了 7 条北京代表性胡同（史家胡同、杨梅竹斜街、南锣鼓巷、砖塔胡同、什刹海、五道营、烟袋斜街），从范围清晰度、点位基础、文化故事性、路线适配度、资料可查性与视觉潜力六方面打分，<strong>史家胡同以 93 分（满分 100）位列第一</strong>。</p>
+      <div class="kpi-row">
+        <div class="kpi"><strong>约 726m</strong><span>官方记载全长（地图参照约 746m）</span></div>
+        <div class="kpi"><strong>15 处</strong><span>资料调研候选点位</span></div>
+        <div class="kpi"><strong>10 处</strong><span>已核验用于图鉴与交互</span></div>
+        <div class="kpi"><strong>8 处</strong><span>具备公开地图坐标点位</span></div>
+      </div>
+      <ul>
+        <li><strong>空间边界清楚</strong>：位于北京市东城区朝阳门街道，西起东四南大街，东至朝阳门南小街，东西走向规整，适合围绕一条主街构建俯视矢量地图、两条西向东推荐路线与体素 3D 示意街景。</li>
+        <li><strong>文化层次集中</strong>：涵盖 59 号小学、51/53/55 号近现代宅院、45 号微更新垂花门、24 号史家胡同博物馆（声音展厅与微缩沙盘）、20 号北京人艺发祥地以及 11 号中西合璧历史建筑。</li>
+        <li><strong>资料纠偏价值突出</strong>：公开信息中存在不少门牌与人物误传（如 20 号常被误传为老舍故居、47 号与 32 号说法冲突等），系统通过多源比对将争议留在备注说明中，只把扎实资料放入游客主界面。</li>
+      </ul>
+
+      <h2>1.3 团队信息与职责分工</h2>
+      <table>
+        <thead>
+          <tr><th style="width:16%;">成员姓名</th><th style="width:18%;">学号</th><th style="width:14%;">职务</th><th>主要分工（2026 年 12 月 21 日确认）</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>冯子轩</strong></td><td>2024250361010</td><td>组长</td><td>项目统筹、需求裁剪、胡同与点位资料整理、文字讲解稿、日报与答辩主讲</td></tr>
+          <tr><td><strong>王子熙</strong></td><td>2024250361052</td><td>组员</td><td>安卓客户端开发、本地数据库与原生能力封装、五页面联调、离线体素接入与 APK 打包</td></tr>
+          <tr><td><strong>王瑔涛</strong></td><td>2024250361044</td><td>组员</td><td>界面视觉与导出模板设计、矢量图标辅助、测试用例编制、文档整理与演示材料准备</td></tr>
+        </tbody>
+      </table>
+
+      <div class="box warn" style="margin-top:8px;">
+        <strong>实训说明：</strong>每日工作时间为下午 <strong>13:00–16:45</strong>（共 18.75 小时），第 5 天 <strong>14:30–15:30</strong> 进行正式答辩（10 分钟演示 + 5 分钟问答）。课程版为离线优先的安卓应用，不替代史家胡同博物馆官方预约渠道。
+      </div>
+
+      <div class="page-footer">
+        <span>史家胡同 · 漫游志｜正式课程文档</span>
+        <span>第 1 页 / 共 10 页</span>
+      </div>
+    </section>
+
+    <!-- Page 2: 项目计划书 2/2 -->
+    <section class="page">
+      <div class="page-header">
+        <span class="sec">一、项目计划书（2 / 2）</span>
+        <span>《史家胡同 · 漫游志》软件工程课程设计</span>
+      </div>
+
+      <h2>1.4 核心功能列表与优先级</h2>
+      <p>整体界面采用轻治愈<strong>小游戏风</strong>，规划<strong>主页、图鉴、手记、漫游中、手记导出页</strong>五个核心页面，完整覆盖课程必做的胡同概览、点位列表与详情、推荐路线、关键词搜索四项基础功能，并加入电子打卡、手记和离线体素示意街景。</p>
+      <table>
+        <thead>
+          <tr><th style="width:12%;">优先级</th><th style="width:20%;">功能模块</th><th style="width:15%;">所在页面</th><th>主要功能说明</th><th style="width:16%;">当前状态</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>必做</td><td>胡同概览</td><td>主页弹窗</td><td>展示区位、长度、起源、地铁接驳、24 号馆规则与社区礼仪</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
+          <tr><td>必做</td><td>点位列表与详情</td><td>图鉴 / 弹层</td><td>仅展示已核验的 10 处点位，每处配独立图标；实拍图位为纯色矩形占位</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
+          <tr><td>必做</td><td>推荐路线与地图</td><td>主页 / 漫游中</td><td>俯视 2.5D 地图（保留 15 处参照）与两条西向东路线，未测距不填估算值</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
+          <tr><td>必做</td><td>关键词搜索</td><td>主页 / 图鉴</td><td>按名称、别名或门牌本地查询已核验 10 点，支持空状态与一键清空</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
+          <tr><td>必做</td><td>导航与异常处理</td><td>全部页面</td><td>五页面往返与安卓返回键、初始化失败重试、权限拒绝提示、空状态兜底</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
+          <tr><td>特色</td><td>电子打卡图鉴</td><td>图鉴</td><td>原创矢量印章、拍照/相册/跳过打卡、隐私提示、图鉴长图导出</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
+          <tr><td>特色</td><td>漫游手记与导出</td><td>手记 / 导出页</td><td>图文手记增删改查、心情标签、贴纸；2 套 3:4 模板导出与复制配文</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
+          <tr><td>特色</td><td>离线体素 3D 沙盘</td><td>漫游中</td><td>内置离线街景页，拦截外网请求；出错或超时自动切到 2.5D 等距视图</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
+          <tr><td>不做</td><td>录音讲解播放</td><td>—</td><td>无授权录音素材且无真机环境，本期不做音频播放，保留文字讲解稿</td><td><span class="tag tag-off">本期不做</span></td></tr>
+          <tr><td>后续</td><td>云端同步与分享 SDK</td><td>—</td><td>只读云端内容同步、微信等直连分享、商店上架等留在后续版本</td><td><span class="tag tag-off">后续规划</span></td></tr>
+        </tbody>
+      </table>
+
+      <h2>1.5 技术选型说明</h2>
+      <div class="grid-3">
+        <div class="box">
+          <h3>前端与框架</h3>
+          <p><strong>React Native 0.81 + TypeScript</strong>，面向安卓优先构建，兼顾小组现有前端基础与移动端真实交互体验。同时配置独立的浏览器预览脚本，方便快速调整样式。</p>
+        </div>
+        <div class="box">
+          <h3>本地数据存储</h3>
+          <p>采用<strong>本地 SQLite 数据库（8 张表）</strong>，通过纯文本建表与种子脚本初始化，断网可用，重复导入不会覆盖用户的收藏、打卡与手记数据。</p>
+        </div>
+        <div class="box">
+          <h3>原生能力封装</h3>
+          <p>在工程内直接编写 Kotlin 原生模块提供数据库、拍照/相册/导出分享与离线体素 WebView，<strong>不额外引入第三方原生依赖</strong>，降低打包报错风险。</p>
+        </div>
+      </div>
+
+      <h2>1.6 本期范围取舍说明</h2>
+      <p>结合 5 天实训时间与现有条件，小组明确了四项取舍原则，保证作品真实稳定：</p>
+      <ul>
+        <li><strong>图鉴精简为 10 个已核验点位</strong>：保留 15 条候选用于底图参照，互动流程仅放事实已核实的 10 处点位，并为每处绘制独立矢量图标。</li>
+        <li><strong>实拍图位统一用纯色矩形占位</strong>：避免在授权未齐全时混用网络图片，支持点击放大查看，后续迭代再逐张替换为合规实拍照片。</li>
+        <li><strong>录音本期不做、路线不做估算</strong>：取消音频播放按钮，保留完整可读文字讲解稿；路线分段距离与耗时未实地步行测量，数据库严格留空。</li>
+        <li><strong>仅使用安卓模拟器、不扩张云端</strong>：当前无实体手机，课程测试与演示均在安卓模拟器（Pixel 9a）完成；云端同步等上线期功能本期不开发。</li>
+      </ul>
+
+      <h2>1.7 五天迭代进度安排</h2>
+      <table>
+        <thead>
+          <tr><th style="width:10%;">天数</th><th style="width:24%;">阶段重点</th><th>主要交付内容</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>第 1 天</td><td>调研、定位与设计</td><td>胡同对比与半页摘要、15 处候选资料整理、8 表结构设计、初版五屏线框与分工</td></tr>
+          <tr><td>第 2 天</td><td>编码与文档同步</td><td>客户端工程、8 表种子、原生模块、小游戏风五页面（10 点图标与纯色占位）、正式文档包与离线幻灯片</td></tr>
+          <tr><td>第 3 天</td><td>模拟器集成联调</td><td>在 Pixel 9a 模拟器运行核心流程、10 点核对、搜索与路线统一、3D/2.5D 降级验证与问题修复</td></tr>
+          <tr><td>第 4 天</td><td>系统测试与打包</td><td>飞行模式全离线测试、权限拒绝与重启持久化验证、APK 打包与体积记录、用户手册定稿</td></tr>
+          <tr><td>第 5 天</td><td>演练与正式答辩</td><td>模拟器演示彩排、9 页离线幻灯片展示、14:30–15:30 正式答辩、回填总结报告与最终归档</td></tr>
+        </tbody>
+      </table>
+
+      <div class="page-footer">
+        <span>史家胡同 · 漫游志｜正式课程文档</span>
+        <span>第 2 页 / 共 10 页</span>
+      </div>
+    </section>
+
+    <!-- Page 3: 设计说明书 1/4 -->
+    <section class="page">
+      <div class="page-header">
+        <span class="sec">二、设计说明书（1 / 4）· 系统架构</span>
+        <span>《史家胡同 · 漫游志》软件工程课程设计</span>
+      </div>
+
+      <h2>2.1 离线优先系统架构</h2>
+      <p>应用采用<strong>离线优先（Offline-First）</strong>分层架构，界面层、数据仓库层与原生能力层职责分离。全部核心史料、矢量地图、10 点独立图标与体素街景网页都随安装包打包在本地，不依赖任何外部地图密钥或联网接口，保证无网和飞行模式下正常使用。</p>
+
+      <div class="arch-wrap">
+        <svg viewBox="0 0 680 265" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="系统分层架构图">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b5b5b"/>
+            </marker>
+          </defs>
+          <!-- Layer 1: UI -->
+          <rect x="14" y="12" width="652" height="66" rx="8" fill="#f3ede0" stroke="#3b5b5b" stroke-width="1.4"/>
+          <text x="28" y="30" font-size="11" font-weight="700" fill="#243c3c">界面层（React Native + TypeScript · 五个核心页面 + 页内弹层）</text>
+          <rect x="28" y="38" width="114" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
+          <text x="85" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">1. 主页（矢量地图）</text>
+          <rect x="155" y="38" width="114" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
+          <text x="212" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">2. 图鉴（10点打卡）</text>
+          <rect x="282" y="38" width="114" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
+          <text x="339" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">3. 手记（图文记录）</text>
+          <rect x="409" y="38" width="118" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
+          <text x="468" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">4. 漫游中（3D/讲稿）</text>
+          <rect x="540" y="38" width="112" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
+          <text x="596" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">5. 手记导出页</text>
+
+          <!-- Arrows down -->
+          <line x1="200" y1="78" x2="200" y2="98" stroke="#3b5b5b" stroke-width="1.4" marker-end="url(#arr)"/>
+          <line x1="480" y1="78" x2="480" y2="98" stroke="#3b5b5b" stroke-width="1.4" marker-end="url(#arr)"/>
+
+          <!-- Layer 2: Provider / Repo -->
+          <rect x="14" y="100" width="380" height="58" rx="8" fill="#ebf2f0" stroke="#3b5b5b" stroke-width="1.3"/>
+          <text x="28" y="119" font-size="11" font-weight="700" fill="#243c3c">状态与数据仓库层（AppDataProvider + DataRepository）</text>
+          <text x="28" y="136" font-size="9.5" fill="#3c4c4a">• 默认过滤已核验 10 点（DISPLAY_SPOTS / isDisplaySpot）</text>
+          <text x="28" y="150" font-size="9.5" fill="#3c4c4a">• 参数化搜索转义 · 初始化重试 · 事务内幂等种子导入</text>
+
+          <rect x="408" y="100" width="258" height="58" rx="8" fill="#fbf3df" stroke="#b9862a" stroke-width="1.3"/>
+          <text x="422" y="119" font-size="11" font-weight="700" fill="#6b4b12">跨端适配与降级边界</text>
+          <text x="422" y="136" font-size="9.5" fill="#594726">• 安卓端走 Kotlin 原生模块</text>
+          <text x="422" y="150" font-size="9.5" fill="#594726">• Web 端回退本地存储与 2.5D 视图</text>
+
+          <!-- Arrows down -->
+          <line x1="150" y1="158" x2="150" y2="178" stroke="#3b5b5b" stroke-width="1.4" marker-end="url(#arr)"/>
+          <line x1="330" y1="158" x2="330" y2="178" stroke="#3b5b5b" stroke-width="1.4" marker-end="url(#arr)"/>
+          <line x1="538" y1="158" x2="538" y2="178" stroke="#3b5b5b" stroke-width="1.4" marker-end="url(#arr)"/>
+
+          <!-- Layer 3: Native -->
+          <rect x="14" y="180" width="206" height="72" rx="8" fill="#fffdf7" stroke="#243c3c" stroke-width="1.2"/>
+          <text x="26" y="198" font-size="10.5" font-weight="700" fill="#243c3c">原生数据库模块</text>
+          <text x="26" y="214" font-size="9.2" fill="#4f463d">ShijiaSqliteModule</text>
+          <text x="26" y="229" font-size="9" fill="#65594e">8 张本地表 · 外键保护</text>
+          <text x="26" y="243" font-size="9" fill="#65594e">建表脚本与种子随包内置</text>
+
+          <rect x="236" y="180" width="208" height="72" rx="8" fill="#fffdf7" stroke="#243c3c" stroke-width="1.2"/>
+          <text x="248" y="198" font-size="10.5" font-weight="700" fill="#243c3c">原生媒体与导出模块</text>
+          <text x="248" y="214" font-size="9.2" fill="#4f463d">ShijiaMediaModule</text>
+          <text x="248" y="229" font-size="9" fill="#65594e">拍照 · 相册选图 · 沙盒文件</text>
+          <text x="248" y="243" font-size="9" fill="#65594e">复制文案 · 存相册与系统分享</text>
+
+          <rect x="460" y="180" width="206" height="72" rx="8" fill="#fffdf7" stroke="#243c3c" stroke-width="1.2"/>
+          <text x="472" y="198" font-size="10.5" font-weight="700" fill="#243c3c">离线体素 3D 容器</text>
+          <text x="472" y="214" font-size="9.2" fill="#4f463d">ShijiaVoxelWebViewManager</text>
+          <text x="472" y="229" font-size="9" fill="#65594e">仅加载本地 assets/web3d/</text>
+          <text x="472" y="243" font-size="9" fill="#65594e">拦截外网 · 超时自动降级 2.5D</text>
+        </svg>
+      </div>
+
+      <h2>2.2 模块职责与目录组织</h2>
+      <table>
+        <thead>
+          <tr><th style="width:26%;">目录 / 文件</th><th style="width:22%;">所属层次</th><th>职责说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>src/screens/</code></td><td>页面层</td><td>五个主页面（主页、图鉴、手记、漫游中、手记导出页）与手记辅助函数</td></tr>
+          <tr><td><code>src/components/</code></td><td>组件层</td><td>俯视矢量地图、地图控件、院落介绍弹窗、胡同概览/搜索弹窗、10 个独立图标与纯色占位矩形组件</td></tr>
+          <tr><td><code>src/data/hutongPreviewData.ts</code></td><td>数据参照层</td><td>保留 15 条 <code>HUTONG_SPOTS</code> 供底图参照；导出 <code>DISPLAY_SPOTS</code> 与 <code>isDisplaySpot</code> 严格过滤核验 10 点</td></tr>
+          <tr><td><code>src/db/</code></td><td>数据层</td><td><code>schema.sql</code>（8 表）、<code>seed.sql</code>（幂等更新）、<code>DataRepository</code> 封装与类型定义</td></tr>
+          <tr><td><code>src/integration/</code></td><td>集成层</td><td><code>AppDataProvider</code> 统一连接界面、本地数据库、媒体与白名单映射</td></tr>
+          <tr><td><code>src/native/</code> 与 <code>android/.../</code></td><td>原生桥接层</td><td>三个 Kotlin 原生模块及 Web 回退实现；随包内置离线体素网页资源</td></tr>
+          <tr><td><code>__tests__/</code></td><td>测试层</td><td>已编写 6 份 Jest 测试文件，覆盖数据层、10 点过滤、图标、占位矩形、手记与地图对齐</td></tr>
+        </tbody>
+      </table>
+
+      <h2>2.3 关键异常与降级处理</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>数据与权限容错</h3>
+          <ul>
+            <li>数据库初始化失败时显示重试界面，避免白屏或闪退；</li>
+            <li>拒绝相机或相册权限时提示引导，并提供相册选图或跳过配图打卡方式；</li>
+            <li>图片删除接口校验沙盒目录，仅允许删除应用私有照片目录内的文件。</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>体素 3D 与离线防护</h3>
+          <ul>
+            <li>原生 WebView 仅放行本地资产协议，拦截外网请求并返回禁止状态；</li>
+            <li>遇到页面加载错误、WebGL 异常、渲染进程崩溃或 8 秒超时，自动切换为 2.5D 等距矢量视图；</li>
+            <li>回传点位 ID 经 10 点白名单校验，防止异常跳转。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="box warn">
+        <strong>实现与验收区分：</strong>上述分层代码、原生模块与离线资源均已完成编写；目前仍待在安卓模拟器（Pixel 9a）完成实际运行、飞行模式、导出分享与打包体积验证。云端同步服务预留在仓库抽象接口之外，本期不接入网络后端。
+      </div>
+
+      <div class="page-footer">
+        <span>史家胡同 · 漫游志｜正式课程文档</span>
+        <span>第 3 页 / 共 10 页</span>
+      </div>
+    </section>
+
+    <!-- Page 4: 设计说明书 2/4 -->
+    <section class="page">
+      <div class="page-header">
+        <span class="sec">二、设计说明书（2 / 4）· 数据库设计</span>
+        <span>《史家胡同 · 漫游志》软件工程课程设计</span>
+      </div>
+
+      <h2>2.4 SQLite 数据库表结构（4 张核心表 + 4 张扩展表 = 8 张物理表）</h2>
+      <p>为了在离线环境下同时支持文化导览和用户记录，数据库共设计 8 张表。建表脚本与种子数据以纯文本 SQL 保存在源码仓库中，应用运行时自动创建并更新，避免将运行中的数据库文件混入版本控制。</p>
+      <table>
+        <thead>
+          <tr><th style="width:20%;">表名（类别）</th><th style="width:15%;">主键</th><th>主要字段与业务含义</th><th style="width:22%;">关键约束 / 规则</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>hutongs</strong><br><span class="mini-note">核心表 1</span></td><td><code>id</code></td><td>胡同名称、英文名、区县街道、官方与地图长度、门牌规律、起源说明、起止范围、地铁接驳、参观礼仪、声景主题、核验日期</td><td>长度大于 0；JSON 字段合法性检查；标准日期格式</td></tr>
+          <tr><td><strong>pois</strong><br><span class="mini-note">核心表 2</span></td><td><code>id</code></td><td>归属胡同、名称、别名、新旧门牌、南北侧、类型、经纬度与相对米数、保护级别、开放类型与说明、简介、故事、建筑特点、备注、来源列表、图片与讲稿字段、模型键、印章设计键</td><td>三项状态字段独立枚举；缺坐标点位强制经纬度为空；<code>audio_path</code> 全为空</td></tr>
+          <tr><td><strong>routes</strong><br><span class="mini-note">核心表 3</span></td><td><code>id</code></td><td>推荐路线标题、主题、总距离、预估步行与参观耗时、亮点说明、成就印章键</td><td>未实测前距离与耗时允许并保持为空，不填估算值</td></tr>
+          <tr><td><strong>route_stops</strong><br><span class="mini-note">核心表 4</span></td><td><code>(route_id, stop_order)</code></td><td>路线站点序号、关联点位 ID、沿途看点提示（微花园说明写入提示栏，不单建虚假点位）</td><td>序号大于 0；按西向东顺序排列</td></tr>
+          <tr><td><strong>user_marks</strong><br><span class="mini-note">扩展表 5</span></td><td><code>poi_id</code></td><td>是否收藏、是否到访、个人短笔记、更新时间</td><td>外键设为<strong>限制删除</strong>，保护用户记录不被重置</td></tr>
+          <tr><td><strong>stamp_records</strong><br><span class="mini-note">扩展表 6</span></td><td><code>id</code></td><td>点位 ID、本地沙盒照片路径、配文、印章色系（朱红/靛青/赭石/松墨）、盖章时间、可选定位坐标与来源</td><td>外键限制删除；定位来源与坐标联合校验</td></tr>
+          <tr><td><strong>journal_entries</strong><br><span class="mini-note">扩展表 7</span></td><td><code>id</code></td><td>手记标题、正文、关联路线、心情标签 JSON、天气标签、导出模板、画幅比例、漫游日期与时间戳</td><td>标题去空白后非空；模板与画幅枚举校验</td></tr>
+          <tr><td><strong>journal_media</strong><br><span class="mini-note">扩展表 8</span></td><td><code>id</code></td><td>所属手记 ID、关联点位 ID（可空）、本地照片路径、图注、排序序号</td><td>随手记级联清理；点位删除置空不丢照片记录</td></tr>
+        </tbody>
+      </table>
+
+      <h2>2.5 数据可靠性与展示口径控制</h2>
+      <div class="grid-2">
+        <div class="box accent">
+          <h3>幂等与非破坏式更新</h3>
+          <p>连接数据库时强制开启外键检查。初始化种子数据放在同一事务内执行冲突更新，<strong>只刷新胡同、点位和路线字典字段</strong>，从不删除或整表替换被用户表引用的点位，确保重复启动或后续版本更新不会清空用户收藏、打卡和手记。</p>
+        </div>
+        <div class="box accent">
+          <h3>实事求是的空值规则</h3>
+          <p>对暂未查到精确位置节点的 7 处点位，数据库检查约束强制其经纬度和相对距离字段为空，避免在地图上强行编造坐标。对本期未录制的讲解音频，<code>audio_path</code> 全部留空，仅以文字讲解稿呈现。</p>
+        </div>
+      </div>
+
+      <h2>2.6 数据层对外接口概览</h2>
+      <table>
+        <thead>
+          <tr><th style="width:28%;">方法名称</th><th style="width:22%;">服务页面</th><th>返回内容与保护机制</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>getHutongOverview()</code></td><td>主页概览弹窗</td><td>读取胡同主信息、交通距离说明、24 号馆规则与社区礼仪</td></tr>
+          <tr><td><code>listPois({ q, routeId })</code></td><td>图鉴、搜索、漫游中</td><td>默认仅返回已核验 10 点；搜索关键词做参数化绑定并转义通配符</td></tr>
+          <tr><td><code>getPoiDetail(id)</code></td><td>介绍卡片与详情</td><td>点位详情、关联路线前后站、收藏与最新打卡记录；无效 ID 返回空态</td></tr>
+          <tr><td><code>listRoutes()</code></td><td>主页、漫游中、手记</td><td>返回两条推荐路线及西向东有序站点（默认仅展示已核验站点）</td></tr>
+          <tr><td><code>recordStamp()</code> / <code>saveJournalEntry()</code></td><td>图鉴、手记、导出页</td><td>写入用户扩展表并返回最新记录，供页面刷新及重启后恢复</td></tr>
+        </tbody>
+      </table>
+
+      <div class="box warn" style="margin-top:8px;">
+        <strong>已知一致性待办：</strong>静态预览文件与 SQL 种子文件在两条推荐路线的站点列表上存在小幅差异（数据库种子为 R01：59/55/53/51/47，R02：45/24/22/20/11；静态预览文件另在 R01 包含 20 号、在 R02 包含 53 号并少 11 号）。后续联调前会统一为同一口径，运行态以本地数据库为准。
+      </div>
+
+      <div class="page-footer">
+        <span>史家胡同 · 漫游志｜正式课程文档</span>
+        <span>第 4 页 / 共 10 页</span>
+      </div>
+    </section>
+
+    <!-- Page 5: 设计说明书 3/4 -->
+    <section class="page">
+      <div class="page-header">
+        <span class="sec">二、设计说明书（3 / 4）· 界面原型与视觉规范</span>
+        <span>《史家胡同 · 漫游志》软件工程课程设计</span>
+      </div>
+
+      <h2>2.7 五个核心页面布局示意（轻治愈小游戏风）</h2>
+      <p>不同于传统的底部五栏导航，应用去掉了厚重的常驻底栏，采用全屏地图与轻悬浮控件，把全部功能收拢进<strong>主页、图鉴、手记、漫游中、手记导出页</strong>五个页面。页内弹层承接胡同概览、关键词搜索、院落故事、拍照确认和纯色块放大预览。</p>
+
+      <div class="grid-5">
+        <div class="wireframe-phone">
+          <div class="wf-head">1. 主页</div>
+          <div class="wf-body">
+            <div style="display:flex;justify-content:space-between;font-size:6.2pt;"><span>[图鉴][手记]</span><span>[印章]</span></div>
+            <div style="text-align:center;color:#243c3c;font-weight:700;margin:2px 0;">俯视 2.5D 地图<br>上东 · 下西</div>
+            <div style="background:#efe7d6;border-radius:3px;padding:2px;text-align:center;font-size:6.2pt;">保留 15 处参照<br>点选核验院落弹卡</div>
+            <div style="display:flex;justify-content:space-between;font-size:6.2pt;"><span>[概览][搜]</span><span>[罗盘]</span></div>
+          </div>
+          <div class="wf-btn red">进入漫游</div>
+        </div>
+
+        <div class="wireframe-phone">
+          <div class="wf-head">2. 图鉴</div>
+          <div class="wf-body">
+            <div style="text-align:center;font-weight:700;color:#243c3c;">已核验 10 点</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;">
+              <div style="background:#c06e5b;height:20px;border-radius:3px;"></div>
+              <div style="background:#698d7b;height:20px;border-radius:3px;"></div>
+              <div style="background:#7d95ab;height:20px;border-radius:3px;"></div>
+              <div style="background:#d4a564;height:20px;border-radius:3px;"></div>
+            </div>
+            <div style="text-align:center;font-size:6.1pt;">独立矢量图标<br>纯色实拍占位（可放大）<br>非官方实体印章</div>
+          </div>
+          <div class="wf-btn">导出图鉴长图</div>
+        </div>
+
+        <div class="wireframe-phone">
+          <div class="wf-head">3. 手记</div>
+          <div class="wf-body">
+            <div style="background:#f3ede0;border-radius:3px;padding:3px;font-size:6.2pt;">
+              <strong>标题 / 正文</strong><br>关联核验点位与路线
+            </div>
+            <div style="display:flex;gap:2px;justify-content:center;font-size:5.9pt;">
+              <span style="border:0.5px solid #bbb;border-radius:3px;padding:0 2px;">秋日</span>
+              <span style="border:0.5px solid #bbb;border-radius:3px;padding:0 2px;">贴纸</span>
+              <span style="border:0.5px solid #bbb;border-radius:3px;padding:0 2px;">本地图</span>
+            </div>
+            <div style="text-align:center;font-size:6pt;">支持新建 · 编辑 · 删除</div>
+          </div>
+          <div class="wf-btn">前往导出页</div>
+        </div>
+
+        <div class="wireframe-phone">
+          <div class="wf-head">4. 漫游中</div>
+          <div class="wf-body">
+            <div style="text-align:center;font-size:5.9pt;color:#805712;">示意沙盘 · 非测绘复原</div>
+            <div style="background:#e3ecea;border-radius:4px;height:40px;display:flex;align-items:center;justify-content:center;color:#243c3c;font-weight:700;font-size:6.4pt;">离线体素 3D 街景<br>（失败切 2.5D）</div>
+            <div style="text-align:center;font-size:6.1pt;">文字讲解稿可读<br>（本期无录音按钮）</div>
+          </div>
+          <div class="wf-btn">上站 · 打卡 · 下站</div>
+        </div>
+
+        <div class="wireframe-phone">
+          <div class="wf-head">5. 手记导出页</div>
+          <div class="wf-body">
+            <div style="display:flex;justify-content:center;gap:3px;font-size:6pt;">
+              <span style="background:#3b5b5b;color:#fff;padding:0 3px;border-radius:2px;">报刊特刊</span>
+              <span style="border:0.5px solid #888;padding:0 3px;border-radius:2px;">拍立得</span>
+            </div>
+            <div style="border:1px solid #d5c9b6;background:#fff;border-radius:3px;padding:4px;text-align:center;font-size:6pt;">
+              3:4 竖版海报预览<br>路线 · 贴纸 · 标题<br><span style="color:#888;">电子纪念卡</span>
+            </div>
+            <div style="text-align:center;font-size:5.9pt;">无伪造网址与二维码</div>
+          </div>
+          <div class="wf-btn red">保存 / 系统分享</div>
+        </div>
+      </div>
+
+      <h2>2.8 视觉配色与排版规范</h2>
+      <p>整体配色取自老北京四合院常见材料与秋日街景，营造温和、纸本手账与轻游戏结合的视觉感受，同时保证文字与底色有足够对比度。</p>
+      <div class="swatch-list">
+        <div class="swatch-card"><div class="swatch-bar" style="background:#faf7ed;border-bottom:1px solid #e6dfd1;"></div><div class="swatch-info"><strong>宣纸米白</strong><br>#FAF7ED（主底色）</div></div>
+        <div class="swatch-card"><div class="swatch-bar" style="background:#3b5b5b;"></div><div class="swatch-info"><strong>瓦青 / 青灰</strong><br>#3B5B5B（主导航）</div></div>
+        <div class="swatch-card"><div class="swatch-bar" style="background:#c74532;"></div><div class="swatch-info"><strong>朱漆门红</strong><br>#C74532（主操作）</div></div>
+        <div class="swatch-card"><div class="swatch-bar" style="background:#ebb24a;"></div><div class="swatch-info"><strong>胡同秋金</strong><br>#EBB24A（点缀）</div></div>
+        <div class="swatch-card"><div class="swatch-bar" style="background:#332820;"></div><div class="swatch-info"><strong>胡桃木棕</strong><br>#332820（描边字）</div></div>
+      </div>
+
+      <h2>2.9 面向用户的展示与合规规则</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>界面文字口径</h3>
+          <ul>
+            <li>面向游客的页面只展示简洁清晰的说明，隐藏内部开发标签或未整理状态词；</li>
+            <li>涉及历史争议的点位采用资料最充分的主流表述，并在详情底部用灰色小字注明「历史资料整理自公开档案，仅供参考」；</li>
+            <li>未实测的路线距离和耗时留空处理，不编写虚构数字。</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>标识与隐私提示</h3>
+          <ul>
+            <li>体素 3D 与 2.5D 视图固定标注「示意沙盘 · 非测绘复原」；</li>
+            <li>电子印章固定标注「App 原创电子纪念章 · 非馆方官方实体印章」；</li>
+            <li>导出卡片底栏标注「史家胡同漫游志 · 电子纪念卡」，无伪造域名或未上线二维码；</li>
+            <li>拍照前弹窗提醒请勿拍摄住户正门私密空间和小学生。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>2.10 社交导出模板设计</h2>
+      <table>
+        <thead>
+          <tr><th style="width:24%;">模板名称</th><th style="width:12%;">画幅</th><th>版式元素与适用场景</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>京城报刊特刊</strong></td><td>3:4 竖版</td><td>宣纸底色、衬线大标题、迷你路线与打卡点位标签，适合图文漫游记录分享</td></tr>
+          <tr><td><strong>拍立得手账碎片</strong></td><td>3:4 竖版</td><td>留白相框、日期戳、心情胶囊标签与小贴纸装饰，适合单次打卡或轻快游记</td></tr>
+        </tbody>
+      </table>
+      <p class="mini-note">注：导出页面直接使用原生视图与矢量图形截图生成图片，通过安卓媒体接口写入相册或呼出系统分享面板。</p>
+
+      <div class="page-footer">
+        <span>史家胡同 · 漫游志｜正式课程文档</span>
+        <span>第 5 页 / 共 10 页</span>
+      </div>
+    </section>
+
+    <!-- Page 6: 设计说明书 4/4 -->
+    <section class="page">
+      <div class="page-header">
+        <span class="sec">二、设计说明书（4 / 4）· 核验十点与体素降级</span>
+        <span>《史家胡同 · 漫游志》软件工程课程设计</span>
+      </div>
+
+      <h2>2.11 图鉴唯一展示数据集（已核验 10 处点位）</h2>
+      <p>应用底图保留 15 条候选参照，而图鉴、搜索、互动路线、手记关联与导出海报统一限定为以下 <strong>10 处已核验点位</strong>。每处均绘制了独立原创矢量图标；实拍图位本期统一采用无字纯色矩形占位，轻触可放大预览。</p>
+      <table>
+        <thead>
+          <tr><th style="width:9%;">门牌</th><th style="width:22%;">点位名称</th><th style="width:15%;">类型</th><th style="width:22%;">独立图标意象</th><th style="width:11%;">纯色占位</th><th style="width:21%;">开放与参观提示</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>59号</strong></td><td>史家胡同小学二年级部</td><td>教育史迹</td><td>校门钟楼与摊开书卷</td><td><span class="color-chip" style="background:#7D95AB;"></span> #7D95AB</td><td>在用小学，仅外观，避高峰</td></tr>
+          <tr><td><strong>55号</strong></td><td>史家胡同 55 号院</td><td>市级文保</td><td>广亮大门与双门墩</td><td><span class="color-chip" style="background:#B67768;"></span> #B67768</td><td>外交部宿舍，不开放</td></tr>
+          <tr><td><strong>53号</strong></td><td>好园宾馆 / 53 号宅院</td><td>市级文保</td><td>松竹花木与门楼题匾</td><td><span class="color-chip" style="background:#7FA18C;"></span> #7FA18C</td><td>宾馆经营（非住客规则待核）</td></tr>
+          <tr><td><strong>51号</strong></td><td>史家胡同 51 号院</td><td>市级文保</td><td>厚重大红门与铜铺首</td><td><span class="color-chip" style="background:#A85C50;"></span> #A85C50</td><td>封闭管理，不开放</td></tr>
+          <tr><td><strong>47号</strong></td><td>史家胡同 47 号（荣毅仁故居）</td><td>名人故居</td><td>宽幅匾额与对称六角窗</td><td><span class="color-chip" style="background:#6D859B;"></span> #6D859B</td><td>不开放，门外静览</td></tr>
+          <tr><td><strong>45号</strong></td><td>史家胡同 45 号</td><td>社区更新</td><td>垂花门双吊柱与嫩芽</td><td><span class="color-chip" style="background:#8EA68B;"></span> #8EA68B</td><td>居民自治院落，仅外观</td></tr>
+          <tr><td><strong>24号</strong></td><td>史家胡同博物馆</td><td>博物馆</td><td>声景弧波与四合院沙盘</td><td><span class="color-chip" style="background:#C06E5B;"></span> #C06E5B</td><td>免费免预约，周一闭馆</td></tr>
+          <tr><td><strong>22号</strong></td><td>史家胡同文创社 / 文创馆</td><td>公共文化</td><td>手作灯笼、毛笔与印泥</td><td><span class="color-chip" style="background:#D4A564;"></span> #D4A564</td><td>文创空间（营业时间待查）</td></tr>
+          <tr><td><strong>20号</strong></td><td>北京人艺发祥地大院</td><td>戏剧文化</td><td>舞台红幕与海棠花</td><td><span class="color-chip" style="background:#698D7B;"></span> #698D7B</td><td>大院不开放，非老舍故居</td></tr>
+          <tr><td><strong>11号</strong></td><td>史家胡同 11 号住宅</td><td>历史建筑</td><td>西洋山花楼与倒座房</td><td><span class="color-chip" style="background:#7E8FA5;"></span> #7E8FA5</td><td>历史建筑，推测仅外观</td></tr>
+        </tbody>
+      </table>
+      <p class="mini-note">未进入图鉴的 5 处候选（50 号、41 号、42 号、32 号、8 号）因来源单一、旧门牌地块边界待查或归属存在冲突，仅保留在底图参照与资料档案中，不进入游客交互主流程。</p>
+
+      <h2>2.12 地图坐标与推荐路线口径</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>空间落位原则</h3>
+          <p>地图数据源自 OpenStreetMap 公开节点与地块面中心，仅对有明确依据的 8 处点位做示意落位（面中心不代表院门入口）。其余 7 处点位在数据库中保持为空，界面不编造坐标，以文字和区间条提示位置顺序。</p>
+        </div>
+        <div class="box">
+          <h3>两条西向东主题路线</h3>
+          <ul>
+            <li><strong>名人宅院线</strong>：聚焦近现代宅院门楼与历史人物记忆（沿街由西向东游览）。</li>
+            <li><strong>声音更新线</strong>：聚焦社区微更新、博物馆老城声音与戏剧文化（沿途微花园作为提示说明）。</li>
+          </ul>
+          <p class="mini-note" style="margin:0;">分段步行距离与耗时暂未实地测量，界面不做虚构估算。</p>
+        </div>
+      </div>
+
+      <h2>2.13 离线体素 3D 与自动降级流程</h2>
+      <div class="arch-wrap" style="padding:7px 10px;">
+        <svg viewBox="0 0 680 90" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="体素3D加载与降级流程图">
+          <defs>
+            <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b5b5b"/>
+            </marker>
+          </defs>
+          <rect x="10" y="16" width="128" height="38" rx="6" fill="#fffdf7" stroke="#3b5b5b" stroke-width="1.2"/>
+          <text x="74" y="33" font-size="9.5" font-weight="700" text-anchor="middle" fill="#243c3c">进入「漫游中」页面</text>
+          <text x="74" y="46" font-size="8.2" text-anchor="middle" fill="#65594e">挂载原生离线 WebView</text>
+          <line x1="138" y1="35" x2="170" y2="35" stroke="#3b5b5b" stroke-width="1.3" marker-end="url(#arr2)"/>
+
+          <rect x="172" y="16" width="150" height="38" rx="6" fill="#ebf2f0" stroke="#3b5b5b" stroke-width="1.2"/>
+          <text x="247" y="33" font-size="9.5" font-weight="700" text-anchor="middle" fill="#243c3c">加载本地 web3d 资产</text>
+          <text x="247" y="46" font-size="8.2" text-anchor="middle" fill="#3c4c4a">拦截外网请求（返回 403）</text>
+          <line x1="322" y1="35" x2="358" y2="35" stroke="#3b5b5b" stroke-width="1.3" marker-end="url(#arr2)"/>
+
+          <rect x="360" y="10" width="142" height="28" rx="5" fill="#e3f0ec" stroke="#215145" stroke-width="1.1"/>
+          <text x="431" y="28" font-size="9" font-weight="700" text-anchor="middle" fill="#215145">正常：展示体素 3D 沙盘</text>
+
+          <rect x="360" y="48" width="142" height="32" rx="5" fill="#fdf8eb" stroke="#b9862a" stroke-width="1.1"/>
+          <text x="431" y="62" font-size="8.6" font-weight="700" text-anchor="middle" fill="#805712">错误 / 崩溃 / 8秒超时</text>
+          <text x="431" y="74" font-size="8" text-anchor="middle" fill="#805712">自动切换 2.5D 等距视图</text>
+          <path d="M 322 35 L 340 35 L 340 64 L 358 64" fill="none" stroke="#b9862a" stroke-width="1.2" marker-end="url(#arr2)"/>
+
+          <line x1="502" y1="24" x2="536" y2="42" stroke="#3b5b5b" stroke-width="1.2" marker-end="url(#arr2)"/>
+          <line x1="502" y1="64" x2="536" y2="48" stroke="#3b5b5b" stroke-width="1.2" marker-end="url(#arr2)"/>
+          <rect x="538" y="20" width="132" height="48" rx="6" fill="#fffdf7" stroke="#c74532" stroke-width="1.2"/>
+          <text x="604" y="39" font-size="9.4" font-weight="700" text-anchor="middle" fill="#2c241d">点击地标打开详情</text>
+          <text x="604" y="53" font-size="8.2" text-anchor="middle" fill="#65594e">仅放行已核验 10 点</text>
+          <text x="604" y="64" font-size="7.8" text-anchor="middle" fill="#65594e">附完整文字讲解稿</text>
+        </svg>
+      </div>
+      <p class="mini-note">说明：两种视图均常驻「示意沙盘 · 非测绘复原」标识，全街景统一秋季配色且不含汽车配景。离线网页源自项目前期体素预览产物，安卓模拟器内的帧率与触控仍待实测确认。</p>
+
+      <div class="page-footer">
+        <span>史家胡同 · 漫游志｜正式课程文档</span>
+        <span>第 6 页 / 共 10 页</span>
+      </div>
+    </section>
+
+    <!-- Page 7: 用户手册 1/2 -->
+    <section class="page">
+      <div class="page-header">
+        <span class="sec">三、用户手册（1 / 2）· 安装与操作指南</span>
+        <span>《史家胡同 · 漫游志》软件工程课程设计</span>
+      </div>
+
+      <h2>3.1 应用简介与运行环境</h2>
+      <p>《史家胡同 · 漫游志》是一款面向胡同兴趣人群的轻治愈小游戏风安卓导览应用。课程版采用离线优先设计，胡同介绍、10 处已核验点位故事、文字讲解稿、电子印章与离线体素 3D 示意资源均保存在安装包内，<strong>不需要联网，也不需要配置外部地图密钥</strong>。</p>
+      <div class="grid-2">
+        <div class="box">
+          <h3>环境要求</h3>
+          <ul>
+            <li>系统版本：Android 10（API 29）及以上；</li>
+            <li>存储空间：建议预留不少于 150 MB；</li>
+            <li>验证设备：课程阶段仅在安卓模拟器（Pixel 9a）测试与演示。</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>安装步骤（待打包测试后补校验值）</h3>
+          <ol>
+            <li>启动 Pixel 9a 模拟器并确认已连接 <code>adb</code>；</li>
+            <li>执行 <code>adb install &lt;安装包路径&gt;</code> 完成安装；</li>
+            <li>首次使用拍照或保存图片时按提示授权；拒绝授权不影响浏览导览。</li>
+          </ol>
+        </div>
+      </div>
+
+      <h2>3.2 五个主要页面操作说明</h2>
+      <table>
+        <thead>
+          <tr><th style="width:16%;">页面名称</th><th style="width:22%;">进入方式</th><th>主要操作与功能说明</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. 主页</strong><br><span class="mini-note">俯视矢量地图</span></td>
+            <td>启动应用后默认进入</td>
+            <td>
+              地图采用<strong>上东下西、左北右南</strong>方向布局，保留沿街 15 处门牌作参照。可拖动、缩放查看街段或切换推荐路线；左上角可前往「图鉴」「手记」，顶部打开「胡同概览」与「搜索」，底部点击「进入漫游」打开漫游页。轻点已核验院落可查看名称、简介、文字讲稿与打卡入口。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>2. 图鉴</strong><br><span class="mini-note">10 点与电子打卡</span></td>
+            <td>主页左上「图鉴」</td>
+            <td>
+              集中展示已核验的 <strong>10 处院落</strong>（59、55、53、51、47、45、24、22、20、11 号），每处配独立原创矢量图标，顶部显示当前打卡进度（分母为 10）。点击<strong>纯色矩形实拍占位</strong>可打开放大预览并切换 1× / 1.5× / 2× 倍率；点击打卡支持拍照、从相册选图或跳过配图完成落章，也可点击导出图鉴长图。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>3. 手记</strong><br><span class="mini-note">图文漫步记录</span></td>
+            <td>主页左上「手记」</td>
+            <td>
+              支持新建、编辑和删除个人手记。可填写标题与正文、选择关联路线和已核验点位、添加心情标签与装饰贴纸，并从相机或相册加入本地照片。删除时配有二次确认弹窗，所有记录保存在本地数据库中，退出重启不会丢失。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>4. 漫游中</strong><br><span class="mini-note">体素 3D 与讲稿</span></td>
+            <td>主页底部「进入漫游」</td>
+            <td>
+              可拖动旋转、缩放胡同体素风格街景，在两条西向东推荐路线中切换当前站点，点击查看院落介绍与完整<strong>文字讲解稿</strong>。本期<strong>不提供录音播放功能</strong>，界面无音频按钮。若模拟器无法渲染 3D，应用会自动切换到 2.5D 等距矢量视图，照常支持选点阅读。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>5. 手记导出页</strong><br><span class="mini-note">模板导出分享</span></td>
+            <td>手记页点击「去导出」</td>
+            <td>
+              提供「京城报刊特刊」「拍立得手账碎片」两套 3:4 竖版模板，实时预览标题、贴纸与配图效果。点击「复制文案」可复制带标签的分享配文；点击保存或分享按钮可将卡片图片写入相册或呼出安卓系统分享面板。
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>3.3 典型使用流程（从认识胡同到留下纪念）</h2>
+      <div class="box accent">
+        <p style="margin:0;">
+          <strong>第一步：</strong>打开主页，查看「胡同概览」了解地铁接驳与 24 号馆规则，用搜索框查找感兴趣的院落；<br>
+          <strong>第二步：</strong>进入「漫游中」沿推荐路线自西向东浏览示意沙盘和文字讲解稿；<br>
+          <strong>第三步：</strong>在「图鉴」里逐点打卡（支持相册或跳过配图），点亮 10 处独立图标与原创电子印章；<br>
+          <strong>第四步：</strong>在「手记」写下当日感受，进入「手记导出页」挑一套 3:4 模板，复制文案并导出分享图片。
+        </p>
+      </div>
+
+      <div class="page-footer">
+        <span>史家胡同 · 漫游志｜正式课程文档</span>
+        <span>第 7 页 / 共 10 页</span>
+      </div>
+    </section>
+
+    <!-- Page 8: 用户手册 2/2 -->
+    <section class="page">
+      <div class="page-header">
+        <span class="sec">三、用户手册（2 / 2）· 礼仪隐私与 FAQ</span>
+        <span>《史家胡同 · 漫游志》软件工程课程设计</span>
+      </div>
+
+      <h2>3.4 实地游览与社区礼仪提示</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>24 号史家胡同博物馆参考规则</h3>
+          <p>据 2026 年 12 月 21 日核验的公开资料（原页未标注发布日期）：</p>
+          <ul>
+            <li>开放时间：周二至周日 <strong>09:30–16:30</strong>（无午休，16:20 停止入馆，周一闭馆）；</li>
+            <li>预约方式：免费，个人免预约（瞬时限流 500 人）；8 人及以上团队须提前电话预约；</li>
+            <li>行前提醒：请通过「史家胡同博物馆」官方公众号核对最新开放公告。</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>活态居民街区文明参观</h3>
+          <ul>
+            <li>除明确开放的公共文化空间外，沿街多数院落为现役民居、单位或学校，仅在公共道路安静外观，<strong>切勿擅自推门入内</strong>；</li>
+            <li>59 号为在用小学，建议避开工作日上下学高峰时段；</li>
+            <li>打卡拍照时<strong>请勿对准住户正门私密空间、院内生活区或小学生拍摄</strong>；</li>
+            <li>如需使用本应用记录照片，全部照片仅保存在本地沙盒中，不会自动上传。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>3.5 数据与标识说明</h2>
+      <table>
+        <thead>
+          <tr><th style="width:24%;">提示位置</th><th style="width:32%;">固定标注文字</th><th>含义说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>漫游中 3D / 2.5D 视图</td><td>示意沙盘 · 非测绘复原</td><td>体素风格仅用于空间方向与趣味游览示意，不代表建筑精确尺寸</td></tr>
+          <tr><td>图鉴电子印章</td><td>App 原创电子纪念章 · 非馆方官方实体印章</td><td>印章为本应用原创矢量图案，仅作数字打卡纪念</td></tr>
+          <tr><td>手记导出分享卡片</td><td>史家胡同漫游志 · 电子纪念卡</td><td>不附带未上线的官网域名或虚假二维码</td></tr>
+          <tr><td>涉及争议的院落详情</td><td>历史资料整理自公开档案，仅供参考</td><td>正文取资料最充分说法，历史细节争议留作提示说明</td></tr>
+        </tbody>
+      </table>
+
+      <h2>3.6 常见问题解答（FAQ）</h2>
+      <table>
+        <thead>
+          <tr><th style="width:32%;">常见问题</th><th>说明与解决办法</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>1. 断网或飞行模式下能用吗？</strong></td><td>可以。胡同概览、10 处点位资料、文字讲解稿、数据库、独立图标和离线体素网页都随应用内置，无需网络连接。</td></tr>
+          <tr><td><strong>2. 为什么没有语音播报按钮？</strong></td><td>本期没有录制授权讲解音频，也不具备实体手机音频测试条件，因此暂不提供录音播放功能，改为提供完整可读的文字讲解稿。</td></tr>
+          <tr><td><strong>3. 图鉴的实拍图为啥是纯色块？</strong></td><td>当前授权实拍图尚未齐备，为避免误用未授权照片，统一使用无字纯色矩形占位，轻触即可打开放大预览。</td></tr>
+          <tr><td><strong>4. 为什么图鉴只有 10 个院落？</strong></td><td>前期共整理 15 处候选，其中 5 处存在资料缺口或归属争议，因此图鉴与互动只放已核验的 10 处，其余仅留在底图做参照。</td></tr>
+          <tr><td><strong>5. 模拟器里没有摄像头怎么打卡？</strong></td><td>打卡界面和手记编辑器均提供「相册选图」和「跳过配图」方式，拒绝相机权限也不会影响正常使用。</td></tr>
+          <tr><td><strong>6. 3D 街景打不开或太卡怎么办？</strong></td><td>容器内置异常与 8 秒超时检测，会自动切换成轻量化的 2.5D 等距矢量视图，照常点击看文字讲稿。</td></tr>
+          <tr><td><strong>7. 可以直接发微信或小红书吗？</strong></td><td>支持保存图片到相册并调用安卓系统分享面板转发；直连微信等官方分享 SDK 属于后续上线期规划。</td></tr>
+          <tr><td><strong>8. 卸载重装会丢手记和打卡吗？</strong></td><td>会的。课程版为纯本地存储，不上传云端；日常退出应用或彻底关闭进程后再打开，记录都会保留在本地数据库中。</td></tr>
+        </tbody>
+      </table>
+
+      <div class="box warn" style="margin-top:8px;">
+        <strong>当前版本限制提示：</strong>安装包名称、具体文件大小、校验值以及 Pixel 9a 模拟器运行截图将在第 4 天完成打包和系统测试后补充至本手册。
+      </div>
+
+      <div class="page-footer">
+        <span>史家胡同 · 漫游志｜正式课程文档</span>
+        <span>第 8 页 / 共 10 页</span>
+      </div>
+    </section>
+
+    <!-- Page 9: 项目总结 1/2 -->
+    <section class="page">
+      <div class="page-header">
+        <span class="sec">四、项目总结（1 / 2）· 完成情况与技术难点</span>
+        <span>《史家胡同 · 漫游志》软件工程课程设计</span>
+      </div>
+
+      <h2>4.1 阶段完成情况汇总（截至 2026 年 12 月 22 日）</h2>
+      <p>下表严格区分<strong>已完成编码</strong>与<strong>待模拟器测试验收</strong>的内容。所有尚未在安卓模拟器实际跑通的功能均如实标为待验，不提前填报为已通过。</p>
+      <table>
+        <thead>
+          <tr><th style="width:20%;">项目模块</th><th style="width:24%;">计划目标</th><th style="width:18%;">当前状态</th><th>完成说明与待办</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>胡同调研与资料核验</td><td>1 条具体胡同、≥10 处核验点位</td><td><span class="tag tag-coded">资料已完成</span></td><td>7 条胡同比选中史家胡同 93 分居首；15 处候选整理完成，10 处必要事实已核验（另 7 处待补坐标）</td></tr>
+          <tr><td>五页面界面与交互</td><td>主页/图鉴/手记/漫游中/导出页</td><td><span class="tag tag-coded">已编码·待验</span></td><td>统一小游戏风；图鉴仅放核验 10 点并各配独立矢量图标；实拍图位为纯色矩形占位</td></tr>
+          <tr><td>本地 8 表数据库</td><td>离线存储与非破坏更新</td><td><span class="tag tag-coded">已编码·待验</span></td><td>建表脚本、幂等种子、数据仓库与异常重试已实现；需在模拟器验证重启持久化</td></tr>
+          <tr><td>原生媒体与导出分享</td><td>拍照、相册、沙盒与海报导出</td><td><span class="tag tag-coded">已编码·待验</span></td><td>通过 Kotlin 原生模块封装相机、选图、复制文案、存相册和系统分享</td></tr>
+          <tr><td>离线体素 3D 沙盘</td><td>离线加载与 2.5D 降级</td><td><span class="tag tag-coded">已编码·待验</span></td><td>内置街景资源、外网拦截、8 秒超时与出错降级已实现；模拟器帧率待测</td></tr>
+          <tr><td>录音讲解播放</td><td>原规划音频播报</td><td><span class="tag tag-off">本期不做</span></td><td>无录音素材、无真机条件，已取消音频按钮，保留文字讲解稿</td></tr>
+          <tr><td>测试与安装包构建</td><td>单元测试、模拟器测试、APK</td><td><span class="tag tag-pending">待执行</span></td><td>已写 6 份 Jest 测试文件；当前受限环境无法执行命令，待正常终端与 Pixel 9a 实测</td></tr>
+          <tr><td>课程文档与答辩材料</td><td>≤10 页文档包 + 答辩幻灯片</td><td><span class="tag tag-coded">初稿已完成</span></td><td>已生成可打印 10 页 A4 文档包 HTML 与 9 页离线答辩幻灯片，待实测数据回填</td></tr>
+        </tbody>
+      </table>
+
+      <h2>4.2 主要技术难点与解决方式</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>难点 1：离线优先与用户数据保护</h3>
+          <p><strong>问题：</strong>重复导入胡同种子数据时，容易误删或覆盖用户已经保存的收藏、打卡和手记。<br>
+          <strong>做法：</strong>在本地 SQLite 中开启外键检查，将用户表外键设为限制删除；种子导入在事务内使用冲突更新方式，只更新胡同和点位的基础信息字段，不动用户记录表。</p>
+        </div>
+        <div class="box">
+          <h3>难点 2：统一 10 点展示与底图参照</h3>
+          <p><strong>问题：</strong>底图需要保留沿街 15 处门牌帮助认路，但图鉴、搜索、互动路线和导出又不能混入资料有缺口或有争议的 5 处点位。<br>
+          <strong>做法：</strong>保留完整 15 条参照数组，同时在数据层和预览层分别建立已核验 10 点白名单过滤函数，统一控制交互和导出范围。</p>
+        </div>
+        <div class="box">
+          <h3>难点 3：零额外原生依赖实现系统能力</h3>
+          <p><strong>问题：</strong>在有限实训时间内引入过多第三方原生库，容易遇到版本冲突和编译下载超时。<br>
+          <strong>做法：</strong>直接在项目内部编写三个轻量 Kotlin 模块处理数据库、媒体沙盒/导出分享和离线体素 WebView，同时提供独立的网页端回退实现，方便样式预览。</p>
+        </div>
+        <div class="box">
+          <h3>难点 4：离线 3D 沙盘的稳定性兜底</h3>
+          <p><strong>问题：</strong>安卓模拟器环境下的 WebGL 渲染性能和兼容性不确定，可能出现白屏或卡死。<br>
+          <strong>做法：</strong>将街景页面内置到应用资产目录并拦截外网请求，增加加载报错、渲染崩溃和 8 秒超时检测，一旦触发立即切换至 2.5D 等距矢量视图，确保游览和讲解稿可读。</p>
+        </div>
+      </div>
+
+      <h2>4.3 静态审查发现的真实问题</h2>
+      <ul>
+        <li><strong>路线站点小幅不一致（待统一）</strong>：SQLite 种子文件与静态预览文件在两条推荐路线的站点清单上存在差异，数据库种子为 R01（59/55/53/51/47）与 R02（45/24/22/20/11），而静态预览文件多处交叉了一处点位且 R02 少了 11 号。后续联调前会统一为同一常量来源。</li>
+        <li><strong>数据库字段默认值残留（低风险）</strong>：建表脚本中音频类型列的默认值仍为早期方案字符串，但种子脚本已显式写入并把路径全部留空，界面也无音频按钮，不影响使用。</li>
+        <li><strong>测试执行环境受限</strong>：文档整理所在终端执行单元测试命令遇到权限拦截，需要回到正常本地终端补跑 6 份测试文件及类型检查并保存真实结果。</li>
+      </ul>
+
+      <div class="page-footer">
+        <span>史家胡同 · 漫游志｜正式课程文档</span>
+        <span>第 9 页 / 共 10 页</span>
+      </div>
+    </section>
+
+    <!-- Page 10: 项目总结 2/2 -->
+    <section class="page">
+      <div class="page-header">
+        <span class="sec">四、项目总结（2 / 2）· 缺口、体会与后续规划</span>
+        <span>《史家胡同 · 漫游志》软件工程课程设计</span>
+      </div>
+
+      <h2>4.4 当前调研缺口与待验证事项</h2>
+      <table>
+        <thead>
+          <tr><th style="width:22%;">类别</th><th>具体未完成项</th><th style="width:24%;">当前处理方式</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>坐标与路线测量</strong></td><td>7 处候选点位缺少公开精确坐标节点；两条推荐路线的分段步行距离与耗时未经实地测量</td><td>数据库严格保持为空，界面不编造坐标和估算分钟数</td></tr>
+          <tr><td><strong>线下档案核查</strong></td><td>32 号与 47 号门牌归属争议缺《东城区地名志》原件对照；个别院落旧门牌边界与文创社营业时间待查</td><td>存在归属争议的 32 号不进入图鉴；其余争议点位底注灰色免责声明</td></tr>
+          <tr><td><strong>实拍图与音频</strong></td><td>大部分院落缺少已登记授权实拍照片；本期未录制讲解音频</td><td>实拍图位统一以无字纯色矩形占位；不做录音播放，保留文字讲解稿</td></tr>
+          <tr><td><strong>安卓模拟器验收</strong></td><td>尚未在 Pixel 9a 模拟器完成冷启动、飞行模式、权限拒绝、持久化、导出分享与 APK 体积实测</td><td>第 3–4 天按集成与系统测试计划逐项执行并回填真实记录</td></tr>
+          <tr><td><strong>单元测试执行</strong></td><td>6 份 Jest 测试文件已编写，尚未在正常终端完成实际运行</td><td>在本地开发终端执行并补录结果</td></tr>
+        </tbody>
+      </table>
+
+      <h2>4.5 团队协作与实训体会</h2>
+      <div class="box accent">
+        <p>五天集中实训节奏紧凑，从最初的纯网页构想到确定离线优先的安卓移动应用，再到根据现实条件果断收敛范围（只展示核验 10 点、实拍用纯色矩形、不做录音、仅用模拟器、不扩张云端），小组最大的体会是：</p>
+        <ul style="margin-bottom:0;">
+          <li><strong>先保真实底线，再做体验亮点</strong>：把资料来源、门牌争议和未测字段诚实地隔离开，比堆砌未经核实的图文更能保证软件质量。</li>
+          <li><strong>学会做减法与准备降级方案</strong>：没有真机和授权音频就坦然取消播放按钮、保留文字稿；体素 3D 可能不稳定就提前准备 2.5D 矢量视图，避免答辩卡壳。</li>
+          <li><strong>分工明确、文档与代码同步</strong>：一人统筹数据与文稿、一人专注原生客户端与数据层、一人推进界面与测试文档，配合高频小步提交，能够明显减少集成返工。</li>
+        </ul>
+      </div>
+
+      <h2>4.6 后续迭代与上线期规划（本期不扩张）</h2>
+      <p>课程实训完成后，若继续把《史家胡同 · 漫游志》推进为可正式面向公众发布的版本，计划按以下顺序逐步完善：</p>
+      <div class="grid-3">
+        <div class="box">
+          <h3>第一阶段：内容补实</h3>
+          <p>实地走访补测路线分段距离与耗时、补充 7 处门牌坐标、线下查阅地方志核对争议点位，并逐步将纯色矩形替换为经授权核验的实拍照片。</p>
+        </div>
+        <div class="box">
+          <h3>第二阶段：体验丰富</h3>
+          <p>在具备真机测试与配音授权条件后，录制核心点位讲解音频与获准的老城声景；增加第三套电影感海报模板，并进一步细化体素街景模型。</p>
+        </div>
+        <div class="box">
+          <h3>第三阶段：上线合规</h3>
+          <p>接入只读云端内容同步接口与官方社交分享 SDK，完善隐私政策、软件著作权与素材授权审查，经多款实体安卓手机兼容性测试后再上架。</p>
+        </div>
+      </div>
+
+      <div class="box warn" style="margin-top:8px;">
+        <strong>答辩后回填区（待第 5 天补充）：</strong><br>
+        • 最终 APK 体积与模拟器实测结果：<em>待第 4–5 天填写</em><br>
+        • 教师点评与改进建议：<em>待第 5 天 14:30–15:30 答辩后填写</em>
+      </div>
+
+      <div class="page-footer">
+        <span>史家胡同 · 漫游志｜正式课程文档（完）</span>
+        <span>第 10 页 / 共 10 页</span>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>
