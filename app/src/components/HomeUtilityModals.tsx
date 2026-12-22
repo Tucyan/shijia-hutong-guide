@@ -14,10 +14,11 @@ import {
   useOptionalAppData,
 } from './GamePrimitives';
 import { CameraIcon, SearchIcon, SpotEmblemIcon } from './icons/HutongIcons';
+import { getMapPlacementForSpot } from './icons/MapArtwork';
 import {
   DISPLAY_SPOTS,
+  EAST_PENDING_NOTE,
   HUTONG_OVERVIEW,
-  HUTONG_ROUTES,
   PHOTO_PRIVACY_TIP,
   STAMP_DISCLAIMER_TEXT,
   isDisplaySpot,
@@ -49,12 +50,6 @@ export function HutongOverviewModal({
         : DISPLAY_SPOTS;
     return source.filter(s => isDisplaySpot(s.id));
   }, [appData?.spots]);
-
-  const routes = useMemo(() => {
-    return appData?.routes && appData.routes.length > 0
-      ? appData.routes
-      : HUTONG_ROUTES;
-  }, [appData?.routes]);
 
   const name = dbOverview?.name || HUTONG_OVERVIEW.name;
   const district = dbOverview
@@ -129,28 +124,14 @@ export function HutongOverviewModal({
             ))}
 
             <Text style={styles.subHead}>
-              推荐漫游路线（共 {displaySpots.length} 处展示地点）
+              漫游说明（共 {displaySpots.length} 处已核验院落）
             </Text>
-            {routes.map(route => {
-              const stops = route.stopIds
-                .filter(id => displaySpots.some(s => s.id === id))
-                .map(id => displaySpots.find(s => s.id === id))
-                .filter((s): s is HutongSpot => Boolean(s));
-              return (
-                <View key={route.id} style={styles.routeCard}>
-                  <View style={styles.routeCardHead}>
-                    <Text style={styles.routeCardTitle}>{route.title}</Text>
-                    <Text style={styles.routeCardCount}>{stops.length} 站</Text>
-                  </View>
-                  <Text style={styles.routeCardSub}>
-                    {stops.map(s => s.houseNumber).join(' → ')}
-                  </Text>
-                  {route.alongTip ? (
-                    <Text style={styles.routeCardTip}>{route.alongTip}</Text>
-                  ) : null}
-                </View>
-              );
-            })}
+            <View style={styles.noteBox}>
+              <Text style={styles.noteText}>
+                由西口（东四南大街）向东沿街自由漫游，展示 {displaySpots.length}{' '}
+                处已核验院落。{EAST_PENDING_NOTE}，不提供推荐路线、换向倒退或循环。
+              </Text>
+            </View>
 
             <Text style={styles.subHead}>24 号博物馆开放提示</Text>
             <View style={styles.noteBox}>
@@ -185,7 +166,6 @@ export function SpotSearchModal({
 }) {
   const appData = useOptionalAppData();
   const [query, setQuery] = useState('');
-  const [routeFilter, setRouteFilter] = useState<'all' | 'R01' | 'R02'>('all');
   const [remoteResults, setRemoteResults] = useState<HutongSpot[] | null>(null);
 
   const displaySpots = useMemo(() => {
@@ -201,12 +181,6 @@ export function SpotSearchModal({
     [displaySpots],
   );
 
-  const routes = useMemo(() => {
-    return appData?.routes && appData.routes.length > 0
-      ? appData.routes
-      : HUTONG_ROUTES;
-  }, [appData?.routes]);
-
   const displayStampedIds = useMemo(
     () => stampedIds.filter(id => displayIdSet.has(id)),
     [stampedIds, displayIdSet],
@@ -220,7 +194,7 @@ export function SpotSearchModal({
     }
     let cancelled = false;
     appData
-      .searchSpots(query, routeFilter)
+      .searchSpots(query)
       .then(list => {
         if (!cancelled) {
           setRemoteResults(list.filter(s => isDisplaySpot(s.id)));
@@ -234,28 +208,21 @@ export function SpotSearchModal({
     return () => {
       cancelled = true;
     };
-  }, [visible, query, routeFilter, appData]);
+  }, [visible, query, appData]);
 
   const localResults = useMemo(() => {
-    const base =
-      routeFilter === 'all'
-        ? displaySpots
-        : (routes.find(r => r.id === routeFilter)?.stopIds ?? [])
-            .filter(id => displayIdSet.has(id))
-            .map(id => displaySpots.find(s => s.id === id))
-            .filter((s): s is HutongSpot => Boolean(s));
     const q = query.trim().toLowerCase();
     if (!q) {
-      return base;
+      return displaySpots;
     }
-    return base.filter(s =>
+    return displaySpots.filter(s =>
       `${s.houseNumber} ${s.name} ${s.shortLabel} ${s.tagline} ${
         s.visitTip ?? ''
       } ${s.storyPages.join(' ')}`
         .toLowerCase()
         .includes(q),
     );
-  }, [displaySpots, displayIdSet, routes, query, routeFilter]);
+  }, [displaySpots, query]);
 
   const results = remoteResults ?? localResults;
   const hotWords = ['24号', '博物馆', '人艺', '好园', '小学', '47号', '11号'];
@@ -301,35 +268,6 @@ export function SpotSearchModal({
             ) : null}
           </View>
 
-          <View style={styles.routeFilterRow}>
-            {(
-              [
-                { id: 'all', label: `全部 ${displaySpots.length}` },
-                ...routes.map(r => ({ id: r.id, label: r.title })),
-              ] as Array<{ id: 'all' | 'R01' | 'R02'; label: string }>
-            ).map(tab => {
-              const active = routeFilter === tab.id;
-              return (
-                <Pressable
-                  key={tab.id}
-                  onPress={() => setRouteFilter(tab.id)}
-                  style={({ pressed }) => [
-                    styles.routeTab,
-                    active && styles.routeTabActive,
-                    pressed && styles.chipPressed,
-                  ]}>
-                  <Text
-                    style={[
-                      styles.routeTabText,
-                      active && styles.routeTabTextActive,
-                    ]}>
-                    {tab.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
           <View style={styles.hotRow}>
             {hotWords.map(w => (
               <Pressable
@@ -353,11 +291,12 @@ export function SpotSearchModal({
             contentContainerStyle={[styles.scrollInner, styles.searchListInner]}>
             {results.length === 0 ? (
               <Text style={styles.emptyText}>
-                未找到匹配“{query}”的院落，试试门牌号、“博物馆”或切换路线筛选。
+                未找到匹配“{query}”的院落，试试门牌号、“博物馆”或“人艺”。
               </Text>
             ) : (
               results.map(spot => {
                 const done = displayStampedIds.includes(spot.id);
+                const placement = getMapPlacementForSpot(spot);
                 return (
                   <Pressable
                     key={spot.id}
@@ -393,7 +332,11 @@ export function SpotSearchModal({
                         {done ? '已打卡' : '查看 ›'}
                       </Text>
                       <Text style={styles.resultMeta}>
-                        {spot.mapNode ? '地图定位' : '详情卡'}
+                        {placement
+                          ? placement.isSchematic
+                            ? '相对示意'
+                            : '地图定位'
+                          : '详情卡'}
                       </Text>
                     </View>
                   </Pressable>

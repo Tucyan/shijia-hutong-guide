@@ -119,21 +119,6 @@ export function filterDisplayPoiIds(ids: string[]): string[] {
   return result;
 }
 
-export function getRouteDisplayStops(
-  routeId: 'R01' | 'R02' | null,
-): HutongSpot[] {
-  if (!routeId) {
-    return [];
-  }
-  const route = hutongPreviewData.HUTONG_ROUTES.find(r => r.id === routeId);
-  if (!route) {
-    return [];
-  }
-  return filterDisplayPoiIds(route.stopIds)
-    .map(id => getDisplaySpotById(id))
-    .filter((spot): spot is HutongSpot => Boolean(spot));
-}
-
 export function normalizeTemplateId(id: ExportTemplateId): JournalTemplateId {
   return id === 'polaroid_collage' ? 'polaroid_collage' : 'editorial_paper';
 }
@@ -203,7 +188,7 @@ export function createEmptyJournalDraft(
     id: `entry-${now.getTime()}`,
     title: '',
     body: '',
-    routeId: 'R02',
+    routeId: null,
     poiIds: initialPois,
     moodTags: ['秋日胡同'],
     weatherTag: '晴 · 微风',
@@ -319,14 +304,10 @@ export function buildJournalShareCopy(entry: JournalEntry): string {
     .filter((spot): spot is HutongSpot => Boolean(spot))
     .map(spot => `${spot.houseNumber}${spot.shortLabel}`)
     .join(' · ');
-  const routeTitle = entry.routeId
-    ? hutongPreviewData.HUTONG_ROUTES.find(r => r.id === entry.routeId)?.title
-    : '';
   const tags = entry.moodTags.map(tag => `#${tag}`).join(' ');
   const parts = [
     `【${entry.title.trim()}】`,
     entry.body.trim(),
-    routeTitle ? `漫游路线：${routeTitle}` : '',
     stopNames ? `经过院落：${stopNames}` : '',
     `日期：${entry.visitDate}${entry.weatherTag ? `  ${entry.weatherTag}` : ''}`,
     `#史家胡同 #北京Citywalk ${tags}`.trim(),

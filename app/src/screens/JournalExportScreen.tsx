@@ -23,7 +23,6 @@ import {
 } from '../components/icons/HutongIcons';
 import {
   EXPORT_FOOTER_TEXT,
-  HUTONG_ROUTES,
   STICKER_OPTIONS,
 } from '../data/hutongPreviewData';
 import { copyText, exportCard } from '../native/media';
@@ -108,7 +107,6 @@ export function JournalExportScreen({
   const accent = primarySpot
     ? STAMP_COLOR_MAP[primarySpot.stampColor]
     : COLORS.vermilion;
-  const route = HUTONG_ROUTES.find(r => r.id === entry.routeId);
   const isPolaroid = templateId === 'polaroid_collage';
   const showRealPhoto = Boolean(photoUri && !photoBroken);
 
@@ -448,12 +446,9 @@ export function JournalExportScreen({
                     </Text>
                   </View>
 
-                  {/* 迷你路线轨迹 + 贴纸印章行 */}
+                  {/* 经过院落轨迹 + 贴纸印章行 */}
                   <View style={styles.editorialMetaBand}>
                     <View style={styles.routeTrackBox}>
-                      {route ? (
-                        <Text style={styles.routeCaption}>{route.title}</Text>
-                      ) : null}
                       {routeDots.length > 0 ? (
                         <View>
                           <Svg width="100%" height={18} viewBox="0 0 220 18">

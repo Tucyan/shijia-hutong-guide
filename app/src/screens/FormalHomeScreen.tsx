@@ -24,10 +24,10 @@ import {
   ShoujiColorIcon,
   TujianColorIcon,
 } from '../components/icons/FormalHomeAssets';
+import { getMapPlacementForSpot } from '../components/icons/MapArtwork';
 import {
   DISPLAY_SPOTS,
   HOME_SPOTS,
-  HUTONG_ROUTES,
   MAP_WORLD,
   isDisplaySpot,
   type HutongSpot,
@@ -199,12 +199,10 @@ export function FormalHomeScreen({
   const [viewport, setViewport] = useState({ width: 390, height: 820 });
   const [player, setPlayer] = useState<{ x: number; y: number }>({
     x: MAP_WORLD.laneX,
-    y: 1640,
+    y: 1740,
   });
   const [camera, setCamera] = useState({ x: 40, y: 980, scale: 0.85 });
   const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
-  const [activeRouteId, setActiveRouteId] = useState<'R01' | 'R02' | null>(null);
-  const [routeBarOpen, setRouteBarOpen] = useState(false);
   const [popupHeight, setPopupHeight] = useState(156);
 
   const velRef = useRef({ vx: 0, vy: 0 });
@@ -246,14 +244,6 @@ export function FormalHomeScreen({
   const displayIdSet = useMemo(
     () => new Set(displaySpots.map(s => s.id)),
     [displaySpots],
-  );
-
-  const routes = useMemo(
-    () =>
-      appData?.routes && appData.routes.length > 0
-        ? appData.routes
-        : HUTONG_ROUTES,
-    [appData?.routes],
   );
 
   const totalDisplayCount = displaySpots.length;
@@ -304,9 +294,10 @@ export function FormalHomeScreen({
       lastTsRef.current = ts;
 
       const prevPlayer = playerRef.current;
-      // 旅行者 X 严格固定在道路正中，仅随上下方向沿主巷移动
+      // 单向西→东漫游：旅行者 X 严格固定在道路正中，仅允许向东（vy < 0，Y 减小）前进，不允许倒退
+      const forwardVy = Math.min(0, vy);
       const nextY = clamp(
-        prevPlayer.y + vy * WALK_SPEED * dt,
+        prevPlayer.y + forwardVy * WALK_SPEED * dt,
         LANE_TOP_BOUND,
         LANE_BOTTOM_BOUND,
       );
@@ -471,9 +462,10 @@ export function FormalHomeScreen({
     }
     const target = displaySpots.find(s => s.id === focusedSpotId);
     if (target) {
-      if (target.mapNode) {
+      const placement = getMapPlacementForSpot(target);
+      if (placement) {
         setSelectedSpotId(target.id);
-        handleMiniMapJump(target.mapNode.x, target.mapNode.y);
+        handleMiniMapJump(placement.node.x, placement.node.y);
       } else {
         onOpenStory(target);
       }
@@ -486,11 +478,15 @@ export function FormalHomeScreen({
   const bottomPad = Math.max(insets.bottom, 34);
 
   const popupCardW = Math.min(242, Math.max(198, viewport.width - 36));
+  const selectedPlacement = useMemo(
+    () => (selectedSpot ? getMapPlacementForSpot(selectedSpot) : null),
+    [selectedSpot],
+  );
   const popupPos = useMemo(() => {
     if (!selectedSpot) {
       return null;
     }
-    const plot = selectedSpot.mapNode;
+    const plot = selectedPlacement?.node;
     const anchorX = plot
       ? (plot.x - camera.x) * camera.scale
       : viewport.width / 2;
@@ -511,6 +507,7 @@ export function FormalHomeScreen({
     );
   }, [
     selectedSpot,
+    selectedPlacement,
     camera.x,
     camera.y,
     camera.scale,
@@ -527,7 +524,7 @@ export function FormalHomeScreen({
       {/* 全屏细长比例 2.5D 建筑矢量地图（支持单指拖动、双指缩放、摇杆与小地图漫游） */}
       <HutongVectorMap
         selectedSpotId={selectedSpotId}
-        activeRouteId={activeRouteId}
+        stampedIds={displayStampedIds}
         onSelectSpot={handleSelectSpot}
         playerX={player.x}
         playerY={player.y}
@@ -617,67 +614,7 @@ export function FormalHomeScreen({
               style={[styles.quickPillBtn, compact && styles.smallPill]}>
               <Text style={styles.quickPillText}>搜索</Text>
             </Pressable>
-            <View style={styles.quickPillSep} />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="切换路线高亮"
-              hitSlop={4}
-              onPress={() => setRouteBarOpen(open => !open)}
-              style={[styles.quickPillBtn, compact && styles.smallPill]}>
-              <Text
-                style={[
-                  styles.quickPillText,
-                  (routeBarOpen || activeRouteId !== null) && {
-                    color: COLORS.vermilion,
-                  },
-                ]}>
-                路线
-              </Text>
-            </Pressable>
           </View>
-          {routeBarOpen ? (
-            <View style={styles.routePopRow}>
-              <Pressable
-                onPress={() => setActiveRouteId(null)}
-                style={[
-                  styles.routePopChip,
-                  activeRouteId === null && styles.routePopChipActive,
-                ]}>
-                <Text
-                  style={[
-                    styles.routePopText,
-                    activeRouteId === null && styles.routePopTextActive,
-                  ]}>
-                  全览
-                </Text>
-              </Pressable>
-              {routes.map(r => {
-                const active = activeRouteId === r.id;
-                return (
-                  <Pressable
-                    key={r.id}
-                    onPress={() => setActiveRouteId(active ? null : r.id)}
-                    style={[
-                      styles.routePopChip,
-                      active && {
-                        backgroundColor:
-                          r.id === 'R02' ? COLORS.pine : COLORS.vermilion,
-                        borderColor:
-                          r.id === 'R02' ? COLORS.pine : COLORS.vermilionDeep,
-                      },
-                    ]}>
-                    <Text
-                      style={[
-                        styles.routePopText,
-                        active && styles.routePopTextActive,
-                      ]}>
-                      {r.id === 'R01' ? '名人' : '声音'}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : null}
         </View>
 
         <View style={styles.rightStack}>
@@ -791,7 +728,9 @@ export function FormalHomeScreen({
               style={styles.popupIntroRow}
               onPress={() => onOpenStory(selectedSpot)}>
               <View style={styles.popupIntroTextWrap}>
-                <Text style={styles.popupIntroLabel}>介绍</Text>
+                <Text style={styles.popupIntroLabel}>
+                  {selectedPlacement?.isSchematic ? '介绍 · 相对位置示意' : '介绍'}
+                </Text>
                 <Text style={styles.popupIntroBody} numberOfLines={1}>
                   {selectedSpot.tagline}
                 </Text>

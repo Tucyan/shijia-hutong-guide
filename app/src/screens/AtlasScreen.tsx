@@ -68,7 +68,7 @@ function getPlaceholderColor(spotId: string): string {
  * - 数据动态对齐 AppDataProvider.spots（独立预览/单测自动回退 DISPLAY_SPOTS），数量绝不写死
  * - 每点位保留独立矢量徽章（未亮亦可清晰区分）+ 无字纯色矩形实拍占位
  * - 点开地点后提供明确的「展开故事」按钮，无需打卡即可原地展开完整可滚动故事并收起
- * - 路线进度已迁至「漫游中」页面
+ * - 单向西→东漫游进度在「漫游中」页面展示
  */
 export function AtlasScreen({
   stampedIds,

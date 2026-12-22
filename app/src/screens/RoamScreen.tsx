@@ -31,11 +31,12 @@ import { BackArrowIcon } from '../components/icons/HutongIcons';
 import { VoxelErrorBoundary } from '../components/VoxelErrorBoundary';
 import {
   DISPLAY_SPOTS,
-  HUTONG_ROUTES,
+  EAST_PENDING_NOTE,
   PHOTO_PRIVACY_TIP,
   VOXEL_DISCLAIMER_TEXT,
   isDisplaySpot,
 } from '../data/hutongPreviewData';
+import { sortSpotsWestToEast } from '../integration/freeRoam';
 import { VoxelView } from '../native/VoxelView';
 import type { HutongSpot } from '../types/models';
 import {
@@ -50,12 +51,10 @@ type CameraZone = 'west' | 'east' | 'all';
 
 interface RoamScreenProps {
   initialSpotId: string | null;
-  initialRouteId: 'R01' | 'R02' | null;
   stampedIds: string[];
   onBack: () => void;
   onOpenStory: (spot: HutongSpot) => void;
   onRequestCheckin: (spot: HutongSpot) => void;
-  onChangeRoute: (routeId: 'R01' | 'R02') => void;
 }
 
 /** 等距体素风胡同示意地块（2.5D 降级视图 · 无汽车、黄叶秋景） */
@@ -197,53 +196,39 @@ function VoxelDioramaSvg({
 }
 
 /**
- * 4. 漫游中页（2.5D 示意降级视图 + 离线体素 3D 沙盘入口 + 路线探索进度面板）
- * - 承接从图鉴迁出的「路线进度」（R01 名人宅院线 / R02 声音更新线）
- * - 动态消费 AppDataProvider 的 spots / routes（独立预览/单测回退 DISPLAY_SPOTS / HUTONG_ROUTES）
+ * 4. 漫游中页（2.5D 示意降级视图 + 离线体素 3D 沙盘入口 + 西→东单向漫游进度）
+ * - 严格从西口（59号小学）出发，仅允许向东前进至当前核验东端（11号）
+ * - 不提供推荐路线、路线章、换向、倒退或循环；东段资料不全待后续补充
  * - 已移除音频播放按钮，保留 VoxelErrorBoundary 自动降级回 2.5D
  */
 export function RoamScreen({
   initialSpotId,
-  initialRouteId,
   stampedIds,
   onBack,
   onOpenStory,
   onRequestCheckin,
-  onChangeRoute,
 }: RoamScreenProps) {
   const insets = useSafeAreaInsets();
   const { width: winWidth } = useWindowDimensions();
   const narrow = winWidth < 370;
   const appData = useOptionalAppData();
 
-  const displaySpots = useMemo(() => {
+  const orderedSpots = useMemo(() => {
     const source =
       appData?.spots && appData.spots.length > 0
         ? appData.spots
         : DISPLAY_SPOTS;
-    return source.filter(s => isDisplaySpot(s.id));
+    return sortSpotsWestToEast(source.filter(s => isDisplaySpot(s.id)));
   }, [appData?.spots]);
 
-  const displayIdSet = useMemo(
-    () => new Set(displaySpots.map(s => s.id)),
-    [displaySpots],
+  const orderedSpotIds = useMemo(
+    () => orderedSpots.map(s => s.id),
+    [orderedSpots],
   );
 
-  const routes = useMemo(() => {
-    const source =
-      appData?.routes && appData.routes.length > 0
-        ? appData.routes
-        : HUTONG_ROUTES;
-    return source;
-  }, [appData?.routes]);
-
-  const routeId = initialRouteId ?? routes[1]?.id ?? routes[0]?.id ?? 'R02';
-  const activeRoute =
-    routes.find(r => r.id === routeId) ?? routes[0] ?? HUTONG_ROUTES[0];
-
-  const activeStopIds = useMemo(
-    () => activeRoute.stopIds.filter(id => displayIdSet.has(id)),
-    [activeRoute, displayIdSet],
+  const displayIdSet = useMemo(
+    () => new Set(orderedSpotIds),
+    [orderedSpotIds],
   );
 
   const displayStampedIds = useMemo(
@@ -252,10 +237,11 @@ export function RoamScreen({
     [stampedIds, displayIdSet],
   );
 
+  // 漫游西起仅向东：默认自西口首站（59号）出发，仅接受合法 verified 展示点
   const resolvedInitialSpotId =
     initialSpotId && displayIdSet.has(initialSpotId)
       ? initialSpotId
-      : activeStopIds[0] ?? displaySpots[0]?.id ?? 'H01-P011';
+      : orderedSpotIds[0] ?? 'H01-P001';
 
   const [zone, setZone] = useState<CameraZone>('all');
   const [voxelOpen, setVoxelOpen] = useState(false);
@@ -263,20 +249,21 @@ export function RoamScreen({
   const [spotId, setSpotId] = useState<string>(resolvedInitialSpotId);
 
   useEffect(() => {
-    if (!displayIdSet.has(spotId) && activeStopIds.length > 0) {
-      setSpotId(activeStopIds[0]);
+    if (!displayIdSet.has(spotId) && orderedSpotIds.length > 0) {
+      setSpotId(orderedSpotIds[0]);
     }
-  }, [activeStopIds, displayIdSet, spotId]);
+  }, [orderedSpotIds, displayIdSet, spotId]);
 
   const selectedSpot = useMemo(
     () =>
-      displaySpots.find(s => s.id === spotId) ??
-      displaySpots.find(s => s.id === 'H01-P011') ??
-      displaySpots[0],
-    [displaySpots, spotId],
+      orderedSpots.find(s => s.id === spotId) ??
+      orderedSpots[0],
+    [orderedSpots, spotId],
   );
 
-  const routeIdx = selectedSpot ? activeStopIds.indexOf(selectedSpot.id) : -1;
+  const currentIdx = selectedSpot ? orderedSpotIds.indexOf(selectedSpot.id) : -1;
+  const totalStops = orderedSpotIds.length;
+  const isAtEastEnd = totalStops > 0 && currentIdx >= totalStops - 1;
   const isStamped = selectedSpot
     ? displayStampedIds.includes(selectedSpot.id)
     : false;
@@ -284,16 +271,26 @@ export function RoamScreen({
     ? STAMP_COLOR_MAP[selectedSpot.stampColor]
     : COLORS.vermilion;
 
-  const stepRoute = (delta: number) => {
-    if (activeStopIds.length === 0 || !selectedSpot) {
+  // 仅允许向东前进（禁止倒退、换向或循环）
+  const advanceEastTo = useCallback(
+    (targetId: string) => {
+      const targetIdx = orderedSpotIds.indexOf(targetId);
+      if (targetIdx < 0 || targetIdx < currentIdx) {
+        return;
+      }
+      setSpotId(targetId);
+      appData?.selectRoamSpot?.(targetId);
+    },
+    [appData, currentIdx, orderedSpotIds],
+  );
+
+  const stepEast = () => {
+    if (totalStops === 0 || currentIdx < 0 || isAtEastEnd) {
       return;
     }
-    const cur = activeStopIds.indexOf(selectedSpot.id);
-    const nextIdx =
-      cur === -1
-        ? 0
-        : (cur + delta + activeStopIds.length) % activeStopIds.length;
-    setSpotId(activeStopIds[nextIdx]);
+    const nextId = orderedSpotIds[currentIdx + 1];
+    setSpotId(nextId);
+    appData?.stepRoamSpot?.('east');
   };
 
   const handleOpenVoxel = useCallback(() => {
@@ -345,7 +342,7 @@ export function RoamScreen({
           styles.scrollContent,
           { paddingBottom: Math.max(insets.bottom, 16) + 18 },
         ]}>
-        {/* 路线任务进度面板（自图鉴迁入，动态统计各路线已完成站点数） */}
+        {/* 西→东单向漫游进度面板（无推荐路线/换向/倒退/循环） */}
         <View style={styles.questPanel}>
           <WashiTapeStrip
             color={COLORS.washiSage}
@@ -354,113 +351,60 @@ export function RoamScreen({
             style={styles.questTape}
           />
           <View style={styles.questHeadRow}>
-            <Text style={styles.questTitle}>路线探索进度</Text>
+            <Text style={styles.questTitle}>西→东单向漫游</Text>
             <Text style={styles.questTotal}>
-              全街 {displayStampedIds.length}/{displaySpots.length} 站
+              已打卡 {displayStampedIds.length}/{totalStops} 站
             </Text>
           </View>
 
-          <View style={styles.routeProgressRow}>
-            {routes.map(r => {
-              const active = r.id === activeRoute.id;
-              const validIds = r.stopIds.filter(id => displayIdSet.has(id));
-              const doneCount = validIds.filter(id =>
-                displayStampedIds.includes(id),
-              ).length;
-              const complete =
-                validIds.length > 0 && doneCount === validIds.length;
-              const barColor = complete
-                ? COLORS.pine
-                : r.id === 'R02'
-                ? COLORS.pine
-                : COLORS.vermilion;
+          <QuestProgressBar
+            current={Math.max(0, currentIdx + 1)}
+            total={totalStops}
+            fillColor={isAtEastEnd ? COLORS.pine : COLORS.vermilion}
+            trackColor="rgba(51, 40, 32, 0.14)"
+            height={8}
+            showNodes
+            accessibilityLabel={`西向东漫游进度 ${Math.max(1, currentIdx + 1)}/${totalStops}`}
+          />
 
-              return (
-                <Pressable
-                  key={r.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`切换${r.title}，已完成 ${doneCount}/${validIds.length} 站`}
-                  onPress={() => {
-                    onChangeRoute(r.id);
-                    if (validIds.length > 0) {
-                      setSpotId(validIds[0]);
-                    }
-                  }}
-                  style={({ pressed }) => [
-                    styles.routeCard,
-                    active && styles.routeCardActive,
-                    complete && styles.routeCardComplete,
-                    pressed && styles.cardPressed,
-                  ]}>
-                  <View style={styles.routeCardTop}>
-                    <Text
-                      style={[
-                        styles.routeCardName,
-                        active && styles.routeCardNameActive,
-                      ]}
-                      numberOfLines={1}>
-                      {r.title}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.routeCardCount,
-                        complete && { color: COLORS.pine },
-                        active && { color: COLORS.cream },
-                      ]}>
-                      {doneCount}/{validIds.length}
-                    </Text>
-                  </View>
-                  <QuestProgressBar
-                    current={doneCount}
-                    total={validIds.length}
-                    fillColor={active ? COLORS.ginkgoGold : barColor}
-                    trackColor={
-                      active
-                        ? 'rgba(255, 249, 238, 0.25)'
-                        : 'rgba(51, 40, 32, 0.14)'
-                    }
-                    height={7}
-                    showNodes
-                  />
-                  <Text
-                    style={[
-                      styles.routeCardSub,
-                      active && styles.routeCardSubActive,
-                    ]}
-                    numberOfLines={1}>
-                    {complete ? '本线已走完' : `西→东 · 共 ${validIds.length} 站`}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Text style={styles.directionNote}>{EAST_PENDING_NOTE}</Text>
 
-          {/* 当前路线站点进度条（严格西 → 东） */}
+          {/* 严格西 → 东站点条：已走过站不可回退，前方站点可向东前进 */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.stopStrip}>
-            {activeStopIds.map((id, idx) => {
-              const stop = displaySpots.find(s => s.id === id);
-              if (!stop || !selectedSpot) {
+            {orderedSpots.map((stop, idx) => {
+              if (!selectedSpot) {
                 return null;
               }
               const selected = stop.id === selectedSpot.id;
+              const passed = idx < currentIdx;
               const done = displayStampedIds.includes(stop.id);
               return (
                 <Pressable
                   key={stop.id}
-                  onPress={() => setSpotId(stop.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    passed
+                      ? `${idx + 1}.${stop.houseNumber}（已走过，不可倒退）`
+                      : `${idx + 1}.${stop.houseNumber}${done ? '，已打卡' : ''}`
+                  }
+                  accessibilityState={{ disabled: passed, selected }}
+                  disabled={passed}
+                  onPress={() => advanceEastTo(stop.id)}
                   style={({ pressed }) => [
                     styles.stopPill,
-                    done && styles.stopPillDone,
+                    done && !selected && styles.stopPillDone,
+                    passed && styles.stopPillPassed,
                     selected && styles.stopPillActive,
-                    pressed && styles.cardPressed,
+                    pressed && !passed && styles.cardPressed,
                   ]}>
                   <Text
                     style={[
                       styles.stopPillText,
-                      done && !selected && { color: COLORS.pine },
+                      done && !selected && !passed && { color: COLORS.pine },
+                      passed && styles.stopPillTextPassed,
                       selected && styles.stopPillTextActive,
                     ]}>
                     {idx + 1}.{stop.houseNumber}
@@ -470,6 +414,14 @@ export function RoamScreen({
             })}
           </ScrollView>
         </View>
+
+        {isAtEastEnd ? (
+          <View style={styles.fallbackNotice}>
+            <Text style={styles.fallbackNoticeText}>
+              已到达当前已核验东端（11号）。东段资料不全，待后续补充，暂不支持换向、倒退或循环。
+            </Text>
+          </View>
+        ) : null}
 
         {voxelFallbackMsg ? (
           <View style={styles.fallbackNotice}>
@@ -485,14 +437,14 @@ export function RoamScreen({
               selectedId={selectedSpot.id}
               onPick={id => {
                 if (displayIdSet.has(id)) {
-                  setSpotId(id);
+                  advanceEastTo(id);
                 }
               }}
             />
           ) : null}
           <View style={styles.stageFooter}>
             <Text style={styles.stageNoteText} numberOfLines={1}>
-              2.5D 等距矢量降级视图（无 WebGL 自动保底）
+              2.5D 等距降级视图 · 西 → 东（无 WebGL 自动保底）
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -537,16 +489,7 @@ export function RoamScreen({
           })}
         </View>
 
-        {/* 路线微花园沿途提示 */}
-        {activeRoute.alongTip ? (
-          <View style={styles.alongTip}>
-            <Text style={styles.alongTipText}>
-              沿途提示：{activeRoute.alongTip}
-            </Text>
-          </View>
-        ) : null}
-
-        {/* 底部选中院落与参观/隐私提示卡片（无音频按钮） */}
+        {/* 底部选中院落与参观/隐私提示卡片（无音频按钮、无上一站/换向/循环） */}
         {selectedSpot ? (
           <View style={styles.dockCard}>
             <View style={styles.dockHead}>
@@ -556,9 +499,8 @@ export function RoamScreen({
                   已选中：{selectedSpot.houseNumber} · {selectedSpot.name}
                 </Text>
                 <Text style={styles.dockSub}>
-                  {routeIdx >= 0
-                    ? `${activeRoute.title} 第 ${routeIdx + 1}/${activeStopIds.length} 站`
-                    : selectedSpot.tagline}
+                  西→东 第 {Math.max(1, currentIdx + 1)}/{totalStops} 站 ·{' '}
+                  {selectedSpot.tagline}
                 </Text>
               </View>
             </View>
@@ -573,22 +515,16 @@ export function RoamScreen({
             <Text style={styles.privacyText}>{PHOTO_PRIVACY_TIP}</Text>
 
             <View style={[styles.actionRow, narrow && styles.actionRowNarrow]}>
-              <Pressable
-                onPress={() => stepRoute(-1)}
-                style={({ pressed }) => [
-                  styles.stepBtn,
-                  pressed && styles.cardPressed,
-                ]}>
-                <Text style={styles.stepBtnText}>上一站</Text>
-              </Pressable>
               <GameButton
                 label="查看介绍"
-                variant="vermilion"
+                variant="paper"
                 compact
                 onPress={() => onOpenStory(selectedSpot)}
                 style={styles.dockMainBtn}
               />
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={isStamped ? '已打卡' : '打卡'}
                 onPress={() => onRequestCheckin(selectedSpot)}
                 style={({ pressed }) => [
                   styles.stepBtn,
@@ -603,14 +539,17 @@ export function RoamScreen({
                   {isStamped ? '已打卡' : '打卡'}
                 </Text>
               </Pressable>
-              <Pressable
-                onPress={() => stepRoute(1)}
-                style={({ pressed }) => [
-                  styles.stepBtn,
-                  pressed && styles.cardPressed,
-                ]}>
-                <Text style={styles.stepBtnText}>下一站</Text>
-              </Pressable>
+              <GameButton
+                label={isAtEastEnd ? '已至核验东端' : '向东下一站 →'}
+                variant={isAtEastEnd ? 'pine' : 'vermilion'}
+                compact
+                disabled={isAtEastEnd}
+                accessibilityLabel={
+                  isAtEastEnd ? '已至核验东端' : '向东下一站'
+                }
+                onPress={stepEast}
+                style={styles.dockNextBtn}
+              />
             </View>
           </View>
         ) : null}
@@ -796,6 +735,12 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.pine,
     backgroundColor: '#EEF6F0',
   },
+  stopPillPassed: {
+    opacity: 0.56,
+    backgroundColor: '#EDE7DA',
+    borderColor: '#CFC4AE',
+    borderBottomColor: '#C5B9A2',
+  },
   stopPillActive: {
     backgroundColor: COLORS.vermilion,
     borderColor: COLORS.vermilionDeep,
@@ -806,8 +751,19 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.muted,
   },
+  stopPillTextPassed: {
+    color: '#8D8273',
+  },
   stopPillTextActive: {
     color: COLORS.cream,
+  },
+  directionNote: {
+    fontSize: 11,
+    color: COLORS.slateRoof,
+    fontWeight: '600',
+  },
+  dockNextBtn: {
+    flex: 1.35,
   },
   fallbackNotice: {
     backgroundColor: '#F3ECE0',

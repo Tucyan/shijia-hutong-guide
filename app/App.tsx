@@ -22,6 +22,7 @@ import {
   SpotSearchModal,
 } from './src/components/HomeUtilityModals';
 import { SpotStoryModal } from './src/components/SpotStoryModal';
+import { getMapPlacementForSpot } from './src/components/icons/MapArtwork';
 import {
   AppDataProvider,
   isDisplaySpotId,
@@ -338,7 +339,7 @@ function AppShell() {
         notify('该院落暂未纳入核验图鉴范围');
         return;
       }
-      if (screen === 'home' && valid.mapNode) {
+      if (screen === 'home' && getMapPlacementForSpot(valid)) {
         setFocusedHomeSpotId(valid.id);
       } else {
         setStorySpot(valid);
@@ -352,22 +353,17 @@ function AppShell() {
   }, []);
 
   const handleOpenRoam = useCallback(
-    (spotId: string | null) => {
-      const validId =
-        spotId && isDisplaySpotId(spotId)
-          ? spotId
-          : roamState.currentSpotId ?? spots[0]?.id ?? null;
-      setRoamSpotId(validId);
-      if (validId) {
-        selectRoamSpot(validId);
+    (_spotId: string | null) => {
+      // 漫游西起仅向东：统一从西口首站（59号）出发
+      const westStartId = spots[0]?.id ?? null;
+      setRoamSpotId(westStartId);
+      if (westStartId) {
+        selectRoamSpot(westStartId);
       }
       setScreen('roam');
     },
-    [roamState.currentSpotId, selectRoamSpot, spots],
+    [selectRoamSpot, spots],
   );
-
-  // 暂取消推荐路线/选线/成就；保留回调签名以兼容尚未改造的 RoamScreen
-  const handleIgnoreLegacyRoute = useCallback((_routeId: 'R01' | 'R02') => {}, []);
 
   // Android 物理/手势返回键处理：先关弹层，再退子页，首页交给系统默认行为
   useEffect(() => {
@@ -486,12 +482,10 @@ function AppShell() {
       {screen === 'roam' && (
         <RoamScreen
           initialSpotId={roamSpotId ?? roamState.currentSpotId}
-          initialRouteId={null}
           stampedIds={stampedIds}
           onBack={() => setScreen('home')}
           onOpenStory={handleOpenStory}
           onRequestCheckin={handleRequestCheckin}
-          onChangeRoute={handleIgnoreLegacyRoute}
         />
       )}
 

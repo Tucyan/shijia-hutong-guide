@@ -26,7 +26,6 @@ import {
   StickerSvg,
 } from '../components/icons/HutongIcons';
 import {
-  HUTONG_ROUTES,
   JOURNAL_MOOD_TAGS,
   STICKER_OPTIONS,
 } from '../data/hutongPreviewData';
@@ -47,7 +46,6 @@ import {
   getDisplaySpotById,
   getDisplaySpots,
   getEntryPrimaryPhotoUri,
-  getRouteDisplayStops,
   normalizeEntryForEdit,
   normalizeTemplateId,
   toggleStickerSelection,
@@ -222,16 +220,6 @@ export function JournalScreen({
     });
   };
 
-  const applyRouteSpots = () => {
-    setDraft(prev => {
-      if (!prev || !prev.routeId) {
-        return prev;
-      }
-      const routeStopIds = getRouteDisplayStops(prev.routeId).map(s => s.id);
-      return { ...prev, poiIds: routeStopIds };
-    });
-  };
-
   const toggleSticker = (id: StickerId) => {
     setDraft(prev =>
       prev
@@ -252,9 +240,6 @@ export function JournalScreen({
   };
 
   const draftPhotoUri = draft ? getEntryPrimaryPhotoUri(draft) : null;
-  const draftRouteStopCount = draft
-    ? getRouteDisplayStops(draft.routeId).length
-    : 0;
 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
@@ -355,7 +340,6 @@ export function JournalScreen({
             const linkedSpots = filterDisplayPoiIds(entry.poiIds)
               .map(id => getDisplaySpotById(id))
               .filter(Boolean);
-            const route = HUTONG_ROUTES.find(r => r.id === entry.routeId);
             const photoUri = getEntryPrimaryPhotoUri(entry);
             const showPhoto = Boolean(photoUri && !brokenPhotoIds[entry.id]);
             const templateLabel =
@@ -414,9 +398,6 @@ export function JournalScreen({
                 </View>
 
                 <View style={styles.metaRow}>
-                  {route ? (
-                    <Text style={styles.routeTag}>{route.title}</Text>
-                  ) : null}
                   {entry.moodTags.slice(0, 3).map(tag => (
                     <Text key={tag} style={styles.moodTag}>
                       #{tag}
@@ -690,44 +671,6 @@ export function JournalScreen({
                             active && styles.pillTextActive,
                           ]}>
                           {weather}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                <View style={styles.labelRow}>
-                  <Text style={styles.fieldLabel}>关联路线</Text>
-                  {draft.routeId && draftRouteStopCount > 0 ? (
-                    <Pressable hitSlop={6} onPress={applyRouteSpots}>
-                      <Text style={styles.quickLink}>
-                        带入路线院落（{draftRouteStopCount}）
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-                <View style={styles.wrapRow}>
-                  {([null, 'R01', 'R02'] as const).map(rid => {
-                    const active = draft.routeId === rid;
-                    const label =
-                      rid === null
-                        ? '无'
-                        : HUTONG_ROUTES.find(r => r.id === rid)?.title ?? rid;
-                    return (
-                      <Pressable
-                        key={String(rid)}
-                        onPress={() =>
-                          setDraft(prev =>
-                            prev ? { ...prev, routeId: rid } : prev,
-                          )
-                        }
-                        style={[styles.pill, active && styles.pillActive]}>
-                        <Text
-                          style={[
-                            styles.pillText,
-                            active && styles.pillTextActive,
-                          ]}>
-                          {label}
                         </Text>
                       </Pressable>
                     );
