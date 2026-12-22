@@ -152,21 +152,22 @@ export function SpotEmblemIcon({
   size?: number;
   lit?: boolean;
 }) {
-  const accent = lit ? STAMP_COLOR_MAP[color] : '#9B907E';
-  const strokeMain = lit ? COLORS.walnut : '#7D7262';
-  const roof = lit ? COLORS.slateRoof : '#A69D8F';
-  const roofLight = lit ? '#5A7E7D' : '#BBB3A4';
-  const wall = lit ? '#EFE4CE' : '#E7E0D3';
-  const wallShade = lit ? '#DFD1B5' : '#D9D1C2';
-  const door = lit ? accent : '#B1A694';
-  const gold = lit ? COLORS.ginkgoGold : '#CBC1AF';
-  const green = lit ? COLORS.courtGreen : '#C1BBB0';
-  const greenDark = lit ? COLORS.pine : '#938A7B';
-  const verm = lit ? COLORS.vermilion : '#A99B89';
-  const indigo = lit ? COLORS.indigo : '#928B80';
-  const bg = lit ? `${accent}14` : '#EDE6D8';
-  const ringOpacity = lit ? 0.52 : 0.4;
-  const blossom = lit ? '#E89B93' : '#C8BEB0';
+  // 未点亮采用高辨识度「木刻墨稿」低饱和对比色，保留建筑轮廓与特征符号
+  const accent = lit ? STAMP_COLOR_MAP[color] : '#6F665A';
+  const strokeMain = lit ? COLORS.walnut : '#4E463E';
+  const roof = lit ? COLORS.slateRoof : '#7A7268';
+  const roofLight = lit ? '#5A7E7D' : '#9E968A';
+  const wall = lit ? '#EFE4CE' : '#F4EFE4';
+  const wallShade = lit ? '#DFD1B5' : '#E2DACB';
+  const door = lit ? accent : '#8A7E70';
+  const gold = lit ? COLORS.ginkgoGold : '#C9BC9E';
+  const green = lit ? COLORS.courtGreen : '#B5B8AD';
+  const greenDark = lit ? COLORS.pine : '#6B6E65';
+  const verm = lit ? COLORS.vermilion : '#8C7A6C';
+  const indigo = lit ? COLORS.indigo : '#6D7175';
+  const bg = lit ? `${accent}1A` : '#F2ECE0';
+  const ringOpacity = lit ? 0.56 : 0.44;
+  const blossom = lit ? '#E89B93' : '#BFB3A8';
 
   const resolvedKey =
     spotId ??
@@ -192,21 +193,25 @@ export function SpotEmblemIcon({
 
   return (
     <Svg width={size} height={size} viewBox="0 0 64 64" fill="none">
+      {/* 徽章底托立体阴影圈 */}
+      <Circle cx="32" cy="34" r="28" fill={lit ? '#2B2118' : '#7D7262'} fillOpacity={lit ? 0.1 : 0.08} />
       <Circle
         cx="32"
-        cy="32"
-        r="29"
+        cy="31.5"
+        r="28.5"
         fill={bg}
         stroke={accent}
-        strokeWidth={lit ? 2.2 : 1.7}
-        strokeDasharray={lit ? undefined : '4 3'}
+        strokeWidth={lit ? 2.4 : 1.8}
+        strokeDasharray={lit ? undefined : '4.5 2.5'}
       />
       <Circle
         cx="32"
-        cy="32"
-        r="25"
+        cy="31.5"
+        r="24.5"
+        fill={lit ? '#FFFDF7' : '#FAF6ED'}
+        fillOpacity={lit ? 0.48 : 0.45}
         stroke={accent}
-        strokeWidth={0.85}
+        strokeWidth={0.95}
         strokeOpacity={ringOpacity}
       />
 

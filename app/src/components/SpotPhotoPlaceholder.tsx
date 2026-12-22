@@ -174,8 +174,10 @@ const styles = StyleSheet.create({
   },
   rect: {
     width: '100%',
-    borderWidth: 1,
-    borderColor: 'rgba(51, 40, 32, 0.12)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(51, 40, 32, 0.14)',
+    borderBottomWidth: 2.5,
+    borderBottomColor: 'rgba(51, 40, 32, 0.22)',
   },
   caption: {
     fontSize: 10.5,
