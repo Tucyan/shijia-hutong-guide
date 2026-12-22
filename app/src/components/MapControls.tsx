@@ -143,6 +143,7 @@ export function MapZoomControls({
 }
 
 interface MiniMapProps {
+  height: number;
   camX: number;
   camY: number;
   visW: number;
@@ -155,12 +156,13 @@ interface MiniMapProps {
 }
 
 const MINI_W = 48;
-const MINI_H = 152;
+
 
 /**
  * 细长全街小地图 + 当前预览范围框（支持点击/拖动快速跳转）
  */
 export function HutongMiniMap({
+  height,
   camX,
   camY,
   visW,
@@ -171,12 +173,12 @@ export function HutongMiniMap({
   onJumpTo,
 }: MiniMapProps) {
   const sx = MINI_W / MAP_WORLD.width;
-  const sy = MINI_H / MAP_WORLD.height;
+  const sy = height / MAP_WORLD.height;
 
   const leftEdge = Math.max(0.8, camX * sx);
   const rightEdge = Math.min(MINI_W - 0.8, (camX + visW) * sx);
   const topEdge = Math.max(0.8, camY * sy);
-  const bottomEdge = Math.min(MINI_H - 0.8, (camY + visH) * sy);
+  const bottomEdge = Math.min(height - 0.8, (camY + visH) * sy);
   const boxX = leftEdge;
   const boxY = topEdge;
   const boxW = Math.max(6, rightEdge - leftEdge);
@@ -188,7 +190,7 @@ export function HutongMiniMap({
       offsetY?: number;
     };
     const lx = native.locationX ?? native.offsetX ?? MINI_W / 2;
-    const ly = native.locationY ?? native.offsetY ?? MINI_H / 2;
+    const ly = native.locationY ?? native.offsetY ?? height / 2;
     const wx = Math.max(0, Math.min(MAP_WORLD.width, lx / sx));
     const wy = Math.max(0, Math.min(MAP_WORLD.height, ly / sy));
     onJumpTo(wx, wy);
@@ -200,10 +202,10 @@ export function HutongMiniMap({
       <Pressable
         onPress={jumpFromEvent}
         accessibilityLabel="全街小地图"
-        style={{ width: MINI_W, height: MINI_H }}>
-        <Svg width={MINI_W} height={MINI_H} viewBox={`0 0 ${MINI_W} ${MINI_H}`}>
+        style={{ width: MINI_W, height }}>
+        <Svg width={MINI_W} height={height} viewBox={`0 0 ${MINI_W} ${height}`}>
         {/* 小地图背景 */}
-        <Rect width={MINI_W} height={MINI_H} rx={7} fill="#F5EFE0" />
+        <Rect width={MINI_W} height={height} rx={7} fill="#F5EFE0" />
         {/* 东口 / 西口横街与主巷 */}
         <Rect x={0} y={(MAP_WORLD.eastY - 12) * sy} width={MINI_W} height={3} fill="#FFFFFF" />
         <Rect x={0} y={(MAP_WORLD.westY + 4) * sy} width={MINI_W} height={3} fill="#FFFFFF" />
@@ -248,12 +250,12 @@ export function HutongMiniMap({
           );
         })}
 
-        {/* 当前位置占位圆点 */}
+        {/* 旅行者位置 */}
         <Circle
           cx={playerX * sx}
           cy={playerY * sy}
           r={2.9}
-          fill="#2E6FA3"
+          fill="#39736A"
           stroke="#FFFFFF"
           strokeWidth={0.9}
         />
@@ -280,7 +282,7 @@ const styles = StyleSheet.create({
   joystickBase: {
     backgroundColor: 'rgba(255, 249, 238, 0.78)',
     borderWidth: 1.5,
-    borderColor: '#D6CBB3',
+    borderColor: '#A68D6B',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: COLORS.walnut,
@@ -302,9 +304,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(51, 40, 32, 0.14)',
   },
   joystickKnob: {
-    backgroundColor: COLORS.cream,
+    backgroundColor: COLORS.vermilion,
     borderWidth: 2,
-    borderColor: COLORS.vermilion,
+    borderColor: COLORS.vermilionDeep,
     shadowColor: COLORS.walnut,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.18,
@@ -315,9 +317,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 249, 238, 0.94)',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: '#907D63',
     borderBottomWidth: 2.5,
-    borderBottomColor: '#D6CBB3',
+    borderBottomColor: '#A68D6B',
     alignItems: 'center',
     overflow: 'hidden',
     width: 40,
@@ -363,9 +365,9 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: '#907D63',
     borderBottomWidth: 2.5,
-    borderBottomColor: '#D6CBB3',
+    borderBottomColor: '#A68D6B',
     shadowColor: COLORS.walnut,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.12,

@@ -20,7 +20,7 @@ export const MAP_WORLD = {
   /** 主巷中心 X 坐标 */
   laneX: 270,
   /** 主巷宽度 */
-  laneWidth: 34,
+  laneWidth: 56,
   /** 西口（底部）与东口（顶部）Y 坐标 */
   westY: 1860,
   eastY: 100,

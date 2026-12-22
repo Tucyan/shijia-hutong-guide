@@ -254,7 +254,7 @@ export function FormalHomeScreen({
       lastTsRef.current = ts;
 
       const prevPlayer = playerRef.current;
-      // 玩家圆点 X 严格固定在道路正中，仅随上下方向沿主巷移动
+      // 旅行者 X 严格固定在道路正中，仅随上下方向沿主巷移动
       const nextY = clamp(
         prevPlayer.y + vy * WALK_SPEED * dt,
         LANE_TOP_BOUND,
@@ -265,7 +265,7 @@ export function FormalHomeScreen({
         playerRef.current = { x: MAP_WORLD.laneX, y: nextY };
         setPlayer({ x: MAP_WORLD.laneX, y: nextY });
       }
-      // 视角支持左右自由平移（放宽限位），上下跟随玩家圆点
+      // 视角支持左右自由平移（放宽限位），上下跟随旅行者
       if (yMoved || Math.abs(vx) >= 0.02) {
         setCamera(prevCam => {
           const { width, height } = viewportRef.current;
@@ -389,14 +389,21 @@ export function FormalHomeScreen({
     });
   }, []);
 
+  const didFrameMap = useRef(false);
   const handleRootLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     if (width > 0 && height > 0) {
+      const firstLayout = !didFrameMap.current;
+      didFrameMap.current = true;
       setViewport({ width, height });
       setCamera(prev => {
         const nextMin = Math.max(MIN_ZOOM_FLOOR, width / MAP_WORLD.width);
         const s = clamp(prev.scale, nextMin, MAX_ZOOM);
-        const clamped = clampCamera(prev.x, prev.y, s, width, height);
+        const clamped = clampCamera(
+          firstLayout ? MAP_WORLD.laneX - width / (2 * s) : prev.x,
+          firstLayout ? player.y - height * 0.61 / s : prev.y,
+          s, width, height,
+        );
         return { x: clamped.x, y: clamped.y, scale: s };
       });
     }
@@ -461,7 +468,7 @@ export function FormalHomeScreen({
       {/* 全屏细长比例 2.5D 建筑矢量地图（支持单指拖动、双指缩放、摇杆与小地图漫游） */}
       <HutongVectorMap
         selectedSpotId={selectedSpotId}
-        onSelectSpot={id => setSelectedSpotId(id)}
+        onSelectSpot={setSelectedSpotId}
         playerX={player.x}
         playerY={player.y}
         scale={camera.scale}
@@ -537,6 +544,7 @@ export function FormalHomeScreen({
         <View style={styles.rightStack}>
           <BeijingJiyiSeal size={48} variant="zhuwen" />
           <HutongMiniMap
+            height={Math.round(clamp(viewport.height * 0.5 - 270, 86, 132))}
             camX={camera.x}
             camY={camera.y}
             visW={visW}
@@ -713,9 +721,9 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: 'rgba(255, 249, 238, 0.94)',
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: '#907D63',
     borderBottomWidth: 2.5,
-    borderBottomColor: '#D6CBB3',
+    borderBottomColor: '#A68D6B',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: COLORS.walnut,
@@ -733,7 +741,7 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     borderWidth: 2,
-    borderColor: '#2E6FA3',
+    borderColor: '#39736A',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -741,7 +749,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#2E6FA3',
+    backgroundColor: '#39736A',
   },
   hudPlainBtn: {
     width: 60,
@@ -783,8 +791,13 @@ const styles = StyleSheet.create({
     paddingTop: 6,
   },
   title: {
+    backgroundColor: COLORS.cream,
+    borderRadius: 12,
+    paddingHorizontal: 9,
+    paddingVertical: 2,
+    overflow: 'hidden',
     fontFamily: SERIF_FONT,
-    fontSize: 27,
+    fontSize: 25,
     fontWeight: '700',
     color: COLORS.walnut,
     letterSpacing: 3,
@@ -799,7 +812,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 249, 238, 0.92)',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E0D5BF',
+    borderColor: '#B9A581',
     paddingHorizontal: 6,
     paddingVertical: 3,
   },

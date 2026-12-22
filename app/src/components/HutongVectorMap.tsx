@@ -3,6 +3,8 @@ import {
   GestureResponderEvent,
   PanResponder,
   Platform,
+  Pressable,
+  Text,
   StyleSheet,
   View,
 } from 'react-native';
@@ -20,6 +22,8 @@ import {
   metersToWorldY,
 } from '../data/hutongPreviewData';
 import { COLORS } from '../theme/tokens';
+
+import { Landmark, Traveler, Tree } from './icons/MapArtwork';
 
 const SANS_FONT =
   Platform.OS === 'web'
@@ -44,14 +48,7 @@ const LANE_LEFT = MAP_WORLD.laneX - MAP_WORLD.laneWidth / 2;
 const LANE_RIGHT = MAP_WORLD.laneX + MAP_WORLD.laneWidth / 2;
 
 const Y_SCHOOL = metersToWorldY(76.14); // ~1680
-const Y_55 = metersToWorldY(121.28); // ~1574
-const Y_53 = metersToWorldY(150.03); // ~1506
-const Y_51 = metersToWorldY(171.49); // ~1455
 const Y_T_JUNCTION = 1405;
-const Y_42 = metersToWorldY(302.03); // ~1147
-const Y_24 = metersToWorldY(409.43); // ~894
-const Y_22 = metersToWorldY(421.99); // ~864
-const Y_20 = metersToWorldY(456.76); // ~782
 
 /**
  * 细长比例全街 2.5D 建筑矢量地图（540 × 1960 世界坐标）
@@ -69,13 +66,12 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
   renderW: number;
   renderH: number;
 }) {
-  const isSel = (id: string) => selectedSpotId === id;
-
   return (
     <Svg
       width={renderW}
       height={renderH}
-      viewBox={`0 0 ${MAP_WORLD.width} ${MAP_WORLD.height}`}>
+      viewBox={`0 0 ${MAP_WORLD.width} ${MAP_WORLD.height}`}
+    >
       {/* 宣纸米白底色 */}
       <Rect
         width={MAP_WORLD.width}
@@ -117,7 +113,15 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
 
       {/* 路北（左侧）支巷分隔 */}
       {[290, 560, 820, 1080, 1340, 1595, 1790].map(y => (
-        <Rect key={`nl-${y}`} x={0} y={y} width={LANE_LEFT} height={11} fill="#FFFFFF" opacity={0.78} />
+        <Rect
+          key={`nl-${y}`}
+          x={0}
+          y={y}
+          width={LANE_LEFT}
+          height={11}
+          fill="#FFFFFF"
+          opacity={0.78}
+        />
       ))}
 
       {/* 路南（右侧）丁字路口（国赫宫东侧） */}
@@ -149,14 +153,32 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         y={MAP_WORLD.eastY - 12}
         width={MAP_WORLD.laneWidth}
         height={MAP_WORLD.westY - MAP_WORLD.eastY + 26}
-        fill="#F9FBFA"
+        fill="#FFFDF4"
         stroke={COLORS.roadOutline}
         strokeWidth={1.5}
       />
       {/* 衔接西口、东口与丁字路口 */}
-      <Rect x={LANE_LEFT + 1} y={MAP_WORLD.westY + 8} width={MAP_WORLD.laneWidth - 2} height={10} fill="#F9FBFA" />
-      <Rect x={LANE_LEFT + 1} y={MAP_WORLD.eastY - 14} width={MAP_WORLD.laneWidth - 2} height={10} fill="#F9FBFA" />
-      <Rect x={LANE_RIGHT - 2} y={Y_T_JUNCTION + 1.2} width={6} height={21.6} fill="#F9FBFA" />
+      <Rect
+        x={LANE_LEFT + 1}
+        y={MAP_WORLD.westY + 8}
+        width={MAP_WORLD.laneWidth - 2}
+        height={10}
+        fill="#FFFDF4"
+      />
+      <Rect
+        x={LANE_LEFT + 1}
+        y={MAP_WORLD.eastY - 14}
+        width={MAP_WORLD.laneWidth - 2}
+        height={10}
+        fill="#FFFDF4"
+      />
+      <Rect
+        x={LANE_RIGHT - 2}
+        y={Y_T_JUNCTION + 1.2}
+        width={6}
+        height={21.6}
+        fill="#FFFDF4"
+      />
 
       {/* 路中竖排地名（沿全街分散出现两次，避免滑到东段丢失方向感） */}
       {[640, 1495].map(baseY => (
@@ -165,13 +187,15 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           fill="#637275"
           fontFamily={SANS_FONT}
           fontSize={12}
-          fontWeight="600">
+          fontWeight="600"
+        >
           {['史', '家', '胡', '同'].map((ch, idx) => (
             <SvgText
               key={ch}
               x={MAP_WORLD.laneX}
               y={baseY + idx * 18}
-              textAnchor="middle">
+              textAnchor="middle"
+            >
               {ch}
             </SvgText>
           ))}
@@ -186,7 +210,8 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         fill={COLORS.muted}
         fontFamily={SANS_FONT}
         fontSize={13}
-        fontWeight="700">
+        fontWeight="700"
+      >
         东口 · 朝阳门南小街
       </SvgText>
       <SvgText
@@ -196,102 +221,243 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         fill={COLORS.muted}
         fontFamily={SANS_FONT}
         fontSize={13}
-        fontWeight="700">
+        fontWeight="700"
+      >
         西口 · 东四南大街
       </SvgText>
 
-      {/* === 背景通用四合院肌理（路北 & 路南） === */}
+      {/* === 背景通用建筑色块（路北 & 路南） === */}
       <G opacity={0.9}>
         {/* 东段路北肌理 */}
-        <Rect x={82} y={145} width={142} height={95} rx={4} fill="#F4EFE4" stroke="#BDB7A7" strokeWidth={0.9} />
+        <Rect
+          x={82}
+          y={145}
+          width={142}
+          height={95}
+          rx={4}
+          fill="#F4EFE4"
+          stroke="#D4CAB6"
+          strokeWidth={0.9}
+        />
         <Rect x={100} y={168} width={104} height={48} fill="#EBE4D5" />
-        <Rect x={110} y={345} width={120} height={88} rx={4} fill="#F9F6EE" stroke="#A6AAA5" strokeWidth={0.9} />
+        <Rect
+          x={110}
+          y={345}
+          width={120}
+          height={88}
+          rx={4}
+          fill="#F9F6EE"
+          stroke="#CDC5B3"
+          strokeWidth={0.9}
+        />
         <Rect x={136} y={366} width={68} height={46} fill="#EFE9DB" />
-        <Rect x={62} y={456} width={166} height={74} rx={4} fill="#F4EFE4" stroke="#BDB7A7" strokeWidth={0.9} />
-        <Rect x={92} y={608} width={136} height={96} rx={4} fill="#F9F6EE" stroke="#A6AAA5" strokeWidth={0.9} />
+        <Rect
+          x={62}
+          y={456}
+          width={166}
+          height={74}
+          rx={4}
+          fill="#F4EFE4"
+          stroke="#D4CAB6"
+          strokeWidth={0.9}
+        />
+        <Rect
+          x={92}
+          y={608}
+          width={136}
+          height={96}
+          rx={4}
+          fill="#F9F6EE"
+          stroke="#CDC5B3"
+          strokeWidth={0.9}
+        />
         <Rect x={118} y={632} width={84} height={48} fill="#EFE9DB" />
-        <Rect x={68} y={722} width={160} height={74} rx={4} fill="#F4EFE4" stroke="#BDB7A7" strokeWidth={0.9} />
+        <Rect
+          x={68}
+          y={722}
+          width={160}
+          height={74}
+          rx={4}
+          fill="#F4EFE4"
+          stroke="#D4CAB6"
+          strokeWidth={0.9}
+        />
         {/* 中段路北肌理 */}
-        <Rect x={96} y={868} width={136} height={92} rx={4} fill="#F9F6EE" stroke="#A6AAA5" strokeWidth={0.9} />
+        <Rect
+          x={96}
+          y={868}
+          width={136}
+          height={92}
+          rx={4}
+          fill="#F9F6EE"
+          stroke="#CDC5B3"
+          strokeWidth={0.9}
+        />
         <Rect x={122} y={890} width={82} height={48} fill="#EFE9DB" />
-        <Rect x={58} y={978} width={174} height={78} rx={4} fill="#F4EFE4" stroke="#BDB7A7" strokeWidth={0.9} />
-        <Rect x={92} y={1118} width={140} height={106} rx={4} fill="#F9F6EE" stroke="#A6AAA5" strokeWidth={0.9} />
+        <Rect
+          x={58}
+          y={978}
+          width={174}
+          height={78}
+          rx={4}
+          fill="#F4EFE4"
+          stroke="#D4CAB6"
+          strokeWidth={0.9}
+        />
+        <Rect
+          x={92}
+          y={1118}
+          width={140}
+          height={106}
+          rx={4}
+          fill="#F9F6EE"
+          stroke="#CDC5B3"
+          strokeWidth={0.9}
+        />
         <Rect x={118} y={1142} width={88} height={58} fill="#EFE9DB" />
-        <Rect x={64} y={1246} width={166} height={72} rx={4} fill="#F4EFE4" stroke="#BDB7A7" strokeWidth={0.9} />
+        <Rect
+          x={64}
+          y={1246}
+          width={166}
+          height={72}
+          rx={4}
+          fill="#F4EFE4"
+          stroke="#D4CAB6"
+          strokeWidth={0.9}
+        />
         {/* 西口路北沿街 */}
-        <Rect x={98} y={1808} width={134} height={36} rx={3} fill="#F4EFE4" stroke="#BDB7A7" strokeWidth={0.9} />
+        <Rect
+          x={98}
+          y={1808}
+          width={134}
+          height={36}
+          rx={3}
+          fill="#F4EFE4"
+          stroke="#D4CAB6"
+          strokeWidth={0.9}
+        />
 
         {/* 东段路南肌理 */}
-        <Rect x={312} y={142} width={162} height={98} rx={4} fill="#F4EFE4" stroke="#BDB7A7" strokeWidth={0.9} />
-        <Rect x={338} y={168} width={110} height={48} fill="#EBE4D5" />
-        <Rect x={312} y={266} width={132} height={116} rx={4} fill="#F9F6EE" stroke="#A6AAA5" strokeWidth={0.9} />
-        <Rect x={312} y={456} width={164} height={92} rx={4} fill="#F4EFE4" stroke="#BDB7A7" strokeWidth={0.9} />
-        <Rect x={312} y={566} width={136} height={86} rx={4} fill="#F9F6EE" stroke="#A6AAA5" strokeWidth={0.9} />
-        {/* 中段路南肌理（44号楼附近长条住宅与院落） */}
-        <Rect x={312} y={1026} width={154} height={46} rx={4} fill="#F9F6EE" stroke="#A6AAA5" strokeWidth={0.9} />
-        <Rect x={312} y={1268} width={142} height={110} rx={4} fill="#F9F6EE" stroke="#A6AAA5" strokeWidth={0.9} />
-        <Rect x={464} y={1268} width={52} height={118} rx={4} fill="#F4EFE4" stroke="#BDB7A7" strokeWidth={0.9} />
-        <Rect x={312} y={1446} width={136} height={58} rx={4} fill="#F9F6EE" stroke="#A6AAA5" strokeWidth={0.9} />
-        <Rect x={312} y={1516} width={166} height={46} rx={4} fill="#F9F6EE" stroke="#A6AAA5" strokeWidth={0.9} />
-        <Rect x={312} y={1808} width={142} height={36} rx={3} fill="#F4EFE4" stroke="#BDB7A7" strokeWidth={0.9} />
-      </G>
-
-      {/* === 1. 史家小学（59号，双篮球场） === */}
-      <G onPress={() => onSelectSpot('H01-P001')}>
-        <Rect x={58} y={Y_SCHOOL - 72} width={168} height={152} rx={5} fill="#E6DFCF" />
         <Rect
-          x={52}
-          y={Y_SCHOOL - 76}
-          width={168}
-          height={152}
-          rx={5}
-          fill="#EFECE3"
-          stroke="#9BA09B"
-          strokeWidth={1.3}
+          x={312}
+          y={142}
+          width={162}
+          height={98}
+          rx={4}
+          fill="#F4EFE4"
+          stroke="#D4CAB6"
+          strokeWidth={0.9}
         />
-        <Rect x={62} y={Y_SCHOOL - 66} width={148} height={20} fill="#F9F6EE" stroke="#969A94" strokeWidth={1} />
-        <Rect x={62} y={Y_SCHOOL + 46} width={148} height={20} fill="#F9F6EE" stroke="#969A94" strokeWidth={1} />
-        <Rect x={44} y={Y_SCHOOL - 36} width={22} height={74} fill="#F9F6EE" stroke="#969A94" strokeWidth={1} />
-        <Rect x={194} y={Y_SCHOOL - 32} width={20} height={68} fill="#F9F6EE" stroke="#969A94" strokeWidth={1} />
-        {/* 南北双篮球场 */}
-        <Rect x={86} y={Y_SCHOOL - 42} width={96} height={36} fill={COLORS.courtGreen} stroke="#FFFFFF" strokeWidth={1.2} />
-        <Line x1={134} y1={Y_SCHOOL - 42} x2={134} y2={Y_SCHOOL - 6} stroke="#FFFFFF" strokeWidth={1} />
-        <Circle cx={134} cy={Y_SCHOOL - 24} r={6} fill="none" stroke="#FFFFFF" strokeWidth={1} />
-        <Rect x={86} y={Y_SCHOOL + 14} width={96} height={36} fill={COLORS.courtGreen} stroke="#FFFFFF" strokeWidth={1.2} />
-        <Line x1={134} y1={Y_SCHOOL + 14} x2={134} y2={Y_SCHOOL + 50} stroke="#FFFFFF" strokeWidth={1} />
-        <Circle cx={134} cy={Y_SCHOOL + 32} r={6} fill="none" stroke="#FFFFFF" strokeWidth={1} />
-        {isSel('H01-P001') ? (
-          <Rect
-            x={48}
-            y={Y_SCHOOL - 80}
-            width={176}
-            height={160}
-            rx={8}
-            fill="none"
-            stroke={COLORS.vermilion}
-            strokeWidth={3}
-          />
-        ) : null}
-        <SvgText
-          x={134}
-          y={Y_SCHOOL + 8}
-          textAnchor="middle"
-          fill={COLORS.walnut}
-          fontFamily={SANS_FONT}
-          fontSize={13.5}
-          fontWeight="700">
-          史家小学
-        </SvgText>
+        <Rect x={338} y={168} width={110} height={48} fill="#EBE4D5" />
+        <Rect
+          x={312}
+          y={266}
+          width={132}
+          height={116}
+          rx={4}
+          fill="#F9F6EE"
+          stroke="#CDC5B3"
+          strokeWidth={0.9}
+        />
+        <Rect
+          x={312}
+          y={456}
+          width={164}
+          height={92}
+          rx={4}
+          fill="#F4EFE4"
+          stroke="#D4CAB6"
+          strokeWidth={0.9}
+        />
+        <Rect
+          x={312}
+          y={566}
+          width={136}
+          height={86}
+          rx={4}
+          fill="#F9F6EE"
+          stroke="#CDC5B3"
+          strokeWidth={0.9}
+        />
+        {/* 中段路南肌理（44号楼附近长条住宅与院落） */}
+        <Rect
+          x={312}
+          y={1026}
+          width={154}
+          height={46}
+          rx={4}
+          fill="#F9F6EE"
+          stroke="#CDC5B3"
+          strokeWidth={0.9}
+        />
+        <Rect
+          x={312}
+          y={1268}
+          width={142}
+          height={110}
+          rx={4}
+          fill="#F9F6EE"
+          stroke="#CDC5B3"
+          strokeWidth={0.9}
+        />
+        <Rect
+          x={464}
+          y={1268}
+          width={52}
+          height={118}
+          rx={4}
+          fill="#F4EFE4"
+          stroke="#D4CAB6"
+          strokeWidth={0.9}
+        />
+        <Rect
+          x={312}
+          y={1446}
+          width={136}
+          height={58}
+          rx={4}
+          fill="#F9F6EE"
+          stroke="#CDC5B3"
+          strokeWidth={0.9}
+        />
+        <Rect
+          x={312}
+          y={1516}
+          width={166}
+          height={46}
+          rx={4}
+          fill="#F9F6EE"
+          stroke="#CDC5B3"
+          strokeWidth={0.9}
+        />
+        <Rect
+          x={312}
+          y={1808}
+          width={142}
+          height={36}
+          rx={3}
+          fill="#F4EFE4"
+          stroke="#D4CAB6"
+          strokeWidth={0.9}
+        />
       </G>
 
       {/* === 路南西段参照：国赫宫（U 形建筑） === */}
       <G>
         <Path
-          d={`M316 ${Y_SCHOOL - 58} H462 V${Y_SCHOOL + 58} H316 V${Y_SCHOOL + 26} H348 V${Y_SCHOOL + 34} H432 V${Y_SCHOOL - 34} H348 V${Y_SCHOOL - 26} H316 Z`}
+          d={`M316 ${Y_SCHOOL - 58} H462 V${Y_SCHOOL + 58} H316 V${
+            Y_SCHOOL + 26
+          } H348 V${Y_SCHOOL + 34} H432 V${Y_SCHOOL - 34} H348 V${
+            Y_SCHOOL - 26
+          } H316 Z`}
           fill="#E6DFCF"
         />
         <Path
-          d={`M312 ${Y_SCHOOL - 62} H458 V${Y_SCHOOL + 54} H312 V${Y_SCHOOL + 22} H344 V${Y_SCHOOL + 30} H428 V${Y_SCHOOL - 38} H344 V${Y_SCHOOL - 30} H312 Z`}
+          d={`M312 ${Y_SCHOOL - 62} H458 V${Y_SCHOOL + 54} H312 V${
+            Y_SCHOOL + 22
+          } H344 V${Y_SCHOOL + 30} H428 V${Y_SCHOOL - 38} H344 V${
+            Y_SCHOOL - 30
+          } H312 Z`}
           fill="#F9F6EE"
           stroke="#989D98"
           strokeWidth={1.1}
@@ -303,155 +469,65 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           fill={COLORS.walnut}
           fontFamily={SANS_FONT}
           fontSize={14}
-          fontWeight="700">
+          fontWeight="700"
+        >
           国赫宫
         </SvgText>
       </G>
 
-      {/* === 2. 55 号院 === */}
-      <G onPress={() => onSelectSpot('H01-P002')}>
-        <Rect x={118} y={Y_55 - 24} width={118} height={54} rx={4} fill="#E6DFCF" />
-        <Rect x={114} y={Y_55 - 28} width={118} height={54} rx={4} fill="#F9F6EE" stroke="#989D98" strokeWidth={1.1} />
-        <Rect x={140} y={Y_55 - 15} width={66} height={28} fill="#EFE9DB" stroke="#B8B2A3" strokeWidth={0.8} />
-        <Circle cx={173} cy={Y_55 - 4} r={6} fill={COLORS.vermilion} stroke="#FFFFFF" strokeWidth={1.6} />
-        <SvgText x={173} y={Y_55 + 14} textAnchor="middle" fill={COLORS.walnut} fontFamily={SANS_FONT} fontSize={11} fontWeight="700">
-          55
-        </SvgText>
-        {isSel('H01-P002') ? (
-          <Rect x={110} y={Y_55 - 32} width={126} height={62} rx={7} fill="none" stroke={COLORS.vermilion} strokeWidth={3} />
-        ) : null}
-      </G>
-
-      {/* === 3. 好园宾馆（53 号，暖沙高亮） === */}
-      <G onPress={() => onSelectSpot('H01-P003')}>
-        <Rect
-          x={46}
-          y={Y_53 - 68}
-          width={94}
-          height={98}
-          rx={5}
-          fill={COLORS.highlightSand}
-          stroke="#C7A56B"
-          strokeWidth={1.3}
+      {/* Unnamed foliage is decorative, not an inventory of street trees. */}
+      {[
+        [220, 192, 17],
+        [310, 273, 12],
+        [228, 412, 15],
+        [203, 428, 11],
+        [315, 530, 19],
+        [106, 612, 20],
+        [224, 716, 16],
+        [203, 729, 10],
+        [322, 699, 14],
+        [95, 807, 23],
+        [235, 843, 13],
+        [211, 953, 17],
+        [320, 983, 17],
+        [347, 988, 10],
+        [135, 1063, 15],
+        [222, 1110, 21],
+        [318, 1223, 14],
+        [95, 1251, 17],
+        [218, 1341, 16],
+        [314, 1391, 14],
+        [120, 1408, 18],
+        [306, 1508, 15],
+        [333, 1499, 10],
+        [78, 1581, 16],
+        [228, 1612, 13],
+        [321, 1760, 18],
+        [206, 1785, 19],
+      ].map(([x, y, size], i) => (
+        <Tree key={y} x={x} y={y} size={size} amber={i % 3 === 1} />
+      ))}
+      {[
+        197, 410, 527, 719, 845, 956, 985, 1110, 1227, 1390, 1502, 1615, 1761,
+      ].map((y, i) => (
+        <G
+          key={y}
+          transform={`translate(${i % 2 ? 246 : 294} ${y})`}
+          fill="#DAAD55"
+        >
+          <Path d="M0 0Q-8 -1 -6 -6Q0 -5 0 0M2 6Q9 3 8 0Q2 0 2 6" />
+          <Circle cx={-5} cy={11} r={1.6} />
+        </G>
+      ))}
+      {ANCHORED_MAP_SPOTS.map(spot => (
+        <Landmark
+          key={spot.id}
+          spot={spot}
+          font={SANS_FONT}
+          selected={selectedSpotId === spot.id}
+          onSelect={onSelectSpot}
         />
-        <Rect x={64} y={Y_53 - 60} width={58} height={16} fill="#E0CAA0" stroke="#B6945A" strokeWidth={0.9} />
-        <Rect x={64} y={Y_53 + 6} width={58} height={16} fill="#E0CAA0" stroke="#B6945A" strokeWidth={0.9} />
-        <Rect x={53} y={Y_53 - 38} width={13} height={38} fill="#E0CAA0" stroke="#B6945A" strokeWidth={0.9} />
-        <Rect x={120} y={Y_53 - 38} width={13} height={38} fill="#E0CAA0" stroke="#B6945A" strokeWidth={0.9} />
-        {isSel('H01-P003') ? (
-          <Rect x={42} y={Y_53 - 72} width={102} height={106} rx={8} fill="none" stroke={COLORS.vermilion} strokeWidth={3} />
-        ) : null}
-        <SvgText
-          x={93}
-          y={Y_53 - 14}
-          textAnchor="middle"
-          fill={COLORS.walnut}
-          fontFamily={SANS_FONT}
-          fontSize={14}
-          fontWeight="700">
-          好园
-        </SvgText>
-      </G>
-
-      {/* === 4. 51 号院 === */}
-      <G onPress={() => onSelectSpot('H01-P004')}>
-        <Rect x={156} y={Y_51 - 36} width={80} height={74} rx={4} fill="#E6DFCF" />
-        <Rect x={152} y={Y_51 - 40} width={80} height={74} rx={4} fill="#F9F6EE" stroke="#989D98" strokeWidth={1.1} />
-        <Rect x={168} y={Y_51 - 24} width={48} height={42} fill="#EFE9DB" stroke="#B8B2A3" strokeWidth={0.8} />
-        <Circle cx={192} cy={Y_51 - 8} r={6.5} fill={COLORS.vermilion} stroke="#FFFFFF" strokeWidth={1.7} />
-        <SvgText x={192} y={Y_51 + 12} textAnchor="middle" fill={COLORS.walnut} fontFamily={SANS_FONT} fontSize={11.5} fontWeight="700">
-          51
-        </SvgText>
-        {isSel('H01-P004') ? (
-          <Rect x={148} y={Y_51 - 44} width={88} height={82} rx={7} fill="none" stroke={COLORS.vermilion} strokeWidth={3} />
-        ) : null}
-      </G>
-
-      {/* === 5. 42 号（基督徒会堂旧址 / 幼儿园） === */}
-      <G onPress={() => onSelectSpot('H01-P009')}>
-        <Rect x={316} y={Y_42 - 36} width={118} height={74} rx={4} fill="#E6DFCF" />
-        <Rect x={312} y={Y_42 - 40} width={118} height={74} rx={4} fill="#F9F6EE" stroke="#989D98" strokeWidth={1.1} />
-        <Rect x={334} y={Y_42 - 24} width={74} height={42} fill="#F2EAD9" stroke="#C6B597" strokeWidth={0.8} />
-        <Circle cx={371} cy={Y_42 - 8} r={6} fill={COLORS.ochre} stroke="#FFFFFF" strokeWidth={1.6} />
-        <SvgText x={371} y={Y_42 + 12} textAnchor="middle" fill={COLORS.walnut} fontFamily={SANS_FONT} fontSize={11.5} fontWeight="700">
-          42号
-        </SvgText>
-        {isSel('H01-P009') ? (
-          <Rect x={308} y={Y_42 - 44} width={126} height={82} rx={7} fill="none" stroke={COLORS.vermilion} strokeWidth={3} />
-        ) : null}
-      </G>
-
-      {/* === 6. 24 号 · 史家胡同博物馆 === */}
-      <G onPress={() => onSelectSpot('H01-P011')}>
-        <Rect x={316} y={Y_24 - 16} width={128} height={78} rx={4} fill="#E5DDCC" />
-        <Rect x={312} y={Y_24 - 20} width={128} height={78} rx={4} fill="#FAF4E6" stroke="#969A94" strokeWidth={1.2} />
-        <Rect x={334} y={Y_24 - 4} width={84} height={46} fill="#EFE5CF" stroke="#C3B08E" strokeWidth={0.9} />
-        <Circle cx={376} cy={Y_24 + 12} r={7.5} fill={COLORS.vermilion} stroke="#FFFFFF" strokeWidth={2} />
-        <SvgText x={376} y={Y_24 + 34} textAnchor="middle" fill={COLORS.walnut} fontFamily={SANS_FONT} fontSize={11.5} fontWeight="700">
-          24 博物馆
-        </SvgText>
-        {isSel('H01-P011') ? (
-          <Circle
-            cx={376}
-            cy={Y_24 + 19}
-            r={66}
-            fill="rgba(235, 178, 74, 0.14)"
-            stroke={COLORS.ginkgoGold}
-            strokeWidth={3}
-          />
-        ) : null}
-      </G>
-
-      {/* === 7. 22 号 · 文创社 === */}
-      <G onPress={() => onSelectSpot('H01-P012')}>
-        <Rect x={316} y={Y_22 - 44} width={78} height={46} rx={4} fill="#E6DFCF" />
-        <Rect x={312} y={Y_22 - 48} width={78} height={46} rx={4} fill="#FDF1EB" stroke="#B67E71" strokeWidth={1} />
-        <Circle cx={351} cy={Y_22 - 30} r={5.5} fill={COLORS.vermilion} stroke="#FFFFFF" strokeWidth={1.5} />
-        <SvgText x={351} y={Y_22 - 12} textAnchor="middle" fill={COLORS.walnut} fontFamily={SANS_FONT} fontSize={10.5} fontWeight="700">
-          22 文创
-        </SvgText>
-        {isSel('H01-P012') ? (
-          <Rect x={308} y={Y_22 - 52} width={86} height={54} rx={7} fill="none" stroke={COLORS.vermilion} strokeWidth={3} />
-        ) : null}
-      </G>
-
-      {/* === 8. 20 号 · 北京人艺发祥地大院 === */}
-      <G onPress={() => onSelectSpot('H01-P013')}>
-        <Rect x={316} y={Y_20 - 52} width={148} height={96} rx={4} fill="#E5DDCC" />
-        <Rect x={312} y={Y_20 - 56} width={148} height={96} rx={4} fill="#F2F4EE" stroke="#8F9D8E" strokeWidth={1.2} />
-        <Rect x={338} y={Y_20 - 38} width={96} height={60} fill="#E5ECE2" stroke="#A6B6A3" strokeWidth={0.9} />
-        <Circle cx={386} cy={Y_20 - 16} r={7} fill={COLORS.pine} stroke="#FFFFFF" strokeWidth={1.8} />
-        <SvgText x={386} y={Y_20 + 6} textAnchor="middle" fill={COLORS.walnut} fontFamily={SANS_FONT} fontSize={11.5} fontWeight="700">
-          20 人艺大院
-        </SvgText>
-        {isSel('H01-P013') ? (
-          <Rect x={308} y={Y_20 - 60} width={156} height={104} rx={8} fill="none" stroke={COLORS.vermilion} strokeWidth={3} />
-        ) : null}
-      </G>
-
-      {/* === 稀疏树冠点缀 === */}
-      <G opacity={0.82}>
-        {[
-          [242, 224, '#9DB69B'],
-          [298, 412, '#E6BD6A'],
-          [238, 650, '#E6BD6A'],
-          [298, 760, '#9DB69B'],
-          [242, 920, '#9DB69B'],
-          [298, 1180, '#E6BD6A'],
-          [148, 1408, '#9DB69B'],
-          [242, 1580, '#9DB69B'],
-          [300, 1730, '#E6BD6A'],
-          [234, 1748, '#9DB69B'],
-        ].map(([cx, cy, color], idx) => (
-          <Circle
-            key={`tree-${idx}`}
-            cx={cx as number}
-            cy={cy as number}
-            r={idx % 3 === 0 ? 8 : 6.5}
-            fill={color as string}
-          />
-        ))}
-      </G>
+      ))}
     </Svg>
   );
 });
@@ -466,7 +542,10 @@ function getTouchDistance(evt: GestureResponderEvent): number {
   return Math.hypot(dx, dy);
 }
 
-function getTouchMidpoint(evt: GestureResponderEvent): { x: number; y: number } {
+function getTouchMidpoint(evt: GestureResponderEvent): {
+  x: number;
+  y: number;
+} {
   const touches = evt.nativeEvent.touches;
   if (!touches || touches.length < 2) {
     return { x: 0, y: 0 };
@@ -488,6 +567,9 @@ export function HutongVectorMap({
   onPanBy,
   onZoomAt,
 }: HutongVectorMapProps) {
+  const nearby = ANCHORED_MAP_SPOTS.find(
+    spot => spot.mapNode && Math.abs(spot.mapNode.y - playerY) < 15,
+  );
   const renderW = Math.round(MAP_WORLD.width * scale);
   const renderH = Math.round(MAP_WORLD.height * scale);
 
@@ -532,7 +614,10 @@ export function HutongVectorMap({
           const touches = evt.nativeEvent.touches;
           if (touches && touches.length >= 2) {
             const dist = getTouchDistance(evt);
-            if (!gestureRef.current.wasPinching || gestureRef.current.pinchStartDist <= 10) {
+            if (
+              !gestureRef.current.wasPinching ||
+              gestureRef.current.pinchStartDist <= 10
+            ) {
               gestureRef.current.wasPinching = true;
               gestureRef.current.pinchStartDist = dist;
               gestureRef.current.pinchStartScale = scaleRef.current;
@@ -617,38 +702,54 @@ export function HutongVectorMap({
     <View
       ref={viewportDomRef}
       {...panResponder.panHandlers}
-      style={styles.viewport}>
+      style={styles.viewport}
+    >
       <View
-        style={{
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          width: renderW,
-          height: renderH,
-          transform: [
-            { translateX: -Math.round(camX * scale) },
-            { translateY: -Math.round(camY * scale) },
-          ],
-        }}>
+        style={[
+          styles.world,
+          {
+            width: renderW,
+            height: renderH,
+            transform: [
+              { translateX: -Math.round(camX * scale) },
+              { translateY: -Math.round(camY * scale) },
+            ],
+          },
+        ]}
+      >
         <MapWorldSvg
           selectedSpotId={selectedSpotId}
           onSelectSpot={onSelectSpot}
           renderW={renderW}
           renderH={renderH}
         />
-        {/* 自己当前所在位置（固定在道路正中，圆点占位） */}
         <View
           pointerEvents="none"
-          accessibilityLabel="我在这里"
+          accessibilityLabel="我的旅行者"
           style={[
-            styles.playerHalo,
-            {
-              left: playerX * scale - 16,
-              top: playerY * scale - 16,
-            },
-          ]}>
-          <View style={styles.playerDot} />
+            styles.traveler,
+            { left: playerX * scale - 24, top: playerY * scale - 45 },
+          ]}
+        >
+          <Traveler step={Math.sin(playerY / 4) * 2} />
         </View>
+        {nearby && !selectedSpotId && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`查看附近的${nearby.name}`}
+            hitSlop={6}
+            onPress={() => onSelectSpot(nearby.id)}
+            style={[
+              styles.hint,
+              {
+                left: playerX * scale - 14,
+                top: playerY * scale - 78,
+              },
+            ]}
+          >
+            <Text style={styles.hintText}>!</Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -658,6 +759,24 @@ export function HutongVectorMap({
 export const ANCHORED_MAP_SPOTS = HUTONG_SPOTS.filter(s => s.mapNode != null);
 
 const styles = StyleSheet.create({
+  world: { position: 'absolute', left: 0, top: 0 },
+  traveler: { position: 'absolute' },
+  hint: {
+    position: 'absolute',
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    borderColor: COLORS.walnut,
+    borderWidth: 1.5,
+    backgroundColor: COLORS.cream,
+  },
+  hintText: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: COLORS.vermilion,
+  },
   viewport: {
     flex: 1,
     width: '100%',
@@ -665,27 +784,5 @@ const styles = StyleSheet.create({
     position: 'relative',
     backgroundColor: COLORS.mapGround,
     overflow: 'hidden',
-  },
-  playerHalo: {
-    position: 'absolute',
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(46, 111, 163, 0.22)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  playerDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#2E6FA3',
-    borderWidth: 2.5,
-    borderColor: '#FFFFFF',
-    shadowColor: '#1B3A54',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.28,
-    shadowRadius: 4,
-    elevation: 5,
   },
 });

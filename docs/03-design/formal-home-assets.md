@@ -22,3 +22,14 @@
 - 手记 · 单色线稿版（`shouji-mono`）
 - 史家胡同 · 主标题徽标版 / 反白版（`wordmark` / `wordmark-light`；首页主标题改用系统衬线排版）
 - 进入漫游 · 独立门楼漫游图标（`roam-icon`）
+
+## 首页地图原型验证（候选，2026-12-22）
+
+关联 FUNC-CORE-02、FUNC-CORE-03。沿用现有 8 个有位置依据的地点和地图方向。新增 [MapArtwork](../../app/src/components/icons/MapArtwork.tsx)（手写 SVG），供 [首页地图](../../app/src/components/HutongVectorMap.tsx) 绘制地点符号、旅行者和树冠。符号与色块只用于辨识，位置采用示意排版，不表示实际建筑形制、院界或入口。树木和落叶为装饰。摇杆移动的是虚拟旅行者，靠近提示按地图纵向间距触发，不代表 GPS 到访。
+
+在 app 目录运行 `npm run web -- --host 127.0.0.1 --port 5174 --strictPort`。Chrome Web 预览检查（Playwright）通过以下操作。
+
+- 390 × 844 下打开好园，缩放并回到当前位置，拖动摇杆至小学附近，点提示打开对应介绍卡。
+- 360 × 720 下通过小地图跳至中段，分别打开并关闭人艺、文创、博物馆卡片，返回当前位置并打开搜索。
+
+Web 构建、原生与 Web TypeScript、涉及文件 ESLint 和 Jest 渲染测试通过。ADB 未检测到设备，未验证 Android 触摸与渲染，不计作正式 IT-02 / IT-03 或真机验收。
