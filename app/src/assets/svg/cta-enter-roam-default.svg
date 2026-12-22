@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 68" fill="none">
+  <rect x="6" y="10" width="228" height="52" rx="26" fill="#922D1E"/>
+  <rect x="6" y="5" width="228" height="51" rx="25.5" fill="#C74532" stroke="#7D2418" stroke-width="2"/>
+  <rect x="20" y="9" width="200" height="8" rx="4" fill="#FFF9EE" opacity="0.2"/>
+  <g transform="translate(26, 13)">
+    <path d="M2 16L18 6L34 16H2Z" fill="#FFF9EE" opacity="0.96"/>
+    <rect x="6" y="16" width="24" height="17" rx="2" fill="#FFF9EE" opacity="0.92"/>
+    <path d="M13 33V24C13 21.2 15.2 19 18 19C20.8 19 23 21.2 23 24V33H13Z" fill="#C74532"/>
+    <path d="M17 33C17 29.2 18.8 27 20.5 25.5" stroke="#F2C96B" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <text x="126" y="39" text-anchor="middle" fill="#FFF9EE" font-family="PingFang SC, Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" letter-spacing="2">进入漫游</text>
+  <path d="M193 24L202 31L193 38" stroke="#FFF9EE" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

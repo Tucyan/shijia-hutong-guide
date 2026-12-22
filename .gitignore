@@ -17,6 +17,7 @@ temp/
 # Dependencies & Build (future-proofing)
 node_modules/
 dist/
+app/dist-web/
 coverage/
 
 # Local secrets (never commit credentials/keys)
@@ -30,6 +31,9 @@ release/*.zip
 # React Native / Android / Local SQLite / User photos (never commit)
 android/app/build/
 android/.gradle/
+app/android/app/build/
+app/android/build/
+app/android/.gradle/
 .gradle/
 local.properties
 *.apk

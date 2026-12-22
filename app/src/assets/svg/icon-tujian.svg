@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect x="6" y="13" width="52" height="39" rx="6" fill="#3B5B5B" stroke="#332820" stroke-width="2.6"/>
+  <path d="M10 17C10 14.8 11.8 13 14 13H32V48H14C11.8 48 10 46.2 10 44V17Z" fill="#FFF9EE" stroke="#332820" stroke-width="2.2"/>
+  <path d="M54 17C54 14.8 52.2 13 50 13H32V48H50C52.2 48 54 46.2 54 44V17Z" fill="#FBF2DF" stroke="#332820" stroke-width="2.2"/>
+  <line x1="32" y1="13" x2="32" y2="50" stroke="#332820" stroke-width="2.2"/>
+  <rect x="15" y="21" width="12" height="12" rx="2.5" fill="#F8E2DC" stroke="#C74532" stroke-width="2"/>
+  <circle cx="21" cy="27" r="2.8" fill="#C74532"/>
+  <line x1="15" y1="39" x2="27" y2="39" stroke="#C6B9A0" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="37" y1="22" x2="48" y2="22" stroke="#C6B9A0" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M43 29L44.7 32.8L48.8 33.2L45.7 35.9L46.6 40L43 37.8L39.4 40L40.3 35.9L37.2 33.2L41.3 32.8L43 29Z" fill="#EBB24A" stroke="#332820" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M29 47H35V57L32 54.4L29 57V47Z" fill="#C74532" stroke="#332820" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>

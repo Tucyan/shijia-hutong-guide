@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>史家胡同 · 漫游志（React Native Web 预览）</title>
+    <style>
+      html,
+      body,
+      #root {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #efe8d8;
+        font-family: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .preview-stage {
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 18px 12px;
+        box-sizing: border-box;
+      }
+
+      .phone-frame {
+        width: 390px;
+        height: 820px;
+        border-radius: 38px;
+        overflow: hidden;
+        background: #f7f3e9;
+        border: 9px solid #1b2221;
+        box-shadow: 0 22px 54px rgba(36, 30, 24, 0.2), 0 4px 14px rgba(36, 30, 24, 0.08);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .preview-hint {
+        font-size: 12px;
+        color: #665b50;
+        text-align: center;
+      }
+
+      @media (max-width: 480px) {
+        .preview-stage {
+          padding: 0;
+          height: 100%;
+        }
+        .phone-frame {
+          width: 100vw;
+          height: 100dvh;
+          border: none;
+          border-radius: 0;
+          box-shadow: none;
+        }
+        .preview-hint {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.web.tsx"></script>
+  </body>
+</html>
