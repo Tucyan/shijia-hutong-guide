@@ -112,6 +112,24 @@ function formatCaptureMissReason(
   return CAPTURE_MISS_REASON_MAP[trimmed] ?? trimmed;
 }
 
+/** 窄竖排附近地点标题：避免门牌重复（如 45号 + 45号院 → 45号院，11号 + 11号 → 11号） */
+function formatVoxelSpotTitle(spot: HutongSpot): string {
+  const houseNumber = spot.houseNumber.trim();
+  const shortLabel = spot.shortLabel.trim();
+  const normalizedHouse = houseNumber.replace(/\s+/g, '');
+  const normalizedShort = shortLabel.replace(/\s+/g, '');
+  if (!shortLabel) {
+    return houseNumber;
+  }
+  if (!houseNumber) {
+    return shortLabel;
+  }
+  if (normalizedShort.includes(normalizedHouse)) {
+    return shortLabel;
+  }
+  return `${houseNumber} ${shortLabel}`;
+}
+
 function clampProgress(value: number): number {
   if (!Number.isFinite(value)) {
     return 0;
@@ -728,8 +746,9 @@ export function RoamScreen({
           />
         </VoxelErrorBoundary>
 
-        {/* 顶部居中状态与附近建筑交互卡：pointerEvents="box-none" 不挡手势，远离底部摇杆/前行与右侧工具区，无左右彩条 */}
+        {/* 顶部居中东端状态提示：仅在到达核验东端时出现，已撤销顶部横向附近卡片 */}
         <View
+          testID="voxel-top-hud"
           pointerEvents="box-none"
           style={[
             styles.voxelTopHudWrap,
@@ -742,33 +761,92 @@ export function RoamScreen({
               </Text>
             </View>
           ) : null}
+        </View>
 
-          {voxelCardSpot ? (
+        {/* 中部左右对齐悬浮 HUD：左侧工具（图鉴/手记/拍照），右侧窄竖排地点组（附近或点选时出现）；均避开摇杆/前进按钮且不挡手势 */}
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.voxelMidHudWrap,
+            {
+              left: Math.max(insets.left, 6),
+              right: Math.max(insets.right, 6),
+              paddingTop: Math.max(insets.top, 8) + 56,
+              paddingBottom: Math.max(insets.bottom, 12) + 124,
+            },
+          ]}>
+          <View
+            testID="voxel-mid-hud-row"
+            pointerEvents="box-none"
+            style={styles.voxelMidHudRow}>
             <View
-              testID="voxel-nearby-card"
-              style={styles.voxelNearbyCard}>
-              <View style={styles.voxelNearbyTop}>
-                <View
-                  style={[styles.dot, { backgroundColor: voxelCardAccent }]}
-                />
-                <Text style={styles.voxelNearbyTitle} numberOfLines={1}>
-                  {voxelCardSpot.houseNumber} · {voxelCardSpot.shortLabel}
-                </Text>
-                {tappedSpotId && !nearbySpotId ? (
-                  <Pressable
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel="收起建筑卡片"
-                    onPress={() => setTappedSpotId(null)}>
-                    <Text style={styles.voxelCardClose}>×</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-              <View style={styles.voxelNearbyBtns}>
-                <GameButton
-                  label="介绍"
-                  variant="paper"
-                  compact
+              testID="voxel-tool-dock"
+              pointerEvents="box-none"
+              style={styles.voxelToolDock}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="打开图鉴"
+                onPress={() => onOpenAtlas?.()}
+                style={({ pressed }) => [
+                  styles.voxelToolBtn,
+                  pressed && styles.cardPressed,
+                ]}>
+                <TujianColorIcon size={22} />
+                <Text style={styles.voxelToolBtnText}>图鉴</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="打开手记"
+                onPress={() => onOpenJournal?.()}
+                style={({ pressed }) => [
+                  styles.voxelToolBtn,
+                  pressed && styles.cardPressed,
+                ]}>
+                <ShoujiColorIcon size={22} />
+                <Text style={styles.voxelToolBtnText}>手记</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="拍照打卡"
+                onPress={() => triggerVoxelCapture(null)}
+                style={({ pressed }) => [
+                  styles.voxelToolCaptureBtn,
+                  pressed && styles.cardPressed,
+                ]}>
+                <CameraIcon size={20} color={COLORS.cream} />
+                <Text style={styles.voxelToolCaptureText}>拍照</Text>
+              </Pressable>
+            </View>
+
+            {voxelCardSpot ? (
+              <View
+                testID="voxel-nearby-card"
+                pointerEvents="box-none"
+                style={styles.voxelNearbyGroup}>
+                <View style={styles.voxelNearbyHeader}>
+                  <View
+                    style={[
+                      styles.voxelNearbyDot,
+                      { backgroundColor: voxelCardAccent },
+                    ]}
+                  />
+                  <Text
+                    style={styles.voxelNearbyTitle}
+                    numberOfLines={2}>
+                    {formatVoxelSpotTitle(voxelCardSpot)}
+                  </Text>
+                  {tappedSpotId && !nearbySpotId ? (
+                    <Pressable
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel="收起建筑卡片"
+                      onPress={() => setTappedSpotId(null)}>
+                      <Text style={styles.voxelCardClose}>×</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+                <Pressable
+                  accessibilityRole="button"
                   accessibilityLabel="查看介绍"
                   onPress={() =>
                     onOpenStory(voxelCardSpot, {
@@ -776,8 +854,12 @@ export function RoamScreen({
                       showAudioPlaceholder: true,
                     })
                   }
-                  style={styles.voxelNearbyBtn}
-                />
+                  style={({ pressed }) => [
+                    styles.voxelNearbyIntroBtn,
+                    pressed && styles.cardPressed,
+                  ]}>
+                  <Text style={styles.voxelNearbyIntroText}>介绍</Text>
+                </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="播放讲解"
@@ -789,54 +871,7 @@ export function RoamScreen({
                   <Text style={styles.voxelAudioBtnText}>播放讲解</Text>
                 </Pressable>
               </View>
-            </View>
-          ) : null}
-        </View>
-
-        {/* 右侧中部紧凑小游戏悬浮工具区（图鉴 / 手记 / 拍照）：远离左下摇杆与右下前行，不挡手势，无彩条 */}
-        <View
-          pointerEvents="box-none"
-          style={[
-            styles.voxelSideToolsWrap,
-            {
-              paddingTop: Math.max(insets.top, 8) + 56,
-              paddingBottom: Math.max(insets.bottom, 12) + 124,
-            },
-          ]}>
-          <View pointerEvents="box-none" style={styles.voxelToolDock}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="打开图鉴"
-              onPress={() => onOpenAtlas?.()}
-              style={({ pressed }) => [
-                styles.voxelToolBtn,
-                pressed && styles.cardPressed,
-              ]}>
-              <TujianColorIcon size={22} />
-              <Text style={styles.voxelToolBtnText}>图鉴</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="打开手记"
-              onPress={() => onOpenJournal?.()}
-              style={({ pressed }) => [
-                styles.voxelToolBtn,
-                pressed && styles.cardPressed,
-              ]}>
-              <ShoujiColorIcon size={22} />
-              <Text style={styles.voxelToolBtnText}>手记</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="拍照打卡"
-              onPress={() => triggerVoxelCapture(null)}
-              style={({ pressed }) => [
-                styles.voxelToolCaptureBtn,
-                pressed && styles.cardPressed,
-              ]}>
-              <CameraIcon size={20} color={COLORS.cream} />
-              <Text style={styles.voxelToolCaptureText}>拍照</Text>
-            </Pressable>
+            ) : null}
           </View>
         </View>
 
@@ -846,8 +881,7 @@ export function RoamScreen({
             style={[
               styles.voxelInlineToastWrap,
               {
-                top:
-                  Math.max(insets.top, 8) + (voxelCardSpot ? 156 : 68),
+                top: Math.max(insets.top, 8) + (isAtEastEnd ? 92 : 68),
               },
             ]}>
             <Text style={styles.voxelInlineToastText}>{inlineToast}</Text>
@@ -1167,74 +1201,105 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.slateRoof,
   },
-  voxelNearbyCard: {
-    width: '100%',
-    maxWidth: 278,
-    backgroundColor: 'rgba(255, 249, 238, 0.96)',
-    borderRadius: RADII.card,
-    borderWidth: 1.5,
-    borderColor: COLORS.woodLight,
-    borderBottomWidth: 3.5,
-    borderBottomColor: COLORS.wood,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-    gap: 7,
-    ...SHADOWS.card,
-  },
-  voxelNearbyTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  voxelNearbyTitle: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.brick,
-    fontFamily: SERIF_FONT,
-  },
-  voxelCardClose: {
-    fontSize: 18,
-    lineHeight: 18,
-    color: COLORS.muted,
-    paddingHorizontal: 2,
-  },
-  voxelNearbyBtns: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  voxelNearbyBtn: {
-    flex: 1,
-  },
-  voxelAudioBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 7,
-    paddingHorizontal: 8,
-    borderRadius: 14,
-    backgroundColor: COLORS.parchment,
-    borderWidth: 1.3,
-    borderColor: COLORS.woodLight,
-    borderBottomWidth: 3,
-    borderBottomColor: '#C8B89A',
-  },
-  voxelAudioBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.slateRoof,
-  },
-  voxelSideToolsWrap: {
+  voxelMidHudWrap: {
     position: 'absolute',
-    right: 10,
+    left: 6,
+    right: 6,
     top: 0,
     bottom: 0,
     justifyContent: 'center',
-    alignItems: 'flex-end',
     zIndex: 20,
   },
+  voxelMidHudRow: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  voxelNearbyGroup: {
+    width: 116,
+    gap: 8,
+    alignItems: 'stretch',
+  },
+  voxelNearbyHeader: {
+    minHeight: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255, 249, 238, 0.95)',
+    borderWidth: 1.4,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 3,
+    borderBottomColor: COLORS.wood,
+    ...SHADOWS.card,
+  },
+  voxelNearbyDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    flexShrink: 0,
+  },
+  voxelNearbyTitle: {
+    flexShrink: 1,
+    fontSize: 13.5,
+    lineHeight: 17,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+    textAlign: 'center',
+  },
+  voxelCardClose: {
+    fontSize: 16,
+    lineHeight: 16,
+    color: COLORS.muted,
+    paddingHorizontal: 1,
+  },
+  voxelNearbyIntroBtn: {
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255, 249, 238, 0.95)',
+    borderWidth: 1.4,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 3,
+    borderBottomColor: COLORS.wood,
+    ...SHADOWS.card,
+  },
+  voxelNearbyIntroText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+    letterSpacing: 0.4,
+  },
+  voxelAudioBtn: {
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+    borderRadius: 15,
+    backgroundColor: 'rgba(245, 237, 222, 0.95)',
+    borderWidth: 1.4,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 3,
+    borderBottomColor: '#C8B89A',
+    ...SHADOWS.card,
+  },
+  voxelAudioBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+    letterSpacing: 0.2,
+  },
   voxelToolDock: {
+    width: 52,
     gap: 8,
     alignItems: 'center',
   },

@@ -115,12 +115,56 @@ describe('体素漫游最新交互上层契约', () => {
     });
     expect(countHostTestId(tree, 'voxel-nearby-card')).toBe(0);
 
+    // 靠近 45 号院（有模型 verified）：标题不得重复门牌，且位于右中对齐行而非顶部
+    act(() => {
+      mockLastVoxelProps!.onNearbyChange?.('H01-P007');
+    });
+    expect(countHostTestId(tree, 'voxel-nearby-card')).toBe(1);
+    const topHud = tree.root.findByProps({ testID: 'voxel-top-hud' });
+    expect(
+      topHud.findAll(
+        n => typeof n.type === 'string' && n.props?.testID === 'voxel-nearby-card',
+      ),
+    ).toHaveLength(0);
+    const nearbyNode = tree.root.find(
+      n => typeof n.type === 'string' && n.props?.testID === 'voxel-nearby-card',
+    );
+    const nearbyText = nearbyNode
+      .findAllByType(Text)
+      .map(n => {
+        const ch = n.props.children;
+        return typeof ch === 'string' || typeof ch === 'number' ? String(ch) : '';
+      })
+      .join(' ');
+    expect(nearbyText).toContain('45号院');
+    expect(nearbyText).not.toContain('45号 · 45号院');
+    expect(nearbyText).not.toContain('45号 45号院');
+
+    // 靠近 11 号（H01-P014）：同样不重复门牌
+    act(() => {
+      mockLastVoxelProps!.onNearbyChange?.('H01-P014');
+    });
+    const nearby11Node = tree.root.find(
+      n => typeof n.type === 'string' && n.props?.testID === 'voxel-nearby-card',
+    );
+    const nearby11Text = nearby11Node
+      .findAllByType(Text)
+      .map(n => {
+        const ch = n.props.children;
+        return typeof ch === 'string' || typeof ch === 'number' ? String(ch) : '';
+      })
+      .join(' ');
+    expect(nearby11Text).toContain('11号');
+    expect(nearby11Text).not.toContain('11号 11号');
+    expect(nearby11Text).not.toContain('11号 · 11号');
+
     // 靠近 24 号博物馆（有模型 verified）
     act(() => {
       mockLastVoxelProps!.onNearbyChange?.('H01-P011');
     });
     expect(countHostTestId(tree, 'voxel-nearby-card')).toBe(1);
     expect(collectText(tree)).toContain('24号');
+    expect(collectText(tree)).toContain('博物馆');
     expect(onProgress).not.toHaveBeenCalled(); // 不吸附建筑、不改写位置
 
     // 点击「播放讲解」仅提示「录音待提供」
@@ -382,6 +426,34 @@ describe('体素漫游最新交互上层契约', () => {
       n => n.props?.pointerEvents === 'box-none',
     );
     expect(boxNoneViews.length).toBeGreaterThanOrEqual(2);
+
+    // 验证左侧工具组与右侧窄竖排地点组位于同一对齐行，且仅附近出现右侧地点组
+    const midRow = tree.root.find(
+      n => typeof n.type === 'string' && n.props?.testID === 'voxel-mid-hud-row',
+    );
+    expect(midRow.props.pointerEvents).toBe('box-none');
+    expect(midRow.props.style).toEqual(
+      expect.objectContaining({
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+      }),
+    );
+    expect(
+      midRow.findAll(
+        n => typeof n.type === 'string' && n.props?.testID === 'voxel-tool-dock',
+      ),
+    ).toHaveLength(1);
+    expect(countHostTestId(tree, 'voxel-nearby-card')).toBe(0);
+
+    act(() => {
+      mockLastVoxelProps!.onNearbyChange?.('H01-P007');
+    });
+    const hostChildren = midRow.children.filter(
+      c => typeof c !== 'string',
+    ) as ReactTestRenderer.ReactTestInstance[];
+    expect(hostChildren[0].props.testID).toBe('voxel-tool-dock');
+    expect(hostChildren[1].props.testID).toBe('voxel-nearby-card');
 
     act(() => {
       tree.root.findByProps({ accessibilityLabel: '打开图鉴' }).props.onPress();
