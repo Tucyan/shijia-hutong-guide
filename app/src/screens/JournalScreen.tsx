@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
+  Image,
   Modal,
   Platform,
   Pressable,
@@ -10,14 +12,42 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackArrowIcon } from '../components/icons/HutongIcons';
+import {
+  BackArrowIcon,
+  CameraIcon,
+  SearchIcon,
+  StickerSvg,
+} from '../components/icons/HutongIcons';
 import {
   HUTONG_ROUTES,
-  HUTONG_SPOTS,
   JOURNAL_MOOD_TAGS,
+  STICKER_OPTIONS,
 } from '../data/hutongPreviewData';
-import type { JournalEntry } from '../types/models';
+import { pickPhoto } from '../native/media';
+import type { JournalEntry, StickerId } from '../types/models';
 import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
+import {
+  JOURNAL_MAX_BODY_LENGTH,
+  JOURNAL_MAX_STICKERS,
+  JOURNAL_MAX_TITLE_LENGTH,
+  JOURNAL_PRIVACY_TIP,
+  JOURNAL_TEMPLATE_OPTIONS,
+  WEATHER_OPTIONS,
+  createEmptyJournalDraft,
+  filterDisplayPoiIds,
+  filterJournalEntries,
+  formatDateDot,
+  getDisplaySpotById,
+  getDisplaySpots,
+  getEntryPrimaryPhotoUri,
+  getRouteDisplayStops,
+  normalizeEntryForEdit,
+  normalizeTemplateId,
+  toggleStickerSelection,
+  validateJournalDraft,
+  withEntryPhoto,
+  type JournalEntryExtended,
+} from './journal/journalHelpers';
 
 const SERIF_FONT =
   Platform.OS === 'web'
@@ -33,24 +63,9 @@ interface JournalScreenProps {
   onExportEntry: (entryId: string) => void;
 }
 
-function createEmptyDraft(stampedIds: string[]): JournalEntry {
-  return {
-    id: `entry-${Date.now()}`,
-    title: '',
-    body: '',
-    routeId: 'R02',
-    poiIds: stampedIds.slice(0, 3),
-    moodTags: ['秋日胡同'],
-    weatherTag: '晴',
-    visitDate: '2026-12-22',
-    templateId: 'editorial_paper',
-    aspectRatio: '3:4',
-    stickers: ['ginkgo', 'seal'],
-  };
-}
-
 /**
- * 3. 手记页（记录/编辑/删除图文漫步手记 + 跳转手记导出页）
+ * 3. 手记页（完整增删改查 + 配图拍摄/相册 + 贴纸/模板 + 跳转手记导出页）
+ * 关联院落严格仅使用 DISPLAY_SPOTS（调研已核验 10 处点位）。
  */
 export function JournalScreen({
   entries,
@@ -61,69 +76,171 @@ export function JournalScreen({
   onExportEntry,
 }: JournalScreenProps) {
   const insets = useSafeAreaInsets();
-  const [draft, setDraft] = useState<JournalEntry | null>(null);
+  const displaySpots = useMemo(() => getDisplaySpots(), []);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [draft, setDraft] = useState<JournalEntryExtended | null>(null);
+  const [isEditingExisting, setIsEditingExisting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [photoError, setPhotoError] = useState('');
+  const [pickingSource, setPickingSource] = useState<
+    'camera' | 'album' | null
+  >(null);
+  const [brokenPhotoIds, setBrokenPhotoIds] = useState<Record<string, boolean>>(
+    {},
+  );
+  const [draftPhotoBroken, setDraftPhotoBroken] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<JournalEntry | null>(null);
+
+  const visibleEntries = useMemo(
+    () => filterJournalEntries(entries, searchQuery),
+    [entries, searchQuery],
+  );
 
   const openNew = () => {
     setErrorMsg('');
-    setDraft(createEmptyDraft(stampedIds));
+    setPhotoError('');
+    setDraftPhotoBroken(false);
+    setIsEditingExisting(false);
+    setDraft(createEmptyJournalDraft(stampedIds));
   };
 
   const openEdit = (entry: JournalEntry) => {
     setErrorMsg('');
-    setDraft({
-      ...entry,
-      poiIds: [...entry.poiIds],
-      moodTags: [...entry.moodTags],
-      stickers: [...entry.stickers],
-    });
+    setPhotoError('');
+    setDraftPhotoBroken(false);
+    setIsEditingExisting(true);
+    setDraft(normalizeEntryForEdit(entry));
+  };
+
+  const closeEditor = () => {
+    if (pickingSource) {
+      return;
+    }
+    setDraft(null);
+    setErrorMsg('');
+    setPhotoError('');
   };
 
   const handleSave = (goExport: boolean) => {
     if (!draft) {
       return;
     }
-    const cleanTitle = draft.title.trim();
-    if (!cleanTitle) {
-      setErrorMsg('请先填写手记标题');
+    const result = validateJournalDraft(draft);
+    if (!result.ok || !result.entry) {
+      setErrorMsg(result.error ?? '请检查手记内容后再保存');
       return;
     }
-    const saved: JournalEntry = {
-      ...draft,
-      title: cleanTitle,
-      body: draft.body.trim() || '在史家胡同慢慢走过一程。',
-      isSample: false,
-    };
+    const saved = result.entry;
     onSaveEntry(saved);
+    setBrokenPhotoIds(prev => {
+      if (!prev[saved.id]) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[saved.id];
+      return next;
+    });
     setDraft(null);
+    setErrorMsg('');
+    setPhotoError('');
     if (goExport) {
       onExportEntry(saved.id);
     }
   };
 
-  const toggleMood = (tag: string) => {
+  const handlePickPhoto = async (source: 'camera' | 'album') => {
+    if (!draft || pickingSource) {
+      return;
+    }
+    setPhotoError('');
+    setPickingSource(source);
+    try {
+      const uri = await pickPhoto(source);
+      if (uri && uri.trim()) {
+        setDraftPhotoBroken(false);
+        setDraft(prev => (prev ? withEntryPhoto(prev, uri, source) : prev));
+      }
+    } catch (err) {
+      const detail = err instanceof Error ? err.message.trim() : '';
+      setPhotoError(
+        detail ||
+          (source === 'camera'
+            ? '未能调用相机，请确认相机权限后重试'
+            : '未能读取相册图片，请确认相册权限后重试'),
+      );
+    } finally {
+      setPickingSource(null);
+    }
+  };
+
+  const handleRemovePhoto = () => {
     if (!draft) {
       return;
     }
-    setDraft({
-      ...draft,
-      moodTags: draft.moodTags.includes(tag)
-        ? draft.moodTags.filter(t => t !== tag)
-        : [...draft.moodTags, tag],
-    });
+    setPhotoError('');
+    setDraftPhotoBroken(false);
+    setDraft(withEntryPhoto(draft, null));
+  };
+
+  const toggleMood = (tag: string) => {
+    setDraft(prev =>
+      prev
+        ? {
+            ...prev,
+            moodTags: prev.moodTags.includes(tag)
+              ? prev.moodTags.filter(t => t !== tag)
+              : [...prev.moodTags, tag],
+          }
+        : prev,
+    );
   };
 
   const togglePoi = (poiId: string) => {
-    if (!draft) {
-      return;
-    }
-    setDraft({
-      ...draft,
-      poiIds: draft.poiIds.includes(poiId)
-        ? draft.poiIds.filter(id => id !== poiId)
-        : [...draft.poiIds, poiId],
+    setDraft(prev => {
+      if (!prev) {
+        return prev;
+      }
+      const current = filterDisplayPoiIds(prev.poiIds);
+      const next = current.includes(poiId)
+        ? current.filter(id => id !== poiId)
+        : filterDisplayPoiIds([...current, poiId]);
+      return { ...prev, poiIds: next };
     });
   };
+
+  const applyRouteSpots = () => {
+    setDraft(prev => {
+      if (!prev || !prev.routeId) {
+        return prev;
+      }
+      const routeStopIds = getRouteDisplayStops(prev.routeId).map(s => s.id);
+      return { ...prev, poiIds: routeStopIds };
+    });
+  };
+
+  const toggleSticker = (id: StickerId) => {
+    setDraft(prev =>
+      prev
+        ? {
+            ...prev,
+            stickers: toggleStickerSelection(prev.stickers, id),
+          }
+        : prev,
+    );
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) {
+      return;
+    }
+    onDeleteEntry(deleteTarget.id);
+    setDeleteTarget(null);
+  };
+
+  const draftPhotoUri = draft ? getEntryPrimaryPhotoUri(draft) : null;
+  const draftRouteStopCount = draft
+    ? getRouteDisplayStops(draft.routeId).length
+    : 0;
 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
@@ -136,7 +253,11 @@ export function JournalScreen({
           <BackArrowIcon size={20} />
         </Pressable>
         <Text style={styles.topTitle}>漫游手记</Text>
-        <Pressable onPress={openNew} style={styles.addBtn}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="新建手记"
+          onPress={openNew}
+          style={styles.addBtn}>
           <Text style={styles.addBtnText}>+ 新建</Text>
         </Pressable>
       </View>
@@ -145,48 +266,111 @@ export function JournalScreen({
         style={styles.scroll}
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: Math.max(insets.bottom, 16) + 20 },
+          { paddingBottom: Math.max(insets.bottom, 16) + 24 },
         ]}>
         <View style={styles.summaryStrip}>
           <Text style={styles.summaryText}>
-            共 {entries.length} 篇手记 · 可勾选多个院落并一键前往导出页生成分享图
+            共 {entries.length} 篇手记 · 可配图、贴纸并生成 3:4 纪念分享图
           </Text>
         </View>
+
+        {entries.length > 0 ? (
+          <View style={styles.searchBar}>
+            <SearchIcon size={15} color={COLORS.muted} />
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="搜索标题、正文、心情标签或门牌"
+              placeholderTextColor="#9C9182"
+              accessibilityLabel="搜索手记"
+              style={styles.searchInput}
+            />
+            {searchQuery ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="清空搜索"
+                hitSlop={8}
+                onPress={() => setSearchQuery('')}>
+                <Text style={styles.clearText}>清空</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
 
         {entries.length === 0 ? (
           <View style={styles.emptyBox}>
             <Text style={styles.emptyTitle}>还没有漫游手记</Text>
             <Text style={styles.emptySub}>
-              记录今天走过的门牌、光影与心情，然后选模板一键导出分享图。
+              记录今天走过的门牌、光影与心情，选套 3:4 模板即可保存或分享。
             </Text>
             <Pressable style={styles.primaryBtn} onPress={openNew}>
               <Text style={styles.primaryBtnText}>写第一篇手记</Text>
             </Pressable>
           </View>
+        ) : visibleEntries.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyTitle}>未找到匹配手记</Text>
+            <Text style={styles.emptySub}>
+              换个关键词试试，或清空搜索查看全部 {entries.length} 篇手记。
+            </Text>
+            <Pressable
+              style={styles.ghostBtn}
+              onPress={() => setSearchQuery('')}>
+              <Text style={styles.ghostBtnText}>清空搜索</Text>
+            </Pressable>
+          </View>
         ) : (
-          entries.map(entry => {
-            const linkedSpots = entry.poiIds
-              .map(id => HUTONG_SPOTS.find(s => s.id === id))
+          visibleEntries.map(entry => {
+            const linkedSpots = filterDisplayPoiIds(entry.poiIds)
+              .map(id => getDisplaySpotById(id))
               .filter(Boolean);
             const route = HUTONG_ROUTES.find(r => r.id === entry.routeId);
+            const photoUri = getEntryPrimaryPhotoUri(entry);
+            const showPhoto = Boolean(photoUri && !brokenPhotoIds[entry.id]);
+            const templateLabel =
+              normalizeTemplateId(entry.templateId) === 'polaroid_collage'
+                ? '拍立得手账'
+                : '特刊报刊';
+
             return (
               <View key={entry.id} style={styles.entryCard}>
-                <View style={styles.entryHead}>
-                  <Text style={styles.entryTitle} numberOfLines={1}>
-                    {entry.title}
-                  </Text>
-                  <Text style={styles.entryDate}>{entry.visitDate}</Text>
+                <View style={styles.entryTopRow}>
+                  <View style={styles.entryTextCol}>
+                    <View style={styles.entryHead}>
+                      <Text style={styles.entryTitle} numberOfLines={1}>
+                        {entry.title}
+                      </Text>
+                    </View>
+                    <Text style={styles.entryMetaLine}>
+                      {formatDateDot(entry.visitDate)}
+                      {entry.weatherTag ? ` · ${entry.weatherTag}` : ''}
+                      {` · ${templateLabel}`}
+                    </Text>
+                    {entry.isSample ? (
+                      <Text style={styles.sampleNote}>
+                        内置演示示例 · 非真实走访记录
+                      </Text>
+                    ) : null}
+                    <Text style={styles.entryBody} numberOfLines={3}>
+                      {entry.body}
+                    </Text>
+                  </View>
+
+                  {showPhoto && photoUri ? (
+                    <Image
+                      source={{ uri: photoUri }}
+                      resizeMode="cover"
+                      accessibilityLabel={`${entry.title}配图`}
+                      onError={() =>
+                        setBrokenPhotoIds(prev => ({
+                          ...prev,
+                          [entry.id]: true,
+                        }))
+                      }
+                      style={styles.entryThumb}
+                    />
+                  ) : null}
                 </View>
-
-                {entry.isSample ? (
-                  <Text style={styles.sampleNote}>
-                    内置演示示例 · 非真实走访记录
-                  </Text>
-                ) : null}
-
-                <Text style={styles.entryBody} numberOfLines={3}>
-                  {entry.body}
-                </Text>
 
                 <View style={styles.metaRow}>
                   {route ? (
@@ -197,6 +381,15 @@ export function JournalScreen({
                       #{tag}
                     </Text>
                   ))}
+                  {entry.stickers.length > 0 ? (
+                    <View style={styles.cardStickers}>
+                      {entry.stickers
+                        .slice(0, JOURNAL_MAX_STICKERS)
+                        .map(st => (
+                          <StickerSvg key={st} id={st} size={18} />
+                        ))}
+                    </View>
+                  ) : null}
                 </View>
 
                 {linkedSpots.length > 0 ? (
@@ -221,18 +414,25 @@ export function JournalScreen({
 
                 <View style={styles.cardActions}>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`编辑${entry.title}`}
                     style={styles.ghostBtn}
                     onPress={() => openEdit(entry)}>
                     <Text style={styles.ghostBtnText}>编辑</Text>
                   </Pressable>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`删除${entry.title}`}
                     style={styles.ghostBtn}
-                    onPress={() => onDeleteEntry(entry.id)}>
-                    <Text style={[styles.ghostBtnText, { color: COLORS.vermilion }]}>
+                    onPress={() => setDeleteTarget(entry)}>
+                    <Text
+                      style={[styles.ghostBtnText, { color: COLORS.vermilion }]}>
                       删除
                     </Text>
                   </Pressable>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`导出${entry.title}`}
                     style={styles.exportBtn}
                     onPress={() => onExportEntry(entry.id)}>
                     <Text style={styles.exportBtnText}>去导出 →</Text>
@@ -242,10 +442,6 @@ export function JournalScreen({
             );
           })
         )}
-
-        <Text style={styles.footerHint}>
-          原型预览：数据保存在当前会话内存中；安卓端将持久化至本地 SQLite（journal_entries / journal_media）。
-        </Text>
       </ScrollView>
 
       {/* 新建 / 编辑手记模态层 */}
@@ -253,12 +449,18 @@ export function JournalScreen({
         visible={draft !== null}
         transparent
         animationType="slide"
-        onRequestClose={() => setDraft(null)}>
+        onRequestClose={closeEditor}>
         <View style={styles.modalBackdrop}>
           <View style={styles.editorSheet}>
             <View style={styles.editorHead}>
-              <Text style={styles.editorTitle}>记录手记</Text>
-              <Pressable hitSlop={10} onPress={() => setDraft(null)}>
+              <Text style={styles.editorTitle}>
+                {isEditingExisting ? '编辑手记' : '新建手记'}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="关闭编辑器"
+                hitSlop={10}
+                onPress={closeEditor}>
                 <Text style={styles.close}>×</Text>
               </Pressable>
             </View>
@@ -266,33 +468,203 @@ export function JournalScreen({
             {draft ? (
               <ScrollView
                 style={styles.editorScroll}
-                contentContainerStyle={styles.editorBody}>
-                <Text style={styles.fieldLabel}>标题</Text>
+                contentContainerStyle={styles.editorBody}
+                keyboardShouldPersistTaps="handled">
+                <View style={styles.labelRow}>
+                  <Text style={styles.fieldLabel}>标题</Text>
+                  <Text style={styles.counterText}>
+                    {draft.title.length}/{JOURNAL_MAX_TITLE_LENGTH}
+                  </Text>
+                </View>
                 <TextInput
                   value={draft.title}
+                  maxLength={JOURNAL_MAX_TITLE_LENGTH}
                   onChangeText={text => {
                     setErrorMsg('');
-                    setDraft({ ...draft, title: text });
+                    setDraft(prev => (prev ? { ...prev, title: text } : prev));
                   }}
                   placeholder="例如：秋风里的史家胡同"
                   placeholderTextColor="#9C9182"
+                  accessibilityLabel="手记标题"
                   style={styles.input}
                 />
                 {errorMsg ? (
                   <Text style={styles.errorText}>{errorMsg}</Text>
                 ) : null}
 
-                <Text style={styles.fieldLabel}>正文</Text>
+                <View style={styles.labelRow}>
+                  <Text style={styles.fieldLabel}>正文</Text>
+                  <Text style={styles.counterText}>
+                    {draft.body.length}/{JOURNAL_MAX_BODY_LENGTH}
+                  </Text>
+                </View>
                 <TextInput
                   value={draft.body}
-                  onChangeText={text => setDraft({ ...draft, body: text })}
+                  maxLength={JOURNAL_MAX_BODY_LENGTH}
+                  onChangeText={text => {
+                    setErrorMsg('');
+                    setDraft(prev => (prev ? { ...prev, body: text } : prev));
+                  }}
                   placeholder="写下今天印象最深的一扇门、一段声响或一刻慢下来……"
                   placeholderTextColor="#9C9182"
+                  accessibilityLabel="手记正文"
                   multiline
                   style={[styles.input, styles.textArea]}
                 />
 
-                <Text style={styles.fieldLabel}>关联路线</Text>
+                {/* 真实配图（拍照 / 相册选图 / 实时预览 / 移除） */}
+                <Text style={styles.fieldLabel}>手记配图</Text>
+                <View style={styles.photoCard}>
+                  {draftPhotoUri && !draftPhotoBroken ? (
+                    <View style={styles.photoPreviewWrap}>
+                      <Image
+                        source={{ uri: draftPhotoUri }}
+                        resizeMode="cover"
+                        accessibilityLabel="手记配图预览"
+                        onError={() => setDraftPhotoBroken(true)}
+                        style={styles.photoPreview}
+                      />
+                    </View>
+                  ) : draftPhotoUri && draftPhotoBroken ? (
+                    <View style={styles.photoBrokenBox}>
+                      <Text style={styles.photoBrokenText}>
+                        图片暂无法预览，可重新拍照或从相册选择
+                      </Text>
+                    </View>
+                  ) : (
+                    <View style={styles.photoEmptyBox}>
+                      <CameraIcon size={22} color={COLORS.slateRoof} />
+                      <Text style={styles.photoEmptyText}>
+                        拍一张胡同光影，或从相册挑一张照片；留空也可使用原创门楼插画
+                      </Text>
+                    </View>
+                  )}
+
+                  <View style={styles.photoBtnRow}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="拍照配图"
+                      disabled={pickingSource !== null}
+                      onPress={() => handlePickPhoto('camera')}
+                      style={[
+                        styles.photoBtn,
+                        pickingSource !== null && styles.btnDisabled,
+                      ]}>
+                      {pickingSource === 'camera' ? (
+                        <ActivityIndicator size="small" color={COLORS.cream} />
+                      ) : (
+                        <Text style={styles.photoBtnText}>
+                          {draftPhotoUri ? '重新拍照' : '拍照'}
+                        </Text>
+                      )}
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="相册选图"
+                      disabled={pickingSource !== null}
+                      onPress={() => handlePickPhoto('album')}
+                      style={[
+                        styles.photoBtnSecondary,
+                        pickingSource !== null && styles.btnDisabled,
+                      ]}>
+                      {pickingSource === 'album' ? (
+                        <ActivityIndicator
+                          size="small"
+                          color={COLORS.brick}
+                        />
+                      ) : (
+                        <Text style={styles.photoBtnSecondaryText}>
+                          {draftPhotoUri ? '换相册图' : '相册选图'}
+                        </Text>
+                      )}
+                    </Pressable>
+                    {draftPhotoUri ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="移除配图"
+                        disabled={pickingSource !== null}
+                        onPress={handleRemovePhoto}
+                        style={styles.photoRemoveBtn}>
+                        <Text style={styles.photoRemoveText}>移除</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+
+                  {photoError ? (
+                    <Text style={styles.errorText}>{photoError}</Text>
+                  ) : null}
+                  <Text style={styles.privacyHint}>{JOURNAL_PRIVACY_TIP}</Text>
+                </View>
+
+                <View style={styles.twoColRow}>
+                  <View style={styles.colHalf}>
+                    <Text style={styles.fieldLabel}>日期</Text>
+                    <TextInput
+                      value={draft.visitDate}
+                      onChangeText={text => {
+                        setErrorMsg('');
+                        setDraft(prev =>
+                          prev ? { ...prev, visitDate: text } : prev,
+                        );
+                      }}
+                      placeholder="YYYY-MM-DD"
+                      placeholderTextColor="#9C9182"
+                      accessibilityLabel="漫游日期"
+                      style={styles.input}
+                    />
+                  </View>
+                  <View style={styles.colHalf}>
+                    <Text style={styles.fieldLabel}>天气</Text>
+                    <TextInput
+                      value={draft.weatherTag}
+                      maxLength={16}
+                      onChangeText={text =>
+                        setDraft(prev =>
+                          prev ? { ...prev, weatherTag: text } : prev,
+                        )
+                      }
+                      placeholder="例如：晴 · 微风"
+                      placeholderTextColor="#9C9182"
+                      accessibilityLabel="天气"
+                      style={styles.input}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.wrapRow}>
+                  {WEATHER_OPTIONS.map(weather => {
+                    const active = draft.weatherTag === weather;
+                    return (
+                      <Pressable
+                        key={weather}
+                        onPress={() =>
+                          setDraft(prev =>
+                            prev ? { ...prev, weatherTag: weather } : prev,
+                          )
+                        }
+                        style={[styles.pill, active && styles.pillActive]}>
+                        <Text
+                          style={[
+                            styles.pillText,
+                            active && styles.pillTextActive,
+                          ]}>
+                          {weather}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <View style={styles.labelRow}>
+                  <Text style={styles.fieldLabel}>关联路线</Text>
+                  {draft.routeId && draftRouteStopCount > 0 ? (
+                    <Pressable hitSlop={6} onPress={applyRouteSpots}>
+                      <Text style={styles.quickLink}>
+                        带入路线院落（{draftRouteStopCount}）
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
                 <View style={styles.wrapRow}>
                   {([null, 'R01', 'R02'] as const).map(rid => {
                     const active = draft.routeId === rid;
@@ -303,7 +675,11 @@ export function JournalScreen({
                     return (
                       <Pressable
                         key={String(rid)}
-                        onPress={() => setDraft({ ...draft, routeId: rid })}
+                        onPress={() =>
+                          setDraft(prev =>
+                            prev ? { ...prev, routeId: rid } : prev,
+                          )
+                        }
                         style={[styles.pill, active && styles.pillActive]}>
                         <Text
                           style={[
@@ -338,44 +714,132 @@ export function JournalScreen({
                   })}
                 </View>
 
-                <Text style={styles.fieldLabel}>
-                  关联院落（无图纯文字也可多选）
-                </Text>
+                <View style={styles.labelRow}>
+                  <Text style={styles.fieldLabel}>
+                    关联院落（已核验 {displaySpots.length} 处）
+                  </Text>
+                  <Text style={styles.counterText}>
+                    已选 {filterDisplayPoiIds(draft.poiIds).length}
+                  </Text>
+                </View>
                 <View style={styles.wrapRow}>
-                  {HUTONG_SPOTS.slice(0, 10).map(spot => {
+                  {displaySpots.map(spot => {
                     const active = draft.poiIds.includes(spot.id);
                     return (
                       <Pressable
                         key={spot.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`选择院落${spot.houseNumber}${spot.shortLabel}`}
                         onPress={() => togglePoi(spot.id)}
-                        style={[styles.pill, active && styles.pillActive]}>
+                        style={[
+                          styles.spotPickPill,
+                          active && styles.pillActive,
+                        ]}>
+                        <View
+                          style={[
+                            styles.spotDot,
+                            {
+                              backgroundColor: active
+                                ? COLORS.cream
+                                : STAMP_COLOR_MAP[spot.stampColor],
+                            },
+                          ]}
+                        />
                         <Text
                           style={[
                             styles.pillText,
                             active && styles.pillTextActive,
                           ]}>
-                          {spot.houseNumber}
+                          {spot.houseNumber} {spot.shortLabel}
                         </Text>
                       </Pressable>
                     );
                   })}
                 </View>
 
-                <View style={styles.photoNotice}>
-                  <Text style={styles.photoNoticeText}>
-                    配图说明：原型模式暂用原创门楼插画占位；安卓端支持相机/相册与直接复用图鉴已拍照片。
+                <View style={styles.labelRow}>
+                  <Text style={styles.fieldLabel}>
+                    点缀贴纸（最多 {JOURNAL_MAX_STICKERS} 枚）
                   </Text>
+                  <Text style={styles.counterText}>
+                    已选 {draft.stickers.length}/{JOURNAL_MAX_STICKERS}
+                  </Text>
+                </View>
+                <View style={styles.stickerGrid}>
+                  {STICKER_OPTIONS.map(st => {
+                    const active = draft.stickers.includes(st.id);
+                    return (
+                      <Pressable
+                        key={st.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`贴纸${st.label}`}
+                        onPress={() => toggleSticker(st.id)}
+                        style={[
+                          styles.stickerBtn,
+                          active && styles.stickerBtnActive,
+                        ]}>
+                        <StickerSvg id={st.id} size={26} />
+                        <Text style={styles.stickerBtnLabel}>{st.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <Text style={styles.fieldLabel}>默认导出模板（3:4）</Text>
+                <View style={styles.templateRow}>
+                  {JOURNAL_TEMPLATE_OPTIONS.map(tpl => {
+                    const active =
+                      normalizeTemplateId(draft.templateId) === tpl.id;
+                    return (
+                      <Pressable
+                        key={tpl.id}
+                        onPress={() =>
+                          setDraft(prev =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  templateId: tpl.id,
+                                  aspectRatio: '3:4',
+                                }
+                              : prev,
+                          )
+                        }
+                        style={[
+                          styles.templatePill,
+                          active && styles.templatePillActive,
+                        ]}>
+                        <Text
+                          style={[
+                            styles.templatePillTitle,
+                            active && styles.templatePillTitleActive,
+                          ]}>
+                          {tpl.label}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.templatePillSub,
+                            active && styles.templatePillSubActive,
+                          ]}>
+                          {tpl.subtitle}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
                 </View>
               </ScrollView>
             ) : null}
 
             <View style={styles.editorFooter}>
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="仅保存手记"
                 style={styles.ghostBtnWide}
                 onPress={() => handleSave(false)}>
                 <Text style={styles.ghostBtnText}>仅保存</Text>
               </Pressable>
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="保存并去导出"
                 style={styles.primaryBtn}
                 onPress={() => handleSave(true)}>
                 <Text style={styles.primaryBtnText}>保存并去导出 →</Text>
@@ -383,6 +847,40 @@ export function JournalScreen({
             </View>
           </View>
         </View>
+      </Modal>
+
+      {/* 删除确认弹窗 */}
+      <Modal
+        visible={deleteTarget !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDeleteTarget(null)}>
+        <Pressable
+          style={styles.confirmBackdrop}
+          onPress={() => setDeleteTarget(null)}>
+          <Pressable style={styles.confirmCard} onPress={() => {}}>
+            <Text style={styles.confirmTitle}>确认删除手记？</Text>
+            <Text style={styles.confirmBody}>
+              删除《{deleteTarget?.title ?? ''}》后无法恢复，关联的配图记录将一并移除。
+            </Text>
+            <View style={styles.confirmActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="取消删除"
+                style={styles.ghostBtnWide}
+                onPress={() => setDeleteTarget(null)}>
+                <Text style={styles.ghostBtnText}>取消</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="确认删除"
+                style={styles.deleteConfirmBtn}
+                onPress={confirmDelete}>
+                <Text style={styles.primaryBtnText}>确认删除</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );
@@ -446,6 +944,28 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.brick,
   },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.cream,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 13,
+    color: COLORS.walnut,
+    paddingVertical: 0,
+  },
+  clearText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.vermilion,
+  },
   emptyBox: {
     backgroundColor: COLORS.cream,
     borderRadius: 18,
@@ -476,6 +996,15 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 9,
   },
+  entryTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  entryTextCol: {
+    flex: 1,
+    gap: 5,
+  },
   entryHead: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -489,9 +1018,17 @@ const styles = StyleSheet.create({
     color: COLORS.brick,
     fontFamily: SERIF_FONT,
   },
-  entryDate: {
+  entryMetaLine: {
     fontSize: 11.5,
     color: COLORS.muted,
+  },
+  entryThumb: {
+    width: 78,
+    height: 104,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    backgroundColor: '#EFE8D8',
   },
   sampleNote: {
     fontSize: 11,
@@ -506,6 +1043,7 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'center',
     gap: 6,
   },
   routeTag: {
@@ -524,6 +1062,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
+  },
+  cardStickers: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    marginLeft: 'auto',
   },
   spotChips: {
     flexDirection: 'row',
@@ -592,20 +1136,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.cream,
   },
-  footerHint: {
-    fontSize: 11,
-    color: '#8D8377',
-    textAlign: 'center',
-    lineHeight: 17,
-    marginTop: 6,
-  },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(36, 30, 24, 0.45)',
     justifyContent: 'flex-end',
   },
   editorSheet: {
-    maxHeight: '88%',
+    maxHeight: '90%',
     backgroundColor: COLORS.cream,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
@@ -640,11 +1177,25 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 10,
   },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
   fieldLabel: {
     fontSize: 12.5,
     fontWeight: '700',
     color: COLORS.brick,
-    marginTop: 4,
+  },
+  counterText: {
+    fontSize: 11,
+    color: COLORS.muted,
+  },
+  quickLink: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: COLORS.vermilion,
   },
   input: {
     backgroundColor: COLORS.paper,
@@ -657,13 +1208,123 @@ const styles = StyleSheet.create({
     color: COLORS.walnut,
   },
   textArea: {
-    minHeight: 82,
+    minHeight: 84,
     textAlignVertical: 'top',
   },
   errorText: {
     fontSize: 12,
     color: COLORS.vermilion,
     fontWeight: '600',
+  },
+  photoCard: {
+    backgroundColor: COLORS.paper,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    borderRadius: 14,
+    padding: 10,
+    gap: 9,
+  },
+  photoPreviewWrap: {
+    borderRadius: 10,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    backgroundColor: '#EFE8D8',
+  },
+  photoPreview: {
+    width: '100%',
+    height: 180,
+  },
+  photoEmptyBox: {
+    borderRadius: 10,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#CBBFA6',
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#F6F1E5',
+  },
+  photoEmptyText: {
+    fontSize: 11.5,
+    lineHeight: 17,
+    color: COLORS.muted,
+    textAlign: 'center',
+  },
+  photoBrokenBox: {
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#E4C3BC',
+    backgroundColor: '#FBEAE6',
+    padding: 12,
+    alignItems: 'center',
+  },
+  photoBrokenText: {
+    fontSize: 12,
+    color: COLORS.vermilion,
+  },
+  photoBtnRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  photoBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: COLORS.slateRoof,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoBtnText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.cream,
+  },
+  photoBtnSecondary: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: COLORS.cream,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoBtnSecondaryText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+  },
+  photoRemoveBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E4C3BC',
+    backgroundColor: '#FBEAE6',
+  },
+  photoRemoveText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.vermilion,
+  },
+  btnDisabled: {
+    opacity: 0.6,
+  },
+  privacyHint: {
+    fontSize: 11,
+    color: COLORS.muted,
+    lineHeight: 16,
+  },
+  twoColRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  colHalf: {
+    flex: 1,
+    gap: 6,
   },
   wrapRow: {
     flexDirection: 'row',
@@ -672,6 +1333,17 @@ const styles = StyleSheet.create({
   },
   pill: {
     paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    backgroundColor: COLORS.paper,
+  },
+  spotPickPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 14,
     borderWidth: 1,
@@ -690,16 +1362,63 @@ const styles = StyleSheet.create({
   pillTextActive: {
     color: COLORS.cream,
   },
-  photoNotice: {
-    backgroundColor: '#F3ECE0',
-    borderRadius: 10,
-    padding: 10,
-    marginTop: 4,
+  stickerGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 6,
   },
-  photoNoticeText: {
-    fontSize: 11.5,
+  stickerBtn: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    backgroundColor: COLORS.paper,
+  },
+  stickerBtnActive: {
+    borderColor: COLORS.vermilion,
+    backgroundColor: '#FBEAE6',
+  },
+  stickerBtnLabel: {
+    fontSize: 10,
+    color: COLORS.muted,
+    fontWeight: '600',
+  },
+  templateRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  templatePill: {
+    flex: 1,
+    borderRadius: 14,
+    borderWidth: 1.2,
+    borderColor: COLORS.line,
+    backgroundColor: COLORS.paper,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    gap: 2,
+  },
+  templatePillActive: {
+    borderColor: COLORS.vermilion,
+    backgroundColor: '#FBEAE6',
+  },
+  templatePillTitle: {
+    fontSize: 13,
+    fontWeight: '700',
     color: COLORS.brick,
-    lineHeight: 18,
+  },
+  templatePillTitleActive: {
+    color: COLORS.vermilionDeep,
+  },
+  templatePillSub: {
+    fontSize: 10.5,
+    color: COLORS.muted,
+  },
+  templatePillSubActive: {
+    color: COLORS.vermilion,
   },
   editorFooter: {
     flexDirection: 'row',
@@ -722,5 +1441,44 @@ const styles = StyleSheet.create({
     color: COLORS.cream,
     fontSize: 13.5,
     fontWeight: '700',
+  },
+  confirmBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(36, 30, 24, 0.48)',
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+  },
+  confirmCard: {
+    backgroundColor: COLORS.cream,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: COLORS.line,
+    padding: 20,
+    gap: 12,
+  },
+  confirmTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+  },
+  confirmBody: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: COLORS.muted,
+  },
+  confirmActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 4,
+  },
+  deleteConfirmBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 18,
+    backgroundColor: COLORS.vermilion,
+    alignItems: 'center',
+    borderBottomWidth: 3,
+    borderBottomColor: COLORS.vermilionDeep,
   },
 });

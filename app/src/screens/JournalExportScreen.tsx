@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
+  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -16,22 +18,36 @@ import {
 } from '../components/icons/HutongIcons';
 import {
   EXPORT_FOOTER_TEXT,
-  HUTONG_SPOTS,
+  HUTONG_ROUTES,
   STICKER_OPTIONS,
-  generateShareCopy,
 } from '../data/hutongPreviewData';
-import type {
-  AspectRatioId,
-  ExportTemplateId,
-  JournalEntry,
-  StickerId,
-} from '../types/models';
+import { copyText, exportCard } from '../native/media';
+import type { HutongSpot, JournalEntry, StickerId } from '../types/models';
 import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
+import {
+  JOURNAL_CARD_SEAL_DISCLAIMER,
+  JOURNAL_EXPORT_ASPECT_RATIO,
+  JOURNAL_EXPORT_PX,
+  JOURNAL_MAX_STICKERS,
+  JOURNAL_TEMPLATE_OPTIONS,
+  buildJournalShareCopy,
+  filterDisplayPoiIds,
+  formatDateDot,
+  getDisplaySpotById,
+  getDisplaySpots,
+  getEntryPrimaryPhotoUri,
+  normalizeTemplateId,
+  toggleStickerSelection,
+  type JournalEntryExtended,
+  type JournalTemplateId,
+} from './journal/journalHelpers';
 
 const SERIF_FONT =
   Platform.OS === 'web'
     ? 'Songti SC, STSong, Noto Serif CJK SC, SimSun, serif'
     : 'serif';
+
+const STICKER_ROTATIONS = ['-6deg', '5deg', '-3deg'] as const;
 
 interface JournalExportScreenProps {
   entry: JournalEntry;
@@ -40,15 +56,9 @@ interface JournalExportScreenProps {
   onNotify: (msg: string) => void;
 }
 
-const RATIO_META: Record<AspectRatioId, { label: string; ratio: number; px: string }> = {
-  '3:4': { label: '3:4 小红书', ratio: 3 / 4, px: '1080×1440' },
-  '1:1': { label: '1:1 朋友圈', ratio: 1, px: '1080×1080' },
-  '9:16': { label: '9:16 海报', ratio: 9 / 16, px: '1080×1920' },
-};
-
 /**
- * 5. 手记导出页（选择模板/画幅/贴纸，一键复制文案并导出可分享图片）
- * 严格合规：不放置伪造官网域名或未上线二维码
+ * 5. 手记导出页（两套精致 3:4 模板、真实配图预览、贴纸、复制文案、保存与分享）
+ * 严格合规：仅展示 verified 10 点关联院落，不放置伪造官网域名或未上线二维码。
  */
 export function JournalExportScreen({
   entry,
@@ -57,77 +67,133 @@ export function JournalExportScreen({
   onNotify,
 }: JournalExportScreenProps) {
   const insets = useSafeAreaInsets();
-  const [templateId, setTemplateId] = useState<ExportTemplateId>(
-    entry.templateId,
+  const cardRef = useRef<View | null>(null);
+  const [templateId, setTemplateId] = useState<JournalTemplateId>(() =>
+    normalizeTemplateId(entry.templateId),
   );
-  const [aspectRatio, setAspectRatio] = useState<AspectRatioId>(
-    entry.aspectRatio,
+  const [stickers, setStickers] = useState<StickerId[]>(() =>
+    entry.stickers.slice(0, JOURNAL_MAX_STICKERS),
   );
-  const [stickers, setStickers] = useState<StickerId[]>(entry.stickers);
+  const [photoBroken, setPhotoBroken] = useState(false);
+  const [busyAction, setBusyAction] = useState<
+    'copy' | 'save' | 'share' | null
+  >(null);
+
+  const photoUri = getEntryPrimaryPhotoUri(entry);
+
+  useEffect(() => {
+    setTemplateId(normalizeTemplateId(entry.templateId));
+    setStickers(entry.stickers.slice(0, JOURNAL_MAX_STICKERS));
+    setPhotoBroken(false);
+  }, [entry.id, entry.templateId, entry.stickers, photoUri]);
+
+  const linkedSpots = useMemo(
+    () =>
+      filterDisplayPoiIds(entry.poiIds)
+        .map(id => getDisplaySpotById(id))
+        .filter((spot): spot is HutongSpot => Boolean(spot)),
+    [entry.poiIds],
+  );
+
+  const displaySpots = useMemo(() => getDisplaySpots(), []);
+  const primarySpot =
+    linkedSpots[0] ??
+    displaySpots.find(s => s.id === 'H01-P011') ??
+    displaySpots[0];
+  const accent = primarySpot
+    ? STAMP_COLOR_MAP[primarySpot.stampColor]
+    : COLORS.vermilion;
+  const route = HUTONG_ROUTES.find(r => r.id === entry.routeId);
+  const isPolaroid = templateId === 'polaroid_collage';
+  const showRealPhoto = Boolean(photoUri && !photoBroken);
 
   const shareCopy = useMemo(
     () =>
-      generateShareCopy({
+      buildJournalShareCopy({
         ...entry,
         templateId,
-        aspectRatio,
+        aspectRatio: JOURNAL_EXPORT_ASPECT_RATIO,
         stickers,
       }),
-    [entry, templateId, aspectRatio, stickers],
+    [entry, templateId, stickers],
   );
 
-  const primarySpot =
-    HUTONG_SPOTS.find(s => entry.poiIds.includes(s.id)) ?? HUTONG_SPOTS[10];
-  const accent = STAMP_COLOR_MAP[primarySpot.stampColor];
-  const isSquare = aspectRatio === '1:1';
-  const isCinema = templateId === 'minimal_cinema';
-  const isPolaroid = templateId === 'polaroid_collage';
+  const emitUpdate = (
+    nextTemplate: JournalTemplateId,
+    nextStickers: StickerId[],
+  ) => {
+    const ext = entry as JournalEntryExtended;
+    const updated: JournalEntryExtended = {
+      ...ext,
+      templateId: nextTemplate,
+      aspectRatio: JOURNAL_EXPORT_ASPECT_RATIO,
+      stickers: nextStickers,
+    };
+    onUpdateEntry(updated);
+  };
 
-  const selectTemplate = (id: ExportTemplateId) => {
+  const selectTemplate = (id: JournalTemplateId) => {
     setTemplateId(id);
-    onUpdateEntry({ ...entry, templateId: id, aspectRatio, stickers });
+    emitUpdate(id, stickers);
   };
 
-  const selectRatio = (id: AspectRatioId) => {
-    setAspectRatio(id);
-    onUpdateEntry({ ...entry, templateId, aspectRatio: id, stickers });
-  };
-
-  const toggleSticker = (id: StickerId) => {
-    const next = stickers.includes(id)
-      ? stickers.filter(s => s !== id)
-      : [...stickers, id].slice(-3);
+  const handleToggleSticker = (id: StickerId) => {
+    const next = toggleStickerSelection(stickers, id);
     setStickers(next);
-    onUpdateEntry({ ...entry, templateId, aspectRatio, stickers: next });
+    emitUpdate(templateId, next);
   };
 
   const handleCopy = async () => {
-    try {
-      const nav = (
-        globalThis as {
-          navigator?: {
-            clipboard?: { writeText?: (text: string) => Promise<void> };
-          };
-        }
-      ).navigator;
-      if (Platform.OS === 'web' && nav?.clipboard?.writeText) {
-        await nav.clipboard.writeText(shareCopy);
-        onNotify('已复制分享文案');
-        return;
-      }
-    } catch {
-      // fall through to prototype message
+    if (busyAction) {
+      return;
     }
-    onNotify('原型模式：安卓端将复制完整文案到系统剪贴板');
+    setBusyAction('copy');
+    try {
+      const result: unknown = await copyText(shareCopy);
+      onNotify(
+        result === false
+          ? '当前环境暂不支持复制文案，请在 Android 端重试'
+          : '已复制分享文案',
+      );
+    } catch (err) {
+      const detail = err instanceof Error ? err.message.trim() : '';
+      onNotify(detail || '复制文案失败，请稍后重试');
+    } finally {
+      setBusyAction(null);
+    }
   };
 
-  const handleExport = () => {
-    onNotify(
-      `原型模式：真机将通过 ViewShot 生成 ${RATIO_META[aspectRatio].px} PNG 并呼出系统分享`,
-    );
+  const handleExport = async (action: 'save' | 'share') => {
+    if (busyAction) {
+      return;
+    }
+    setBusyAction(action);
+    try {
+      await exportCard(cardRef.current, action);
+      onNotify(
+        action === 'save'
+          ? '已保存分享图到相册'
+          : '已生成分享图并呼出分享',
+      );
+    } catch (err) {
+      const detail = err instanceof Error ? err.message.trim() : '';
+      onNotify(
+        detail ||
+          (action === 'save'
+            ? '保存图片失败，请检查存储权限后重试'
+            : '分享图片失败，请稍后重试'),
+      );
+    } finally {
+      setBusyAction(null);
+    }
   };
 
-  const routeStopsCount = Math.max(2, Math.min(5, entry.poiIds.length));
+  const routeDots =
+    linkedSpots.length >= 2
+      ? linkedSpots.slice(0, 5)
+      : primarySpot
+      ? [primarySpot]
+      : [];
 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
@@ -141,7 +207,9 @@ export function JournalExportScreen({
         </Pressable>
         <Text style={styles.topTitle}>手记导出</Text>
         <View style={styles.pxBadge}>
-          <Text style={styles.pxBadgeText}>{RATIO_META[aspectRatio].px}</Text>
+          <Text style={styles.pxBadgeText}>
+            {JOURNAL_EXPORT_ASPECT_RATIO} · {JOURNAL_EXPORT_PX}
+          </Text>
         </View>
       </View>
 
@@ -149,222 +217,336 @@ export function JournalExportScreen({
         style={styles.scroll}
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: Math.max(insets.bottom, 16) + 78 },
+          { paddingBottom: Math.max(insets.bottom, 16) + 86 },
         ]}>
-        {/* 模板切换（呼应 04-game-journal.jpg） */}
+        {/* 两套精致 3:4 模板切换 */}
         <View style={styles.segmented}>
-          {(
-            [
-              { id: 'editorial_paper', label: '报刊特刊' },
-              { id: 'polaroid_collage', label: '拍立得手账' },
-              { id: 'minimal_cinema', label: '青砖电影感' },
-            ] as { id: ExportTemplateId; label: string }[]
-          ).map(t => {
+          {JOURNAL_TEMPLATE_OPTIONS.map(t => {
             const active = templateId === t.id;
             return (
               <Pressable
                 key={t.id}
+                accessibilityRole="button"
+                accessibilityLabel={`切换${t.label}模板`}
                 onPress={() => selectTemplate(t.id)}
                 style={[styles.segBtn, active && styles.segBtnActive]}>
                 <Text
                   style={[styles.segText, active && styles.segTextActive]}>
                   {t.label}
                 </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* 画幅切换 */}
-        <View style={styles.ratioRow}>
-          {(['3:4', '1:1', '9:16'] as AspectRatioId[]).map(r => {
-            const active = aspectRatio === r;
-            return (
-              <Pressable
-                key={r}
-                onPress={() => selectRatio(r)}
-                style={[styles.ratioPill, active && styles.ratioPillActive]}>
                 <Text
                   style={[
-                    styles.ratioText,
-                    active && styles.ratioTextActive,
+                    styles.segSub,
+                    active && styles.segSubActive,
                   ]}>
-                  {RATIO_META[r].label}
+                  {t.subtitle}
                 </Text>
               </Pressable>
             );
           })}
         </View>
 
-        {/* 实时分享卡片预览画布 */}
+        {/* 实时 3:4 导出卡片画布 */}
         <View style={styles.canvasStage}>
           <View
+            ref={cardRef}
+            collapsable={false}
             style={[
               styles.poster,
-              isSquare && styles.posterCompact,
-              {
-                aspectRatio: RATIO_META[aspectRatio].ratio,
-                backgroundColor: isCinema
-                  ? '#283535'
-                  : isPolaroid
-                  ? '#F4EFE4'
-                  : COLORS.cream,
-                borderColor: isCinema ? '#1F2A2A' : '#D5C7AC',
-              },
+              isPolaroid ? styles.posterPolaroid : styles.posterEditorial,
             ]}>
-            {/* 和纸胶带装饰（拍立得模板） */}
-            {isPolaroid ? <View style={styles.washiTape} /> : null}
+            {isPolaroid ? (
+              <>
+                <View style={styles.washiTapeMain} />
+                <View style={styles.washiTapeGold} />
 
-            {/* 顶部刊头 */}
-            <View style={[styles.posterTop, isSquare && { marginBottom: 4 }]}>
-              <Text
-                style={[
-                  styles.posterIssue,
-                  isCinema && { color: '#C8C1B2' },
-                ]}>
-                {isCinema
-                  ? 'SHIJIA HUTONG · 726M'
-                  : isPolaroid
-                  ? '秋日漫游碎片'
-                  : 'ISSUE 01 · 东城卷'}
-              </Text>
-              <Text
-                style={[
-                  styles.posterDate,
-                  isCinema && { color: '#C8C1B2' },
-                ]}>
-                {entry.visitDate}
-              </Text>
-            </View>
+                {/* 拍立得顶部手账刊眉 */}
+                <View style={styles.polaroidTopRow}>
+                  <Text style={styles.polaroidKicker}>秋日漫游碎片</Text>
+                  <Text style={styles.polaroidDate}>
+                    {formatDateDot(entry.visitDate)}
+                  </Text>
+                </View>
 
-            {/* 图片槽位（原型使用原创 SVG 门楼插画） */}
-            <View
-              style={[
-                styles.photoFrame,
-                isPolaroid && (isSquare ? styles.photoFramePolaroidCompact : styles.photoFramePolaroid),
-              ]}>
-              <HutongGateIllustration
-                accent={accent}
-                height={isSquare ? (isPolaroid ? 96 : 108) : 158}
-              />
-              {/* 邮戳角标 */}
-              <View style={[styles.postmark, { borderColor: accent }]}>
-                <Text style={[styles.postmarkText, { color: accent }]}>
-                  {primarySpot.houseNumber.replace('号', '')}
-                </Text>
-              </View>
-            </View>
-
-            {/* 标题与短评 */}
-            <View style={[styles.posterCopy, isSquare && { gap: 3, marginVertical: 4 }]}>
-              <Text
-                style={[
-                  styles.posterTitle,
-                  isSquare && { fontSize: 15.5 },
-                  isCinema && { color: COLORS.cream },
-                ]}
-                numberOfLines={isSquare ? 1 : 2}>
-                {entry.title}
-              </Text>
-              <Text
-                style={[
-                  styles.posterExcerpt,
-                  isSquare && { fontSize: 11, lineHeight: 15 },
-                  isCinema && { color: '#DFD8C8' },
-                ]}
-                numberOfLines={isSquare ? 2 : 3}>
-                {entry.body}
-              </Text>
-            </View>
-
-            {/* 贴纸层（最多 3 枚） */}
-            {stickers.length > 0 && !isSquare ? (
-              <View style={styles.stickerFloatRow}>
-                {stickers.map(st => (
-                  <View key={st} style={styles.stickerBubble}>
-                    <StickerSvg id={st} size={24} />
+                {/* 倾斜白框相纸 */}
+                <View style={styles.polaroidFrame}>
+                  <View style={styles.polaroidMedia}>
+                    {showRealPhoto && photoUri ? (
+                      <Image
+                        source={{ uri: photoUri }}
+                        resizeMode="cover"
+                        accessibilityLabel="导出卡片配图"
+                        onError={() => setPhotoBroken(true)}
+                        style={styles.cardPhoto}
+                      />
+                    ) : (
+                      <>
+                        <HutongGateIllustration accent={accent} height={176} />
+                        <View style={styles.artBadge}>
+                          <Text style={styles.artBadgeText}>原创插画</Text>
+                        </View>
+                      </>
+                    )}
+                    {primarySpot ? (
+                      <View
+                        style={[styles.postmark, { borderColor: accent }]}>
+                        <Text
+                          style={[styles.postmarkNo, { color: accent }]}>
+                          {primarySpot.houseNumber.replace('号', '')}
+                        </Text>
+                        <Text
+                          style={[styles.postmarkWord, { color: accent }]}>
+                          {primarySpot.stampWord}
+                        </Text>
+                      </View>
+                    ) : null}
                   </View>
-                ))}
-              </View>
-            ) : null}
+                  <View style={styles.polaroidChin}>
+                    <Text style={styles.polaroidChinLeft} numberOfLines={1}>
+                      {primarySpot
+                        ? `${primarySpot.houseNumber} · ${primarySpot.shortLabel}`
+                        : '史家胡同'}
+                    </Text>
+                    <Text style={styles.polaroidChinRight} numberOfLines={1}>
+                      {entry.weatherTag || '晴'}
+                    </Text>
+                  </View>
+                </View>
 
-            {/* 迷你路线轨迹（报刊风专属，1:1 画幅精简留白） */}
-            {templateId === 'editorial_paper' && !isSquare ? (
-              <Svg width="100%" height={20} viewBox="0 0 240 20">
-                <Line
-                  x1="16"
-                  y1="10"
-                  x2="224"
-                  y2="10"
-                  stroke={COLORS.slateRoof}
-                  strokeWidth={2}
-                  strokeDasharray="4 4"
-                />
-                {Array.from({ length: routeStopsCount }).map((_, idx) => {
-                  const cx =
-                    routeStopsCount === 1
-                      ? 120
-                      : 16 + (idx * 208) / (routeStopsCount - 1);
-                  return (
-                    <Circle
-                      key={idx}
-                      cx={cx}
-                      cy={10}
-                      r={4.2}
-                      fill={idx === routeStopsCount - 1 ? COLORS.vermilion : COLORS.cream}
-                      stroke={COLORS.slateRoof}
-                      strokeWidth={1.6}
-                    />
-                  );
-                })}
-              </Svg>
-            ) : null}
+                {/* 标题、正文与票根标签 */}
+                <View style={styles.polaroidCopy}>
+                  <Text style={styles.polaroidTitle} numberOfLines={2}>
+                    {entry.title}
+                  </Text>
+                  <Text style={styles.polaroidExcerpt} numberOfLines={3}>
+                    {entry.body}
+                  </Text>
+                </View>
 
-            {/* 合规底栏（绝不放伪造网址或未上线二维码） */}
-            <View
-              style={[
-                styles.posterFooter,
-                isSquare && { paddingTop: 4, marginTop: 2 },
-                isCinema && { borderTopColor: 'rgba(255,249,238,0.22)' },
-              ]}>
-              <View style={styles.footerLeft}>
-                {isSquare && stickers.length > 0 ? (
-                  <View style={styles.inlineStickers}>
-                    {stickers.map(st => (
-                      <StickerSvg key={st} id={st} size={15} />
+                <View style={styles.polaroidBottomRow}>
+                  <View style={styles.ticketRow}>
+                    {linkedSpots.slice(0, 3).map(spot => (
+                      <View key={spot.id} style={styles.ticketStub}>
+                        <Text style={styles.ticketText}>
+                          {spot.houseNumber} {spot.shortLabel}
+                        </Text>
+                      </View>
                     ))}
                   </View>
-                ) : null}
-                <Text
-                  style={[
-                    styles.posterFooterText,
-                    isCinema && { color: '#C8C1B2' },
-                  ]}
-                  numberOfLines={1}>
-                  {EXPORT_FOOTER_TEXT}
-                </Text>
-              </View>
-              <Text
-                style={[
-                  styles.posterFooterText,
-                  isCinema && { color: '#C8C1B2' },
-                ]}>
-                {entry.weatherTag}
-              </Text>
-            </View>
+                  {stickers.length > 0 ? (
+                    <View style={styles.stickerCluster}>
+                      {stickers.map((st, idx) => (
+                        <View
+                          key={st}
+                          style={[
+                            styles.stickerBadge,
+                            {
+                              transform: [
+                                {
+                                  rotate:
+                                    STICKER_ROTATIONS[
+                                      idx % STICKER_ROTATIONS.length
+                                    ],
+                                },
+                              ],
+                            },
+                          ]}>
+                          <StickerSvg id={st} size={22} />
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+
+                <View style={styles.posterFooterPolaroid}>
+                  <View style={styles.footerTopLine}>
+                    <Text style={styles.footerBrand} numberOfLines={1}>
+                      {EXPORT_FOOTER_TEXT}
+                    </Text>
+                    <Text style={styles.footerWeather} numberOfLines={1}>
+                      {entry.weatherTag || '晴'}
+                    </Text>
+                  </View>
+                  <Text style={styles.footerSeal} numberOfLines={1}>
+                    {JOURNAL_CARD_SEAL_DISCLAIMER}
+                  </Text>
+                </View>
+              </>
+            ) : (
+              <>
+                <View style={styles.editorialInnerBorder}>
+                  {/* 报刊刊头 */}
+                  <View style={styles.editorialMasthead}>
+                    <Text style={styles.mastheadBrand}>史家胡同漫游志</Text>
+                    <View style={styles.mastheadRuleRow}>
+                      <View style={styles.mastheadRule} />
+                      <Text style={styles.mastheadIssue}>
+                        ISSUE 01 · 东城卷 · {formatDateDot(entry.visitDate)}
+                      </Text>
+                      <View style={styles.mastheadRule} />
+                    </View>
+                  </View>
+
+                  {/* 主视觉画框 */}
+                  <View style={styles.editorialMedia}>
+                    {showRealPhoto && photoUri ? (
+                      <Image
+                        source={{ uri: photoUri }}
+                        resizeMode="cover"
+                        accessibilityLabel="导出卡片配图"
+                        onError={() => setPhotoBroken(true)}
+                        style={styles.cardPhoto}
+                      />
+                    ) : (
+                      <>
+                        <HutongGateIllustration accent={accent} height={184} />
+                        <View style={styles.artBadge}>
+                          <Text style={styles.artBadgeText}>原创插画</Text>
+                        </View>
+                      </>
+                    )}
+                    {primarySpot ? (
+                      <View style={styles.editorialSpotTag}>
+                        <View
+                          style={[
+                            styles.editorialSpotDot,
+                            { backgroundColor: accent },
+                          ]}
+                        />
+                        <Text style={styles.editorialSpotText}>
+                          {primarySpot.houseNumber} · {primarySpot.shortLabel}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {primarySpot ? (
+                      <View
+                        style={[styles.postmark, { borderColor: accent }]}>
+                        <Text
+                          style={[styles.postmarkNo, { color: accent }]}>
+                          {primarySpot.houseNumber.replace('号', '')}
+                        </Text>
+                        <Text
+                          style={[styles.postmarkWord, { color: accent }]}>
+                          {primarySpot.stampWord}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  {/* 标题与短评 */}
+                  <View style={styles.editorialCopy}>
+                    <Text style={styles.editorialTitle} numberOfLines={2}>
+                      {entry.title}
+                    </Text>
+                    <Text style={styles.editorialExcerpt} numberOfLines={3}>
+                      {entry.body}
+                    </Text>
+                  </View>
+
+                  {/* 迷你路线轨迹 + 贴纸印章行 */}
+                  <View style={styles.editorialMetaBand}>
+                    <View style={styles.routeTrackBox}>
+                      {route ? (
+                        <Text style={styles.routeCaption}>{route.title}</Text>
+                      ) : null}
+                      {routeDots.length > 0 ? (
+                        <View>
+                          <Svg width="100%" height={18} viewBox="0 0 220 18">
+                            {routeDots.length > 1 ? (
+                              <Line
+                                x1="14"
+                                y1="9"
+                                x2="206"
+                                y2="9"
+                                stroke={COLORS.slateRoof}
+                                strokeWidth={1.6}
+                                strokeDasharray="4 3"
+                              />
+                            ) : null}
+                            {routeDots.map((spot, idx) => {
+                              const cx =
+                                routeDots.length === 1
+                                  ? 110
+                                  : 14 +
+                                    (idx * 192) / (routeDots.length - 1);
+                              const isLast = idx === routeDots.length - 1;
+                              return (
+                                <Circle
+                                  key={spot.id}
+                                  cx={cx}
+                                  cy={9}
+                                  r={3.8}
+                                  fill={
+                                    isLast ? COLORS.vermilion : COLORS.cream
+                                  }
+                                  stroke={COLORS.slateRoof}
+                                  strokeWidth={1.5}
+                                />
+                              );
+                            })}
+                          </Svg>
+                          <View style={styles.routeStopLabels}>
+                            {routeDots.map(spot => (
+                              <Text
+                                key={spot.id}
+                                style={styles.routeStopText}
+                                numberOfLines={1}>
+                                {spot.houseNumber}
+                              </Text>
+                            ))}
+                          </View>
+                        </View>
+                      ) : null}
+                    </View>
+
+                    {stickers.length > 0 ? (
+                      <View style={styles.editorialStickers}>
+                        {stickers.map(st => (
+                          <View key={st} style={styles.stickerBadge}>
+                            <StickerSvg id={st} size={20} />
+                          </View>
+                        ))}
+                      </View>
+                    ) : null}
+                  </View>
+
+                  {/* 合规底栏 */}
+                  <View style={styles.posterFooterEditorial}>
+                    <View style={styles.footerTopLine}>
+                      <Text style={styles.footerBrand} numberOfLines={1}>
+                        {EXPORT_FOOTER_TEXT}
+                      </Text>
+                      <Text style={styles.footerWeather} numberOfLines={1}>
+                        {entry.weatherTag || '晴'}
+                      </Text>
+                    </View>
+                    <Text style={styles.footerSeal} numberOfLines={1}>
+                      {JOURNAL_CARD_SEAL_DISCLAIMER}
+                    </Text>
+                  </View>
+                </View>
+              </>
+            )}
           </View>
         </View>
 
-        {/* 贴纸开关条（呼应 04-game-journal.jpg） */}
+        {/* 贴纸开关条 */}
         <View style={styles.stickerTray}>
-          <Text style={styles.trayLabel}>点选贴纸（最多 3 枚）</Text>
+          <View style={styles.trayHead}>
+            <Text style={styles.trayLabel}>点缀贴纸</Text>
+            <Text style={styles.trayCount}>
+              已选 {stickers.length}/{JOURNAL_MAX_STICKERS}
+            </Text>
+          </View>
           <View style={styles.stickerGrid}>
             {STICKER_OPTIONS.map(st => {
               const active = stickers.includes(st.id);
               return (
                 <Pressable
                   key={st.id}
-                  onPress={() => toggleSticker(st.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`开关贴纸${st.label}`}
+                  onPress={() => handleToggleSticker(st.id)}
                   style={[
                     styles.stickerBtn,
                     active && styles.stickerBtnActive,
@@ -377,29 +559,75 @@ export function JournalExportScreen({
           </View>
         </View>
 
-        {/* 生成的分享文案 */}
+        {/* 分享文案预览 */}
         <View style={styles.copyCard}>
           <View style={styles.copyHead}>
-            <Text style={styles.trayLabel}>一键分享文案预览</Text>
-            <Pressable hitSlop={8} onPress={handleCopy}>
-              <Text style={styles.copyLink}>复制文案</Text>
+            <Text style={styles.trayLabel}>分享文案预览</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="复制文案预览"
+              hitSlop={8}
+              disabled={busyAction !== null}
+              onPress={handleCopy}>
+              <Text style={styles.copyLink}>
+                {busyAction === 'copy' ? '复制中…' : '复制文案'}
+              </Text>
             </Pressable>
           </View>
           <Text style={styles.copyBody}>{shareCopy}</Text>
         </View>
       </ScrollView>
 
-      {/* 底部操作栏 */}
+      {/* 底部操作栏：复制文案 / 保存相册 / 分享 */}
       <View
         style={[
           styles.bottomBar,
           { paddingBottom: Math.max(insets.bottom, 12) },
         ]}>
-        <Pressable style={styles.secondaryBtn} onPress={handleCopy}>
-          <Text style={styles.secondaryBtnText}>复制文案</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="复制文案"
+          disabled={busyAction !== null}
+          style={[
+            styles.secondaryBtn,
+            busyAction !== null && styles.btnDisabled,
+          ]}
+          onPress={handleCopy}>
+          {busyAction === 'copy' ? (
+            <ActivityIndicator size="small" color={COLORS.brick} />
+          ) : (
+            <Text style={styles.secondaryBtnText}>复制文案</Text>
+          )}
         </Pressable>
-        <Pressable style={styles.primaryBtn} onPress={handleExport}>
-          <Text style={styles.primaryBtnText}>一键导出分享图</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="保存图片"
+          disabled={busyAction !== null}
+          style={[
+            styles.saveBtn,
+            busyAction !== null && styles.btnDisabled,
+          ]}
+          onPress={() => handleExport('save')}>
+          {busyAction === 'save' ? (
+            <ActivityIndicator size="small" color={COLORS.cream} />
+          ) : (
+            <Text style={styles.saveBtnText}>保存相册</Text>
+          )}
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="分享图片"
+          disabled={busyAction !== null}
+          style={[
+            styles.primaryBtn,
+            busyAction !== null && styles.btnDisabled,
+          ]}
+          onPress={() => handleExport('share')}>
+          {busyAction === 'share' ? (
+            <ActivityIndicator size="small" color={COLORS.cream} />
+          ) : (
+            <Text style={styles.primaryBtnText}>分享</Text>
+          )}
         </Pressable>
       </View>
     </View>
@@ -441,7 +669,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#EFE6D2',
   },
   pxBadgeText: {
-    fontSize: 10.5,
+    fontSize: 10,
     fontWeight: '700',
     color: COLORS.slateRoof,
   },
@@ -457,61 +685,43 @@ const styles = StyleSheet.create({
     backgroundColor: '#EFE8D8',
     borderRadius: 16,
     padding: 3,
-    gap: 3,
+    gap: 4,
   },
   segBtn: {
     flex: 1,
     paddingVertical: 7,
     borderRadius: 13,
     alignItems: 'center',
+    gap: 1,
   },
   segBtnActive: {
     backgroundColor: COLORS.vermilion,
   },
   segText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.muted,
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.brick,
   },
   segTextActive: {
     color: COLORS.cream,
   },
-  ratioRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  ratioPill: {
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    borderRadius: 14,
-    backgroundColor: COLORS.cream,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-  },
-  ratioPillActive: {
-    backgroundColor: COLORS.slateRoof,
-    borderColor: COLORS.slateRoof,
-  },
-  ratioText: {
-    fontSize: 11.5,
-    fontWeight: '600',
+  segSub: {
+    fontSize: 10,
     color: COLORS.muted,
   },
-  ratioTextActive: {
-    color: COLORS.cream,
+  segSubActive: {
+    color: '#FBE5E0',
   },
   canvasStage: {
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: 4,
   },
   poster: {
     width: '100%',
-    maxWidth: 300,
+    maxWidth: 324,
+    aspectRatio: 3 / 4,
     borderRadius: 14,
     borderWidth: 1.5,
-    padding: 14,
-    justifyContent: 'space-between',
     position: 'relative',
     shadowColor: '#241E18',
     shadowOpacity: 0.14,
@@ -519,130 +729,339 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
-  posterCompact: {
-    padding: 11,
+  posterEditorial: {
+    backgroundColor: '#FFFDF7',
+    borderColor: '#CBBBA0',
+    padding: 9,
   },
-  photoFramePolaroidCompact: {
-    padding: 4,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 4,
-    transform: [{ rotate: '-0.8deg' }],
-    shadowColor: '#241E18',
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  footerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
+  editorialInnerBorder: {
     flex: 1,
-    marginRight: 6,
-  },
-  inlineStickers: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  washiTape: {
-    position: 'absolute',
-    top: -8,
-    right: 28,
-    width: 68,
-    height: 16,
-    backgroundColor: 'rgba(143, 173, 146, 0.72)',
-    transform: [{ rotate: '12deg' }],
-    zIndex: 5,
-  },
-  posterTop: {
-    flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: '#E5D9C2',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
   },
-  posterIssue: {
-    fontSize: 10.5,
+  editorialMasthead: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  mastheadBrand: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+    letterSpacing: 2.2,
+  },
+  mastheadRuleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    width: '100%',
+  },
+  mastheadRule: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#CFC2A8',
+  },
+  mastheadIssue: {
+    fontSize: 9,
     fontWeight: '700',
     color: COLORS.slateRoof,
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
   },
-  posterDate: {
-    fontSize: 10.5,
-    color: COLORS.muted,
-  },
-  photoFrame: {
-    borderRadius: 8,
+  editorialMedia: {
+    height: 184,
+    borderRadius: 6,
     overflow: 'hidden',
     position: 'relative',
     borderWidth: 1,
-    borderColor: 'rgba(51,40,32,0.12)',
+    borderColor: '#D6C9B0',
+    backgroundColor: '#EFE8D8',
   },
-  photoFramePolaroid: {
-    padding: 6,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 4,
-    transform: [{ rotate: '-1.2deg' }],
-    shadowColor: '#241E18',
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
+  cardPhoto: {
+    width: '100%',
+    height: '100%',
+  },
+  artBadge: {
+    position: 'absolute',
+    top: 7,
+    left: 7,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: 'rgba(36, 44, 44, 0.56)',
+  },
+  artBadgeText: {
+    fontSize: 9,
+    color: COLORS.cream,
+    fontWeight: '600',
+  },
+  editorialSpotTag: {
+    position: 'absolute',
+    left: 8,
+    bottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255, 253, 247, 0.92)',
+    borderWidth: 1,
+    borderColor: '#D9CDB6',
+  },
+  editorialSpotDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  editorialSpotText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.brick,
   },
   postmark: {
     position: 'absolute',
     right: 8,
     bottom: 8,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 1.5,
-    backgroundColor: 'rgba(255, 249, 238, 0.88)',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1.4,
+    backgroundColor: 'rgba(255, 249, 238, 0.92)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  postmarkText: {
-    fontSize: 12,
+  postmarkNo: {
+    fontSize: 11,
     fontWeight: '700',
     fontFamily: SERIF_FONT,
+    lineHeight: 13,
   },
-  posterCopy: {
-    gap: 5,
-    marginVertical: 8,
+  postmarkWord: {
+    fontSize: 7.5,
+    fontWeight: '700',
+    lineHeight: 9,
   },
-  posterTitle: {
+  editorialCopy: {
+    gap: 4,
+  },
+  editorialTitle: {
     fontSize: 18,
     fontWeight: '700',
     color: COLORS.brick,
     fontFamily: SERIF_FONT,
+    lineHeight: 23,
   },
-  posterExcerpt: {
-    fontSize: 12,
-    lineHeight: 18,
+  editorialExcerpt: {
+    fontSize: 11.5,
+    lineHeight: 17.5,
     color: COLORS.walnut,
   },
-  stickerFloatRow: {
+  editorialMetaBand: {
     flexDirection: 'row',
-    gap: 6,
-    marginBottom: 4,
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: 8,
   },
-  stickerBubble: {
+  routeTrackBox: {
+    flex: 1,
+    gap: 1,
+  },
+  routeCaption: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+  },
+  routeStopLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  routeStopText: {
+    fontSize: 8.5,
+    color: COLORS.muted,
+    fontWeight: '600',
+  },
+  editorialStickers: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  stickerBadge: {
     padding: 3,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 249, 238, 0.9)',
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 249, 238, 0.96)',
     borderWidth: 1,
     borderColor: COLORS.line,
   },
-  posterFooter: {
+  posterFooterEditorial: {
+    borderTopWidth: 1,
+    borderTopColor: '#DDD1BA',
+    paddingTop: 5,
+    gap: 1,
+  },
+  footerTopLine: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    borderTopWidth: 1,
-    borderTopColor: COLORS.line,
-    paddingTop: 6,
-    marginTop: 4,
+    alignItems: 'center',
   },
-  posterFooterText: {
+  footerBrand: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+  },
+  footerWeather: {
+    fontSize: 9.5,
+    color: COLORS.muted,
+  },
+  footerSeal: {
+    fontSize: 8,
+    color: '#8D8377',
+  },
+
+  /* 拍立得手账模板 */
+  posterPolaroid: {
+    backgroundColor: '#F3ECE0',
+    borderColor: '#D6C8AF',
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    paddingBottom: 10,
+    justifyContent: 'space-between',
+  },
+  washiTapeMain: {
+    position: 'absolute',
+    top: -8,
+    right: 28,
+    width: 72,
+    height: 16,
+    backgroundColor: 'rgba(143, 173, 146, 0.78)',
+    borderRadius: 2,
+    transform: [{ rotate: '10deg' }],
+    zIndex: 5,
+  },
+  washiTapeGold: {
+    position: 'absolute',
+    top: 12,
+    left: -10,
+    width: 44,
+    height: 13,
+    backgroundColor: 'rgba(235, 178, 74, 0.56)',
+    borderRadius: 2,
+    transform: [{ rotate: '-28deg' }],
+    zIndex: 5,
+  },
+  polaroidTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 2,
+  },
+  polaroidKicker: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+    letterSpacing: 1.2,
+  },
+  polaroidDate: {
+    fontSize: 10,
+    color: COLORS.muted,
+    fontWeight: '600',
+  },
+  polaroidFrame: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 4,
+    padding: 7,
+    paddingBottom: 8,
+    transform: [{ rotate: '-1.1deg' }],
+    shadowColor: '#241E18',
+    shadowOpacity: 0.14,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+    borderWidth: 1,
+    borderColor: '#EAE2D2',
+    gap: 6,
+  },
+  polaroidMedia: {
+    height: 176,
+    borderRadius: 2,
+    overflow: 'hidden',
+    position: 'relative',
+    backgroundColor: '#EFE8D8',
+  },
+  polaroidChin: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 2,
+  },
+  polaroidChinLeft: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+  },
+  polaroidChinRight: {
     fontSize: 10,
     color: COLORS.muted,
   },
+  polaroidCopy: {
+    gap: 4,
+    paddingHorizontal: 2,
+  },
+  polaroidTitle: {
+    fontSize: 17.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+    lineHeight: 22,
+  },
+  polaroidExcerpt: {
+    fontSize: 11.5,
+    lineHeight: 17.5,
+    color: COLORS.walnut,
+  },
+  polaroidBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  ticketRow: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+  },
+  ticketStub: {
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 6,
+    backgroundColor: COLORS.cream,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#CBBBA0',
+  },
+  ticketText: {
+    fontSize: 9.5,
+    color: COLORS.brick,
+    fontWeight: '600',
+  },
+  stickerCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  posterFooterPolaroid: {
+    borderTopWidth: 1,
+    borderTopColor: '#DBD0BC',
+    paddingTop: 5,
+    gap: 1,
+  },
+
+  /* 控件区域 */
   stickerTray: {
     backgroundColor: COLORS.cream,
     borderRadius: 14,
@@ -651,10 +1070,20 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 8,
   },
+  trayHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   trayLabel: {
     fontSize: 12,
     fontWeight: '700',
     color: COLORS.brick,
+  },
+  trayCount: {
+    fontSize: 11,
+    color: COLORS.muted,
+    fontWeight: '600',
   },
   stickerGrid: {
     flexDirection: 'row',
@@ -714,36 +1143,54 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: COLORS.line,
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   secondaryBtn: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORS.cream,
-    borderRadius: 22,
+    borderRadius: 20,
     paddingVertical: 11,
     borderWidth: 1.2,
     borderColor: '#CBBFA6',
   },
   secondaryBtnText: {
-    fontSize: 13.5,
+    fontSize: 12.5,
     fontWeight: '700',
     color: COLORS.brick,
   },
+  saveBtn: {
+    flex: 1.1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.slateRoof,
+    borderRadius: 20,
+    paddingVertical: 11,
+    borderBottomWidth: 3,
+    borderBottomColor: '#253D3D',
+  },
+  saveBtnText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.cream,
+  },
   primaryBtn: {
-    flex: 1.4,
+    flex: 1.05,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORS.vermilion,
-    borderRadius: 22,
+    borderRadius: 20,
     paddingVertical: 11,
     borderBottomWidth: 3,
     borderBottomColor: COLORS.vermilionDeep,
   },
   primaryBtnText: {
-    fontSize: 13.5,
+    fontSize: 12.5,
     fontWeight: '700',
     color: COLORS.cream,
+  },
+  btnDisabled: {
+    opacity: 0.65,
   },
 });
