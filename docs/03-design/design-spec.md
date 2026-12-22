@@ -1,5 +1,7 @@
 # 系统设计说明书（`DOC-02` · 预算 4 页 A4 · Day 1 交付物 3 & 4）
 
+依照 [ADR-007](../01-research/adr-007-atlas-photos-sharing.md)，图鉴按地点管理个人照片，首图作封面，无图才显示纯色占位。手记承担照片创作与分享。
+
 > **状态**：设计说明书（对应已确认的 **史家胡同 + 可部署上线的安卓移动 App：`React Native + TypeScript`（Offline-First）**；五页面架构、全局小游戏风 UI 及最新取消推荐路线/路线章/路线筛选、改为仅西向东单向沿街漫游（东段资料不全待后续，不允许换向倒退或循环）见 [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md) 与 [ADR-006](../01-research/adr-006-free-roam-cancel-routes-filters.md)）。  
 > **提交规范**：对应课程设计说明书要求（2–4 页 A4：系统架构简图、数据库/数据结构、核心界面原型）。
 
