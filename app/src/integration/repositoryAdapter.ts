@@ -73,6 +73,7 @@ export interface HydratedAppSnapshot {
   spots: HutongSpot[];
   /** 对外不再注入旧推荐路线，恒为空数组（保留字段兼容） */
   routes: HutongRoute[];
+  overviewRoute: RouteRecord | null;
   /** 西→东单向自由漫游初始状态 */
   roamState: FreeRoamState;
   /** 历史手记中仍保留非空 route_id 的条数（只读兼容统计，不注入路线对象） */
@@ -111,6 +112,7 @@ export async function hydrateAppSnapshot(
     latestStampRaw,
     marks,
     journalRecords,
+    guideRoutes,
   ] = await Promise.all([
     repo.getHealth(),
     repo.getHutongOverview('H01'),
@@ -121,6 +123,7 @@ export async function hydrateAppSnapshot(
     repo.getLatestStampByPoi(),
     repo.listUserMarks(),
     repo.listJournalEntries(),
+    repo.listRoutes({includeUnverified: false}),
   ]);
 
   const spots = sortSpotsWestToEast(
@@ -154,6 +157,11 @@ export async function hydrateAppSnapshot(
     overview,
     spots,
     routes: [],
+    // 仅概览读取六站推荐。旧主题线仍供历史手记引用。
+    overviewRoute: guideRoutes.find(route =>
+      route.id === 'R03' && route.stops.length === 6 &&
+      route.stops.every(stop => spots.some(spot => spot.id === stop.poiId)),
+    ) ?? null,
     roamState,
     legacyRouteHistoryCount,
     stats,

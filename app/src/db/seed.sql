@@ -29,7 +29,7 @@ INSERT INTO hutongs (
   '2022-03-01 传统地名保护名录将史家胡同归入元代 2 处之一（H01-S007）；1560 年《京师五城坊巷胡同集》为最早明确文字记载；东四南为 2005 年第三批历史文化街区。',
   '{"westEnd":{"lat":39.9169724,"lng":116.4114524,"street":"东四南大街"},"eastEnd":{"lat":39.9170371,"lng":116.4201910,"street":"朝阳门南小街"},"approxWidthM":7}',
   '[{"station":"灯市口站 A 口（地铁 5 号线）","distanceToWestM":93.5,"distanceToMuseumM":427.7,"note":"按 OSM WGS-84 节点直线计算"},{"station":"东四站 C 口（地铁 5/6 号线）","distanceToWestM":662,"note":"直线参考距离，行前以实时导航为准"}]',
-  '["多数院落为现役民居、单位或学校，请于公共道路安静参观、勿擅入。","拍照打卡请勿对准住户正门私密空间或小学生拍摄。","建议避开工作日 59 号小学与 42 号幼儿园上下学高峰。"]',
+  '["多数院落为现役民居、单位或学校，请于公共道路安静参观、勿擅入。","拍照打卡请勿对准住户正门私密空间或小学生拍摄。","建议避开学校上下学高峰。"]',
   '["胡同吆喝","鸽哨声","四合院生活声景","秋季风声"]',
   '2026-12-21'
 )
@@ -291,7 +291,7 @@ ON CONFLICT(id) DO UPDATE SET
   stamp_tagline = excluded.stamp_tagline,
   last_verified_date = excluded.last_verified_date;
 
--- 3. 推荐路线（2 条，严格西 → 东；逐段距离与耗时未实测，诚实留 NULL）
+-- 3. 推荐走法 R03（R01/R02 保留历史引用，严格西 → 东；逐段距离与耗时未实测，诚实留 NULL）
 INSERT INTO routes (
   id, hutong_id, title, theme, distance_m, estimated_walk_min, estimated_visit_min, highlight_note, route_badge_stamp_id
 ) VALUES
@@ -304,6 +304,11 @@ INSERT INTO routes (
   'R02', 'H01', '文学戏剧 · 老城声音与社区更新线', '声景与社区（西→东）',
   NULL, NULL, NULL,
   '沿途可留意居民共创的胡同微花园与秋日树影，重点停留 24 号博物馆声音展厅与 20 号人艺发祥地。', 'route-badge-r02'
+),
+(
+  'R03', 'H01', '从史家小学走到北京人艺发祥地', '西向东 · 院落与人文',
+  NULL, NULL, NULL,
+  '从西口沿主街向东，沿途看门楼、听胡同声音，走到人艺发祥地。', NULL
 )
 ON CONFLICT(id) DO UPDATE SET
   hutong_id = excluded.hutong_id,
@@ -317,6 +322,12 @@ ON CONFLICT(id) DO UPDATE SET
 
 -- 4. 路线站点关联（按 H01-shijia.md 严格西 → 东；微花园解说写入 tip，不建伪 POI）
 INSERT INTO route_stops (route_id, stop_order, poi_id, tip) VALUES
+  ('R03', 1, 'H01-P001', '从西口向东经过史家小学，避开上下学高峰，勿拍师生。'),
+  ('R03', 2, 'H01-P002', '从街边看广亮大门，住宅不开放。'),
+  ('R03', 3, 'H01-P003', '留意好园宾馆的门匾，别挡住入口。'),
+  ('R03', 4, 'H01-P004', '在街边看大红门，院落不开放。'),
+  ('R03', 5, 'H01-P011', '到馆听老北京的声音。开放与预约请先查馆方公告。'),
+  ('R03', 6, 'H01-P013', '到北京人艺发祥地读海棠院的故事。居民院落不开放。'),
   ('R01', 1, 'H01-P001', '在用小学，避开上下学高峰，仅在街外参观。'),
   ('R01', 2, 'H01-P002', '第八批市保 8-1 院落，留意广亮大门形制。'),
   ('R01', 3, 'H01-P003', '好园宾馆门前市保石碑与题匾。'),

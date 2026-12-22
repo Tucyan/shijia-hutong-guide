@@ -218,7 +218,13 @@ describe('SQLite 8 表 DataRepository（node:sqlite 实测）', () => {
     expect(conflictRaw?.poi.factStatus).toBe('conflict');
 
     const routes = await repo.listRoutes();
-    expect(routes).toHaveLength(2);
+    expect(routes).toHaveLength(3);
+    const walk = routes.find(route => route.id === 'R03')!;
+    expect(walk.stops.map(stop => stop.poiId)).toEqual([
+      'H01-P001', 'H01-P002', 'H01-P003', 'H01-P004', 'H01-P011', 'H01-P013',
+    ]);
+    expect(walk.stops.every(stop => stop.tip && stop.factStatus === 'verified')).toBe(true);
+    expect(walk.routeBadgeStampId).toBeNull();
     expect(routes[0].stops.map(s => s.poiId)).toEqual([
       'H01-P001',
       'H01-P002',

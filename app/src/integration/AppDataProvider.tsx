@@ -12,6 +12,7 @@ import type {
   PoiDetailResult,
   RepoHealth,
   RepoStats,
+  RouteRecord,
   StampRecord,
   UserMarkRecord,
 } from '../db/types';
@@ -76,6 +77,7 @@ export interface AppDataContextValue {
   spots: HutongSpot[];
   /** 对外不再注入任何旧路线，恒为空数组（保留字段兼容） */
   routes: HutongRoute[];
+  overviewRoute: RouteRecord | null;
   /** 西→东单向自由漫游模式与状态（禁止换向/倒退/循环） */
   roamMode: RoamMode;
   roamDirection: RoamDirection;
@@ -193,6 +195,7 @@ export function AppDataProvider({
   );
   const roamStateRef = useRef(roamState);
   roamStateRef.current = roamState;
+  const [overviewRoute, setOverviewRoute] = useState<RouteRecord | null>(null);
   const [legacyRouteHistoryCount, setLegacyRouteHistoryCount] = useState(0);
   const [stats, setStats] = useState<RepoStats | null>(null);
   const [stampedIds, setStampedIds] = useState<string[]>([]);
@@ -212,6 +215,7 @@ export function AppDataProvider({
       setBackend(snapshot.backend);
       setHealth(snapshot.health);
       setOverview(snapshot.overview);
+      setOverviewRoute(snapshot.overviewRoute);
       setSpots(snapshot.spots);
       setRoamState(prev =>
         createFreeRoamState(snapshot.spots, {
@@ -654,6 +658,7 @@ export function AppDataProvider({
       overview,
       spots,
       routes: emptyRoutes,
+      overviewRoute,
       roamMode: roamState.mode,
       roamDirection: roamState.direction,
       freeRoamSpots,
@@ -694,6 +699,7 @@ export function AppDataProvider({
       overview,
       spots,
       emptyRoutes,
+      overviewRoute,
       roamState,
       freeRoamSpots,
       legacyRouteHistoryCount,

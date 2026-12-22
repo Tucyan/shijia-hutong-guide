@@ -385,6 +385,8 @@ describe('AppDataProvider：无旧路线注入、双向自由漫游、持久化�
       expect(latestCtx.health?.tableNames).toHaveLength(8);
       expect(latestCtx.spots.map(s => s.id)).toEqual(VERIFIED_TEN_WEST_TO_EAST);
       expect(latestCtx.routes).toEqual([]);
+      expect(latestCtx.overviewRoute?.id).toBe('R03');
+      expect(latestCtx.overviewRoute?.stops).toHaveLength(6);
       expect(latestCtx.roamMode).toBe('free_street');
       expect(latestCtx.roamDirection).toBe('west_to_east');
       expect(latestCtx.freeRoamSpots.map(s => s.id)).toEqual(
@@ -545,6 +547,8 @@ describe('AppDataProvider：无旧路线注入、双向自由漫游、持久化�
       await flushAsync();
 
       expect(latestCtx.routes).toEqual([]);
+      expect(latestCtx.overviewRoute?.id).toBe('R03');
+      expect(latestCtx.overviewRoute?.stops).toHaveLength(6);
       expect(latestCtx.favoriteIds).toEqual(['H01-P011']);
       expect(latestCtx.stampedIds.sort()).toEqual(['H01-P011', 'H01-P013']);
       expect(latestCtx.legacyRouteHistoryCount).toBe(1);

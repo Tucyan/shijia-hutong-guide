@@ -866,6 +866,7 @@ function AppShell() {
       {/* 共用弹层 */}
       <HutongOverviewModal
         visible={overviewOpen}
+        onOpenStory={handleOpenStory}
         onClose={() => setOverviewOpen(false)}
       />
       <SpotSearchModal

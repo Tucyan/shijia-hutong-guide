@@ -34,13 +34,20 @@ import {
 
 /** 胡同概览弹窗（优先消费 AppDataProvider SQLite 数据，覆盖 FUNC-CORE-01） */
 export function HutongOverviewModal({
+  onOpenStory,
   visible,
   onClose,
 }: {
   visible: boolean;
   onClose: () => void;
+  onOpenStory: (spot: HutongSpot) => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!visible) setExpanded(false);
+  }, [visible]);
   const appData = useOptionalAppData();
+  const route = appData?.overviewRoute;
   const dbOverview = appData?.overview;
 
   const displaySpots = useMemo(() => {
@@ -114,6 +121,44 @@ export function HutongOverviewModal({
             contentContainerStyle={styles.scrollInner}>
             <Text style={styles.meta}>{district}</Text>
             <Text style={styles.para}>{span}</Text>
+            {route && (
+              <View style={styles.walk}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="推荐走法"
+                  accessibilityState={{expanded}}
+                  onPress={() => setExpanded(prev => !prev)}
+                  style={styles.walkHead}>
+                  <Text style={styles.walkTitle}>推荐走法</Text>
+                  <Text style={styles.walkDirection}>
+                    西 → 东 · {route.stops.length} 站　{expanded ? '收起' : '展开'}
+                  </Text>
+                </Pressable>
+                <Text style={styles.walkSummary}>{route.title}</Text>
+                {expanded && route.stops.map(stop => {
+                  const spot = displaySpots.find(item => item.id === stop.poiId);
+                  if (!spot) return null;
+                  const label = spot.shortLabel.startsWith(spot.houseNumber)
+                    ? spot.shortLabel
+                    : `${spot.houseNumber} · ${spot.shortLabel}`;
+                  return (
+                    <Pressable
+                      key={stop.poiId}
+                      accessibilityRole="button"
+                      accessibilityLabel={`第${stop.stopOrder}站，${label}，查看介绍`}
+                      onPress={() => onOpenStory(spot)}
+                      style={({pressed}) => [styles.walkStop, pressed && styles.walkPressed]}>
+                      <Text style={styles.walkNumber}>{stop.stopOrder}</Text>
+                      <View style={styles.walkInfo}>
+                        <Text style={styles.walkTitle}>{label}</Text>
+                        <Text style={styles.walkTip}>{stop.tip}</Text>
+                      </View>
+                      <Text style={styles.walkArrow}>›</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
             <Text style={styles.para}>{origin}</Text>
 
             <Text style={styles.subHead}>交通接驳</Text>
@@ -136,7 +181,7 @@ export function HutongOverviewModal({
               </View>
               <Text style={styles.noteText}>
                 由西口（东四南大街）向东沿街自由漫游，展示 {displaySpots.length}{' '}
-                处已核验院落。{EAST_PENDING_NOTE}，不提供推荐路线、换向倒退或循环。
+                处已核验院落。{EAST_PENDING_NOTE}。进入漫游时从地图当前位置出发。
               </Text>
             </View>
 
@@ -463,6 +508,38 @@ export function CheckinPrivacyModal({
 }
 
 const styles = StyleSheet.create({
+  walk: {
+    backgroundColor: COLORS.parchment,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingBottom: 8,
+  },
+  walkHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+  },
+  walkTitle: {fontSize: 14, fontWeight: '700', color: COLORS.slateRoof},
+  walkDirection: {fontSize: 12, fontWeight: '600', color: COLORS.vermilionDeep},
+  walkSummary: {fontSize: 13, color: COLORS.brick, marginBottom: 4},
+  walkStop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: COLORS.woodLight,
+  },
+  walkPressed: {opacity: 0.6},
+  walkNumber: {
+    width: 23, lineHeight: 23, borderRadius: 12, overflow: 'hidden',
+    textAlign: 'center', fontWeight: '700', backgroundColor: COLORS.slateRoof,
+    color: COLORS.cream, fontSize: 12,
+  },
+  walkInfo: {flex: 1, gap: 3},
+  walkTip: {color: COLORS.brick, fontSize: 12, lineHeight: 18},
+  walkArrow: {color: COLORS.muted, fontSize: 21},
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(32, 26, 20, 0.48)',
