@@ -12,6 +12,7 @@ export default defineConfig({
     alias: {
       'react-native': 'react-native-web',
     },
+    dedupe: ['react', 'react-dom'],
     extensions: [
       '.web.tsx',
       '.web.ts',
@@ -25,6 +26,7 @@ export default defineConfig({
     ],
   },
   define: {
+    global: 'globalThis',
     __DEV__: JSON.stringify(process.env.NODE_ENV !== 'production'),
     'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV ?? 'development'),
   },
