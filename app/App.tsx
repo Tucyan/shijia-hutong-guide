@@ -9,6 +9,7 @@ import React, {
 import {
   ActivityIndicator,
   BackHandler,
+  Platform,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -130,6 +131,7 @@ function AppShell() {
   const [screen, setScreen] = useState<AppScreen>('home');
   const [roamSpotId, setRoamSpotId] = useState<string | null>(null);
   const [roamStartProgress, setRoamStartProgress] = useState<number>(0);
+  const roamStartProgressRef = useRef<number>(0);
   const latestRoamProgressRef = useRef<number>(0);
   const [homeSnapshot, setHomeSnapshot] = useState<HomeRoamSnapshot | null>(
     null,
@@ -465,6 +467,7 @@ function AppShell() {
         : 0;
       setRoamSpotId(validSpotId);
       setRoamStartProgress(clampedProgress);
+      roamStartProgressRef.current = clampedProgress;
       latestRoamProgressRef.current = clampedProgress;
       setVoxelOverlay('none');
       setVoxelCaptureTrigger(null);
@@ -501,11 +504,12 @@ function AppShell() {
           : latestRoamProgressRef.current;
       latestRoamProgressRef.current = resolved;
       // 退出时只同步东西位置回首页地图（若未移动则原样保留视野）
+      const startP = roamStartProgressRef.current;
       setHomeSnapshot(prev => {
         if (!prev) {
           return prev;
         }
-        if (Math.abs(resolved - roamStartProgress) <= 1e-5) {
+        if (Math.abs(resolved - startP) <= 1e-5) {
           return prev;
         }
         const nextPlayerY = roamProgressToPlayerY(resolved);
@@ -526,58 +530,50 @@ function AppShell() {
       setCheckinSpot(null);
       setScreen('home');
     },
-    [roamStartProgress],
+    [],
   );
 
-  // Android 物理/手势返回键处理：先关弹层，再退叠加页/子页，首页交给系统默认行为
-  useEffect(() => {
-    if (typeof BackHandler?.addEventListener !== 'function') {
-      return undefined;
+  // 统一系统返回处理（Android 物理返回键 + Web 浏览器 popstate 共用）
+  const handleSystemBack = useCallback((): boolean => {
+    if (checkinSpot !== null) {
+      setCheckinSpot(null);
+      return true;
     }
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (checkinSpot !== null) {
-        setCheckinSpot(null);
+    if (storySpot !== null) {
+      setStorySpot(null);
+      setStoryFromVoxel(false);
+      setStoryShowAudioPlaceholder(false);
+      return true;
+    }
+    if (searchOpen) {
+      setSearchOpen(false);
+      return true;
+    }
+    if (overviewOpen) {
+      setOverviewOpen(false);
+      return true;
+    }
+    if (screen === 'roam') {
+      if (voxelOverlay === 'export') {
+        setVoxelOverlay('journal');
         return true;
       }
-      if (storySpot !== null) {
-        setStorySpot(null);
-        setStoryFromVoxel(false);
-        setStoryShowAudioPlaceholder(false);
+      if (voxelOverlay !== 'none') {
+        setVoxelOverlay('none');
         return true;
       }
-      if (searchOpen) {
-        setSearchOpen(false);
-        return true;
-      }
-      if (overviewOpen) {
-        setOverviewOpen(false);
-        return true;
-      }
-      if (screen === 'roam') {
-        if (voxelOverlay === 'export') {
-          setVoxelOverlay('journal');
-          return true;
-        }
-        if (voxelOverlay !== 'none') {
-          setVoxelOverlay('none');
-          return true;
-        }
-        handleExitRoam();
-        return true;
-      }
-      if (screen === 'export') {
-        setScreen('journal');
-        return true;
-      }
-      if (screen !== 'home') {
-        setScreen('home');
-        return true;
-      }
-      return false;
-    });
-    return () => {
-      sub?.remove?.();
-    };
+      handleExitRoam();
+      return true;
+    }
+    if (screen === 'export') {
+      setScreen('journal');
+      return true;
+    }
+    if (screen !== 'home') {
+      setScreen('home');
+      return true;
+    }
+    return false;
   }, [
     checkinSpot,
     storySpot,
@@ -587,6 +583,120 @@ function AppShell() {
     voxelOverlay,
     handleExitRoam,
   ]);
+
+  const handleSystemBackRef = useRef(handleSystemBack);
+  handleSystemBackRef.current = handleSystemBack;
+
+  // Android 物理/手势返回键处理（Web 端跳过，避免 react-native-web 报错）
+  useEffect(() => {
+    if (
+      Platform.OS === 'web' ||
+      typeof BackHandler?.addEventListener !== 'function'
+    ) {
+      return undefined;
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () =>
+      handleSystemBackRef.current(),
+    );
+    return () => {
+      sub?.remove?.();
+    };
+  }, []);
+
+  // Web 端浏览器系统返回（history.pushState / popstate）同步，确保返回地图时同样只同步东西位置
+  const navDepth = useMemo(() => {
+    let depth = 0;
+    if (screen === 'roam') {
+      depth = 1;
+      if (voxelOverlay === 'atlas' || voxelOverlay === 'journal') {
+        depth = 2;
+      } else if (voxelOverlay === 'export') {
+        depth = 3;
+      }
+    } else if (screen === 'export') {
+      depth = 2;
+    } else if (screen !== 'home') {
+      depth = 1;
+    }
+    if (overviewOpen) depth += 1;
+    if (searchOpen) depth += 1;
+    if (storySpot !== null) depth += 1;
+    if (checkinSpot !== null) depth += 1;
+    return depth;
+  }, [
+    screen,
+    voxelOverlay,
+    overviewOpen,
+    searchOpen,
+    storySpot,
+    checkinSpot,
+  ]);
+  const navDepthRef = useRef(navDepth);
+  navDepthRef.current = navDepth;
+  const webHistoryDepthRef = useRef(0);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      return undefined;
+    }
+    const g = globalThis as {
+      window?: {
+        history?: {
+          state?: { shijiaDepth?: number } | null;
+          pushState?(data: unknown, unused: string): void;
+          replaceState?(data: unknown, unused: string): void;
+        };
+        addEventListener?(type: string, listener: (e: unknown) => void): void;
+        removeEventListener?(
+          type: string,
+          listener: (e: unknown) => void,
+        ): void;
+      };
+    };
+    const win = g.window;
+    if (!win?.addEventListener || !win.history) {
+      return undefined;
+    }
+    const onPopState = () => {
+      if (navDepthRef.current > 0) {
+        webHistoryDepthRef.current = Math.max(0, navDepthRef.current - 1);
+        handleSystemBackRef.current();
+      } else {
+        webHistoryDepthRef.current = 0;
+      }
+    };
+    win.addEventListener('popstate', onPopState);
+    return () => {
+      win.removeEventListener?.('popstate', onPopState);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      return;
+    }
+    const g = globalThis as {
+      window?: {
+        history?: {
+          pushState?(data: unknown, unused: string): void;
+          replaceState?(data: unknown, unused: string): void;
+        };
+      };
+    };
+    const hist = g.window?.history;
+    if (!hist?.pushState) {
+      return;
+    }
+    if (navDepth > webHistoryDepthRef.current) {
+      while (webHistoryDepthRef.current < navDepth) {
+        webHistoryDepthRef.current += 1;
+        hist.pushState({ shijiaDepth: webHistoryDepthRef.current }, '');
+      }
+    } else if (navDepth < webHistoryDepthRef.current) {
+      webHistoryDepthRef.current = navDepth;
+      hist.replaceState?.({ shijiaDepth: navDepth }, '');
+    }
+  }, [navDepth]);
 
   const activeStorySpot = useMemo(
     () => resolveDisplaySpot(storySpot),
@@ -741,9 +851,14 @@ function AppShell() {
         />
       ) : null}
 
-      {/* 共用轻提示 Toast */}
+      {/* 共用轻提示 Toast（体素页置于上方天空留白区，避免遮挡底部摇杆与前行按钮） */}
       {toast ? (
-        <View pointerEvents="none" style={styles.toastWrap}>
+        <View
+          pointerEvents="none"
+          style={[
+            styles.toastWrap,
+            screen === 'roam' && voxelOverlay === 'none' && styles.toastWrapRoam,
+          ]}>
           <Text style={styles.toastText}>{toast}</Text>
         </View>
       ) : null}
@@ -861,6 +976,10 @@ const styles = StyleSheet.create({
     bottom: 78,
     alignItems: 'center',
     zIndex: 50,
+  },
+  toastWrapRoam: {
+    bottom: undefined,
+    top: 158,
   },
   toastText: {
     backgroundColor: 'rgba(36, 44, 44, 0.92)',

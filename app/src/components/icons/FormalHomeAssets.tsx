@@ -146,7 +146,7 @@ export function ShoujiColorIcon({ size = 22 }: IconProps) {
       <Circle cx={40} cy={27} r={1.8} fill="#EBB24A" />
       <Circle cx={40} cy={38} r={1.8} fill="#EBB24A" />
       <Circle cx={40} cy={48} r={1.8} fill="#EBB24A" />
-      <G rotation={-38} origin="44, 36">
+      <G transform="rotate(-38 44 36)">
         <Rect
           x={41}
           y={18}

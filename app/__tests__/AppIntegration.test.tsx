@@ -51,10 +51,12 @@ import type { JournalEntry } from '../src/types/models';
 
 jest.mock('react-native-safe-area-context', () => {
   const ReactLib = require('react') as typeof React;
+  const zeroInsets = { top: 0, right: 0, bottom: 0, left: 0 };
   return {
+    SafeAreaInsetsContext: ReactLib.createContext(zeroInsets),
     SafeAreaProvider: ({ children }: { children: React.ReactNode }) =>
       ReactLib.createElement(ReactLib.Fragment, null, children),
-    useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+    useSafeAreaInsets: () => zeroInsets,
   };
 });
 
