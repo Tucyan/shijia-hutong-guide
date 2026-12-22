@@ -9,11 +9,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { CameraIcon, SearchIcon } from './icons/HutongIcons';
+import { CameraIcon, SearchIcon, SpotEmblemIcon } from './icons/HutongIcons';
 import {
+  DISPLAY_SPOTS,
   HUTONG_OVERVIEW,
-  HUTONG_SPOTS,
+  HUTONG_ROUTES,
+  PHOTO_PRIVACY_TIP,
   STAMP_DISCLAIMER_TEXT,
+  isDisplaySpot,
 } from '../data/hutongPreviewData';
 import type { HutongSpot } from '../types/models';
 import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
@@ -59,6 +62,28 @@ export function HutongOverviewModal({
               </Text>
             ))}
 
+            <Text style={styles.subHead}>推荐漫游路线（共 {DISPLAY_SPOTS.length} 处展示院落）</Text>
+            {HUTONG_ROUTES.map(route => {
+              const stops = route.stopIds
+                .filter(isDisplaySpot)
+                .map(id => DISPLAY_SPOTS.find(s => s.id === id))
+                .filter((s): s is HutongSpot => Boolean(s));
+              return (
+                <View key={route.id} style={styles.routeCard}>
+                  <View style={styles.routeCardHead}>
+                    <Text style={styles.routeCardTitle}>{route.title}</Text>
+                    <Text style={styles.routeCardCount}>{stops.length} 站</Text>
+                  </View>
+                  <Text style={styles.routeCardSub}>
+                    {stops.map(s => s.houseNumber).join(' → ')}
+                  </Text>
+                  {route.alongTip ? (
+                    <Text style={styles.routeCardTip}>{route.alongTip}</Text>
+                  ) : null}
+                </View>
+              );
+            })}
+
             <Text style={styles.subHead}>24 号博物馆开放提示</Text>
             <View style={styles.noteBox}>
               <Text style={styles.noteText}>{HUTONG_OVERVIEW.museumRule}</Text>
@@ -80,7 +105,7 @@ export function HutongOverviewModal({
   );
 }
 
-/** 名称/门牌/简介搜索弹窗（覆盖课程 FUNC-CORE-04） */
+/** 名称/门牌/简介/参观提示搜索弹窗（严格限定 10 处 verified 展示点位，支持按路线筛选） */
 export function SpotSearchModal({
   visible,
   stampedIds,
@@ -93,20 +118,35 @@ export function SpotSearchModal({
   onSelectSpot: (spot: HutongSpot) => void;
 }) {
   const [query, setQuery] = useState('');
+  const [routeFilter, setRouteFilter] = useState<'all' | 'R01' | 'R02'>('all');
+
+  const displayStampedIds = useMemo(
+    () => stampedIds.filter(isDisplaySpot),
+    [stampedIds],
+  );
 
   const results = useMemo(() => {
+    const base =
+      routeFilter === 'all'
+        ? DISPLAY_SPOTS
+        : (HUTONG_ROUTES.find(r => r.id === routeFilter)?.stopIds ?? [])
+            .filter(isDisplaySpot)
+            .map(id => DISPLAY_SPOTS.find(s => s.id === id))
+            .filter((s): s is HutongSpot => Boolean(s));
     const q = query.trim().toLowerCase();
     if (!q) {
-      return HUTONG_SPOTS;
+      return base;
     }
-    return HUTONG_SPOTS.filter(s =>
-      `${s.houseNumber} ${s.name} ${s.shortLabel} ${s.tagline}`
+    return base.filter(s =>
+      `${s.houseNumber} ${s.name} ${s.shortLabel} ${s.tagline} ${
+        s.visitTip ?? ''
+      } ${s.storyPages.join(' ')}`
         .toLowerCase()
         .includes(q),
     );
-  }, [query]);
+  }, [query, routeFilter]);
 
-  const hotWords = ['24号', '博物馆', '人艺', '好园', '小学'];
+  const hotWords = ['24号', '博物馆', '人艺', '好园', '小学', '47号', '11号'];
 
   return (
     <Modal
@@ -128,7 +168,7 @@ export function SpotSearchModal({
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="输入门牌、名称或关键词"
+              placeholder="搜门牌、院名、人物或提示"
               placeholderTextColor="#9C9182"
               style={styles.searchInput}
             />
@@ -137,6 +177,35 @@ export function SpotSearchModal({
                 <Text style={styles.clearText}>清空</Text>
               </Pressable>
             ) : null}
+          </View>
+
+          <View style={styles.routeFilterRow}>
+            {(
+              [
+                { id: 'all', label: `全部 ${DISPLAY_SPOTS.length}` },
+                { id: 'R01', label: '名人宅院线' },
+                { id: 'R02', label: '声音更新线' },
+              ] as const
+            ).map(tab => {
+              const active = routeFilter === tab.id;
+              return (
+                <Pressable
+                  key={tab.id}
+                  onPress={() => setRouteFilter(tab.id)}
+                  style={[
+                    styles.routeTab,
+                    active && styles.routeTabActive,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.routeTabText,
+                      active && styles.routeTabTextActive,
+                    ]}>
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           <View style={styles.hotRow}>
@@ -150,16 +219,20 @@ export function SpotSearchModal({
             ))}
           </View>
 
+          <Text style={styles.resultCountText}>
+            共找到 {results.length} 处展示院落
+          </Text>
+
           <ScrollView
             style={styles.searchList}
             contentContainerStyle={[styles.scrollInner, styles.searchListInner]}>
             {results.length === 0 ? (
               <Text style={styles.emptyText}>
-                未找到匹配“{query}”的院落，试试门牌号或“博物馆”。
+                未找到匹配“{query}”的院落，试试门牌号、“博物馆”或切换路线筛选。
               </Text>
             ) : (
               results.map(spot => {
-                const done = stampedIds.includes(spot.id);
+                const done = displayStampedIds.includes(spot.id);
                 return (
                   <Pressable
                     key={spot.id}
@@ -176,13 +249,18 @@ export function SpotSearchModal({
                         {spot.tagline}
                       </Text>
                     </View>
-                    <Text
-                      style={[
-                        styles.resultBadge,
-                        done && { color: COLORS.pine },
-                      ]}>
-                      {done ? '已打卡' : '查看 ›'}
-                    </Text>
+                    <View style={styles.resultRight}>
+                      <Text
+                        style={[
+                          styles.resultBadge,
+                          done && { color: COLORS.pine },
+                        ]}>
+                        {done ? '已打卡' : '查看 ›'}
+                      </Text>
+                      <Text style={styles.resultMeta}>
+                        {spot.mapNode ? '地图定位' : '详情卡'}
+                      </Text>
+                    </View>
                   </Pressable>
                 );
               })
@@ -231,18 +309,20 @@ export function CheckinPrivacyModal({
           </View>
 
           <View style={[styles.stampPreview, { borderColor: accent }]}>
-            <Text style={[styles.stampPreviewWord, { color: accent }]}>
-              {spot.stampWord}
-            </Text>
+            <SpotEmblemIcon
+              spotId={spot.id}
+              motif={spot.motif}
+              color={spot.stampColor}
+              size={60}
+              lit
+            />
             <Text style={styles.stampPreviewName}>
               {spot.houseNumber} · {spot.name}
             </Text>
           </View>
 
           <View style={styles.noteBox}>
-            <Text style={styles.noteText}>
-              拍照礼仪提醒：请勿对准住户正门私密空间或小学生拍摄；课程版照片仅存手机本地沙盒，不会自动上传云端。
-            </Text>
+            <Text style={styles.noteText}>{PHOTO_PRIVACY_TIP}</Text>
           </View>
 
           <Text style={styles.protoHint}>
@@ -378,6 +458,73 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
+  },
+  routeCard: {
+    backgroundColor: COLORS.paper,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    padding: 9,
+    gap: 2,
+  },
+  routeCardHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  routeCardTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.brick,
+  },
+  routeCardCount: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: COLORS.vermilion,
+  },
+  routeCardSub: {
+    fontSize: 11.5,
+    color: COLORS.slateRoof,
+  },
+  routeCardTip: {
+    fontSize: 11,
+    color: COLORS.muted,
+  },
+  routeFilterRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  routeTab: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    backgroundColor: COLORS.paper,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+  },
+  routeTabActive: {
+    backgroundColor: COLORS.slateRoof,
+    borderColor: COLORS.slateRoof,
+  },
+  routeTabText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: COLORS.muted,
+  },
+  routeTabTextActive: {
+    color: COLORS.cream,
+  },
+  resultCountText: {
+    fontSize: 11,
+    color: COLORS.muted,
+  },
+  resultRight: {
+    alignItems: 'flex-end',
+    gap: 2,
+  },
+  resultMeta: {
+    fontSize: 10,
+    color: COLORS.muted,
   },
   hotChip: {
     paddingHorizontal: 10,

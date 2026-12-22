@@ -17,11 +17,14 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import {
+  DISPLAY_SPOTS,
   FRONTAGE_RANGES,
+  HUTONG_ROUTES,
   HUTONG_SPOTS,
   MAP_SPOTS,
   MAP_WORLD,
   SOUTH_JUNCTIONS,
+  isDisplaySpot,
 } from '../data/hutongPreviewData';
 import { COLORS } from '../theme/tokens';
 
@@ -34,6 +37,7 @@ const SANS_FONT =
 
 interface HutongVectorMapProps {
   selectedSpotId: string | null;
+  activeRouteId?: 'R01' | 'R02' | null;
   onSelectSpot: (spotId: string) => void;
   playerX: number;
   playerY: number;
@@ -54,17 +58,40 @@ const LANE_RIGHT = MAP_WORLD.laneX + MAP_WORLD.laneWidth / 2;
  * 方向：上东（东口·朝阳门南小街）· 下西（西口·东四南大街）· 左北 · 右南
  * 平移通过 GPU translateX / translateY，缩放通过显式宽高（无 transformOrigin 平台差异）
  */
+const INTERACTIVE_MAP_SPOTS = MAP_SPOTS.filter(spot => isDisplaySpot(spot.id));
+const REFERENCE_MAP_SPOTS = MAP_SPOTS.filter(spot => !isDisplaySpot(spot.id));
+
 const MapWorldSvg = React.memo(function MapWorldSvg({
   selectedSpotId,
+  activeRouteId,
   onSelectSpot,
   renderW,
   renderH,
 }: {
   selectedSpotId: string | null;
+  activeRouteId?: 'R01' | 'R02' | null;
   onSelectSpot: (spotId: string) => void;
   renderW: number;
   renderH: number;
 }) {
+  const activeRouteMappedYs = useMemo(() => {
+    if (!activeRouteId) {
+      return [] as number[];
+    }
+    const route = HUTONG_ROUTES.find(r => r.id === activeRouteId);
+    if (!route) {
+      return [] as number[];
+    }
+    return route.stopIds
+      .filter(isDisplaySpot)
+      .map(id => DISPLAY_SPOTS.find(s => s.id === id)?.mapNode?.y)
+      .filter((y): y is number => typeof y === 'number')
+      .sort((a, b) => b - a);
+  }, [activeRouteId]);
+
+  const routeColor =
+    activeRouteId === 'R02' ? COLORS.pine : COLORS.vermilion;
+
   return (
     <Svg
       width={renderW}
@@ -452,7 +479,64 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           </SvgText>
         </G>
       ))}
-      {MAP_SPOTS.map(spot => (
+      {/* 非 verified 展示集的有坐标院落（如 42 号）保留为不可交互街景参照 */}
+      {REFERENCE_MAP_SPOTS.map(spot => {
+        if (!spot.mapNode) {
+          return null;
+        }
+        const { x, y, width, height } = spot.mapNode;
+        return (
+          <G key={spot.id} transform={`translate(${x} ${y})`}>
+            <Rect
+              x={-width / 2}
+              y={-height / 2}
+              width={width}
+              height={height}
+              fill="#FFFFFF"
+              stroke="#D5DCD7"
+              strokeWidth={1}
+              rx={5}
+            />
+            <SvgText
+              x={0}
+              y={5}
+              textAnchor="middle"
+              fontSize={14}
+              fontFamily={SANS_FONT}
+              fill={COLORS.muted}
+            >
+              {spot.houseNumber}
+            </SvgText>
+          </G>
+        );
+      })}
+      {/* 路线高亮虚线（仅串联当前路线内 verified 且具坐标站点） */}
+      {activeRouteMappedYs.length >= 2 && (
+        <G opacity={0.85}>
+          <Line
+            x1={MAP_WORLD.laneX}
+            y1={activeRouteMappedYs[0]}
+            x2={MAP_WORLD.laneX}
+            y2={activeRouteMappedYs[activeRouteMappedYs.length - 1]}
+            stroke={routeColor}
+            strokeWidth={4}
+            strokeDasharray="8 7"
+            strokeLinecap="round"
+          />
+          {activeRouteMappedYs.map(y => (
+            <Circle
+              key={`rt-${y}`}
+              cx={MAP_WORLD.laneX}
+              cy={y}
+              r={5.5}
+              fill={routeColor}
+              stroke="#FFFFFF"
+              strokeWidth={1.6}
+            />
+          ))}
+        </G>
+      )}
+      {INTERACTIVE_MAP_SPOTS.map(spot => (
         <Landmark
           key={spot.id}
           spot={spot}
@@ -491,6 +575,7 @@ function getTouchMidpoint(evt: GestureResponderEvent): {
 
 export function HutongVectorMap({
   selectedSpotId,
+  activeRouteId,
   onSelectSpot,
   playerX,
   playerY,
@@ -500,7 +585,7 @@ export function HutongVectorMap({
   onPanBy,
   onZoomAt,
 }: HutongVectorMapProps) {
-  const nearby = MAP_SPOTS.find(
+  const nearby = INTERACTIVE_MAP_SPOTS.find(
     spot => spot.mapNode && Math.abs(spot.mapNode.y - playerY) < 15,
   );
   const renderW = Math.round(MAP_WORLD.width * scale);
@@ -652,6 +737,7 @@ export function HutongVectorMap({
       >
         <MapWorldSvg
           selectedSpotId={selectedSpotId}
+          activeRouteId={activeRouteId}
           onSelectSpot={onSelectSpot}
           renderW={renderW}
           renderH={renderH}

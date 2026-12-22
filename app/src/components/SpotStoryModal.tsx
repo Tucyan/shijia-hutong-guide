@@ -11,10 +11,12 @@ import {
 import {
   BackArrowIcon,
   HutongGateIllustration,
-  SpeakerIcon,
   StarIcon,
 } from './icons/HutongIcons';
-import { DISCLAIMER_TEXT } from '../data/hutongPreviewData';
+import {
+  DISCLAIMER_TEXT,
+  PHOTO_PRIVACY_TIP,
+} from '../data/hutongPreviewData';
 import type { HutongSpot } from '../types/models';
 import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
 
@@ -35,7 +37,8 @@ interface SpotStoryModalProps {
 
 /**
  * 院落故事绘本弹窗（主页 / 图鉴 / 漫游中共用）
- * 遵循展示规则：隐藏底层待核标签；录音未录制时友好降级展示可读文字讲稿
+ * - 展示核准介绍文案、参观提示与隐私礼仪提醒
+ * - 已按版本要求移除音频播放按钮
  */
 export function SpotStoryModal({
   visible,
@@ -47,11 +50,9 @@ export function SpotStoryModal({
   onRequestCheckin,
 }: SpotStoryModalProps) {
   const [pageIdx, setPageIdx] = useState(0);
-  const [showTranscript, setShowTranscript] = useState(false);
 
   useEffect(() => {
     setPageIdx(0);
-    setShowTranscript(false);
   }, [spot?.id, visible]);
 
   if (!spot) {
@@ -114,39 +115,20 @@ export function SpotStoryModal({
                   {spot.houseNumber} · {spot.name}
                 </Text>
               </View>
-
-              <Pressable
-                onPress={() => setShowTranscript(prev => !prev)}
-                accessibilityRole="button"
-                style={[
-                  styles.audioPill,
-                  showTranscript && styles.audioPillActive,
-                ]}>
-                <SpeakerIcon size={14} color={COLORS.slateRoof} />
-                <Text style={styles.audioPillText}>
-                  {spot.hasAudio ? '听讲解' : '语音稿'}
-                </Text>
-              </Pressable>
             </View>
 
             <Text style={styles.storyText}>{spot.storyPages[pageIdx]}</Text>
 
-            {showTranscript ? (
-              <View style={styles.transcriptBox}>
-                <Text style={styles.transcriptHead}>
-                  {spot.hasAudio
-                    ? '录音讲解文字稿'
-                    : '暂无随包录音文件 · 已降级展示可读文字讲稿'}
-                </Text>
-                <Text style={styles.transcriptBody}>{spot.audioScript}</Text>
-              </View>
-            ) : null}
-
             {spot.visitTip ? (
               <View style={styles.tipBox}>
+                <Text style={styles.tipHead}>参观提示</Text>
                 <Text style={styles.tipText}>{spot.visitTip}</Text>
               </View>
             ) : null}
+
+            <View style={styles.privacyBox}>
+              <Text style={styles.privacyText}>{PHOTO_PRIVACY_TIP}</Text>
+            </View>
 
             <View style={styles.footerRow}>
               <View style={styles.dots}>
@@ -297,60 +279,42 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontFamily: SERIF_FONT,
   },
-  audioPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 16,
-    backgroundColor: COLORS.paper,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-  },
-  audioPillActive: {
-    backgroundColor: COLORS.highlightSand,
-    borderColor: COLORS.gold,
-  },
-  audioPillText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.slateRoof,
-  },
   storyText: {
     fontSize: 15,
     lineHeight: 24,
     color: COLORS.walnut,
   },
-  transcriptBox: {
-    backgroundColor: COLORS.paper,
+  tipBox: {
+    backgroundColor: '#F3ECE0',
     borderLeftWidth: 3,
     borderLeftColor: COLORS.slateRoof,
     borderRadius: 6,
     paddingHorizontal: 11,
-    paddingVertical: 9,
-    gap: 4,
+    paddingVertical: 8,
+    gap: 3,
   },
-  transcriptHead: {
-    fontSize: 11,
+  tipHead: {
+    fontSize: 11.5,
     fontWeight: '700',
     color: COLORS.slateRoof,
-  },
-  transcriptBody: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: COLORS.muted,
-  },
-  tipBox: {
-    backgroundColor: '#F3ECE0',
-    borderRadius: 8,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
   },
   tipText: {
     fontSize: 12,
     lineHeight: 18,
     color: COLORS.brick,
+  },
+  privacyBox: {
+    backgroundColor: COLORS.paper,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  privacyText: {
+    fontSize: 11.2,
+    lineHeight: 17,
+    color: COLORS.muted,
   },
   footerRow: {
     flexDirection: 'row',

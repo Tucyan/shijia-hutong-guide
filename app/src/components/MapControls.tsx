@@ -8,7 +8,12 @@ import {
   View,
 } from 'react-native';
 import Svg, { Circle, Line, Rect } from 'react-native-svg';
-import { MAP_SPOTS, MAP_WORLD, SOUTH_JUNCTIONS } from '../data/hutongPreviewData';
+import {
+  MAP_SPOTS,
+  MAP_WORLD,
+  SOUTH_JUNCTIONS,
+  isDisplaySpot,
+} from '../data/hutongPreviewData';
 import { COLORS } from '../theme/tokens';
 
 interface JoystickProps {
@@ -223,8 +228,8 @@ export function HutongMiniMap({
             strokeWidth={Math.max(1, width * sy)} />
         ))}
 
-        {/* 首页地标 */}
-        {MAP_SPOTS.map(spot => {
+        {/* 首页互动地标（仅 verified 展示集） */}
+        {MAP_SPOTS.filter(spot => isDisplaySpot(spot.id)).map(spot => {
           if (!spot.mapNode) {
             return null;
           }
