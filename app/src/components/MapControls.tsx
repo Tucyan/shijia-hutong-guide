@@ -173,10 +173,14 @@ export function HutongMiniMap({
   const sx = MINI_W / MAP_WORLD.width;
   const sy = MINI_H / MAP_WORLD.height;
 
-  const boxX = Math.max(0.5, camX * sx);
-  const boxY = Math.max(0.5, camY * sy);
-  const boxW = Math.min(MINI_W - boxX - 0.5, Math.max(6, visW * sx));
-  const boxH = Math.min(MINI_H - boxY - 0.5, Math.max(10, visH * sy));
+  const leftEdge = Math.max(0.8, camX * sx);
+  const rightEdge = Math.min(MINI_W - 0.8, (camX + visW) * sx);
+  const topEdge = Math.max(0.8, camY * sy);
+  const bottomEdge = Math.min(MINI_H - 0.8, (camY + visH) * sy);
+  const boxX = leftEdge;
+  const boxY = topEdge;
+  const boxW = Math.max(6, rightEdge - leftEdge);
+  const boxH = Math.max(10, bottomEdge - topEdge);
 
   const jumpFromEvent = (evt: GestureResponderEvent) => {
     const native = evt.nativeEvent as GestureResponderEvent['nativeEvent'] & {

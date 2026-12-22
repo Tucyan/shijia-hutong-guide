@@ -41,10 +41,11 @@ const TOTAL_DISPLAY_COUNT = 15;
 const MIN_ZOOM_FLOOR = 0.85;
 const MAX_ZOOM = 2.4;
 const ZOOM_STEP = 0.3;
-/** 摇杆最大行走速率（世界坐标单位/秒，限位在主巷道路内） */
+/** 摇杆行走速率与视角左右自由平移速率（世界坐标单位/秒） */
 const WALK_SPEED = 240;
-const LANE_LEFT_BOUND = MAP_WORLD.laneX - MAP_WORLD.laneWidth / 2 + 8;
-const LANE_RIGHT_BOUND = MAP_WORLD.laneX + MAP_WORLD.laneWidth / 2 - 8;
+const SIDE_PAN_SPEED = 320;
+const PAN_MARGIN_X = 160;
+const PAN_MARGIN_Y = 80;
 const LANE_TOP_BOUND = MAP_WORLD.eastY + 8;
 const LANE_BOTTOM_BOUND = MAP_WORLD.westY + 10;
 
@@ -59,11 +60,11 @@ function clampCamera(
   viewW: number,
   viewH: number,
 ) {
-  const visW = Math.min(MAP_WORLD.width, viewW / scale);
-  const visH = Math.min(MAP_WORLD.height, viewH / scale);
+  const visW = viewW / scale;
+  const visH = viewH / scale;
   return {
-    x: clamp(camX, 0, Math.max(0, MAP_WORLD.width - visW)),
-    y: clamp(camY, 0, Math.max(0, MAP_WORLD.height - visH)),
+    x: clamp(camX, -PAN_MARGIN_X, Math.max(0, MAP_WORLD.width - visW) + PAN_MARGIN_X),
+    y: clamp(camY, -PAN_MARGIN_Y, Math.max(0, MAP_WORLD.height - visH) + PAN_MARGIN_Y),
     visW,
     visH,
   };
@@ -140,26 +141,28 @@ export function FormalHomeScreen() {
       lastTsRef.current = ts;
 
       const prevPlayer = playerRef.current;
-      const nextX = clamp(
-        prevPlayer.x + vx * WALK_SPEED * dt,
-        LANE_LEFT_BOUND,
-        LANE_RIGHT_BOUND,
-      );
+      // 玩家圆点 X 严格固定在道路正中，仅随上下方向沿主巷移动
       const nextY = clamp(
         prevPlayer.y + vy * WALK_SPEED * dt,
         LANE_TOP_BOUND,
         LANE_BOTTOM_BOUND,
       );
-      if (nextX !== prevPlayer.x || nextY !== prevPlayer.y) {
-        playerRef.current = { x: nextX, y: nextY };
-        setPlayer({ x: nextX, y: nextY });
+      const yMoved = nextY !== prevPlayer.y;
+      if (yMoved) {
+        playerRef.current = { x: MAP_WORLD.laneX, y: nextY };
+        setPlayer({ x: MAP_WORLD.laneX, y: nextY });
+      }
+      // 视角支持左右自由平移（放宽限位），上下跟随玩家圆点
+      if (yMoved || Math.abs(vx) >= 0.02) {
         setCamera(prevCam => {
           const { width, height } = viewportRef.current;
-          const curVisW = Math.min(MAP_WORLD.width, width / prevCam.scale);
-          const curVisH = Math.min(MAP_WORLD.height, height / prevCam.scale);
+          const curVisH = height / prevCam.scale;
+          const targetCamX =
+            prevCam.x + vx * (SIDE_PAN_SPEED / prevCam.scale) * dt;
+          const targetCamY = yMoved ? nextY - curVisH / 2 : prevCam.y;
           const clamped = clampCamera(
-            nextX - curVisW / 2,
-            nextY - curVisH / 2,
+            targetCamX,
+            targetCamY,
             prevCam.scale,
             width,
             height,
@@ -199,13 +202,13 @@ export function FormalHomeScreen() {
         return prev;
       }
       const { width, height } = viewportRef.current;
-      const oldVisW = Math.min(MAP_WORLD.width, width / prev.scale);
-      const oldVisH = Math.min(MAP_WORLD.height, height / prev.scale);
+      const oldVisW = width / prev.scale;
+      const oldVisH = height / prev.scale;
       const centerX = prev.x + oldVisW / 2;
       const centerY = prev.y + oldVisH / 2;
 
-      const nextVisW = Math.min(MAP_WORLD.width, width / nextScale);
-      const nextVisH = Math.min(MAP_WORLD.height, height / nextScale);
+      const nextVisW = width / nextScale;
+      const nextVisH = height / nextScale;
       const clamped = clampCamera(
         centerX - nextVisW / 2,
         centerY - nextVisH / 2,
@@ -220,8 +223,8 @@ export function FormalHomeScreen() {
   const handleMiniMapJump = useCallback((worldX: number, worldY: number) => {
     setCamera(prev => {
       const { width, height } = viewportRef.current;
-      const curVisW = Math.min(MAP_WORLD.width, width / prev.scale);
-      const curVisH = Math.min(MAP_WORLD.height, height / prev.scale);
+      const curVisW = width / prev.scale;
+      const curVisH = height / prev.scale;
       const clamped = clampCamera(
         worldX - curVisW / 2,
         worldY - curVisH / 2,
