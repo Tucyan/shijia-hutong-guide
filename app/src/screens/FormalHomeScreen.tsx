@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  LayoutChangeEvent,
   Modal,
   Platform,
   Pressable,
@@ -12,6 +13,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HutongCompass } from '../components/HutongCompass';
 import { HutongVectorMap } from '../components/HutongVectorMap';
 import {
+  HutongMiniMap,
+  MapJoystick,
+  MapZoomControls,
+} from '../components/MapControls';
+import {
   BeijingJiyiSeal,
   EnterRoamButtonGraphic,
   ShoujiColorIcon,
@@ -21,6 +27,7 @@ import {
   DISCLAIMER_TEXT,
   HUTONG_SPOTS,
   INITIAL_STAMPED_IDS,
+  MAP_WORLD,
   type HutongSpot,
 } from '../data/hutongPreviewData';
 import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
@@ -31,16 +38,78 @@ const SERIF_FONT =
     : 'serif';
 
 const TOTAL_DISPLAY_COUNT = 15;
+const MIN_ZOOM_FLOOR = 0.85;
+const MAX_ZOOM = 2.4;
+const ZOOM_STEP = 0.3;
+/** 摇杆最大行走速率（世界坐标单位/秒，限位在主巷道路内） */
+const WALK_SPEED = 240;
+const LANE_LEFT_BOUND = MAP_WORLD.laneX - MAP_WORLD.laneWidth / 2 + 8;
+const LANE_RIGHT_BOUND = MAP_WORLD.laneX + MAP_WORLD.laneWidth / 2 - 8;
+const LANE_TOP_BOUND = MAP_WORLD.eastY + 8;
+const LANE_BOTTOM_BOUND = MAP_WORLD.westY + 10;
+
+function clamp(v: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function clampCamera(
+  camX: number,
+  camY: number,
+  scale: number,
+  viewW: number,
+  viewH: number,
+) {
+  const visW = Math.min(MAP_WORLD.width, viewW / scale);
+  const visH = Math.min(MAP_WORLD.height, viewH / scale);
+  return {
+    x: clamp(camX, 0, Math.max(0, MAP_WORLD.width - visW)),
+    y: clamp(camY, 0, Math.max(0, MAP_WORLD.height - visH)),
+    visW,
+    visH,
+  };
+}
 
 type ActivePanel = 'story' | 'tujian' | 'shouji' | 'roam' | null;
 
 export function FormalHomeScreen() {
   const insets = useSafeAreaInsets();
+  const [viewport, setViewport] = useState({ width: 390, height: 820 });
+  const [player, setPlayer] = useState<{ x: number; y: number }>({
+    x: MAP_WORLD.laneX,
+    y: 1640,
+  });
+  const [camera, setCamera] = useState({ x: 40, y: 980, scale: 0.85 });
   const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
   const [stampedIds, setStampedIds] = useState<string[]>(INITIAL_STAMPED_IDS);
   const [panel, setPanel] = useState<ActivePanel>(null);
   const [storyPage, setStoryPage] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+
+  const velRef = useRef({ vx: 0, vy: 0 });
+  const rafRef = useRef<number | null>(null);
+  const lastTsRef = useRef<number | null>(null);
+  const viewportRef = useRef(viewport);
+  viewportRef.current = viewport;
+  const playerRef = useRef(player);
+  playerRef.current = player;
+
+  const minZoom = useMemo(
+    () => Math.max(MIN_ZOOM_FLOOR, viewport.width / MAP_WORLD.width),
+    [viewport.width],
+  );
+  const minZoomRef = useRef(minZoom);
+  minZoomRef.current = minZoom;
+
+  const { visW, visH } = useMemo(() => {
+    const c = clampCamera(
+      camera.x,
+      camera.y,
+      camera.scale,
+      viewport.width,
+      viewport.height,
+    );
+    return { visW: c.visW, visH: c.visH };
+  }, [camera, viewport]);
 
   const selectedSpot: HutongSpot | null = useMemo(
     () => HUTONG_SPOTS.find(s => s.id === selectedSpotId) ?? null,
@@ -48,6 +117,134 @@ export function FormalHomeScreen() {
   );
 
   const progressRatio = Math.min(1, stampedIds.length / TOTAL_DISPLAY_COUNT);
+
+  const stopLoop = useCallback(() => {
+    if (rafRef.current != null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    lastTsRef.current = null;
+  }, []);
+
+  const stepLoop = useCallback(
+    (ts: number) => {
+      const { vx, vy } = velRef.current;
+      if (Math.abs(vx) < 0.02 && Math.abs(vy) < 0.02) {
+        stopLoop();
+        return;
+      }
+      const dt =
+        lastTsRef.current == null
+          ? 0.016
+          : Math.min(0.05, (ts - lastTsRef.current) / 1000);
+      lastTsRef.current = ts;
+
+      const prevPlayer = playerRef.current;
+      const nextX = clamp(
+        prevPlayer.x + vx * WALK_SPEED * dt,
+        LANE_LEFT_BOUND,
+        LANE_RIGHT_BOUND,
+      );
+      const nextY = clamp(
+        prevPlayer.y + vy * WALK_SPEED * dt,
+        LANE_TOP_BOUND,
+        LANE_BOTTOM_BOUND,
+      );
+      if (nextX !== prevPlayer.x || nextY !== prevPlayer.y) {
+        playerRef.current = { x: nextX, y: nextY };
+        setPlayer({ x: nextX, y: nextY });
+        setCamera(prevCam => {
+          const { width, height } = viewportRef.current;
+          const curVisW = Math.min(MAP_WORLD.width, width / prevCam.scale);
+          const curVisH = Math.min(MAP_WORLD.height, height / prevCam.scale);
+          const clamped = clampCamera(
+            nextX - curVisW / 2,
+            nextY - curVisH / 2,
+            prevCam.scale,
+            width,
+            height,
+          );
+          if (clamped.x === prevCam.x && clamped.y === prevCam.y) {
+            return prevCam;
+          }
+          return { x: clamped.x, y: clamped.y, scale: prevCam.scale };
+        });
+      }
+      rafRef.current = requestAnimationFrame(stepLoop);
+    },
+    [stopLoop],
+  );
+
+  const handleJoystickMove = useCallback(
+    (vx: number, vy: number) => {
+      velRef.current = { vx, vy };
+      if (Math.abs(vx) < 0.02 && Math.abs(vy) < 0.02) {
+        stopLoop();
+        return;
+      }
+      if (rafRef.current == null) {
+        lastTsRef.current = null;
+        rafRef.current = requestAnimationFrame(stepLoop);
+      }
+    },
+    [stepLoop, stopLoop],
+  );
+
+  useEffect(() => stopLoop, [stopLoop]);
+
+  const applyZoom = useCallback((delta: number) => {
+    setCamera(prev => {
+      const nextScale = clamp(prev.scale + delta, minZoomRef.current, MAX_ZOOM);
+      if (Math.abs(nextScale - prev.scale) < 0.001) {
+        return prev;
+      }
+      const { width, height } = viewportRef.current;
+      const oldVisW = Math.min(MAP_WORLD.width, width / prev.scale);
+      const oldVisH = Math.min(MAP_WORLD.height, height / prev.scale);
+      const centerX = prev.x + oldVisW / 2;
+      const centerY = prev.y + oldVisH / 2;
+
+      const nextVisW = Math.min(MAP_WORLD.width, width / nextScale);
+      const nextVisH = Math.min(MAP_WORLD.height, height / nextScale);
+      const clamped = clampCamera(
+        centerX - nextVisW / 2,
+        centerY - nextVisH / 2,
+        nextScale,
+        width,
+        height,
+      );
+      return { x: clamped.x, y: clamped.y, scale: nextScale };
+    });
+  }, []);
+
+  const handleMiniMapJump = useCallback((worldX: number, worldY: number) => {
+    setCamera(prev => {
+      const { width, height } = viewportRef.current;
+      const curVisW = Math.min(MAP_WORLD.width, width / prev.scale);
+      const curVisH = Math.min(MAP_WORLD.height, height / prev.scale);
+      const clamped = clampCamera(
+        worldX - curVisW / 2,
+        worldY - curVisH / 2,
+        prev.scale,
+        width,
+        height,
+      );
+      return { x: clamped.x, y: clamped.y, scale: prev.scale };
+    });
+  }, []);
+
+  const handleRootLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width > 0 && height > 0) {
+      setViewport({ width, height });
+      setCamera(prev => {
+        const nextMin = Math.max(MIN_ZOOM_FLOOR, width / MAP_WORLD.width);
+        const s = clamp(prev.scale, nextMin, MAX_ZOOM);
+        const clamped = clampCamera(prev.x, prev.y, s, width, height);
+        return { x: clamped.x, y: clamped.y, scale: s };
+      });
+    }
+  };
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -73,52 +270,50 @@ export function FormalHomeScreen() {
     setPanel('story');
   };
 
-  const topPad = Math.max(insets.top, 14);
-  const bottomPad = Math.max(insets.bottom, 16);
+  const topPad = Math.max(insets.top, 12);
+  const bottomPad = Math.max(insets.bottom, 14);
 
   return (
-    <View style={styles.root}>
-      {/* 全屏极简 2.5D 建筑矢量地图（上东下西 · 左北右南） */}
+    <View style={styles.root} onLayout={handleRootLayout}>
+      {/* 全屏细长比例 2.5D 建筑矢量地图（仅展示局部，通过摇杆/小地图/缩放漫游） */}
       <HutongVectorMap
         selectedSpotId={selectedSpotId}
         onSelectSpot={id => {
           setSelectedSpotId(id);
           setStoryPage(0);
         }}
+        playerX={player.x}
+        playerY={player.y}
+        scale={camera.scale}
+        camX={camera.x}
+        camY={camera.y}
       />
 
-      {/* 顶部 HUD：严格对齐 formal-home-hifi-map.jpg */}
+      {/* 顶部 HUD */}
       <View
         pointerEvents="box-none"
-        style={[styles.topHud, { paddingTop: topPad + 10 }]}>
-        {/* 左上：图鉴（含 5/15 进度条）+ 手记 — 无外框放大版 */}
+        style={[styles.topHud, { paddingTop: topPad + 8 }]}>
+        {/* 左上：无外框放大图标 + 进度条（与图鉴外边距等宽）+ 文字居下 */}
         <View style={styles.leftStack}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="打开胡同图鉴"
+            accessibilityLabel={`打开胡同图鉴，当前进度 ${stampedIds.length}/${TOTAL_DISPLAY_COUNT}`}
             hitSlop={6}
             onPress={() => setPanel('tujian')}
             style={({ pressed }) => [
               styles.hudPlainBtn,
               pressed && styles.hudPlainBtnPressed,
             ]}>
-            <View style={styles.hudCardRow}>
-              <TujianColorIcon size={34} />
-              <Text style={styles.hudCardLabel}>图鉴</Text>
+            <TujianColorIcon size={60} />
+            <View style={styles.progressTrack}>
+              <View
+                style={[
+                  styles.progressFill,
+                  { width: `${Math.round(progressRatio * 100)}%` },
+                ]}
+              />
             </View>
-            <View style={styles.progressRow}>
-              <View style={styles.progressTrack}>
-                <View
-                  style={[
-                    styles.progressFill,
-                    { width: `${Math.round(progressRatio * 100)}%` },
-                  ]}
-                />
-              </View>
-              <Text style={styles.progressText}>
-                {stampedIds.length}/{TOTAL_DISPLAY_COUNT}
-              </Text>
-            </View>
+            <Text style={styles.hudPlainLabel}>图鉴</Text>
           </Pressable>
 
           <Pressable
@@ -130,10 +325,8 @@ export function FormalHomeScreen() {
               styles.hudPlainBtn,
               pressed && styles.hudPlainBtnPressed,
             ]}>
-            <View style={styles.hudCardRow}>
-              <ShoujiColorIcon size={30} />
-              <Text style={styles.hudCardLabel}>手记</Text>
-            </View>
+            <ShoujiColorIcon size={54} />
+            <Text style={styles.hudPlainLabel}>手记</Text>
           </Pressable>
         </View>
 
@@ -142,15 +335,32 @@ export function FormalHomeScreen() {
           <Text style={styles.title}>史家胡同</Text>
         </View>
 
-        {/* 右上：北京记忆朱文印（正式采用资产） */}
-        <View style={styles.rightSeal}>
+        {/* 右上：北京记忆朱文印 + 细长小地图预览框 */}
+        <View style={styles.rightStack}>
           <BeijingJiyiSeal size={48} variant="zhuwen" />
+          <HutongMiniMap
+            camX={camera.x}
+            camY={camera.y}
+            visW={visW}
+            visH={visH}
+            playerX={player.x}
+            playerY={player.y}
+            selectedSpotId={selectedSpotId}
+            onJumpTo={handleMiniMapJump}
+          />
         </View>
+      </View>
+
+      {/* 左下罗盘（置于摇杆正上方，保持上东下西左北右南） */}
+      <View
+        pointerEvents="none"
+        style={[styles.compassAnchor, { bottom: bottomPad + 90 }]}>
+        <HutongCompass size={56} />
       </View>
 
       {/* 点选院落后的三段式悬浮卡片（地点名 / 介绍 / 打卡） */}
       {selectedSpot && panel === null ? (
-        <View style={[styles.popupAnchor, { bottom: bottomPad + 86 }]}>
+        <View style={[styles.popupAnchor, { bottom: bottomPad + 96 }]}>
           <View style={styles.popupCard}>
             <View style={styles.popupHeaderRow}>
               <Text style={styles.popupTitle} numberOfLines={1}>
@@ -191,25 +401,33 @@ export function FormalHomeScreen() {
         </View>
       ) : null}
 
-      {/* 底部 HUD：左下罗盘 + 居中/偏右「进入漫游」立体主按钮 */}
+      {/* 底部 HUD：左摇杆 + 居中「进入漫游」主按钮 + 右侧限位 +/- 缩放 */}
       <View
         pointerEvents="box-none"
         style={[styles.bottomHud, { paddingBottom: bottomPad }]}>
-        <HutongCompass size={68} />
+        <MapJoystick onMove={handleJoystickMove} size={78} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="进入漫游"
           onPress={() => setPanel('roam')}>
           {({ pressed }) => (
-            <EnterRoamButtonGraphic width={198} pressed={pressed} />
+            <EnterRoamButtonGraphic width={178} pressed={pressed} />
           )}
         </Pressable>
-        <View style={styles.bottomSpacer} />
+        <MapZoomControls
+          scale={camera.scale}
+          minZoom={minZoom}
+          maxZoom={MAX_ZOOM}
+          onZoomIn={() => applyZoom(ZOOM_STEP)}
+          onZoomOut={() => applyZoom(-ZOOM_STEP)}
+        />
       </View>
 
       {/* 轻提示 Toast */}
       {toast ? (
-        <View pointerEvents="none" style={[styles.toastWrap, { bottom: bottomPad + 74 }]}>
+        <View
+          pointerEvents="none"
+          style={[styles.toastWrap, { bottom: bottomPad + 116 }]}>
           <Text style={styles.toastText}>{toast}</Text>
         </View>
       ) : null}
@@ -325,7 +543,9 @@ export function FormalHomeScreen() {
                           styles.stampWord,
                           { color: done ? tint : '#B0A696' },
                         ]}>
-                        {done ? spot.stampWord : spot.houseNumber.replace('号', '')}
+                        {done
+                          ? spot.stampWord
+                          : spot.houseNumber.replace('号', '')}
                       </Text>
                     </View>
                     <Text style={styles.stampCellLabel} numberOfLines={1}>
@@ -391,58 +611,43 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   leftStack: {
-    width: 100,
-    gap: 10,
-    alignItems: 'flex-start',
+    width: 72,
+    gap: 12,
+    alignItems: 'center',
   },
   hudPlainBtn: {
-    paddingVertical: 2,
-    paddingHorizontal: 2,
+    width: 60,
+    alignItems: 'center',
     backgroundColor: 'transparent',
   },
   hudPlainBtnPressed: {
     transform: [{ scale: 0.94 }],
     opacity: 0.8,
   },
-  hudCardRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  hudCardLabel: {
-    fontSize: 16,
+  hudPlainLabel: {
+    marginTop: 2,
+    fontSize: 13.5,
     fontWeight: '700',
     color: COLORS.walnut,
+    textAlign: 'center',
     textShadowColor: 'rgba(255, 249, 238, 0.95)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
-  },
-  progressRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginTop: 4,
-    paddingLeft: 1,
   },
   progressTrack: {
     width: 52,
     height: 6,
     borderRadius: 99,
+    marginTop: 2,
     backgroundColor: '#E3D8BF',
+    borderWidth: 0.6,
+    borderColor: '#CBBFA5',
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
     borderRadius: 99,
     backgroundColor: COLORS.gold,
-  },
-  progressText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: COLORS.muted,
-    textShadowColor: 'rgba(255, 249, 238, 0.95)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
   },
   titleWrap: {
     flex: 1,
@@ -455,22 +660,31 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.walnut,
     letterSpacing: 3,
+    textShadowColor: 'rgba(255, 249, 238, 0.92)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
-  rightSeal: {
-    width: 100,
+  rightStack: {
+    width: 72,
     alignItems: 'flex-end',
+    gap: 10,
     paddingTop: 2,
+  },
+  compassAnchor: {
+    position: 'absolute',
+    left: 25,
+    zIndex: 9,
   },
   popupAnchor: {
     position: 'absolute',
-    left: 20,
-    right: 20,
+    left: 24,
+    right: 78,
     zIndex: 12,
   },
   popupCard: {
     backgroundColor: 'rgba(255, 249, 238, 0.98)',
     borderRadius: 18,
-    padding: 14,
+    padding: 13,
     borderWidth: 1,
     borderColor: '#E2D8C2',
     shadowColor: COLORS.walnut,
@@ -483,14 +697,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingBottom: 9,
+    paddingBottom: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: COLORS.line,
   },
   popupTitle: {
     flex: 1,
     fontFamily: SERIF_FONT,
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '700',
     color: COLORS.walnut,
   },
@@ -503,7 +717,7 @@ const styles = StyleSheet.create({
   popupIntroRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 9,
     gap: 8,
   },
   popupIntroTextWrap: {
@@ -516,7 +730,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   popupIntroBody: {
-    fontSize: 13.5,
+    fontSize: 13,
     color: COLORS.walnut,
   },
   popupChevron: {
@@ -527,7 +741,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     backgroundColor: COLORS.vermilion,
     borderRadius: 999,
-    paddingVertical: 10,
+    paddingVertical: 9,
     alignItems: 'center',
     borderBottomWidth: 3,
     borderBottomColor: COLORS.vermilionDeep,
@@ -542,7 +756,7 @@ const styles = StyleSheet.create({
   },
   stampActionText: {
     color: COLORS.cream,
-    fontSize: 14.5,
+    fontSize: 14,
     fontWeight: '700',
     letterSpacing: 2,
   },
@@ -552,12 +766,9 @@ const styles = StyleSheet.create({
     right: 14,
     bottom: 0,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
     zIndex: 10,
-  },
-  bottomSpacer: {
-    width: 68,
   },
   toastWrap: {
     position: 'absolute',

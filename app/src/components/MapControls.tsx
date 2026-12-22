@@ -1,0 +1,377 @@
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  GestureResponderEvent,
+  PanResponder,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import Svg, { Circle, Line, Rect } from 'react-native-svg';
+import { ANCHORED_MAP_SPOTS } from './HutongVectorMap';
+import { MAP_WORLD } from '../data/hutongPreviewData';
+import { COLORS } from '../theme/tokens';
+
+interface JoystickProps {
+  /** 输出归一化速度向量 [-1, 1] */
+  onMove: (vx: number, vy: number) => void;
+  size?: number;
+}
+
+/**
+ * 限位虚拟摇杆（PanResponder，兼容 Android 触控与浏览器鼠标拖拽）
+ */
+export function MapJoystick({ onMove, size = 78 }: JoystickProps) {
+  const knobSize = 34;
+  const maxRadius = (size - knobSize) / 2;
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const onMoveRef = useRef(onMove);
+  onMoveRef.current = onMove;
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderGrant: () => {
+          setOffset({ x: 0, y: 0 });
+        },
+        onPanResponderMove: (_evt, gesture) => {
+          const dist = Math.hypot(gesture.dx, gesture.dy);
+          const clamped = dist > maxRadius ? maxRadius / dist : 1;
+          const x = gesture.dx * clamped;
+          const y = gesture.dy * clamped;
+          setOffset({ x, y });
+          onMoveRef.current(x / maxRadius, y / maxRadius);
+        },
+        onPanResponderRelease: () => {
+          setOffset({ x: 0, y: 0 });
+          onMoveRef.current(0, 0);
+        },
+        onPanResponderTerminate: () => {
+          setOffset({ x: 0, y: 0 });
+          onMoveRef.current(0, 0);
+        },
+      }),
+    [maxRadius],
+  );
+
+  return (
+    <View
+      {...panResponder.panHandlers}
+      accessibilityLabel="地图平移摇杆"
+      style={[
+        styles.joystickBase,
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+        },
+      ]}>
+      {/* 十字方向刻度 */}
+      <View style={styles.crossH} pointerEvents="none" />
+      <View style={styles.crossV} pointerEvents="none" />
+      {/* 摇杆圆钮 */}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.joystickKnob,
+          {
+            width: knobSize,
+            height: knobSize,
+            borderRadius: knobSize / 2,
+            transform: [{ translateX: offset.x }, { translateY: offset.y }],
+          },
+        ]}
+      />
+    </View>
+  );
+}
+
+interface ZoomControlsProps {
+  scale: number;
+  minZoom: number;
+  maxZoom: number;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+}
+
+/**
+ * 带限位态的 + / − 缩放按钮
+ */
+export function MapZoomControls({
+  scale,
+  minZoom,
+  maxZoom,
+  onZoomIn,
+  onZoomOut,
+}: ZoomControlsProps) {
+  const canZoomIn = scale < maxZoom - 0.001;
+  const canZoomOut = scale > minZoom + 0.001;
+
+  return (
+    <View style={styles.zoomWrap}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="放大地图"
+        disabled={!canZoomIn}
+        onPress={onZoomIn}
+        style={({ pressed }) => [
+          styles.zoomBtn,
+          !canZoomIn && styles.zoomBtnDisabled,
+          pressed && canZoomIn && styles.zoomBtnPressed,
+        ]}>
+        <Text style={styles.zoomText}>+</Text>
+      </Pressable>
+      <View style={styles.zoomDivider} />
+      <Text style={styles.zoomRatio}>{scale.toFixed(1)}×</Text>
+      <View style={styles.zoomDivider} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="缩小地图"
+        disabled={!canZoomOut}
+        onPress={onZoomOut}
+        style={({ pressed }) => [
+          styles.zoomBtn,
+          !canZoomOut && styles.zoomBtnDisabled,
+          pressed && canZoomOut && styles.zoomBtnPressed,
+        ]}>
+        <Text style={styles.zoomText}>−</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+interface MiniMapProps {
+  camX: number;
+  camY: number;
+  visW: number;
+  visH: number;
+  playerX: number;
+  playerY: number;
+  selectedSpotId: string | null;
+  /** 点击小地图跳转至指定世界坐标中心 */
+  onJumpTo: (worldX: number, worldY: number) => void;
+}
+
+const MINI_W = 54;
+const MINI_H = 192;
+
+/**
+ * 细长全街小地图 + 当前预览范围框（支持点击/拖动快速跳转）
+ */
+export function HutongMiniMap({
+  camX,
+  camY,
+  visW,
+  visH,
+  playerX,
+  playerY,
+  selectedSpotId,
+  onJumpTo,
+}: MiniMapProps) {
+  const sx = MINI_W / MAP_WORLD.width;
+  const sy = MINI_H / MAP_WORLD.height;
+
+  const boxX = Math.max(0.5, camX * sx);
+  const boxY = Math.max(0.5, camY * sy);
+  const boxW = Math.min(MINI_W - boxX - 0.5, Math.max(6, visW * sx));
+  const boxH = Math.min(MINI_H - boxY - 0.5, Math.max(10, visH * sy));
+
+  const jumpFromEvent = (evt: GestureResponderEvent) => {
+    const native = evt.nativeEvent as GestureResponderEvent['nativeEvent'] & {
+      offsetX?: number;
+      offsetY?: number;
+    };
+    const lx = native.locationX ?? native.offsetX ?? MINI_W / 2;
+    const ly = native.locationY ?? native.offsetY ?? MINI_H / 2;
+    const wx = Math.max(0, Math.min(MAP_WORLD.width, lx / sx));
+    const wy = Math.max(0, Math.min(MAP_WORLD.height, ly / sy));
+    onJumpTo(wx, wy);
+  };
+
+  return (
+    <View style={styles.miniCard}>
+      <Text style={styles.miniEndLabel}>东</Text>
+      <Pressable
+        onPress={jumpFromEvent}
+        accessibilityLabel="全街小地图"
+        style={{ width: MINI_W, height: MINI_H }}>
+        <Svg width={MINI_W} height={MINI_H} viewBox={`0 0 ${MINI_W} ${MINI_H}`}>
+        {/* 小地图背景 */}
+        <Rect width={MINI_W} height={MINI_H} rx={7} fill="#F5EFE0" />
+        {/* 东口 / 西口横街与主巷 */}
+        <Rect x={0} y={(MAP_WORLD.eastY - 12) * sy} width={MINI_W} height={3} fill="#FFFFFF" />
+        <Rect x={0} y={(MAP_WORLD.westY + 4) * sy} width={MINI_W} height={3} fill="#FFFFFF" />
+        <Rect
+          x={(MAP_WORLD.laneX - 24) * sx}
+          y={(MAP_WORLD.eastY - 12) * sy}
+          width={48 * sx}
+          height={(MAP_WORLD.westY - MAP_WORLD.eastY + 20) * sy}
+          fill="#FFFFFF"
+          stroke={COLORS.roadOutline}
+          strokeWidth={0.7}
+        />
+        {/* 丁字路口 */}
+        <Line
+          x1={MAP_WORLD.laneX * sx}
+          y1={1416 * sy}
+          x2={MINI_W}
+          y2={1416 * sy}
+          stroke="#FFFFFF"
+          strokeWidth={2.5}
+        />
+        {/* 史家小学绿块与好园暖沙 */}
+        <Rect x={6} y={162} width={14} height={13} rx={1.5} fill={COLORS.courtGreen} opacity={0.85} />
+        <Rect x={4} y={142} width={9} height={10} rx={1} fill={COLORS.highlightSand} />
+
+        {/* 8 处锚点微圆点 */}
+        {ANCHORED_MAP_SPOTS.map(spot => {
+          if (!spot.mapNode) {
+            return null;
+          }
+          const isSel = spot.id === selectedSpotId;
+          return (
+            <Circle
+              key={spot.id}
+              cx={spot.mapNode.x * sx}
+              cy={spot.mapNode.y * sy}
+              r={isSel ? 3 : 2}
+              fill={isSel ? COLORS.ginkgoGold : COLORS.vermilion}
+              stroke="#FFFFFF"
+              strokeWidth={0.6}
+            />
+          );
+        })}
+
+        {/* 当前位置占位圆点 */}
+        <Circle
+          cx={playerX * sx}
+          cy={playerY * sy}
+          r={2.9}
+          fill="#2E6FA3"
+          stroke="#FFFFFF"
+          strokeWidth={0.9}
+        />
+
+        {/* 当前预览范围框 */}
+        <Rect
+          x={boxX}
+          y={boxY}
+          width={boxW}
+          height={boxH}
+          rx={2.5}
+          fill="rgba(199, 69, 50, 0.14)"
+          stroke={COLORS.vermilion}
+          strokeWidth={1.6}
+        />
+        </Svg>
+      </Pressable>
+      <Text style={styles.miniEndLabel}>西</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  joystickBase: {
+    backgroundColor: 'rgba(255, 249, 238, 0.78)',
+    borderWidth: 1.5,
+    borderColor: '#D6CBB3',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: COLORS.walnut,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  crossH: {
+    position: 'absolute',
+    width: '62%',
+    height: 1,
+    backgroundColor: 'rgba(51, 40, 32, 0.14)',
+  },
+  crossV: {
+    position: 'absolute',
+    height: '62%',
+    width: 1,
+    backgroundColor: 'rgba(51, 40, 32, 0.14)',
+  },
+  joystickKnob: {
+    backgroundColor: COLORS.cream,
+    borderWidth: 2,
+    borderColor: COLORS.vermilion,
+    shadowColor: COLORS.walnut,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  zoomWrap: {
+    backgroundColor: 'rgba(255, 249, 238, 0.94)',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#D6CBB3',
+    alignItems: 'center',
+    overflow: 'hidden',
+    width: 40,
+    shadowColor: COLORS.walnut,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    elevation: 3,
+  },
+  zoomBtn: {
+    width: 40,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomBtnPressed: {
+    backgroundColor: '#F1E8D5',
+  },
+  zoomBtnDisabled: {
+    opacity: 0.36,
+  },
+  zoomText: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.walnut,
+    lineHeight: 22,
+  },
+  zoomRatio: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.muted,
+    paddingVertical: 3,
+  },
+  zoomDivider: {
+    width: '68%',
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: COLORS.line,
+  },
+  miniCard: {
+    backgroundColor: 'rgba(255, 249, 238, 0.94)',
+    borderRadius: 10,
+    paddingHorizontal: 4,
+    paddingVertical: 3,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#D6CBB3',
+    shadowColor: COLORS.walnut,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  miniEndLabel: {
+    fontSize: 9,
+    lineHeight: 12,
+    fontWeight: '700',
+    color: COLORS.muted,
+  },
+});

@@ -1,8 +1,25 @@
 /**
  * 正式首页与次级弹层展示数据（面向最终用户的干净口径）
+ * - 地图锚点仅落位 8 处有 OSM 实测节点的院落（x_from_west_m 相对纵轴比例），保持数据诚实
  * - 争议条目采用证据最充分的主流说法，详情底注保留灰色小字免责声明
  * - 未收集齐的字段直接留空/不渲染，不向用户展示内部核验状态标签
  */
+export const MAP_WORLD = {
+  width: 540,
+  height: 1960,
+  /** 主巷中心 X 坐标 */
+  laneX: 270,
+  /** 主巷宽度 */
+  laneWidth: 34,
+  /** 西口（底部）与东口（顶部）Y 坐标 */
+  westY: 1860,
+  eastY: 100,
+  /** 对应的胡同长度（米，OSM 参考线约 746m） */
+  lengthMeters: 746,
+} as const;
+
+export const DISCLAIMER_TEXT = '历史资料整理自公开档案，仅供参考';
+
 export interface HutongSpot {
   id: string;
   houseNumber: string;
@@ -12,13 +29,17 @@ export interface HutongSpot {
   storyPages: string[];
   stampColor: 'vermilion' | 'indigo' | 'ochre' | 'pine';
   stampWord: string;
-  /** 仅在有真实映射位置时显示于主地图交互热区 */
-  mapNode?: { x: number; y: number };
+  /** 8 处有真实锚点的院落显示于细长地图上（世界坐标） */
+  mapNode?: { x: number; y: number; side: 'north' | 'south' };
   /** 如有明确公开开放提示则显示，缺失则留空不渲染 */
   visitTip?: string;
 }
 
-export const DISCLAIMER_TEXT = '历史资料整理自公开档案，仅供参考';
+/** 按西→东距离（m）映射至细长纵轴世界坐标（下西→上东） */
+export function metersToWorldY(distFromWestM: number): number {
+  const ratio = Math.max(0, Math.min(1, distFromWestM / MAP_WORLD.lengthMeters));
+  return Math.round(MAP_WORLD.westY - ratio * (MAP_WORLD.westY - MAP_WORLD.eastY));
+}
 
 export const HUTONG_SPOTS: HutongSpot[] = [
   {
@@ -33,7 +54,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     ],
     stampColor: 'indigo',
     stampWord: '学堂',
-    mapNode: { x: 112, y: 545 },
+    mapNode: { x: 146, y: metersToWorldY(76.14), side: 'north' },
   },
   {
     id: 'H01-P002',
@@ -47,7 +68,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     ],
     stampColor: 'vermilion',
     stampWord: '广亮',
-    mapNode: { x: 146, y: 424 },
+    mapNode: { x: 184, y: metersToWorldY(121.28), side: 'north' },
   },
   {
     id: 'H01-P003',
@@ -61,12 +82,12 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     ],
     stampColor: 'pine',
     stampWord: '好园',
-    mapNode: { x: 96, y: 368 },
+    mapNode: { x: 118, y: metersToWorldY(150.03), side: 'north' },
   },
   {
     id: 'H01-P004',
     houseNumber: '51号',
-    shortLabel: '51',
+    shortLabel: '51号院',
     name: '史家胡同 51 号院',
     tagline: '《跨过厚厚的大红门》故地',
     storyPages: [
@@ -75,12 +96,12 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     ],
     stampColor: 'vermilion',
     stampWord: '红门',
-    mapNode: { x: 150, y: 368 },
+    mapNode: { x: 196, y: metersToWorldY(171.49), side: 'north' },
   },
   {
     id: 'H01-P006',
     houseNumber: '47号',
-    shortLabel: '47号',
+    shortLabel: '47号院',
     name: '史家胡同 47 号',
     tagline: '荣毅仁故居',
     storyPages: [
@@ -93,7 +114,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
   {
     id: 'H01-P007',
     houseNumber: '45号',
-    shortLabel: '45号',
+    shortLabel: '45号院',
     name: '史家胡同 45 号',
     tagline: '微更新试点 · 复建垂花门',
     storyPages: [
@@ -125,6 +146,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     ],
     stampColor: 'ochre',
     stampWord: '会堂',
+    mapNode: { x: 356, y: metersToWorldY(302.03), side: 'south' },
   },
   {
     id: 'H01-P011',
@@ -139,7 +161,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     ],
     stampColor: 'vermilion',
     stampWord: '京声',
-    mapNode: { x: 248, y: 274 },
+    mapNode: { x: 356, y: metersToWorldY(409.43), side: 'south' },
   },
   {
     id: 'H01-P012',
@@ -152,6 +174,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     ],
     stampColor: 'vermilion',
     stampWord: '文创',
+    mapNode: { x: 422, y: metersToWorldY(421.99), side: 'south' },
   },
   {
     id: 'H01-P013',
@@ -164,11 +187,12 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     ],
     stampColor: 'pine',
     stampWord: '海棠',
+    mapNode: { x: 368, y: metersToWorldY(456.76), side: 'south' },
   },
   {
     id: 'H01-P014',
     houseNumber: '11号',
-    shortLabel: '11号',
+    shortLabel: '11号小楼',
     name: '史家胡同 11 号住宅',
     tagline: '北京市第一批历史建筑',
     storyPages: [

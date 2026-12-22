@@ -30,8 +30,10 @@
 
       .phone-frame {
         width: 390px;
-        height: 820px;
+        height: min(820px, calc(100dvh - 54px));
         border-radius: 38px;
+        user-select: none;
+        -webkit-user-select: none;
         overflow: hidden;
         background: #f7f3e9;
         border: 9px solid #1b2221;
