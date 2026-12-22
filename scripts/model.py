@@ -98,6 +98,7 @@ def components():
     finish(component=True)
     for key,m in [('locust',leaf),('ginkgo',fall),('persimmon',leaf),('crabapple',pine)]:
         start(key)
+        if key!="ginkgo":model["revision"]=2
         b(0,.65,0,.42,1.3,.42,white)
         b(0,2.7,0,.38,2.8,.38,bark)
         for i in range(6):
@@ -111,8 +112,10 @@ def components():
             x,z=r*math.cos(a),r*math.sin(a)
             y=6.7-r*.88+rng.uniform(-.68,.65)
             w=rng.uniform(.85,1.7)
-            b(x,y,z,w,1.3,w,m,.68+(y-3)*.126)
-            if i%2==0:b(x*1.18,y+.31,z*1.18,.76,.8,.82,m,.9+(y-3)*.1)
+            # Keep one green cluster in six outside the fully golden ginkgo crowns.
+            tone=m if i%6==1 else fall
+            b(x,y,z,w,1.3,w,tone,.68+(y-3)*.126)
+            if i%2==0:b(x*1.18,y+.31,z*1.18,.76,.8,.82,tone,.9+(y-3)*.1)
             if key in ['persimmon','crabapple']:
                 b(x,y-.7,z,.21,.23,.22,orange if key=='persimmon' else red,1.22)
         finish(component=True)

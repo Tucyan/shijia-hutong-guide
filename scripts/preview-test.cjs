@@ -15,6 +15,19 @@ try{
  return p.screenshot({path:(process.env.QA_DIR||'qa-renders')+'/'+n+'.jpg',quality:87})
  }
  await shot('haoyuan')
+ // FUNC-VOXEL-01: inspect the expanded scene, including procedural street props.
+ const autumnScene=await p.evaluate(()=>{
+  const {models,components,scene}=DATA
+  const ids=[...Object.keys(models),...scene.instances.flatMap(i=>[i.instanceId,i.assetId])]
+  const cars=ids.filter(id=>/^(?:auto|park-|car|vehicle)(?:\d|-|$)/i.test(id))
+  const crowns=['locust','ginkgo','persimmon','crabapple'].map(name=>{
+   const leaves=components[name][0].filter(b=>[27,28,29].includes(b[6]))
+   return leaves.filter(b=>b[6]===29).length/leaves.length
+  })
+  return {cars,crowns}
+ })
+ assert.deepStrictEqual(autumnScene.cars,[])
+ assert(autumnScene.crowns.every(r=>r>=.8)&&autumnScene.crowns.some(r=>r<1))
  // Compute world edges from the rendered stone blocks, not from POI anchors.
  const survey=await p.evaluate(()=>{
   const {scene,models,places}=DATA

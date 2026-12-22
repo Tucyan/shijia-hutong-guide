@@ -439,7 +439,7 @@ export function autumn(data,plate){
   for(const [x,y,z,w,h,d,m] of boxes.slice()){
    if(![27,28,29].includes(m)||w<.81)continue
    for(let j=0;j<4;j++){
-    const tone=name==='ginkgo'?autumn[j]:foliage[j]
+    const tone=m===29?autumn[j]:foliage[j]
     b(x+rand()*w-w/2,y+.53+rand()*.25,z+rand()*d-d/2,.42,.43,.41,tone)
    }
   }

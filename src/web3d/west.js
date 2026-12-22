@@ -641,52 +641,6 @@ export function west(data,plate,kit,rand){
   const a=j*Math.PI/40
   b(23.75+2.25*Math.cos(a),.031,16.145+t*(7.245+2.25*Math.sin(a)),2.61,.047,2.61,2,.93)
  }
- function car(x,c,covered=false,parkingZ=null,hatch=false){
-  if(parkingZ===null)group('auto'+x,x,1,x<180?3.04:2.32)
-  else worldGroup('park-'+parkingZ,x,parkingZ,90)
-  const axle=x>318?.309:.34
-  for(let t of both)for(let u of both){
-   b(t*1.29,axle,u*.761,.61,.61,.226,tar)
-   b(t*1.29,axle,u*.885,.35,.35,.05,2)
-  }
-  b(0,.69,0,4.16,.65,1.68,c)
-  b(-.12,1.18,0,2.69,.49,1.53,covered?c:glass)
-  b(-.13,1.46,0,2.29,.159,1.42,c)
-  for(const t of both){
-   for(let j=0;j<4;j++)b(-.12+t*(1.51-.093*j),1.04+.115*j,0,.22,.123,1.48,covered?c:glass)
-   b(.87,1.04,t*.88,.21,.14,.18,c)
-   b(-.42,.86,t*.853,.19,.042,.038,wall)
-   b(0,.382,t*.83,3.84,.097,.06,iron)
-   b(t*2.062,.52,0,.113,.119,1.68,iron)
-   b(t*2.091,.703,0,.055,.14,.43,blue)
-   if(hatch){
-    b(.22,1.56,t*.604,2.92,.052,.071,wall)
-    b(1.688,1.226,t*.737,.102,.449,.094,c)
-    b(1.13,1.23,t*.768,.092,.419,.059,iron)
-    b(.69,.86,t*.853,.19,.042,.038,wall)
-   }
-   if(x>180&&x<318)b(t*2.32,.035,0,.065,.019,1.85,chalk)
-  }
-  if(hatch){
-   b(1.48,1.207,0,.461,.419,1.48,glass)
-   b(1.45,1.46,0,.672,.159,1.505,c)
-   b(1.733,1.082,0,.048,.036,.65,tar)
-  }
-  for(let t of both){
-   b(t*1.89,.88,0,.45,.19,1.61,c,1.11)
-   b(0,1.21,t*.78,.101,.53,.07,c)
-   for(let u of both)b(t*2.09,.71,u*.59,.05,.18,.4,covered?c:t>0?red:chalk)
-  }
- }
- for(let [j,x] of [72,79,86,93,106,126,133,201,220,225,230,235,240,256].entries())
-  car(x,x===201?blue:[iron,chalk,red,wall,tar][j%5],x===201||x===230)
- car(307.2,blue,false,null,true)
- car(302.14,paint('8c2926'))
- car(297.04,iron)
- car(321.85,paint('8c2926'),false,null,true)
- car(326.86,iron)
- car(331.92,wall)
- for(let j=0;j<7;j++)car(188.55,[iron,wall,chalk][j%3],false,6+j*5.33)
  group('festoon',222,1,0)
  b(0,5.68,0,.048,.05,11.22,iron)
  for(let z of [-5.35,5.35])b(0,2.84,z,.11,5.68,.11,iron)
