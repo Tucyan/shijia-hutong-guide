@@ -96,7 +96,7 @@ const plots: Record<string, [number, number, number, number, string]> = {
   mansion: [107, 0, 126, 53, '#E2E8DA'],
   garden: [67, -15, 86, 97, '#F8DFCA'],
   redgate: [160, 0, 73, 78, '#EFE5D0'],
-  church: [310, 0, 122, 82, '#F3E5D0'],
+  church: [310, 12, 122, 82, '#F3E5D0'],
   theater: [310, -16, 136, 86, '#DFE9DB'],
   craft: [310, -18, 132, 54, '#F6DFD2'],
   museum: [310, 27, 139, 83, '#F5E6BF'],
@@ -124,7 +124,12 @@ export function Landmark({
       : motif === 'theater'
       ? '人艺大院'
       : shortLabel;
-  const label = name.startsWith(number) ? name : number + ' ' + name;
+  const label =
+    motif === 'church'
+      ? '42 会堂旧址'
+      : name.startsWith(number)
+      ? name
+      : number + ' ' + name;
   return (
     <G
       transform={`translate(${x} ${mapNode.y + dy - h / 2})`}

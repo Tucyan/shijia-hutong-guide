@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import Svg, { Circle, Line, Rect } from 'react-native-svg';
 import { ANCHORED_MAP_SPOTS } from './HutongVectorMap';
-import { MAP_WORLD } from '../data/hutongPreviewData';
+import { MAP_WORLD, SOUTH_JUNCTIONS } from '../data/hutongPreviewData';
 import { COLORS } from '../theme/tokens';
 
 interface JoystickProps {
@@ -210,26 +210,19 @@ export function HutongMiniMap({
         <Rect x={0} y={(MAP_WORLD.eastY - 12) * sy} width={MINI_W} height={3} fill="#FFFFFF" />
         <Rect x={0} y={(MAP_WORLD.westY + 4) * sy} width={MINI_W} height={3} fill="#FFFFFF" />
         <Rect
-          x={(MAP_WORLD.laneX - 24) * sx}
+          x={(MAP_WORLD.laneX - MAP_WORLD.laneWidth / 2) * sx}
           y={(MAP_WORLD.eastY - 12) * sy}
-          width={48 * sx}
+          width={MAP_WORLD.laneWidth * sx}
           height={(MAP_WORLD.westY - MAP_WORLD.eastY + 20) * sy}
           fill="#FFFFFF"
           stroke={COLORS.roadOutline}
           strokeWidth={0.7}
         />
-        {/* 丁字路口 */}
-        <Line
-          x1={MAP_WORLD.laneX * sx}
-          y1={1416 * sy}
-          x2={MINI_W}
-          y2={1416 * sy}
-          stroke="#FFFFFF"
-          strokeWidth={2.5}
-        />
-        {/* 史家小学绿块与好园暖沙 */}
-        <Rect x={5} y={128} width={12} height={11} rx={1.5} fill={COLORS.courtGreen} opacity={0.85} />
-        <Rect x={4} y={112} width={8} height={8} rx={1} fill={COLORS.highlightSand} />
+        {SOUTH_JUNCTIONS.map(({ way, y, width }) => (
+          <Line key={way} x1={MAP_WORLD.laneX * sx} y1={y * sy}
+            x2={MINI_W} y2={y * sy} stroke="#FFFFFF"
+            strokeWidth={Math.max(1, width * sy)} />
+        ))}
 
         {/* 8 处锚点微圆点 */}
         {ANCHORED_MAP_SPOTS.map(spot => {

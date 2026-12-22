@@ -19,7 +19,7 @@ import Svg, {
 import {
   HUTONG_SPOTS,
   MAP_WORLD,
-  metersToWorldY,
+  SOUTH_JUNCTIONS,
 } from '../data/hutongPreviewData';
 import { COLORS } from '../theme/tokens';
 
@@ -46,9 +46,6 @@ interface HutongVectorMapProps {
 
 const LANE_LEFT = MAP_WORLD.laneX - MAP_WORLD.laneWidth / 2;
 const LANE_RIGHT = MAP_WORLD.laneX + MAP_WORLD.laneWidth / 2;
-
-const Y_SCHOOL = metersToWorldY(76.14); // ~1680
-const Y_T_JUNCTION = 1405;
 
 /**
  * 细长比例全街 2.5D 建筑矢量地图（540 × 1960 世界坐标）
@@ -111,43 +108,7 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         strokeWidth={1.2}
       />
 
-      {/* 路北（左侧）支巷分隔 */}
-      {[290, 560, 820, 1080, 1340, 1595, 1790].map(y => (
-        <Rect
-          key={`nl-${y}`}
-          x={0}
-          y={y}
-          width={LANE_LEFT}
-          height={11}
-          fill="#FFFFFF"
-          opacity={0.78}
-        />
-      ))}
-
-      {/* 路南（右侧）丁字路口（国赫宫东侧） */}
-      <Rect
-        x={LANE_RIGHT - 2}
-        y={Y_T_JUNCTION}
-        width={MAP_WORLD.width - LANE_RIGHT + 2}
-        height={24}
-        fill="#FFFFFF"
-        stroke={COLORS.roadOutline}
-        strokeWidth={1.2}
-      />
-      {/* 其他路南次级巷道 */}
-      {[420, 680, 1000, 1245, 1790].map(y => (
-        <Rect
-          key={`sl-${y}`}
-          x={LANE_RIGHT}
-          y={y}
-          width={MAP_WORLD.width - LANE_RIGHT}
-          height={12}
-          fill="#FFFFFF"
-          opacity={0.78}
-        />
-      ))}
-
-      {/* === 史家胡同主巷（纵贯全街 746 米） === */}
+      {/* === 史家胡同主巷（沿街示意） === */}
       <Rect
         x={LANE_LEFT}
         y={MAP_WORLD.eastY - 12}
@@ -172,13 +133,34 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         height={10}
         fill="#FFFDF4"
       />
-      <Rect
-        x={LANE_RIGHT - 2}
-        y={Y_T_JUNCTION + 1.2}
-        width={6}
-        height={21.6}
-        fill="#FFFDF4"
-      />
+      {/* Only show selected connected branches. The main street is straightened. */}
+      {SOUTH_JUNCTIONS.map(({ way, y, width, label }) => (
+        <G key={way} transform={`translate(${LANE_RIGHT - 1} ${y})`}>
+          <Rect
+            x={0}
+            y={-width / 2}
+            width={MAP_WORLD.width - LANE_RIGHT + 1}
+            height={width}
+            fill="#FFFDF4"
+          />
+          <Path
+            d={`M1 ${-width / 2}h245 M1 ${width / 2}h245`}
+            stroke="#C3C4B9"
+            strokeWidth={1}
+          />
+          {label ? (
+            <SvgText
+              x={30}
+              y={4}
+              fontFamily={SANS_FONT}
+              fontSize={12}
+              fill={COLORS.muted}
+            >
+              {label}
+            </SvgText>
+          ) : null}
+        </G>
+      ))}
 
       {/* 路中竖排地名（沿全街分散出现两次，避免滑到东段丢失方向感） */}
       {[640, 1495].map(baseY => (
@@ -351,9 +333,9 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         <Rect x={338} y={168} width={110} height={48} fill="#EBE4D5" />
         <Rect
           x={312}
-          y={266}
+          y={322}
           width={132}
-          height={116}
+          height={60}
           rx={4}
           fill="#F9F6EE"
           stroke="#CDC5B3"
@@ -361,9 +343,9 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         />
         <Rect
           x={312}
-          y={456}
+          y={435}
           width={164}
-          height={92}
+          height={78}
           rx={4}
           fill="#F4EFE4"
           stroke="#D4CAB6"
@@ -442,38 +424,15 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         />
       </G>
 
-      {/* === 路南西段参照：国赫宫（U 形建筑） === */}
-      <G>
-        <Path
-          d={`M316 ${Y_SCHOOL - 58} H462 V${Y_SCHOOL + 58} H316 V${
-            Y_SCHOOL + 26
-          } H348 V${Y_SCHOOL + 34} H432 V${Y_SCHOOL - 34} H348 V${
-            Y_SCHOOL - 26
-          } H316 Z`}
-          fill="#E6DFCF"
-        />
-        <Path
-          d={`M312 ${Y_SCHOOL - 62} H458 V${Y_SCHOOL + 54} H312 V${
-            Y_SCHOOL + 22
-          } H344 V${Y_SCHOOL + 30} H428 V${Y_SCHOOL - 38} H344 V${
-            Y_SCHOOL - 30
-          } H312 Z`}
-          fill="#F9F6EE"
-          stroke="#989D98"
-          strokeWidth={1.1}
-        />
-        <SvgText
-          x={386}
-          y={Y_SCHOOL}
-          textAnchor="middle"
-          fill={COLORS.walnut}
-          fontFamily={SANS_FONT}
-          fontSize={14}
-          fontWeight="700"
-        >
-          国赫宫
-        </SvgText>
-      </G>
+      <Rect
+        x={312}
+        y={1618}
+        width={146}
+        height={116}
+        rx={4}
+        fill="#F9F6EE"
+        stroke="#CDC5B3"
+      />
 
       {/* Unnamed foliage is decorative, not an inventory of street trees. */}
       {[
@@ -481,7 +440,7 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         [310, 273, 12],
         [228, 412, 15],
         [203, 428, 11],
-        [315, 530, 19],
+        [315, 505, 17],
         [106, 612, 20],
         [224, 716, 16],
         [203, 729, 10],
@@ -508,7 +467,7 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         <Tree key={y} x={x} y={y} size={size} amber={i % 3 === 1} />
       ))}
       {[
-        197, 410, 527, 719, 845, 956, 985, 1110, 1227, 1390, 1502, 1615, 1761,
+        197, 410, 502, 719, 845, 956, 985, 1088, 1227, 1390, 1502, 1615, 1761,
       ].map((y, i) => (
         <G
           key={y}

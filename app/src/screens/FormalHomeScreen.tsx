@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutChangeEvent,
+  Linking,
   Platform,
   Pressable,
   StyleSheet,
@@ -609,6 +610,13 @@ export function FormalHomeScreen({
         </Pressable>
       </View>
 
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => Linking.openURL('https://www.openstreetmap.org/copyright')}
+        style={[styles.credit, { bottom: bottomPad - 21 }]}>
+        <Text style={styles.creditText}>示意图 · 非等比例　© OpenStreetMap contributors</Text>
+      </Pressable>
+
       {/* 点选院落后的三段式悬浮卡片（就近弹出、自动避让 HUD 与院落本体） */}
       {selectedSpot && popupPos ? (
         <View
@@ -708,6 +716,15 @@ const styles = StyleSheet.create({
     gap: 12,
     zIndex: 10,
   },
+  credit: {
+    position: 'absolute',
+    alignSelf: 'center',
+    backgroundColor: COLORS.cream,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  creditText: { fontSize: 10, color: COLORS.muted },
   roamCtaAnchor: {
     position: 'absolute',
     left: 0,

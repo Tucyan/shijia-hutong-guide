@@ -9,7 +9,7 @@ export type { HutongSpot };
 
 /**
  * 正式五页面原型展示数据（面向最终用户的干净口径）
- * - 地图锚点仅落位 8 处有 OSM 实测节点的院落（x_from_west_m 相对纵轴比例），其余 7 处绝不伪造坐标
+ * - 地图锚点仅落位 8 处有 OSM 节点或地块参考点的院落（x_from_west_m 相对纵轴比例），其余 7 处绝不伪造坐标
  * - 争议条目采用证据最充分的主流说法，详情底注保留灰色小字免责声明
  * - 未收集齐的字段留空/不渲染，不向用户展示内部核验状态标签
  * - 录音文件当前尚未录制，所有条目 hasAudio = false，仅展示可读文字讲解稿
@@ -39,10 +39,19 @@ export function metersToWorldY(distFromWestM: number): number {
   return Math.round(MAP_WORLD.westY - ratio * (MAP_WORLD.westY - MAP_WORLD.eastY));
 }
 
+// OSM 2026-12-22: selected south-side junctions, easting from the west end.
+// Position is schematic. Width represents road class, not measured clearance.
+export const SOUTH_JUNCTIONS = [
+  { way: 59174597, east: 185.87, width: 22, label: '' },
+  { way: 1068735553, east: 317.76, width: 9, label: '' },
+  { way: 59174452, east: 561.03, width: 22, label: '西罗圈胡同' },
+  { way: 59174438, east: 662.23, width: 22, label: '东罗圈胡同' },
+].map(j => ({ ...j, y: metersToWorldY(j.east) }));
+
 export const HUTONG_OVERVIEW = {
   name: '史家胡同',
   district: '北京市东城区 · 朝阳门街道',
-  span: '西起东四南大街，东至朝阳门南小街，全长约 726 米（OSM 中心线 745.5 米）',
+  span: '西起东四南大街，东至朝阳门南小街，全长约 726 米',
   origin: '史家胡同保留规整的东西向肌理与大量四合院门楼，串联教育史迹、近现代宅院、24 号声音博物馆与 20 号人艺发祥地。',
   transit: [
     '地铁 5 号线灯市口站 A 口（直线约 93 米）',
