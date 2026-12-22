@@ -25,7 +25,7 @@ import {
   EXPORT_FOOTER_TEXT,
   STICKER_OPTIONS,
 } from '../data/hutongPreviewData';
-import { copyText, exportCard } from '../native/media';
+import { copyText, exportCard, sharePhoto } from '../native/media';
 import type { HutongSpot, JournalEntry, StickerId } from '../types/models';
 import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
 import {
@@ -79,10 +79,13 @@ export function JournalExportScreen({
   );
   const [photoBroken, setPhotoBroken] = useState(false);
   const [busyAction, setBusyAction] = useState<
-    'copy' | 'save' | 'share' | null
+    'copy' | 'save' | 'share' | 'photo' | null
   >(null);
 
   const photoUri = getEntryPrimaryPhotoUri(entry);
+  const [photoOptions, setPhotoOptions] = useState(false);
+
+  useEffect(() => setPhotoOptions(false), [entry.id, photoUri]);
 
   useEffect(() => {
     setTemplateId(normalizeTemplateId(entry.templateId));
@@ -181,6 +184,22 @@ export function JournalExportScreen({
             ? '保存图片失败，请检查存储权限后重试'
             : '分享图片失败，请稍后重试'),
       );
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleSharePhoto = async (watermarked: boolean) => {
+    if (busyAction || !photoUri || photoBroken) {
+      return;
+    }
+    setBusyAction('photo');
+    try {
+      await sharePhoto(photoUri, watermarked);
+      setPhotoOptions(false);
+      onNotify('已打开照片分享面板');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : '分享照片失败，请重试');
     } finally {
       setBusyAction(null);
     }
@@ -501,6 +520,50 @@ export function JournalExportScreen({
           </View>
         </View>
 
+        {showRealPhoto && (
+          <View style={styles.copyCard}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="只分享照片"
+              accessibilityState={{ expanded: photoOptions }}
+              disabled={busyAction !== null}
+              onPress={() => setPhotoOptions(value => !value)}
+              style={styles.trayHead}>
+              <Text style={styles.trayLabel}>只分享照片</Text>
+              <Text style={styles.trayCount}>{photoOptions ? '收起' : '选择方式 ›'}</Text>
+            </Pressable>
+            {photoOptions && (
+              <>
+                <Text style={styles.copyBody}>
+                  原图可能含拍摄位置。水印版会在右下角加上「史家胡同」，保留原件。
+                </Text>
+                {busyAction === 'photo' ? (
+                  <ActivityIndicator color={COLORS.brick} />
+                ) : (
+                  <View style={styles.photoActions}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="分享原图"
+                      disabled={busyAction !== null}
+                      style={styles.secondaryBtn}
+                      onPress={() => handleSharePhoto(false)}>
+                      <Text style={styles.secondaryBtnText}>分享原图</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="加水印分享"
+                      disabled={busyAction !== null}
+                      style={styles.saveBtn}
+                      onPress={() => handleSharePhoto(true)}>
+                      <Text style={styles.saveBtnText}>加水印分享</Text>
+                    </Pressable>
+                  </View>
+                )}
+              </>
+            )}
+          </View>
+        )}
+
         {/* 贴纸开关条 */}
         <View style={styles.stickerTray}>
           <View style={styles.trayHead}>
@@ -585,7 +648,7 @@ export function JournalExportScreen({
           {busyAction === 'share' ? (
             <ActivityIndicator size="small" color={COLORS.cream} />
           ) : (
-            <Text style={styles.primaryBtnText}>分享</Text>
+            <Text style={styles.primaryBtnText}>分享卡片</Text>
           )}
         </Pressable>
       </View>
@@ -1062,6 +1125,10 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: COLORS.muted,
     fontWeight: '600',
+  },
+  photoActions: {
+    flexDirection: 'row',
+    gap: 8,
   },
   copyCard: {
     backgroundColor: COLORS.cream,

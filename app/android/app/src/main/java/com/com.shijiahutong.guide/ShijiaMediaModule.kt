@@ -12,6 +12,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -454,6 +457,69 @@ class ShijiaMediaModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  @ReactMethod
+  fun sharePhoto(uri: String, watermarked: Boolean, promise: Promise) {
+    ioExecutor.execute {
+      try {
+        val source = Uri.parse(uri)
+        require(source.scheme == "file") { "仅支持分享本地照片" }
+        val file = File(requireNotNull(source.path)).canonicalFile
+        require(file.parentFile == sandboxDir().canonicalFile && file.isFile) { "手记照片不可用" }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        val mime = bounds.outMimeType
+        require(mime != null && mime.startsWith("image/") && bounds.outWidth > 0 && bounds.outHeight > 0) {
+          "无法识别手记照片"
+        }
+        if (watermarked) {
+          val bitmap = watermarkPhoto(file, bounds)
+          handleShareBitmap(bitmap, "shijia-photo-${UUID.randomUUID()}.png", promise)
+        } else {
+          shareImageFile(file, mime, bounds.outWidth, bounds.outHeight, promise)
+        }
+      } catch (e: Exception) {
+        promise.reject("PHOTO_SHARE_ERROR", e.message, e)
+      }
+    }
+  }
+
+  private fun watermarkPhoto(file: File, bounds: BitmapFactory.Options): Bitmap {
+    val orientation = runCatching {
+      ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)
+    }.getOrDefault(1)
+    val transform = Matrix().apply {
+      when (orientation) {
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> setScale(-1f, 1f)
+        ExifInterface.ORIENTATION_ROTATE_180 -> setRotate(180f)
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> setScale(1f, -1f)
+        ExifInterface.ORIENTATION_TRANSPOSE -> { setRotate(90f); postScale(-1f, 1f) }
+        ExifInterface.ORIENTATION_ROTATE_90 -> setRotate(90f)
+        ExifInterface.ORIENTATION_TRANSVERSE -> { setRotate(-90f); postScale(-1f, 1f) }
+        ExifInterface.ORIENTATION_ROTATE_270 -> setRotate(-90f)
+      }
+    }
+    val options = BitmapFactory.Options().apply {
+      inMutable = true
+      inSampleSize = 1
+      while (maxOf(bounds.outWidth, bounds.outHeight) / inSampleSize > 2048) {
+        inSampleSize *= 2
+      }
+    }
+    val source = BitmapFactory.decodeFile(file.path, options) ?: error("无法读取手记照片")
+    val photo = Bitmap.createBitmap(source, 0, 0, source.width, source.height, transform, true)
+    if (photo !== source) source.recycle()
+    val size = min(photo.width, photo.height) * 0.046f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      textSize = size
+      textAlign = Paint.Align.RIGHT
+      isFakeBoldText = true
+      color = Color.WHITE
+      setShadowLayer(size * 0.1f, 0f, size * 0.04f, Color.BLACK)
+    }
+    Canvas(photo).drawText("史家胡同", photo.width - size, photo.height - size, paint)
+    return photo
+  }
+
   private fun handleShareBitmap(bitmap: Bitmap, pngName: String, promise: Promise) {
     ioExecutor.execute {
       try {
@@ -466,33 +532,38 @@ class ShijiaMediaModule(reactContext: ReactApplicationContext) :
           }
         }
         bitmap.recycle()
-        val shareUri = FileProvider.getUriForFile(reactApplicationContext, authority(), exportFile)
-        UiThreadUtil.runOnUiThread {
-          try {
-            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-              type = "image/png"
-              putExtra(Intent.EXTRA_STREAM, shareUri)
-              addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            val chooser = Intent.createChooser(sendIntent, "分享史家胡同纪念卡").apply {
-              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            val launchCtx = reactApplicationContext.currentActivity ?: reactApplicationContext
-            launchCtx.startActivity(chooser)
-            val res = Arguments.createMap().apply {
-              putString("uri", Uri.fromFile(exportFile).toString())
-              putString("filePath", exportFile.absolutePath)
-              putString("action", "share")
-              putInt("width", width)
-              putInt("height", height)
-            }
-            promise.resolve(res)
-          } catch (e: Exception) {
-            promise.reject("EXPORT_SHARE_ERROR", e.message, e)
-          }
-        }
+        shareImageFile(exportFile, "image/png", width, height, promise)
       } catch (e: Exception) {
         bitmap.recycle()
+        promise.reject("EXPORT_SHARE_ERROR", e.message, e)
+      }
+    }
+  }
+
+  private fun shareImageFile(exportFile: File, mime: String, width: Int, height: Int, promise: Promise) {
+    val shareUri = FileProvider.getUriForFile(reactApplicationContext, authority(), exportFile)
+    UiThreadUtil.runOnUiThread {
+      try {
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+          type = mime
+          clipData = ClipData.newRawUri("照片", shareUri)
+          putExtra(Intent.EXTRA_STREAM, shareUri)
+          addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(sendIntent, "分享图片").apply {
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val launchCtx = reactApplicationContext.currentActivity ?: reactApplicationContext
+        launchCtx.startActivity(chooser)
+        val res = Arguments.createMap().apply {
+          putString("uri", Uri.fromFile(exportFile).toString())
+          putString("filePath", exportFile.absolutePath)
+          putString("action", "share")
+          putInt("width", width)
+          putInt("height", height)
+        }
+        promise.resolve(res)
+      } catch (e: Exception) {
         promise.reject("EXPORT_SHARE_ERROR", e.message, e)
       }
     }

@@ -5,8 +5,10 @@ import ReactTestRenderer, { act } from 'react-test-renderer';
 const mockPickPhoto = jest.fn();
 const mockCopyText = jest.fn();
 const mockExportCard = jest.fn();
+const mockSharePhoto = jest.fn();
 
 jest.mock('../src/native/media', () => ({
+  sharePhoto: (...args: unknown[]) => mockSharePhoto(...args),
   pickPhoto: (...args: unknown[]) => mockPickPhoto(...args),
   copyText: (...args: unknown[]) => mockCopyText(...args),
   exportCard: (...args: unknown[]) => mockExportCard(...args),
@@ -116,6 +118,7 @@ beforeEach(() => {
   mockPickPhoto.mockReset();
   mockCopyText.mockReset();
   mockExportCard.mockReset();
+  mockSharePhoto.mockReset();
 });
 
 describe('journalHelpers', () => {
@@ -515,6 +518,45 @@ describe('JournalExportScreen', () => {
         stickers: ['ginkgo', 'seal', 'persimmon'],
       }),
     );
+  });
+
+  test('EXT-05 单张配图按需分享原图或水印，失败可重试，坏图隐藏入口', async () => {
+    const photoUri = 'file:///app/user-photos/door.jpg';
+    const onNotify = jest.fn();
+    let renderer!: ReactTestRenderer.ReactTestRenderer;
+    act(() => {
+      renderer = ReactTestRenderer.create(
+        <JournalExportScreen
+          entry={createSampleEntry({ photoUri })}
+          onBack={jest.fn()}
+          onUpdateEntry={jest.fn()}
+          onNotify={onNotify}
+        />,
+      );
+    });
+    const press = async (label: string) => {
+      await act(async () => {
+        await findPressableByLabel(renderer, label).props.onPress();
+      });
+    };
+    expect(collectText(renderer)).not.toContain('分享原图');
+    await press('只分享照片');
+    expect(mockSharePhoto).not.toHaveBeenCalled();
+    await press('分享原图');
+    expect(mockSharePhoto).toHaveBeenCalledWith(photoUri, false);
+    expect(collectText(renderer)).not.toContain('分享原图');
+    await press('只分享照片');
+    mockSharePhoto.mockRejectedValueOnce(new Error('照片不可用'));
+    await press('加水印分享');
+    expect(onNotify).toHaveBeenCalledWith('照片不可用');
+    await press('加水印分享');
+    expect(mockSharePhoto).toHaveBeenLastCalledWith(photoUri, true);
+    expect(mockExportCard).not.toHaveBeenCalled();
+    act(() => {
+      renderer.root.findAllByType(Image)
+        .find(img => img.props.source?.uri === photoUri)!.props.onError();
+    });
+    expect(collectText(renderer)).not.toContain('只分享照片');
   });
 
   test('复制文案、保存相册与分享均通过 ../native/media 执行并处理失败', async () => {

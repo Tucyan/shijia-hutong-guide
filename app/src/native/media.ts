@@ -23,6 +23,7 @@ export interface ExportCardResult {
 }
 
 interface NativeShijiaMedia {
+  sharePhoto(uri: string, watermarked: boolean): Promise<void>;
   capturePhoto(): Promise<LocalMediaAsset | null>;
   pickFromAlbum(): Promise<LocalMediaAsset | null>;
   saveToSandbox(sourceUri: string, prefix: string | null): Promise<LocalMediaAsset>;
@@ -40,6 +41,13 @@ interface NativeShijiaMedia {
 }
 
 const nativeMedia = NativeModules.ShijiaMedia as NativeShijiaMedia | undefined;
+
+export async function sharePhoto(uri: string, watermarked: boolean): Promise<void> {
+  if (!isMediaNativeAvailable() || !nativeMedia?.sharePhoto) {
+    throw new Error('请在最新版 Android 应用中分享照片');
+  }
+  await nativeMedia.sharePhoto(uri, watermarked);
+}
 
 export function isMediaNativeAvailable(): boolean {
   return Platform.OS === 'android' && Boolean(nativeMedia);

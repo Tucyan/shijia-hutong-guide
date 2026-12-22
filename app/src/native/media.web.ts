@@ -285,6 +285,10 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
+export async function sharePhoto(_uri: string, _watermarked: boolean): Promise<void> {
+  throw new Error('请在 Android 应用中分享照片');
+}
+
 export async function exportCard(
   view: View | null,
   action: 'share' | 'save',
