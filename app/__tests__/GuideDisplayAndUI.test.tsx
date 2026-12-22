@@ -40,7 +40,7 @@ import {
 import { SpotEmblemIcon } from '../src/components/icons/HutongIcons';
 import { SpotPhotoPlaceholder } from '../src/components/SpotPhotoPlaceholder';
 import { SpotStoryModal } from '../src/components/SpotStoryModal';
-import { SpotSearchModal } from '../src/components/HomeUtilityModals';
+import { SpotSearchModal, CheckinPrivacyModal } from '../src/components/HomeUtilityModals';
 import { AtlasScreen } from '../src/screens/AtlasScreen';
 import { FormalHomeScreen } from '../src/screens/FormalHomeScreen';
 import { RoamScreen } from '../src/screens/RoamScreen';
@@ -232,7 +232,7 @@ describe('10 distinct emblems & solid-color photo placeholders', () => {
 });
 
 describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeScreen', () => {
-  test('AtlasScreen filters strictly to 10 spots and exports non-collapsable poster', async () => {
+  test('AtlasScreen shows locations only (no achievement badges), expands scrollable story inline without check-in, and exports non-collapsable poster', async () => {
     const onNotify = jest.fn();
     const onRequestCheckin = jest.fn();
     let renderer!: ReactTestRenderer.ReactTestRenderer;
@@ -253,11 +253,68 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
       );
     });
     const text = collectText(renderer);
-    expect(text).toContain('全部 10');
-    expect(text).toContain('已点亮 5 / 10');
+    expect(text).toContain(`全部 ${DISPLAY_SPOTS.length}`);
+    expect(text).toContain(`已点亮 5 / ${DISPLAY_SPOTS.length}`);
     expect(text).toContain('收藏 1');
+    // 纯地点图鉴：不显示路线成就章或其它收藏品
+    expect(text).not.toContain('宅院章');
+    expect(text).not.toContain('京声章');
     expect(text).not.toContain('32号');
     expect(text).not.toContain('42号');
+
+    // 点开未点亮地点（55号院 H01-P002），无需打卡即可原地展开完整可滚动故事并收起
+    const unlitSpot = DISPLAY_SPOTS.find(s => s.id === 'H01-P002')!;
+    const unlitBtn = renderer.root.findByProps({
+      accessibilityLabel: `${unlitSpot.houseNumber} ${unlitSpot.name} 未点亮`,
+    });
+    act(() => {
+      unlitBtn.props.onPress();
+    });
+    const modalPlaceholderHost = renderer.root.findByProps({
+      testID: 'atlas-modal-placeholder',
+    });
+    const modalSolidRect = modalPlaceholderHost.findByProps({
+      accessibilityLabel: `${unlitSpot.houseNumber} · ${unlitSpot.name}纯色占位图`,
+    });
+    expect(modalSolidRect.findAllByType(Text)).toHaveLength(0);
+    expect(
+      renderer.root.findAllByProps({ testID: 'atlas-inline-story-scroll' }),
+    ).toHaveLength(0);
+
+    const expandBtn = renderer.root.findByProps({
+      testID: 'atlas-toggle-story-btn',
+    });
+    expect(expandBtn.props.accessibilityLabel).toBe('展开故事');
+    act(() => {
+      expandBtn.props.onPress();
+    });
+    const storyScroll = renderer.root.findByProps({
+      testID: 'atlas-inline-story-scroll',
+    });
+    expect(storyScroll).toBeDefined();
+    const expandedText = collectText(renderer);
+    for (const para of unlitSpot.storyPages) {
+      expect(expandedText).toContain(para);
+    }
+    expect(
+      renderer.root.findByProps({ testID: 'atlas-toggle-story-btn' }).props
+        .accessibilityLabel,
+    ).toBe('收起故事');
+
+    // 收起故事
+    act(() => {
+      renderer.root
+        .findByProps({ testID: 'atlas-toggle-story-btn' })
+        .props.onPress();
+    });
+    expect(
+      renderer.root.findAllByProps({ testID: 'atlas-inline-story-scroll' }),
+    ).toHaveLength(0);
+    act(() => {
+      renderer.root
+        .findByProps({ accessibilityLabel: '关闭地点卡' })
+        .props.onPress();
+    });
 
     // 打开海报并检查 collapsable={false} + exportCard 调用
     const shareOpen = findPressableByText(renderer, '分享图鉴');
@@ -291,6 +348,31 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     });
     expect(onRequestCheckin).toHaveBeenCalledTimes(1);
     expect(isDisplaySpot(onRequestCheckin.mock.calls[0][0].id)).toBe(true);
+    act(() => {
+      renderer.unmount();
+    });
+  });
+
+  test('CheckinPrivacyModal uses real capture/album/skip copy without mock wording', () => {
+    const spot = DISPLAY_SPOTS[0];
+    let renderer!: ReactTestRenderer.ReactTestRenderer;
+    act(() => {
+      renderer = ReactTestRenderer.create(
+        <CheckinPrivacyModal
+          visible
+          spot={spot}
+          isStamped={false}
+          onClose={jest.fn()}
+          onConfirmStamp={jest.fn()}
+        />,
+      );
+    });
+    const text = collectText(renderer);
+    expect(text).toContain('拍照并落章');
+    expect(text).toContain('从相册选图');
+    expect(text).toContain('无图先打卡');
+    expect(text).not.toContain('模拟拍照');
+    expect(text).not.toContain('原型预览模式');
   });
 
   test('SpotStoryModal omits audio buttons and shows visitTip & privacy notice', () => {
@@ -316,6 +398,9 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     expect(text).not.toContain('语音稿');
     expect(text).not.toContain('听讲解');
     expect(text).not.toContain('录音播报');
+    act(() => {
+      renderer.unmount();
+    });
   });
 
   test('SpotSearchModal searches only 10 verified spots', () => {
@@ -371,6 +456,9 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     expect(text).not.toContain('录音播报');
     expect(text).not.toContain('播放录音');
     expect(text).toContain('示意沙盘');
+    expect(text).toContain('路线探索进度');
+    expect(text).toContain('名人宅院线');
+    expect(text).toContain('声音更新线');
 
     // 打开 3D 沙盘入口
     const open3D = renderer.root.findByProps({
@@ -396,6 +484,9 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
       open3D.props.onPress();
     });
     expect(collectText(renderer)).toContain('离线 3D 沙盘暂不可用');
+    act(() => {
+      renderer.unmount();
+    });
     errorSpy.mockRestore();
   });
 
