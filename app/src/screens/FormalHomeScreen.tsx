@@ -91,18 +91,19 @@ export function FormalHomeScreen() {
       <View
         pointerEvents="box-none"
         style={[styles.topHud, { paddingTop: topPad + 10 }]}>
-        {/* 左上：图鉴（含 5/15 进度条）+ 手记 */}
+        {/* 左上：图鉴（含 5/15 进度条）+ 手记 — 无外框放大版 */}
         <View style={styles.leftStack}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="打开胡同图鉴"
+            hitSlop={6}
             onPress={() => setPanel('tujian')}
             style={({ pressed }) => [
-              styles.hudCard,
-              pressed && styles.hudCardPressed,
+              styles.hudPlainBtn,
+              pressed && styles.hudPlainBtnPressed,
             ]}>
             <View style={styles.hudCardRow}>
-              <TujianColorIcon size={20} />
+              <TujianColorIcon size={34} />
               <Text style={styles.hudCardLabel}>图鉴</Text>
             </View>
             <View style={styles.progressRow}>
@@ -123,14 +124,14 @@ export function FormalHomeScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="打开漫游手记"
+            hitSlop={6}
             onPress={() => setPanel('shouji')}
             style={({ pressed }) => [
-              styles.hudCard,
-              styles.hudCardCompact,
-              pressed && styles.hudCardPressed,
+              styles.hudPlainBtn,
+              pressed && styles.hudPlainBtnPressed,
             ]}>
             <View style={styles.hudCardRow}>
-              <ShoujiColorIcon size={18} />
+              <ShoujiColorIcon size={30} />
               <Text style={styles.hudCardLabel}>手记</Text>
             </View>
           </Pressable>
@@ -390,54 +391,44 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   leftStack: {
-    width: 98,
-    gap: 8,
+    width: 100,
+    gap: 10,
     alignItems: 'flex-start',
   },
-  hudCard: {
-    backgroundColor: 'rgba(255, 249, 238, 0.96)',
-    borderRadius: 13,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    borderBottomWidth: 3,
-    borderBottomColor: '#D6CBB3',
-    shadowColor: COLORS.walnut,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3,
+  hudPlainBtn: {
+    paddingVertical: 2,
+    paddingHorizontal: 2,
+    backgroundColor: 'transparent',
   },
-  hudCardCompact: {
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-  },
-  hudCardPressed: {
-    transform: [{ translateY: 1.5 }],
-    borderBottomWidth: 1.5,
+  hudPlainBtnPressed: {
+    transform: [{ scale: 0.94 }],
+    opacity: 0.8,
   },
   hudCardRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
   },
   hudCardLabel: {
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: '700',
     color: COLORS.walnut,
+    textShadowColor: 'rgba(255, 249, 238, 0.95)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   progressRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     marginTop: 4,
+    paddingLeft: 1,
   },
   progressTrack: {
-    width: 40,
-    height: 5,
+    width: 52,
+    height: 6,
     borderRadius: 99,
-    backgroundColor: '#E7DEC8',
+    backgroundColor: '#E3D8BF',
     overflow: 'hidden',
   },
   progressFill: {
@@ -446,9 +437,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.gold,
   },
   progressText: {
-    fontSize: 10.5,
+    fontSize: 11.5,
     fontWeight: '700',
     color: COLORS.muted,
+    textShadowColor: 'rgba(255, 249, 238, 0.95)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   titleWrap: {
     flex: 1,
@@ -463,7 +457,7 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
   },
   rightSeal: {
-    width: 98,
+    width: 100,
     alignItems: 'flex-end',
     paddingTop: 2,
   },
