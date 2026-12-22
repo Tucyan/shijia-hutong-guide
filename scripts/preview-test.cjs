@@ -60,6 +60,20 @@ try{
  })
  assert(west.hotel<west.garage&&west.garage<west.gate&&west.gate>178&&west.gate<186)
  assert(west.height>25&&west.height<26)
+ // Timber jamb should meet the first brick course and sit just proud of it.
+ const seam=await p.evaluate(()=>{
+  const {scene,models,places}=DATA
+  const cafe=scene.instances.find(i=>i.instanceId==='cafe928')
+  const wall=scene.instances.find(i=>i.instanceId==='yard-47')
+  const [x,,z]=scene.frontages['yard-47'],r=wall.yawDeg*Math.PI/180
+  const dx=cafe.position[0]-x,dz=cafe.position[2]-z
+  const jamb=models.cafe928[0].find(v=>v[3]===.28&&v[4]===2.42)
+  const band=models[places['yard-47'][0]][0].find(v=>v[4]===.118&&v[3]>10)
+  return {angle:cafe.yawDeg-wall.yawDeg,
+   gap:band[0]-band[3]/2-(dx*Math.cos(r)-dz*Math.sin(r)+jamb[0]+jamb[3]/2),
+   face:dx*Math.sin(r)+dz*Math.cos(r)+jamb[2]+jamb[5]/2}
+ })
+ assert(seam.angle===0&&Math.abs(seam.gap)<.001&&seam.face>.06&&seam.face<.1)
  await p.selectOption('#jump','yard-51')
  await shot('gate-51')
  const before51=await p.evaluate(()=>out.length)

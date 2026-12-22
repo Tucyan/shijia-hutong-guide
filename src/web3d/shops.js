@@ -1,6 +1,6 @@
 // FUNC-VOXEL-01. Shop order follows the supplied street views, not a
 // business directory. In particular the shuttered bay has no invented sign.
-export function shopRow({b,run,sign,cage,paint}){
+export function shopRow({b,run,sign,cage,paint,alignCafe}){
  const [ink,steel,ivory,ash,ochre,cedar,oak,red,wine,green,mint,gold,blue]=
   '242128 989797 f4e9cd a19ea3 c88050 a85b35 724331 b33331 782529 225347 488779 edbd63 83bccb'.split(' ').map(paint)
  const sides=[-1,1]
@@ -26,7 +26,7 @@ export function shopRow({b,run,sign,cage,paint}){
   const dy=.034*Math.abs(j%6-3)
   for(const t of sides)b(x,2.49+t*(.024+dy),.56,d,.038,.03,gold)
  })
- for(const [x,name] of [[-5.03,'驴肉火烧'],[-2.48,'烟酒茶行']]){
+ for(const [x,name] of [[-5.03,'驴肉火烧'],[-2.68,'烟酒茶行']]){
   b(x,2.96,.31,1.94,.59,.23,ink)
   for(const t of sides)b(x,2.96+t*.267,.44,1.88,.016,.02,steel)
   sign(name,x+.07,2.96,.46,1.83,.49,ivory)
@@ -44,12 +44,21 @@ export function shopRow({b,run,sign,cage,paint}){
  }
  b(-5.03,1.34,.27,1.92,.13,.06,red)
  for(const t of sides)b(-5.03+t*.076,1.17,.33,.031,.47,.053,steel)
- run(-3.46,-1.5,.138,(x,j,d)=>{
+ run(-3.66,-1.7,.138,(x,j,d)=>{
   b(x,1.15,.25,.034,2.3,.075,red,.8)
   for(let k=0;k<7;k++)for(const y of [.58,1.26,2.08])
    b(x+(k-3)*d/7,y+(j%2?1:-1)*(k-3)*.048,.29,.027,.061,.031,wine)
  })
- cage(-.98,2.15,.21)
+ alignCafe()
+ // Plaster return, threshold and timber backing close the angled infill.
+ b(.28,1.61,-.24,3.01,3.22,.87,oak)
+ b(-.95,1.57,.31,.63,3.14,.51,ash)
+ b(-.95,1.44,.573,.62,2.88,.035,ivory)
+ for(const y of [2.91,3.08])b(-.95,y,.58,.63,.055,.072,steel)
+ b(.56,.045,.47,2.46,.09,.34,oak)
+ b(.56,2.346,.45,2.44,.096,.32,oak)
+ b(.56,3.24,.18,2.48,.12,.74,ink)
+ b(1.71,1.2,.18,.15,2.4,.52,ochre)
  // 928. Recessed display on the left and a panelled door on the right.
  b(.56,1.23,.22,2.39,2.46,.22,ink)
  for(const [x,w] of [[-.4,.48],[-.09,.13],[.79,.11],[1.45,.12],[1.65,.28]])
@@ -77,7 +86,7 @@ export function shopRow({b,run,sign,cage,paint}){
  sign('品味928',.73,2.91,.754,2.25,.51,steel)
  sign('主题 cafe',1.21,2.52,.754,1,.18,ivory)
  // Round projecting sign with a stepped dark rim and a coffee cup.
- b(1.42,2.19,.9,.048,.049,.78,ink)
+ b(1.42,2.19,.84,.048,.049,.9,ink)
  for(let j=-8;j<=8;j++){
   const w=.025*Math.sqrt(8.5**2-j*j)
   b(1.42,2.13+j*.025,1.26,2*w,.026,.085,ink)

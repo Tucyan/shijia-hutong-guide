@@ -1,3 +1,4 @@
+export const wallStart=-20.05
 // South-facing street elevation. The photograph identifies the door, not its GPS position.
 export function gate47({model,b,run,paint,sign,masonry,roof,cage,planter,plate}){
  const [lime,ash,shadow,steel,red,oxblood,gold,blue,jade,leaf]=
@@ -11,7 +12,7 @@ export function gate47({model,b,run,paint,sign,masonry,roof,cage,planter,plate})
   return [v]
  })
  model[1]=plate?[]:model[1].filter(c=>c.position[2]<-4)
- const start=plate?-9:-20.05
+ const start=plate?-9:wallStart
  for(const [a,c] of [[start,-1.69],[1.69,4.31]]){
   masonry(a,c,3.62,0,0,3.6)
   b((a+c)/2,.73,.071,c-a,.118,.078,lime)
@@ -52,7 +53,26 @@ export function gate47({model,b,run,paint,sign,masonry,roof,cage,planter,plate})
  }
  for(let j=-5;j<=5;j++)b(-3.25+j*.124,3.27,.29,.113,.071,.61,4)
  if(!plate){
-  for(const x of [-19.35,-12.4])cage(x,2.96,.31)
+  cage(-12.4,2.96,.31)
+  // Open lattice on both exposed faces of the cover beside the cafe.
+  const cx=wallStart+.61
+  b(cx,2.99,.23,.91,.75,.42,steel)
+  grille(cx,2.99,.656,.84,.71)
+  for(const t of sides){
+   b(cx+t*.5,2.99,.35,.05,.94,.69,ash)
+   b(cx,2.99+t*.46,.35,1.05,.055,.7,lime)
+   b(cx+t*.427,2.99,.66,.034,.81,.046,lime)
+   b(cx,2.99+t*.385,.66,.88,.034,.046,lime)
+   for(let i=-11;i<=11;i++)for(let j=-15;j<=15;j++){
+    if((i+j)%7===0||(i-j)%7===0)b(cx+t*.534,2.99+j*.026,.35+i*.026,.023,.034,.034,lime,.86)
+   }
+  }
+  // Raised gable tiles and stepped ends of the verge.
+  for(let i=0;i<11;i++){
+   const y=3.78+i*.097+.27*Math.max(0,1-i/4)**2
+   b(wallStart+.12,y,.42-i*.22,.29,.17,.25,5)
+   b(wallStart+.12,y-.15,.42-i*.22,.33,.16,.25,4)
+  }
   b(-8.87,2.76,.33,.85,.66,.55,ash)
   for(let j=0;j<10;j++)b(-9.21+j*.052,2.76,.62,.024,.53,.035,steel)
   b(-8.87,1.21,.14,.052,2.42,.062,steel)

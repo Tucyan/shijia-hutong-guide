@@ -2,7 +2,7 @@ import {shopRow} from './shops.js'
 import {eastOfHaoyuan} from './haoyuan.js'
 import {kindergarten} from './kindergarten.js'
 import {middleStreet} from './middle.js'
-import {gate47} from './gate47.js'
+import {gate47,wallStart} from './gate47.js'
 // West to east, in scene metres. Only the frontages already in the catalogue
 // are anchors. Intervening widths and setbacks are illustrative.
 export function west(data,plate,kit,rand){
@@ -348,7 +348,14 @@ export function west(data,plate,kit,rand){
  roof(-1.73,1.82,3.31,true)
  group('shops',192.45,-1,6.45)
  masonry(-10.76,1.6,3.21);roof(-10.76,1.6,3.29)
- shopRow({b,run,sign,cage,paint})
+ // Match the long brick wall rather than the skewed row of shops.
+ const wall47=scene.instances.find(i=>i.instanceId==='yard-47')
+ function alignCafe(){
+  const [x,,z]=scene.frontages['yard-47'],a=wall47.yawDeg*Math.PI/180
+  const u=wallStart-1.79,v=-.53
+  worldGroup('cafe928',x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a),wall47.yawDeg)
+ }
+ shopRow({b,run,sign,cage,paint,alignCafe})
  // Two courts visible beyond the low school frontage. Keep the earlier
  // illustrative school block west of the play area, away from the markings.
  group('playground',92,-1,26.7)
