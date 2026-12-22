@@ -345,12 +345,12 @@ export const HUTONG_SPOTS: HutongSpot[] = [
   },
 ];
 
-// Only the virtual walk uses approximate frontage positions.
+// The five approximate frontages are street context, not interactive map pins.
 export const HOME_SPOTS = HUTONG_SPOTS.map(spot => {
   const layout = FRONTAGE_RANGES.find(range => range.id === spot.id);
   return layout ? { ...spot, mapNode: layout } : spot;
 });
-export const MAP_SPOTS = HOME_SPOTS.filter(spot => spot.mapNode != null);
+export const MAP_SPOTS = HUTONG_SPOTS.filter(spot => spot.mapNode != null);
 
 export const HUTONG_ROUTES: HutongRoute[] = [
   {

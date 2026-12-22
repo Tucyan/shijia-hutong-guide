@@ -1,12 +1,13 @@
 import {
   FRONTAGE_RANGES,
+  HOME_SPOTS,
   HUTONG_SPOTS,
   MAP_SPOTS,
   MAP_WORLD,
   SOUTH_JUNCTIONS,
 } from '../src/data/hutongPreviewData';
 
-const plots = MAP_SPOTS.map(spot => ({
+const plots = HOME_SPOTS.filter(spot => spot.mapNode).map(spot => ({
   ...spot.mapNode!,
   number: spot.houseNumber,
 }));
@@ -44,10 +45,12 @@ test('临街边对齐，体素场景两侧门牌从西向东依次排列且不�
   }
 });
 
-test('首页显示十三处地标，保留原始八处坐标依据', () => {
-  expect(MAP_SPOTS).toHaveLength(13);
+test('首页八处互动地标与五处参照门牌分开', () => {
+  expect(plots).toHaveLength(13);
+  expect(MAP_SPOTS).toHaveLength(8);
   expect(HUTONG_SPOTS.filter(p => p.mapNode)).toHaveLength(8);
   for (const range of FRONTAGE_RANGES) {
+    expect(MAP_SPOTS.some(p => p.id === range.id)).toBe(false);
     expect(HUTONG_SPOTS.find(p => p.id === range.id)!.mapNode).toBeUndefined();
   }
 });

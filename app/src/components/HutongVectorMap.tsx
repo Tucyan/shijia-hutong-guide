@@ -17,6 +17,8 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import {
+  FRONTAGE_RANGES,
+  HUTONG_SPOTS,
   MAP_SPOTS,
   MAP_WORLD,
   SOUTH_JUNCTIONS,
@@ -424,6 +426,30 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         >
           <Path d="M0 0Q-8 -1 -6 -6Q0 -5 0 0M2 6Q9 3 8 0Q2 0 2 6" />
           <Circle cx={-5} cy={11} r={1.6} />
+        </G>
+      ))}
+      {FRONTAGE_RANGES.map(({ id, x, y, width, height }) => (
+        <G key={id} transform={`translate(${x} ${y})`}>
+          <Rect
+            x={-width / 2}
+            y={-height / 2}
+            width={width}
+            height={height}
+            fill="#F4EFE4"
+            stroke="#C5BAA6"
+            strokeWidth={1}
+            rx={5}
+          />
+          <SvgText
+            x={0}
+            y={5}
+            textAnchor="middle"
+            fontSize={14}
+            fontFamily={SANS_FONT}
+            fill={COLORS.muted}
+          >
+            {HUTONG_SPOTS.find(spot => spot.id === id)?.houseNumber}
+          </SvgText>
         </G>
       ))}
       {MAP_SPOTS.map(spot => (

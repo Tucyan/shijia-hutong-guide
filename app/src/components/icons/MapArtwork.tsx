@@ -58,24 +58,6 @@ function Emblem({ motif }: { motif: HutongSpot['motif'] }) {
           <Circle cy={-6} r={4} fill={paper} />
         </>
       );
-    case 'wall':
-      return (
-        <>
-          <Path d="M-19 -7H19V12H-19Z" fill={red} />
-          <Path d="M-21 -7H21M-18 -11H18" />
-          <Path d="M-6 12V2A6 6 0 0 1 6 2V12Z" fill={paper} />
-        </>
-      );
-    case 'arch':
-      return (
-        <>
-          <Path d="M-14 15V-8H14V15H8V-2H-8V15Z" fill={red} />
-          <Path d="M-20 -7L-12 -15H12L20 -7Z" fill={jade} />
-          <Path d="M-18 -7V1M18 -7V1" />
-          <Circle cx={-18} cy={2} r={3} fill={gold} />
-          <Circle cx={18} cy={2} r={3} fill={gold} />
-        </>
-      );
     case 'mansion':
       return (
         <>
@@ -109,9 +91,6 @@ function Emblem({ motif }: { motif: HutongSpot['motif'] }) {
 }
 
 const fills: Partial<Record<HutongSpot['motif'], string>> = {
-  residence: '#EFE5D0',
-  arch: '#F5E6BF',
-  wall: '#F6DFD2',
   school: '#F6E5BC',
   mansion: '#E2E8DA',
   garden: '#F8DFCA',
