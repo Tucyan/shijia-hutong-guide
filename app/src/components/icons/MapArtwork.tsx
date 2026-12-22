@@ -90,16 +90,15 @@ function Emblem({ motif }: { motif: HutongSpot['motif'] }) {
   }
 }
 
-// Label extents are independent of the underlying location, especially at 20–24.
-const plots: Record<string, [number, number, number, number, string]> = {
-  school: [67, 0, 161, 127, '#F6E5BC'],
-  mansion: [107, 0, 126, 53, '#E2E8DA'],
-  garden: [67, -15, 86, 97, '#F8DFCA'],
-  redgate: [160, 0, 73, 78, '#EFE5D0'],
-  church: [310, 12, 122, 82, '#F3E5D0'],
-  theater: [310, -16, 136, 86, '#DFE9DB'],
-  craft: [310, -18, 132, 54, '#F6DFD2'],
-  museum: [310, 27, 139, 83, '#F5E6BF'],
+const fills: Partial<Record<HutongSpot['motif'], string>> = {
+  school: '#F6E5BC',
+  mansion: '#E2E8DA',
+  garden: '#F8DFCA',
+  redgate: '#EFE5D0',
+  church: '#F3E5D0',
+  theater: '#DFE9DB',
+  craft: '#F6DFD2',
+  museum: '#F5E6BF',
 };
 
 export function Landmark({
@@ -114,8 +113,9 @@ export function Landmark({
   font: string;
 }) {
   const { motif, mapNode, shortLabel, houseNumber } = spot;
-  if (!mapNode || !plots[motif]) return null;
-  const [x, dy, w, h, fill] = plots[motif];
+  if (!mapNode) return null;
+  const { width: w, height: h } = mapNode;
+  const fill = fills[motif] ?? paper;
   const compact = h < 60;
   const number = houseNumber.replace('号', '');
   const name =
@@ -132,7 +132,7 @@ export function Landmark({
       : number + ' ' + name;
   return (
     <G
-      transform={`translate(${x} ${mapNode.y + dy - h / 2})`}
+      transform={`translate(${mapNode.x - w / 2} ${mapNode.y - h / 2})`}
       onPress={() => onSelect(spot.id)}
     >
       <Rect x={2} y={4} width={w} height={h} rx={7} fill="#C8BDA6" />

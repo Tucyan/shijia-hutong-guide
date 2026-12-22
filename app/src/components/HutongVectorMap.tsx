@@ -17,6 +17,7 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import {
+  FRONTAGE_RANGES,
   HUTONG_SPOTS,
   MAP_WORLD,
   SOUTH_JUNCTIONS,
@@ -287,28 +288,6 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           strokeWidth={0.9}
         />
         <Rect
-          x={92}
-          y={1118}
-          width={140}
-          height={106}
-          rx={4}
-          fill="#F9F6EE"
-          stroke="#CDC5B3"
-          strokeWidth={0.9}
-        />
-        <Rect x={118} y={1142} width={88} height={58} fill="#EFE9DB" />
-        <Rect
-          x={64}
-          y={1246}
-          width={166}
-          height={72}
-          rx={4}
-          fill="#F4EFE4"
-          stroke="#D4CAB6"
-          strokeWidth={0.9}
-        />
-        {/* 西口路北沿街 */}
-        <Rect
           x={98}
           y={1808}
           width={134}
@@ -364,16 +343,6 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         {/* 中段路南肌理（44号楼附近长条住宅与院落） */}
         <Rect
           x={312}
-          y={1026}
-          width={154}
-          height={46}
-          rx={4}
-          fill="#F9F6EE"
-          stroke="#CDC5B3"
-          strokeWidth={0.9}
-        />
-        <Rect
-          x={312}
           y={1268}
           width={142}
           height={110}
@@ -390,26 +359,6 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           rx={4}
           fill="#F4EFE4"
           stroke="#D4CAB6"
-          strokeWidth={0.9}
-        />
-        <Rect
-          x={312}
-          y={1446}
-          width={136}
-          height={58}
-          rx={4}
-          fill="#F9F6EE"
-          stroke="#CDC5B3"
-          strokeWidth={0.9}
-        />
-        <Rect
-          x={312}
-          y={1516}
-          width={166}
-          height={46}
-          rx={4}
-          fill="#F9F6EE"
-          stroke="#CDC5B3"
           strokeWidth={0.9}
         />
         <Rect
@@ -448,21 +397,21 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
         [95, 807, 23],
         [235, 843, 13],
         [211, 953, 17],
-        [320, 983, 17],
-        [347, 988, 10],
+        [320, 997, 13],
+        [343, 999, 9],
         [135, 1063, 15],
         [222, 1110, 21],
         [318, 1223, 14],
         [95, 1251, 17],
-        [218, 1341, 16],
+        [83, 1357, 16],
         [314, 1391, 14],
-        [120, 1408, 18],
-        [306, 1508, 15],
-        [333, 1499, 10],
+        [97, 1408, 15],
+        [315, 1456, 15],
+        [338, 1460, 10],
         [78, 1581, 16],
-        [228, 1612, 13],
+        [90, 1632, 13],
         [321, 1760, 18],
-        [206, 1785, 19],
+        [210, 1791, 12],
       ].map(([x, y, size], i) => (
         <Tree key={y} x={x} y={y} size={size} amber={i % 3 === 1} />
       ))}
@@ -478,6 +427,40 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           <Circle cx={-5} cy={11} r={1.6} />
         </G>
       ))}
+      {FRONTAGE_RANGES.map(({ id, x, y, width, height }) => {
+        const spot = HUTONG_SPOTS.find(item => item.id === id);
+        if (!spot) return null;
+        return (
+          <G
+            key={id}
+            transform={`translate(${x} ${y})`}
+            onPress={() => onSelectSpot(id)}
+          >
+            <Rect
+              x={-width / 2}
+              y={-height / 2}
+              width={width}
+              height={height}
+              fill="#F6F1E4"
+              stroke={selectedSpotId === id ? COLORS.vermilion : '#AFA38D'}
+              strokeDasharray="5 4"
+              strokeWidth={1.5}
+              rx={7}
+            />
+            <SvgText
+              x={0}
+              y={5}
+              textAnchor="middle"
+              fontSize={15}
+              fontWeight="700"
+              fontFamily={SANS_FONT}
+              fill={COLORS.muted}
+            >
+              {spot.shortLabel}
+            </SvgText>
+          </G>
+        );
+      })}
       {ANCHORED_MAP_SPOTS.map(spot => (
         <Landmark
           key={spot.id}

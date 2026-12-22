@@ -48,6 +48,26 @@ export const SOUTH_JUNCTIONS = [
   { way: 59174438, east: 662.23, width: 22, label: '东罗圈胡同' },
 ].map(j => ({ ...j, y: metersToWorldY(j.east) }));
 
+// Schematic frontage layout, west to east. See shijia-hutong.json#frontages.
+// Keep the curb fixed across different plot widths. Stretch crowded sections
+// along the street only; neither the OSM source nor voxel positions change.
+function frontage(side: 'north' | 'south', y: number, width: number, height: number) {
+  const offset = MAP_WORLD.laneWidth / 2 + 9 + width / 2;
+  const x = MAP_WORLD.laneX + (side === 'north' ? -offset : offset);
+  return { side, x, y, width, height };
+}
+
+const westJunction = SOUTH_JUNCTIONS.find(j => j.way === 59174597)!.y;
+
+// These are illustrative strips, never used as location or proximity anchors.
+export const FRONTAGE_RANGES = [
+  { id: 'H01-P005', ...frontage('south', 1501, 106, 52) },
+  { id: 'H01-P006', ...frontage('north', 1335, 106, 52) },
+  { id: 'H01-P007', ...frontage('north', 1253, 106, 52) },
+  { id: 'H01-P008', ...frontage('north', 1171, 106, 52) },
+  { id: 'H01-P010', ...frontage('south', 1039, 106, 52) },
+];
+
 export const HUTONG_OVERVIEW = {
   name: '史家胡同',
   district: '北京市东城区 · 朝阳门街道',
@@ -83,7 +103,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     stampColor: 'indigo',
     stampWord: '学堂',
     motif: 'school',
-    mapNode: { x: 146, y: metersToWorldY(76.14), side: 'north' },
+    mapNode: frontage('north', 1712, 161, 127),
   },
   {
     id: 'H01-P002',
@@ -101,7 +121,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     stampColor: 'vermilion',
     stampWord: '广亮',
     motif: 'mansion',
-    mapNode: { x: 184, y: metersToWorldY(121.28), side: 'north' },
+    mapNode: frontage('north', 1604, 126, 56),
   },
   {
     id: 'H01-P003',
@@ -119,7 +139,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     stampColor: 'pine',
     stampWord: '好园',
     motif: 'garden',
-    mapNode: { x: 118, y: metersToWorldY(150.03), side: 'north' },
+    mapNode: frontage('north', 1518, 133, 88),
   },
   {
     id: 'H01-P004',
@@ -137,7 +157,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     stampColor: 'vermilion',
     stampWord: '红门',
     motif: 'redgate',
-    mapNode: { x: 196, y: metersToWorldY(171.49), side: 'north' },
+    mapNode: frontage('north', westJunction, 117, 82),
   },
   {
     id: 'H01-P005',
@@ -220,7 +240,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     stampColor: 'ochre',
     stampWord: '会堂',
     motif: 'church',
-    mapNode: { x: 356, y: metersToWorldY(302.03), side: 'south' },
+    mapNode: frontage('south', 1166, 122, 82),
   },
   {
     id: 'H01-P010',
@@ -255,7 +275,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     stampColor: 'vermilion',
     stampWord: '京声',
     motif: 'museum',
-    mapNode: { x: 356, y: metersToWorldY(409.43), side: 'south' },
+    mapNode: frontage('south', 938, 139, 83),
   },
   {
     id: 'H01-P012',
@@ -272,7 +292,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     stampColor: 'vermilion',
     stampWord: '文创',
     motif: 'craft',
-    mapNode: { x: 422, y: metersToWorldY(421.99), side: 'south' },
+    mapNode: frontage('south', 854, 132, 56),
   },
   {
     id: 'H01-P013',
@@ -289,7 +309,7 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     stampColor: 'pine',
     stampWord: '海棠',
     motif: 'theater',
-    mapNode: { x: 368, y: metersToWorldY(456.76), side: 'south' },
+    mapNode: frontage('south', 768, 136, 86),
   },
   {
     id: 'H01-P014',

@@ -38,8 +38,8 @@ export interface HutongSpot {
     | 'craft'
     | 'theater'
     | 'villa';
-  /** 8 处有真实 OSM 节点的院落显示于主地图（世界坐标） */
-  mapNode?: { x: number; y: number; side: 'north' | 'south' };
+  /** 有 OSM 依据的地点在示意图中的中心及尺寸，非实测入口 */
+  mapNode?: { x: number; y: number; side: 'north' | 'south'; width: number; height: number };
   /** 如有明确公开开放提示则显示，缺失则留空不渲染 */
   visitTip?: string;
 }

@@ -23,6 +23,7 @@ import {
   TujianColorIcon,
 } from '../components/icons/FormalHomeAssets';
 import {
+  FRONTAGE_RANGES,
   HUTONG_SPOTS,
   MAP_WORLD,
   type HutongSpot,
@@ -432,13 +433,13 @@ export function FormalHomeScreen({
     if (!selectedSpot) {
       return null;
     }
-    const anchorX = selectedSpot.mapNode
-      ? (selectedSpot.mapNode.x - camera.x) * camera.scale
+    const plot = selectedSpot.mapNode ?? FRONTAGE_RANGES.find(r => r.id === selectedSpot.id);
+    const anchorX = plot
+      ? (plot.x - camera.x) * camera.scale
       : viewport.width / 2;
-    const anchorY = selectedSpot.mapNode
-      ? (selectedSpot.mapNode.y - camera.y) * camera.scale
+    const anchorY = plot
+      ? (plot.y - camera.y) * camera.scale
       : viewport.height / 2;
-    const isLargeYard = selectedSpot.id === 'H01-P001';
     return computeSmartPopupPlacement(
       anchorX,
       anchorY,
@@ -448,8 +449,8 @@ export function FormalHomeScreen({
       popupHeight,
       topPad,
       bottomPad,
-      (isLargeYard ? 82 : 52) * camera.scale,
-      (isLargeYard ? 74 : 44) * camera.scale,
+      ((plot?.width ?? 104) / 2) * camera.scale,
+      ((plot?.height ?? 88) / 2) * camera.scale,
     );
   }, [
     selectedSpot,
@@ -614,7 +615,7 @@ export function FormalHomeScreen({
         accessibilityRole="link"
         onPress={() => Linking.openURL('https://www.openstreetmap.org/copyright')}
         style={[styles.credit, { bottom: bottomPad - 21 }]}>
-        <Text style={styles.creditText}>示意图 · 非等比例　© OpenStreetMap contributors</Text>
+        <Text style={styles.creditText}>非等比例 · 虚线为区间示意　© OpenStreetMap contributors</Text>
       </Pressable>
 
       {/* 点选院落后的三段式悬浮卡片（就近弹出、自动避让 HUD 与院落本体） */}
@@ -637,7 +638,10 @@ export function FormalHomeScreen({
           <View style={styles.popupCard}>
             <View style={styles.popupHeaderRow}>
               <Text style={styles.popupTitle} numberOfLines={2}>
-                {selectedSpot.houseNumber} · {selectedSpot.name}
+                {selectedSpot.name.replace(/\s/g, '').includes(selectedSpot.houseNumber)
+                  ? selectedSpot.name
+                  : `${selectedSpot.houseNumber} · ${selectedSpot.name}`}
+                {!selectedSpot.mapNode && '（位置为区间示意）'}
               </Text>
               <Pressable
                 hitSlop={10}
