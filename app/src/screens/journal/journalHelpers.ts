@@ -75,6 +75,13 @@ export const JOURNAL_MAX_BODY_LENGTH = 800;
 export const JOURNAL_MAX_STICKERS = 3;
 export const JOURNAL_EXPORT_ASPECT_RATIO = '3:4' as const;
 export const JOURNAL_EXPORT_PX = '1080×1440';
+
+// Keep both edges on whole device pixels before Android captures the view.
+export function journalPosterSize(windowWidth: number, scale: number) {
+  const available = Math.min(324, windowWidth - 28);
+  const unit = Math.max(1, Math.floor((available * scale) / 3));
+  return { width: (3 * unit) / scale, height: (4 * unit) / scale };
+}
 export const JOURNAL_CARD_SEAL_DISCLAIMER = 'App 原创电子纪念章 · 非官方实体章';
 export const JOURNAL_PRIVACY_TIP = '拍摄请勿对准住户正门私密空间或小学生';
 

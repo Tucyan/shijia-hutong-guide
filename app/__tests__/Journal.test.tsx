@@ -39,6 +39,7 @@ import {
   validateJournalDraft,
   withEntryPhoto,
   type JournalEntryExtended,
+  journalPosterSize,
 } from '../src/screens/journal/journalHelpers';
 import type { JournalEntry } from '../src/types/models';
 
@@ -122,6 +123,17 @@ beforeEach(() => {
 });
 
 describe('journalHelpers', () => {
+  test.each([[411.43, 2.625], [360, 3], [320, 2], [390, 1]])(
+    '导出画布在宽 %s 和像素比 %s 时保持整数像素 3:4',
+    (width, scale) => {
+      const poster = journalPosterSize(width, scale);
+      expect(poster.width).toBeLessThanOrEqual(Math.min(324, width - 28));
+      expect(Number.isInteger(poster.width * scale)).toBe(true);
+      expect(Number.isInteger(poster.height * scale)).toBe(true);
+      expect(poster.height / poster.width).toBeCloseTo(4 / 3);
+    },
+  );
+
   test('仅暴露调研核验的 10 处 DISPLAY_SPOTS 并排除其余 5 处', () => {
     const spots = getDisplaySpots();
     expect(spots.map(s => s.id)).toEqual([...VERIFIED_DISPLAY_SPOT_IDS]);

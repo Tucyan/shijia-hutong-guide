@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,6 +40,7 @@ import {
   formatDateDot,
   getDisplaySpotById,
   getEntryPrimaryPhotoUri,
+  journalPosterSize,
   normalizeTemplateId,
   toggleStickerSelection,
   type JournalEntryExtended,
@@ -70,6 +72,7 @@ export function JournalExportScreen({
   onNotify,
 }: JournalExportScreenProps) {
   const insets = useSafeAreaInsets();
+  const { width, scale } = useWindowDimensions();
   const cardRef = useRef<View | null>(null);
   const [templateId, setTemplateId] = useState<JournalTemplateId>(() =>
     normalizeTemplateId(entry.templateId),
@@ -251,6 +254,7 @@ export function JournalExportScreen({
             collapsable={false}
             style={[
               styles.poster,
+              journalPosterSize(width, scale),
               isPolaroid ? styles.posterPolaroid : styles.posterEditorial,
             ]}>
             {isPolaroid ? (
@@ -728,9 +732,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   poster: {
-    width: '100%',
-    maxWidth: 324,
-    aspectRatio: 3 / 4,
+    flexShrink: 0,
     borderRadius: 14,
     borderWidth: 1.5,
     position: 'relative',
@@ -783,6 +785,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   editorialMedia: {
+    flexShrink: 1,
     height: 184,
     borderRadius: 6,
     overflow: 'hidden',
@@ -943,8 +946,8 @@ const styles = StyleSheet.create({
   },
   washiTapeMain: {
     position: 'absolute',
-    top: -8,
-    right: 28,
+    top: 5,
+    right: 100,
     width: 72,
     height: 16,
     backgroundColor: 'rgba(143, 173, 146, 0.78)',
@@ -954,8 +957,8 @@ const styles = StyleSheet.create({
   },
   washiTapeGold: {
     position: 'absolute',
-    top: 12,
-    left: -10,
+    top: 33,
+    left: 2,
     width: 44,
     height: 13,
     backgroundColor: 'rgba(235, 178, 74, 0.56)',
@@ -981,6 +984,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   polaroidFrame: {
+    flexShrink: 1,
     backgroundColor: '#FFFFFF',
     borderRadius: 4,
     padding: 7,
@@ -996,6 +1000,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   polaroidMedia: {
+    flexShrink: 1,
     height: 176,
     borderRadius: 2,
     overflow: 'hidden',
