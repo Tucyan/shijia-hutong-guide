@@ -2,6 +2,8 @@
 
 2026-12-23 · Day 3。此文是后续工作计划，第三批尚未执行。先读 [AGENTS.md](../../AGENTS.md)、[会话 013](../04-process/session-logs/013-day3-harness-handoff.md)、[课程矩阵](../00-course-requirements.md)。若后续用户调整范围，按最新指令继续。
 
+> **进度注记（2026-12-23 下午）**：本计划中的第三批 A/B/C 及 PR #1（`7dfaad4`）已合入 `main`，后续已推进至 `c6467dd`（含 `ADR-009`、横屏体验与实机试用）；最新状态以 [AGENTS.md](../../AGENTS.md) 及[会话 014](../04-process/session-logs/014-day3-data-migration-qa.md)、[015](../04-process/session-logs/015-day3-ux-polish-landscape-and-device-qa.md)、[016](../04-process/session-logs/016-day3-landscape-ux-and-doc-audit.md) 为准。
+
 ## 可直接交给下一位助手的指令
 
 > 在当前仓库接手《史家胡同 · 漫游志》。先核对工作树，保护已有实验页和其他人改动。根据本计划从第三批 A 开始，先跑现有数据层测试，对照证据补缺，再做 B、C、D。按步骤提交、记录真实结果与未决项。优先让 agy Gemini Helium (Medium) 写测试、分析与初审，主助手负责取舍、安卓操作和最终验证。避免重复验收已通过的四项。暂不开展体素、性能、真机、录音、新模板或云端业务。未经本轮新授权不推送或对外发送。

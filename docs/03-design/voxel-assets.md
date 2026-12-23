@@ -74,9 +74,9 @@ WebView → RN 使用 `selectPoi(poiId)`、`fallback2D(reason)`，RN → WebView
 ### `VoxelView` 位置直入与交互上层契约（2026-12-22 晚更新）
 
 - 首页与体素世界之间**同步东西位置**（`startProgress` / `onProgress`，`0` = 西口、`1` = 东口），按 [ADR-009](../01-research/adr-009-bidirectional-free-roam.md) 支持西↔东沿街自由前后移动（两端停住不越界、不循环），来回切换保存位置，**不吸附建筑、不固定西口、不经过 2.5D 选站页**；已移除右上角手动 `2.5D` 切换按钮，仅加载/渲染失败或 8s 超时自动降级为 2.5D 等距视图。
-- 2026-12-23 交互更新：新增 `heading`（`headingDeg`）桥接消息驱动右上角实时方向罗盘（点击回正朝东）；摇杆尺寸/位置与首页同步并在「向东前行 →」上方提供「加速」开关（`#speed-pad`）；`_emitNearby` 仅在镜头面向目标建筑时触发（进入约 ±50°、保持约 ±60°）。
-- 现有 `VoxelView` props（`34142c7` 已实现）：`spotId: string`、`onClose: () => void`、`onSelectSpot?: (spotId: string) => void`、`startProgress?: number`、`onProgress?: (progress: number) => void`。
-- **底层组新增契约 props（待底层交付接线）**：
+- 2026-12-23 交互更新：新增 `heading`（`headingDeg`）桥接消息驱动右上角实时方向罗盘（点击回正朝东）；摇杆尺寸/位置与首页同步并在「向东前行 →」上方提供「加速」开关（`#speed-pad`）；`_emitNearby` 仅在镜头面向目标建筑时触发（进入约 ±50°、保持约 ±60°）；新增横屏体验切换（进入默认弹窗「横屏体验更佳」且可勾选不再弹出，退出自动恢复竖屏），横屏下「图鉴/手记」移至与返回键同行、「拍照」居中于左栏顶部工具与摇杆之间，摇杆与右侧「加速 / 向东前行 →」放大内移，且加速按钮改为 `pointerdown` 并对镜头拖拽/摇杆/东行隔离 `pointerId`（`039f1d0..c6467dd`）。
+- 现有 `VoxelView` props（均已实现并完成接线）：`spotId: string`、`onClose: () => void`、`onSelectSpot?: (spotId: string) => void`、`startProgress?: number`、`onProgress?: (progress: number) => void`、`isLandscape?: boolean`、`onToggleOrientation?: () => void`。
+- **已接线交互与拍照契约 props**：
   - `onNearbyChange?: (id: string | null) => void`：当用户靠近带有体素模型的 verified 建筑时通知上层当前附近点位 ID（无则 `null`），上层据此提供简洁的「查看介绍」与「播放讲解」（**仅预留，点击提示「录音待提供」，绝不播放音频或 TTS**）。
   - `captureRequest?: number`：递增触发一次体素画布真实截图拍照。
   - `onCapture?: (result: { uri: string; poiId: string | null; reason?: string }) => void`：回传真实成片 URI、命中的 verified `poiId`（未命中为 `null`）及未命中原因 `reason`；上层预览真实成片、支持写入手记，**仅当 `poiId` 命中目标核验点位时才允许确认打卡**，未命中时显示 `reason`。

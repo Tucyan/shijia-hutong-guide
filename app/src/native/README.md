@@ -8,7 +8,8 @@
 |---|---|---|---|
 | `src/db` (`DataRepository`) | `ShijiaSqlite`（真实 `SQLiteDatabase`，8 表，`PRAGMA foreign_keys = ON`） | `WebFallbackDataStore`（直接解析 `seed.sql` + `localStorage`） | 非破坏初始化、verified 十点查询/搜索、收藏/短笔记、打卡盖章、手记 CRUD |
 | `src/native/media.ts` | `ShijiaMedia`（`CAMERA` + `FileProvider` + `ACTION_GET_CONTENT` + `MediaStore` + `ClipboardManager`） | `media.web.ts`（`clipboard`、`file input` 选图，导出提示仅 Android） | 真实拍照、相册选图、私有沙盒复制/删除、文本复制、`exportCard(view, action)` |
-| `src/native/VoxelView.tsx` | `ShijiaVoxelWebView`（离线 `file:///android_asset/web3d/index.html#embedded=1&progress=...`） | `VoxelView.web.tsx`（Vite `?url` 加载同一份 HTML 至 `iframe`，仅失败时降级 `VoxelFallback2D`） | 全街离线体素 3D 沙盘（西↔东自由前后移动，`startProgress`/`onProgress` 同步）及失败降级 |
+| `src/native/VoxelView.tsx` | `ShijiaVoxelWebView`（离线 `file:///android_asset/web3d/index.html#embedded=1&progress=...`） | `VoxelView.web.tsx`（Vite `?url` 加载同一份 HTML 至 `iframe`，仅失败时降级 `VoxelFallback2D`） | 全街离线体素 3D 沙盘（西↔东自由前后移动、`startProgress`/`onProgress`/`heading`/`onNearbyChange`/`capturePhoto`、横屏适配及失败降级） |
+| `src/native/orientation.ts` | `ShijiaOrientationModule`（`requestedOrientation` + `SharedPreferences("shijia_ui_prefs")`） | `orientation.web.ts`（`localStorage` 偏好持久化，方向切换为空操作） | 体素世界横/竖屏方向控制及「不再弹出横屏提示」偏好读写 |
 
 ## 2. 快速接入示例（供集成轮使用）
 
