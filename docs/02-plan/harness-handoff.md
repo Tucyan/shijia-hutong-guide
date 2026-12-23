@@ -19,7 +19,7 @@ git diff --cached --stat
 ```
 
 - 远端为 [Tucyan/shijia-hutong-guide](https://github.com/Tucyan/shijia-hutong-guide)，主线 `main`。确认历史含 `725452f`、`0e2de08` 和日志 `34c2068`。本计划之后的提交以 Git 实际历史为准。新开发建议在当前基线上创建 `codex/day3-data-qa`，已有同名分支先核对，勿覆盖。
-- **本地特例**：`experiments/west-walk/index.html` 有原有未提交修改。不要还原、格式化、暂存或拿来做安卓验证。直接打开原目录时无需应用补丁。切换电脑时单独携带会话 013 中的本地补丁。仅在该文件干净且需要还原工作现场时，先比对 SHA-256，再执行 `git apply --check <补丁路径>`，通过后 `git apply <补丁路径>`。若不一致，保留两份内容，先查差异。仅克隆远端不会带上本地修改、模拟器状态、APK 或临时脚本。
+- **已清理废案（2026-12-23）**：原 `experiments/west-walk/`（含 `index.html`、`README.md`）已按用户确认作为废案移除，不再存在本地未提交特例（会话 013 中的历史记录保留备查）。仅克隆远端仍不会带上模拟器状态、APK 或临时脚本。
 - 不依赖上一工具的会话变量。Windows 下 agy 可在 `%LOCALAPPDATA%\agy\bin\agy.exe` 找到，模型名使用 `--model "Gemini Helium (Medium)"`。上一轮用 `--mode plan --print` 传入必要源码，在本地审阅候选稿后才落盘。无头模式可能拒绝命令权限，保留权限检查。仅输入必要项目片段，避免提交用户数据。长命令、下载或权限失败遵守 AGENTS 的三次限制。
 
 ## 2 · 已确认基线
