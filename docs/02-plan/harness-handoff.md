@@ -74,4 +74,4 @@ Set-Location android
 
 ## 4 · 后续队列
 
-第三批收尾后，做非体素页面的窄屏、长文本、返回键及缺图检查。随后复核[用户手册](../05-manual/user-manual.md)、[正式文档包](../06-summary-defense/formal-doc-pack.html)和[答辩幻灯片](../06-summary-defense/defense-slides.html)，按课程要求导出核页，正式文档合计不超过 10 页 A4。体素验收及性能分析等用户恢复后再排。分享模板调研仍为候选，不扩展功能范围。
+第三批收尾后，做非体素页面的窄屏、长文本、返回键及缺图检查。随后复核[用户手册](../05-manual/user-manual.md)、[正式文档包](../06-summary-defense/formal-doc-pack.html)和[答辩提纲](../06-summary-defense/defense-outline-and-script.md)，按课程要求导出核页，正式文档合计不超过 10 页 A4。体素验收及性能分析等用户恢复后再排。分享模板调研仍为候选，不扩展功能范围。

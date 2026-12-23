@@ -66,10 +66,10 @@
 | 天数 | 阶段与交付要求 | 依据或规划路径 | 状态 |
 |---|---|---|---|
 | **Day 1** | 调研摘要、初版 4 类用户画像（已归档）、ADR-003/004、优先级、8 表架构、5 屏低保真线框及 PNG 导出、任务分配 | [调研](01-research/README.md)、[计划](02-plan/project-plan.md)、[设计](03-design/design-spec.md)、[五屏线框 HTML（归档）](03-design/archive/day1-prototype.html)、[线框 PNG（归档）](03-design/archive/day1-prototype-wireframe.png)、[Day 1 日报](04-process/daily-reports/day1.md) | 已收口 |
-| **Day 2** | `app/` RN `0.81.6` 工程、8 表 `schema.sql`/`seed.sql`/`DataRepository`、原生 SQLite/媒体/离线体素 WebView 模块、`AppDataProvider`、五页面小游戏风 UI（10 点图鉴+独立图标+纯色矩形实拍占位）、离线 HTML 幻灯片与 ≤10 页可打印文档包、Jest 测试文件；重启前已在模拟器验证 **Release 飞行模式首页（但为旧 UI）**，最新版待测 | `app/`（已编码）、[正式资产清单](03-design/formal-home-assets.md)、[离线幻灯片](06-summary-defense/defense-slides.html)、[正式文档包](06-summary-defense/formal-doc-pack.html) | 实施中（旧版首页已验，最新版待测） |
+| **Day 2** | `app/` RN `0.81.6` 工程、8 表 `schema.sql`/`seed.sql`/`DataRepository`、原生 SQLite/媒体/离线体素 WebView 模块、`AppDataProvider`、五页面小游戏风 UI（10 点图鉴+独立图标+纯色矩形实拍占位）、离线 HTML 幻灯片与 ≤10 页可打印文档包、Jest 测试文件；重启前已在模拟器验证 **Release 飞行模式首页（但为旧 UI）**，最新版待测 | `app/`（已编码）、[正式资产清单](03-design/formal-home-assets.md)、[旧版离线幻灯片](06-summary-defense/archive/3feb58b/defense-slides.html)、[正式文档包](06-summary-defense/formal-doc-pack.html) | 实施中（旧版首页已验，最新版待测） |
 | **Day 3** | 安卓模拟器跑通 `IT-01~IT-09`（`IT-03` 逐站核对 R03 的六个详情并返回，`IT-08` 录音不做标不适用）、核验 10 个 `verified` 点位（含 47/45/11，不含 42）原地展开故事与 2.5D/3D 切换、修复问题并填集成测试报告 | [集成测试报告](04-process/tests/integration-test-day3.md) | `IT-01~04` 及 `IT-07`（数据层）已通过，体素暂停 |
 | **Day 4** | 扩点至 **13 展示 / 18 候选**（暂以体素模型位置为准）、故事扩充、全屏视图升级、无裁切缩放、通透白底提亮、首页相机避让摇杆、53 号讲稿清理、恢复嵌入式体素包并重打 `arm64-v8a` Release APK、安卓模拟器完成 `ST-01~ST-07` 系统测试、用户手册口径同步 | APK（不入 Git）、`DOC-03`、[系统测试报告](04-process/tests/system-test-day4.md)、[会话 017](04-process/session-logs/017-day4-poi-expand-fullscreen-and-bright-ui.md)、[会话 018](04-process/session-logs/018-day4-web3d-restore-camera-fix-and-apk.md) | 实施中（13 点/全屏/白底/体素包/`arm64-v8a` APK 与全量 Jest `15/15` 已验；**`x86_64` 模拟器全量回归待完成**） |
-| **Day 5** | 最终源码、`formal-doc-pack.html` 实测导出 **≤10 页 A4** 核页、9 页离线答辩幻灯片彩排、项目总结回填与正式答辩（`14:30–15:30`） | 全仓、`docs/06-summary-defense/` | **待完成**（模板/离线 HTML 已备，实测导出核页与现场答辩未开展） |
+| **Day 5** | 最终源码、`formal-doc-pack.html` 实测导出 **≤10 页 A4** 核页、按新版提纲彩排（新版 PPT 待制作）、项目总结回填与正式答辩（`14:30–15:30`） | 全仓、`docs/06-summary-defense/` | **待完成**（模板/离线 HTML 已备，实测导出核页与现场答辩未开展） |
 
 ## 4. 正式文档与页数预算（指导书第 5 节）
 

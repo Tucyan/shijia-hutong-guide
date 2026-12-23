@@ -10,7 +10,7 @@
 - [x] **本地数据层与原生 Android 模块（已编码，零新增第三方 Maven 依赖）**：`schema.sql`（8 表）、`seed.sql`（幂等非破坏导入，`range_pending` 为 `NULL`，`audio_path` 为 `NULL`）、`DataRepository`、`AppDataProvider`，以及 Kotlin 原生包 `ShijiaSqliteModule` / `ShijiaMediaModule` / `ShijiaVoxelWebViewManager`（加载离线 `assets/web3d/index.html` 并拦截外网，异常/8s 超时自动降级 `VoxelFallback2D`）和 Web 回退实现。
 - [x] **重启前模拟器旧版验证记录**：重启前已在安卓模拟器（`Pixel_9a`）验证 **Release 飞行模式首页可显示（但为旧 UI）**；最新版界面与全流程待测。
 - [x] **测试代码已编写**：`app/__tests__/` 已含 `App.test.tsx`、`AppIntegration.test.tsx`、`DataLayer.test.ts`、`FreeRoamMap.test.tsx`、`GuideDisplayAndUI.test.tsx`、`Journal.test.tsx`、`MapFrontages.test.ts` 等 Jest 测试文件。
-- [x] **文档、正式文档包与答辩材料已更新**：同步 `AGENTS.md`、`app/README.md`、导航、需求矩阵、调研缺口、设计说明书、风险预案、测试计划、用户手册、项目总结与答辩提纲；更新离线可打印 [≤10 页正式文档包](../../06-summary-defense/formal-doc-pack.html) 与 [9 页离线答辩幻灯片](../../06-summary-defense/defense-slides.html)。
+- [x] **文档、正式文档包与答辩材料已更新**：同步 `AGENTS.md`、`app/README.md`、导航、需求矩阵、调研缺口、设计说明书、风险预案、测试计划、用户手册、项目总结与答辩提纲；更新离线可打印 [≤10 页正式文档包](../../06-summary-defense/formal-doc-pack.html) 与 [9 页离线答辩幻灯片](../../06-summary-defense/archive/3feb58b/defense-slides.html)。
 
 ## 2. 本期不做与明确边界
 
