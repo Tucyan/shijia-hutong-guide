@@ -1,5 +1,7 @@
 # 北京胡同旅游导览 · 文档导航
 
+[跨工具交接计划](02-plan/harness-handoff.md) · 从第三批数据库完整性、旧库迁移与异常恢复接手。
+
 [ADR-007 · 地点相册与分享分工](01-research/adr-007-atlas-photos-sharing.md) 记录了候选入口和已否决方案；[照片分享模板调研（小红书胡同风格）](01-research/share-template-xhs-research.md) 保存了 2026-12-23 视觉版式参考与待确认优化建议。
 
 **当前阶段 · Day 3（2026-12-23）**　[四项核心集成自测](04-process/tests/integration-test-day3.md)已在 4 GB Pixel_9a 飞行模式通过，覆盖概览、十处图鉴与详情、一条六站推荐走法和双入口搜索。体素验收和性能专项暂停。详见[系统测试记录](04-process/tests/system-test-day4.md)。
