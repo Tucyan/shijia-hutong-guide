@@ -14,7 +14,6 @@ import {
   GameButton,
   PaperTextureOverlay,
   QuestProgressBar,
-  SoftPopIn,
   TactileIconBtn,
   WashiTapeStrip,
   WoodGrainStrip,
@@ -31,9 +30,9 @@ import {
 import { PaperHintGlyph } from '../components/icons/MapArtwork';
 import {
   type PhotoMode,
-  SpotCoverThumbnail,
   SpotPhotoManager,
 } from '../components/SpotPhotoGallery';
+import { VisitTipsModal } from '../components/VisitTipsModal';
 import type { AddPoiPhotoResult, PoiPhotoMoveDirection } from '../integration';
 import {
   DISCLAIMER_TEXT,
@@ -84,12 +83,34 @@ function getPlaceholderColor(spotId: string): string {
   return SPOT_PLACEHOLDER_COLORS[spotId] ?? '#B8AE9E';
 }
 
+function getCleanSpotName(spot: HutongSpot): string {
+  const cleaned = spot.name
+    .replace(/^史家胡同\s*\d+\s*号(?:院)?[（(]?/, '')
+    .replace(/[）)]$/, '')
+    .replace(/\s*·\s*\d+\s*号宅院$/, '')
+    .trim();
+  return cleaned || spot.shortLabel || spot.tagline;
+}
+
+function getLocationLabel(spot: HutongSpot): string | null {
+  const parts: string[] = [];
+  if (spot.mapNode?.side === 'north') {
+    parts.push('胡同北侧');
+  } else if (spot.mapNode?.side === 'south') {
+    parts.push('胡同南侧');
+  }
+  if (typeof spot.streetOrder === 'number' && spot.streetOrder > 0) {
+    parts.push(`西→东第 ${spot.streetOrder} 站`);
+  }
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
 /**
  * 2. 胡同地点图鉴页（纯地点收集格 · 无成就章与其它收藏品）
+ * - 图鉴网格卡片仅展示徽章、门牌简称与状态，不渲染实拍图或纯色占位矩形
+ * - 点开地点进入全屏详情页：完整展示无裁切可缩放照片、「地点介绍」与全部「院落故事」
+ * - 参观提示与拍照礼仪统一收起至「参观贴士」按钮弹窗（VisitTipsModal）
  * - 数据动态对齐 AppDataProvider.spots（独立预览/单测自动回退 DISPLAY_SPOTS），数量绝不写死
- * - 每点位保留独立矢量徽章（未亮亦可清晰区分）+ 无字纯色矩形实拍占位
- * - 点开地点后提供明确的「展开故事」按钮，无需打卡即可原地展开完整可滚动故事并收起
- * - 西↔东自由漫游进度在「漫游中」页面展示
  */
 export function AtlasScreen({
   stampedIds,
@@ -111,18 +132,15 @@ export function AtlasScreen({
   const narrow = winWidth < 370;
   const appData = useOptionalAppData();
 
-  const [activeSpot, setActiveSpot] = useState<HutongSpot | null>(null);
+  const [activeSpotId, setActiveSpotId] = useState<string | null>(null);
   const [photoMode, setPhotoMode] = useState<PhotoMode>('browse');
-  const [storyExpanded, setStoryExpanded] = useState(false);
+  const [tipsOpen, setTipsOpen] = useState(false);
+  const [detailScrollEnabled, setDetailScrollEnabled] = useState(true);
   const [posterOpen, setPosterOpen] = useState(false);
   const [exportingMode, setExportingMode] = useState<'share' | 'save' | null>(
     null,
   );
   const posterRef = useRef<View | null>(null);
-
-  useEffect(() => {
-    setStoryExpanded(false);
-  }, [activeSpot?.id]);
 
   // 优先消费 AppDataProvider 的 verified 地点集，无 Provider 时回退 DISPLAY_SPOTS
   const displaySpots = useMemo(() => {
@@ -133,6 +151,19 @@ export function AtlasScreen({
     return source.filter(s => isDisplaySpot(s.id));
   }, [appData?.spots]);
 
+  const activeSpot = useMemo(
+    () =>
+      activeSpotId
+        ? displaySpots.find(s => s.id === activeSpotId) ?? null
+        : null,
+    [activeSpotId, displaySpots],
+  );
+
+  useEffect(() => {
+    setTipsOpen(false);
+    setDetailScrollEnabled(true);
+  }, [activeSpotId]);
+
   useEffect(() => {
     if (!initialSpotId) {
       return;
@@ -141,8 +172,9 @@ export function AtlasScreen({
       ? displaySpots.find(s => s.id === initialSpotId)
       : undefined;
     if (target) {
-      setActiveSpot(target);
+      setActiveSpotId(target.id);
       setPhotoMode('browse');
+      setTipsOpen(false);
     }
     onInitialSpotConsumed?.();
   }, [displaySpots, initialSpotId, onInitialSpotConsumed]);
@@ -172,14 +204,40 @@ export function AtlasScreen({
     null;
 
   const handleOpenSpot = (spot: HutongSpot) => {
-    setStoryExpanded(false);
+    setTipsOpen(false);
     setPhotoMode('browse');
-    setActiveSpot(spot);
+    setDetailScrollEnabled(true);
+    setActiveSpotId(spot.id);
   };
 
   const handleCloseSpot = () => {
-    setStoryExpanded(false);
-    setActiveSpot(null);
+    setTipsOpen(false);
+    setDetailScrollEnabled(true);
+    setActiveSpotId(null);
+  };
+
+  const handleToggleActiveFavorite = () => {
+    if (!activeSpot) {
+      return;
+    }
+    if (!appData?.toggleFavorite) {
+      onNotify('当前独立预览暂不支持修改收藏');
+      return;
+    }
+    void appData
+      .toggleFavorite(activeSpot.id)
+      .then(nextFav => {
+        onNotify(
+          nextFav
+            ? `已收藏 ${activeSpot.houseNumber} · ${activeSpot.shortLabel}`
+            : `已取消收藏 ${activeSpot.houseNumber}`,
+        );
+      })
+      .catch(err => {
+        const reason =
+          err instanceof Error && err.message ? `：${err.message}` : '';
+        onNotify(`收藏操作失败${reason}`);
+      });
   };
 
   const handleExportPoster = async (mode: 'share' | 'save') => {
@@ -261,12 +319,19 @@ export function AtlasScreen({
   const activeIsLit = activeSpot
     ? displayStampedIds.includes(activeSpot.id)
     : false;
+  const activeIsFav = activeSpot
+    ? displayFavoriteIds.includes(activeSpot.id)
+    : false;
   const activePhotos = activeSpot
     ? effectivePhotosByPoi[activeSpot.id] ?? []
     : [];
   const activeAccent = activeSpot
     ? STAMP_COLOR_MAP[activeSpot.stampColor]
     : COLORS.vermilion;
+  const activeVisitTip = activeSpot
+    ? activeSpot.visitTip ?? activeSpot.openingNote ?? null
+    : null;
+  const activeLocationLabel = activeSpot ? getLocationLabel(activeSpot) : null;
 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
@@ -326,43 +391,60 @@ export function AtlasScreen({
           </View>
         </View>
 
-        {/* 木盒收集格（2 列响应式网格，每格含独立徽章 + 状态 + 无字纯色实拍占位） */}
+        {/* 木盒收集格（2 列响应式网格：仅保留徽章 + 门牌简称 + 状态，不展示实拍图或纯色占位） */}
         <View style={styles.woodFrame}>
           <WoodGrainStrip height={7} style={styles.woodStripTop} />
           <View style={styles.grid}>
             {displaySpots.map(spot => {
               const done = displayStampedIds.includes(spot.id);
+              const fav = displayFavoriteIds.includes(spot.id);
+              const photoCount = (effectivePhotosByPoi[spot.id] ?? []).length;
               const tint = STAMP_COLOR_MAP[spot.stampColor];
               return (
-                <View
+                <Pressable
                   key={spot.id}
-                  style={[
+                  accessibilityRole="button"
+                  accessibilityLabel={`${spot.houseNumber} ${spot.name} ${
+                    done ? '已点亮' : '未点亮'
+                  }`}
+                  onPress={() => handleOpenSpot(spot)}
+                  style={({ pressed }) => [
                     styles.cell,
                     narrow && styles.cellNarrow,
                     done
                       ? [styles.cellLit, { borderColor: COLORS.gold }]
                       : styles.cellLocked,
+                    pressed && styles.cellPressed,
                   ]}
                 >
-                  <View
-                    pointerEvents="none"
-                    style={[
-                      styles.cellCornerPin,
-                      { backgroundColor: done ? COLORS.ginkgoGold : '#C9BFA9' },
-                    ]}
-                  />
+                  {photoCount > 0 ? (
+                    <View
+                      pointerEvents="none"
+                      style={styles.cellPhotoCountPill}
+                    >
+                      <Text style={styles.cellPhotoCountText}>
+                        {photoCount}张
+                      </Text>
+                    </View>
+                  ) : null}
 
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`${spot.houseNumber} ${spot.name} ${
-                      done ? '已点亮' : '未点亮'
-                    }`}
-                    onPress={() => handleOpenSpot(spot)}
-                    style={({ pressed }) => [
-                      styles.cellHeaderPress,
-                      pressed && styles.cellPressed,
-                    ]}
-                  >
+                  {fav ? (
+                    <View pointerEvents="none" style={styles.cellFavBadge}>
+                      <StarIcon size={13} filled />
+                    </View>
+                  ) : (
+                    <View
+                      pointerEvents="none"
+                      style={[
+                        styles.cellCornerPin,
+                        {
+                          backgroundColor: done ? COLORS.ginkgoGold : '#C9BFA9',
+                        },
+                      ]}
+                    />
+                  )}
+
+                  <View style={styles.cellBody}>
                     <SpotEmblemIcon
                       spotId={spot.id}
                       motif={spot.motif}
@@ -392,25 +474,8 @@ export function AtlasScreen({
                         {done ? '已点亮' : '待打卡'}
                       </Text>
                     </View>
-                  </Pressable>
-
-                  {/* 有照片显示真实封面（首张）；删光/无图恢复无字纯色矩形占位 */}
-                  {(() => {
-                    const spotPhotos = effectivePhotosByPoi[spot.id] ?? [];
-                    return (
-                      <SpotCoverThumbnail
-                        coverUri={spotPhotos[0] ?? null}
-                        photoCount={spotPhotos.length}
-                        placeholderColor={getPlaceholderColor(spot.id)}
-                        spotTitle={`${spot.houseNumber} · ${spot.name}`}
-                        height={narrow ? 34 : 40}
-                        borderRadius={8}
-                        testID={`atlas-placeholder-${spot.id}`}
-                        onPress={() => handleOpenSpot(spot)}
-                      />
-                    );
-                  })()}
-                </View>
+                  </View>
+                </Pressable>
               );
             })}
           </View>
@@ -447,84 +512,104 @@ export function AtlasScreen({
         />
       </View>
 
-      {/* 单地点收集卡弹窗（含明确「展开故事」原地展开/收起，无需打卡，保留无字纯色占位） */}
+      {/* 全屏地点详情页（非弹窗：默认完整展示无裁切可缩放照片、「地点介绍」与全部「院落故事」；提示收起至「参观贴士」） */}
       <Modal
         visible={activeSpot !== null}
-        transparent
-        animationType="fade"
+        transparent={false}
+        animationType="slide"
+        presentationStyle="fullScreen"
         onRequestClose={handleCloseSpot}
       >
-        <Pressable
+        <View
           style={[
-            styles.modalBackdrop,
+            styles.detailScreen,
+            { paddingTop: Math.max(insets.top, 8) },
             photoMode === 'delete' &&
               Platform.OS === 'android' &&
               styles.blurred,
           ]}
-          onPress={handleCloseSpot}
-          pointerEvents={photoMode === 'delete' ? 'none' : 'auto'}
         >
-          <Pressable style={styles.modalCard} onPress={() => {}}>
-            <WashiTapeStrip
-              color={COLORS.washiSage}
-              width={56}
-              rotate="6deg"
-              style={styles.modalTape}
-            />
-            {activeSpot ? (
-              <ScrollView
-                style={styles.modalOuterScroll}
-                contentContainerStyle={styles.modalOuterContent}
-                showsVerticalScrollIndicator={false}
-              >
-                <View style={styles.spotSheetHead}>
-                  <SpotEmblemIcon
-                    spotId={activeSpot.id}
-                    motif={activeSpot.motif}
-                    color={activeSpot.stampColor}
-                    size={48}
-                    lit={activeIsLit}
-                  />
-                  <View style={styles.spotSheetTitleWrap}>
-                    <View style={styles.spotBadgeLine}>
-                      <View
+          <PaperTextureOverlay opacity={0.28} />
+
+          {/* 顶部导航栏：返回 + 地点标题 + 收藏 */}
+          <View style={styles.detailHeader}>
+            <TactileIconBtn
+              accessibilityLabel="关闭地点卡"
+              onPress={handleCloseSpot}
+            >
+              <BackArrowIcon size={20} />
+            </TactileIconBtn>
+
+            <View style={styles.detailHeaderCenter}>
+              <Text style={styles.detailHeaderHouse} numberOfLines={1}>
+                {activeSpot ? activeSpot.houseNumber : ''}
+              </Text>
+              <Text style={styles.detailHeaderTitle} numberOfLines={1}>
+                {activeSpot ? getCleanSpotName(activeSpot) : ''}
+              </Text>
+            </View>
+
+            <TactileIconBtn
+              accessibilityLabel={activeIsFav ? '取消收藏' : '收藏地点'}
+              onPress={handleToggleActiveFavorite}
+            >
+              <StarIcon size={18} filled={activeIsFav} />
+            </TactileIconBtn>
+          </View>
+
+          {activeSpot ? (
+            <ScrollView
+              style={styles.detailScroll}
+              contentContainerStyle={[
+                styles.detailScrollContent,
+                { paddingBottom: Math.max(insets.bottom, 24) + 12 },
+              ]}
+              scrollEnabled={detailScrollEnabled}
+              showsVerticalScrollIndicator={false}
+            >
+              {/* 地点抬头卡 */}
+              <View style={styles.heroCard}>
+                <SpotEmblemIcon
+                  spotId={activeSpot.id}
+                  motif={activeSpot.motif}
+                  color={activeSpot.stampColor}
+                  size={54}
+                  lit={activeIsLit}
+                />
+                <View style={styles.heroTextWrap}>
+                  <View style={styles.heroBadgeRow}>
+                    <View
+                      style={[
+                        styles.inlineStateBadge,
+                        activeIsLit
+                          ? styles.statusChipLit
+                          : styles.statusChipPending,
+                      ]}
+                    >
+                      <Text
                         style={[
-                          styles.inlineStateBadge,
-                          activeIsLit
-                            ? styles.statusChipLit
-                            : styles.statusChipPending,
+                          styles.inlineStateText,
+                          activeIsLit && { color: COLORS.pine },
                         ]}
                       >
-                        <Text
-                          style={[
-                            styles.inlineStateText,
-                            activeIsLit && { color: COLORS.pine },
-                          ]}
-                        >
-                          {activeIsLit ? '已点亮' : '未打卡'}
+                        {activeIsLit ? '已点亮' : '未打卡'}
+                      </Text>
+                    </View>
+                    {typeof activeSpot.streetOrder === 'number' &&
+                    activeSpot.streetOrder > 0 ? (
+                      <View style={styles.metaChip}>
+                        <Text style={styles.metaChipText}>
+                          第 {activeSpot.streetOrder} 站
                         </Text>
                       </View>
-                    </View>
-                    <Text style={styles.spotSheetTitle}>
-                      {activeSpot.houseNumber} ·{' '}
-                      {activeSpot.name
-                        .replace(/^史家胡同\s*\d+\s*号(?:院)?[（(]?/, '')
-                        .replace(/[）)]$/, '')
-                        .replace(/\s*·\s*\d+\s*号宅院$/, '') ||
-                        activeSpot.tagline}
-                    </Text>
+                    ) : null}
                   </View>
-                  <Pressable
-                    hitSlop={10}
-                    accessibilityRole="button"
-                    accessibilityLabel="关闭地点卡"
-                    onPress={handleCloseSpot}
-                  >
-                    <Text style={styles.modalClose}>×</Text>
-                  </Pressable>
+                  <Text style={styles.heroTitle}>{activeSpot.name}</Text>
                 </View>
+              </View>
 
-                {/* 地点多照片管理（未打卡也可编辑；删光恢复纯色占位；支持大图/排序/设封面/确认删除） */}
+              {/* 地点相册区（主图完整无裁切 + 捏合/双击/工具条缩放平移） */}
+              <View style={styles.sectionCard}>
                 <SpotPhotoManager
                   mode={photoMode}
                   setMode={setPhotoMode}
@@ -544,91 +629,30 @@ export function AtlasScreen({
                   onMovePhoto={(index, direction) =>
                     handleSpotMovePhoto(activeSpot.id, index, direction)
                   }
+                  onParentScrollEnabledChange={setDetailScrollEnabled}
                 />
+              </View>
 
-                {photoMode === 'browse' && (
-                  <>
-                    {activeSpot.visitTip ? (
-                      <View style={styles.tipBox}>
-                        <View style={styles.tipIconWrap}>
-                          <PaperHintGlyph
-                            variant="tip"
-                            size={15}
-                            color={COLORS.slateRoof}
-                          />
-                        </View>
-                        <Text style={styles.tipText}>
-                          <Text style={styles.tipHead}>参观提示　</Text>
-                          {activeSpot.visitTip}
-                        </Text>
-                      </View>
-                    ) : null}
-
-                    {/* 明确的原地「展开故事」/「收起故事」按钮（无需打卡） */}
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        storyExpanded ? '收起故事' : '展开故事'
+              {photoMode === 'browse' ? (
+                <>
+                  {/* 醒目操作行：参观贴士（弹窗） + 体素模式拍照打卡入口 */}
+                  <View style={styles.detailActionRow}>
+                    <GameButton
+                      label="参观贴士"
+                      variant="paper"
+                      compact
+                      testID="atlas-visit-tips-btn"
+                      icon={
+                        <PaperHintGlyph
+                          variant="tip"
+                          size={15}
+                          color={COLORS.slateRoof}
+                        />
                       }
-                      accessibilityState={{ expanded: storyExpanded }}
-                      testID="atlas-toggle-story-btn"
-                      onPress={() => setStoryExpanded(prev => !prev)}
-                      style={({ pressed }) => [
-                        styles.storyToggleBtn,
-                        storyExpanded && styles.storyToggleBtnOpen,
-                        pressed && styles.storyTogglePressed,
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.storyToggleDot,
-                          {
-                            backgroundColor: storyExpanded
-                              ? COLORS.cream
-                              : activeAccent,
-                          },
-                        ]}
-                      />
-                      <Text
-                        style={[
-                          styles.storyToggleText,
-                          storyExpanded && styles.storyToggleTextOpen,
-                        ]}
-                      >
-                        {storyExpanded ? '收起故事 ▲' : '展开故事 ▼'}
-                      </Text>
-                    </Pressable>
-
-                    {/* 原地展开完整可滚动故事正文 */}
-                    {storyExpanded ? (
-                      <SoftPopIn style={styles.inlineStoryBox}>
-                        <View style={styles.inlineStoryHead}>
-                          <Text style={styles.inlineStoryTitle}>
-                            {activeSpot.houseNumber} · 院落故事
-                          </Text>
-                          <Text style={styles.inlineStoryMeta}>
-                            共 {activeSpot.storyPages.length} 段 · 上下滑动阅读
-                          </Text>
-                        </View>
-                        <ScrollView
-                          nestedScrollEnabled
-                          testID="atlas-inline-story-scroll"
-                          style={styles.inlineStoryScroll}
-                          contentContainerStyle={styles.inlineStoryContent}
-                        >
-                          {activeSpot.storyPages.map((para, idx) => (
-                            <Text key={idx} style={styles.inlineStoryPara}>
-                              {para}
-                            </Text>
-                          ))}
-                          <Text style={styles.inlineStoryDisclaimer}>
-                            {DISCLAIMER_TEXT}
-                          </Text>
-                        </ScrollView>
-                      </SoftPopIn>
-                    ) : null}
-
-                    {requireVoxelPhoto && (
+                      onPress={() => setTipsOpen(true)}
+                      style={styles.detailActionBtn}
+                    />
+                    {requireVoxelPhoto ? (
                       <GameButton
                         label="回街景拍照打卡"
                         variant="vermilion"
@@ -638,14 +662,139 @@ export function AtlasScreen({
                           handleCloseSpot();
                           onRequestCheckin(activeSpot);
                         }}
+                        style={styles.detailActionPrimary}
                       />
-                    )}
-                  </>
-                )}
-              </ScrollView>
-            ) : null}
-          </Pressable>
-        </Pressable>
+                    ) : null}
+                  </View>
+
+                  {/* 地点介绍区块（默认完整可见，不平铺参观提示/拍照礼仪长文） */}
+                  <View
+                    style={styles.sectionCard}
+                    testID="atlas-detail-intro"
+                  >
+                    <View style={styles.sectionHead}>
+                      <View
+                        style={[
+                          styles.sectionDot,
+                          { backgroundColor: activeAccent },
+                        ]}
+                      />
+                      <Text style={styles.sectionTitle}>地点介绍</Text>
+                    </View>
+
+                    {activeSpot.tagline ? (
+                      <Text style={styles.introTagline}>
+                        {activeSpot.tagline}
+                      </Text>
+                    ) : null}
+
+                    {activeSpot.architecture ? (
+                      <View style={styles.introBlock}>
+                        <Text style={styles.introSubLabel}>建筑特色</Text>
+                        <Text style={styles.introBody}>
+                          {activeSpot.architecture}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {activeLocationLabel ||
+                    activeSpot.category ||
+                    activeSpot.protectionTier ||
+                    activeVisitTip ? (
+                      <View style={styles.infoGrid}>
+                        {activeLocationLabel ? (
+                          <View style={styles.infoRow}>
+                            <Text style={styles.infoKey}>位置朝向</Text>
+                            <Text style={styles.infoVal}>
+                              {activeLocationLabel}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {activeSpot.category ? (
+                          <View style={styles.infoRow}>
+                            <Text style={styles.infoKey}>院落类别</Text>
+                            <Text style={styles.infoVal}>
+                              {activeSpot.category}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {activeSpot.protectionTier ? (
+                          <View style={styles.infoRow}>
+                            <Text style={styles.infoKey}>保护等级</Text>
+                            <Text style={styles.infoVal}>
+                              {activeSpot.protectionTier}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {activeVisitTip ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="打开参观贴士"
+                            onPress={() => setTipsOpen(true)}
+                            style={({ pressed }) => [
+                              styles.infoRow,
+                              styles.infoRowInteractive,
+                              pressed && styles.cellPressed,
+                            ]}
+                          >
+                            <Text style={styles.infoKey}>开放与礼仪</Text>
+                            <Text style={styles.infoValLink}>
+                              点击查看参观贴士 →
+                            </Text>
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </View>
+
+                  {/* 院落故事区块（默认完整展开显示全部段落，无需再点击折叠开关） */}
+                  <View
+                    style={styles.sectionCard}
+                    testID="atlas-detail-story"
+                  >
+                    <View style={styles.sectionHead}>
+                      <View
+                        style={[
+                          styles.sectionDot,
+                          { backgroundColor: activeAccent },
+                        ]}
+                      />
+                      <Text style={styles.sectionTitle}>院落故事</Text>
+                      <Text style={styles.sectionMeta}>
+                        共 {activeSpot.storyPages.length} 段
+                      </Text>
+                    </View>
+
+                    <View style={styles.storyBodyWrap}>
+                      {activeSpot.storyPages.map((para, idx) => (
+                        <Text key={idx} style={styles.storyPara}>
+                          {para}
+                        </Text>
+                      ))}
+                    </View>
+
+                    {activeSpot.correctionNote ? (
+                      <Text style={styles.correctionNote}>
+                        核验说明：{activeSpot.correctionNote}
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  <Text style={styles.detailDisclaimer}>{DISCLAIMER_TEXT}</Text>
+                </>
+              ) : null}
+            </ScrollView>
+          ) : null}
+
+          <VisitTipsModal
+            visible={tipsOpen && activeSpot !== null}
+            spotTitle={
+              activeSpot ? `${activeSpot.houseNumber} · ${activeSpot.name}` : ''
+            }
+            visitTip={activeVisitTip}
+            onClose={() => setTipsOpen(false)}
+          />
+        </View>
       </Modal>
 
       {/* 纯地点图鉴分享海报弹窗（非折叠 View，调用 exportCard 导出，无成就章） */}
@@ -875,13 +1024,16 @@ const styles = StyleSheet.create({
     borderRadius: RADII.slot,
     borderWidth: 1.6,
     borderBottomWidth: 3.5,
-    padding: 9,
-    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 9,
     position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cellNarrow: {
     width: '48.4%',
-    padding: 7,
+    paddingVertical: 10,
+    paddingHorizontal: 7,
   },
   cellLit: {
     backgroundColor: '#FFFDF5',
@@ -896,17 +1048,39 @@ const styles = StyleSheet.create({
   },
   cellCornerPin: {
     position: 'absolute',
-    top: 7,
-    right: 7,
+    top: 8,
+    right: 8,
     width: 6,
     height: 6,
     borderRadius: 3,
     opacity: 0.75,
   },
-  cellHeaderPress: {
+  cellFavBadge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+  },
+  cellPhotoCountPill: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    paddingHorizontal: 5,
+    paddingVertical: 1.5,
+    borderRadius: 6,
+    backgroundColor: 'rgba(59, 91, 91, 0.14)',
+    borderWidth: 0.8,
+    borderColor: 'rgba(59, 91, 91, 0.24)',
+  },
+  cellPhotoCountText: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+  },
+  cellBody: {
     alignItems: 'center',
-    gap: 4,
-    paddingTop: 2,
+    gap: 6,
+    paddingTop: 4,
+    width: '100%',
   },
   cellPressed: {
     transform: [{ scale: 0.96 }, { translateY: 1 }],
@@ -953,6 +1127,231 @@ const styles = StyleSheet.create({
   bottomSecondary: {
     flex: 1,
   },
+  blurred: { filter: [{ blur: 6 }] },
+  detailScreen: {
+    flex: 1,
+    backgroundColor: COLORS.cream,
+  },
+  detailHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.paperEdge,
+    backgroundColor: COLORS.cream,
+  },
+  detailHeaderCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 1,
+  },
+  detailHeaderHouse: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+    letterSpacing: 0.4,
+  },
+  detailHeaderTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+  },
+  detailScroll: {
+    flex: 1,
+  },
+  detailScrollContent: {
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    gap: 12,
+  },
+  heroCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFDF7',
+    borderRadius: RADII.card,
+    borderWidth: 1.5,
+    borderColor: COLORS.paperEdge,
+    padding: 13,
+    ...SHADOWS.card,
+  },
+  heroTextWrap: {
+    flex: 1,
+    gap: 5,
+  },
+  heroBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  heroTitle: {
+    fontSize: 17.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+    lineHeight: 24,
+  },
+  inlineStateBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  inlineStateText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: COLORS.muted,
+  },
+  metaChip: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 8,
+    backgroundColor: COLORS.paperWarm,
+    borderWidth: 1,
+    borderColor: COLORS.paperEdge,
+  },
+  metaChipText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+  },
+  detailActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  detailActionBtn: {
+    flex: 1,
+  },
+  detailActionPrimary: {
+    flex: 1.35,
+  },
+  sectionCard: {
+    backgroundColor: '#FFFDF7',
+    borderRadius: RADII.card,
+    borderWidth: 1.4,
+    borderColor: COLORS.paperEdge,
+    padding: 14,
+    gap: 10,
+    ...SHADOWS.card,
+  },
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingBottom: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.line,
+  },
+  sectionDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  sectionTitle: {
+    fontSize: 15.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+    flex: 1,
+  },
+  sectionMeta: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: COLORS.muted,
+  },
+  introTagline: {
+    fontSize: 15,
+    lineHeight: 23,
+    fontWeight: '600',
+    color: COLORS.walnut,
+  },
+  introBlock: {
+    gap: 4,
+    backgroundColor: COLORS.paperWarm,
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: COLORS.paperEdge,
+  },
+  introSubLabel: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+  },
+  introBody: {
+    fontSize: 13.5,
+    lineHeight: 21,
+    color: COLORS.inkSoft,
+  },
+  infoGrid: {
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    overflow: 'hidden',
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    backgroundColor: COLORS.paper,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.line,
+  },
+  infoRowInteractive: {
+    backgroundColor: '#F6EFE0',
+  },
+  infoKey: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: COLORS.muted,
+  },
+  infoVal: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: COLORS.inkSoft,
+    flexShrink: 1,
+    textAlign: 'right',
+  },
+  infoValLink: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+  },
+  storyBodyWrap: {
+    gap: 12,
+  },
+  storyPara: {
+    fontSize: 15,
+    lineHeight: 25,
+    color: COLORS.inkSoft,
+  },
+  correctionNote: {
+    fontSize: 11.5,
+    lineHeight: 18,
+    color: COLORS.muted,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: COLORS.line,
+  },
+  detailDisclaimer: {
+    fontSize: 11,
+    lineHeight: 17,
+    color: '#8D8377',
+    textAlign: 'center',
+    paddingHorizontal: 8,
+    paddingTop: 2,
+  },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(32, 26, 20, 0.5)',
@@ -960,173 +1359,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 16,
   },
-  modalCard: {
-    width: '100%',
-    maxWidth: 368,
-    maxHeight: '88%',
-    backgroundColor: COLORS.cream,
-    borderRadius: RADII.panel,
-    borderWidth: 2,
-    borderColor: COLORS.woodLight,
-    borderBottomWidth: 5,
-    borderBottomColor: COLORS.wood,
-    position: 'relative',
-    ...SHADOWS.floating,
-  },
-  modalTape: {
-    position: 'absolute',
-    top: -7,
-    right: 30,
-    zIndex: 4,
-  },
-  blurred: { filter: [{ blur: 6 }] },
-  modalOuterScroll: {
-    flexGrow: 0,
-  },
-  modalOuterContent: {
-    padding: 15,
-    gap: 11,
-  },
-  spotSheetHead: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-  },
-  spotSheetTitleWrap: {
-    flex: 1,
-    gap: 3,
-  },
-  spotBadgeLine: {
-    flexDirection: 'row',
-  },
-  inlineStateBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 1.5,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  inlineStateText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.muted,
-  },
-  spotSheetTitle: {
-    fontSize: 15.5,
-    fontWeight: '700',
-    color: COLORS.brick,
-    fontFamily: SERIF_FONT,
-  },
   modalClose: {
     fontSize: 24,
     lineHeight: 24,
     color: COLORS.muted,
     paddingHorizontal: 4,
-  },
-  tipBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    paddingHorizontal: 2,
-    paddingVertical: 4,
-  },
-  tipIconWrap: {
-    marginTop: 2,
-  },
-  tipHead: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.slateRoof,
-  },
-  tipText: {
-    flex: 1,
-    fontSize: 12.2,
-    lineHeight: 19,
-    color: COLORS.brick,
-  },
-  storyToggleBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    backgroundColor: COLORS.parchment,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: COLORS.woodLight,
-    borderBottomWidth: 3.5,
-    borderBottomColor: COLORS.wood,
-    paddingVertical: 10,
-  },
-  storyToggleBtnOpen: {
-    backgroundColor: COLORS.slateRoof,
-    borderColor: COLORS.slateDeep,
-    borderBottomColor: COLORS.brickDeep,
-  },
-  storyTogglePressed: {
-    transform: [{ translateY: 1.5 }, { scale: 0.98 }],
-    borderBottomWidth: 2,
-  },
-  storyToggleDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-  },
-  storyToggleText: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: COLORS.brick,
-    letterSpacing: 0.6,
-  },
-  storyToggleTextOpen: {
-    color: COLORS.cream,
-  },
-  inlineStoryBox: {
-    backgroundColor: '#FFFDF7',
-    borderRadius: 12,
-    borderWidth: 1.4,
-    borderColor: COLORS.paperEdge,
-    overflow: 'hidden',
-  },
-  inlineStoryHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COLORS.paperWarm,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.line,
-  },
-  inlineStoryTitle: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: COLORS.brick,
-    fontFamily: SERIF_FONT,
-  },
-  inlineStoryMeta: {
-    fontSize: 10,
-    color: COLORS.muted,
-    fontWeight: '600',
-  },
-  inlineStoryScroll: {
-    maxHeight: 208,
-  },
-  inlineStoryContent: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 10,
-  },
-  inlineStoryPara: {
-    fontSize: 14,
-    lineHeight: 22.5,
-    color: COLORS.walnut,
-  },
-  inlineStoryDisclaimer: {
-    fontSize: 10.5,
-    color: '#8D8377',
-    textAlign: 'center',
-    paddingTop: 4,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: COLORS.line,
   },
   sheetSideBtn: { flex: 1 },
   sheetMainBtn: { flex: 1.35 },

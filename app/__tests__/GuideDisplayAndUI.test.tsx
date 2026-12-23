@@ -305,39 +305,17 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
       accessibilityLabel: `${unlitSpot.houseNumber} · ${unlitSpot.name}纯色占位图`,
     });
     expect(modalSolidRect.findAllByType(Text)).toHaveLength(0);
-    expect(
-      renderer.root.findAllByProps({ testID: 'atlas-inline-story-scroll' }),
-    ).toHaveLength(0);
 
-    const expandBtn = renderer.root.findByProps({
-      testID: 'atlas-toggle-story-btn',
-    });
-    expect(expandBtn.props.accessibilityLabel).toBe('展开故事');
-    act(() => {
-      expandBtn.props.onPress();
-    });
-    const storyScroll = renderer.root.findByProps({
-      testID: 'atlas-inline-story-scroll',
-    });
-    expect(storyScroll).toBeDefined();
-    const expandedText = collectText(renderer);
+    // 全屏详情默认完整展示「地点介绍」与「院落故事」
+    expect(renderer.root.findByProps({ testID: 'atlas-detail-intro' })).toBeDefined();
+    expect(renderer.root.findByProps({ testID: 'atlas-detail-story' })).toBeDefined();
+    const detailText = collectText(renderer);
+    expect(detailText).toContain(unlitSpot.tagline);
     for (const para of unlitSpot.storyPages) {
-      expect(expandedText).toContain(para);
+      expect(detailText).toContain(para);
     }
-    expect(
-      renderer.root.findByProps({ testID: 'atlas-toggle-story-btn' }).props
-        .accessibilityLabel,
-    ).toBe('收起故事');
-
-    // 收起故事
-    act(() => {
-      renderer.root
-        .findByProps({ testID: 'atlas-toggle-story-btn' })
-        .props.onPress();
-    });
-    expect(
-      renderer.root.findAllByProps({ testID: 'atlas-inline-story-scroll' }),
-    ).toHaveLength(0);
+    // 参观提示收起为「参观贴士」按钮
+    expect(renderer.root.findByProps({ testID: 'atlas-visit-tips-btn' })).toBeDefined();
     act(() => {
       renderer.root
         .findByProps({ accessibilityLabel: '关闭地点卡' })
@@ -420,13 +398,21 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
       );
     });
     const text = collectText(renderer);
-    expect(text).toContain('参观提示');
-    expect(text).toContain('馆方最新公告');
-    expect(text).not.toContain('无午休');
-    expect(text).toContain('拍照礼仪');
+    expect(text).toContain('地点介绍');
+    expect(text).toContain('院落故事');
+    expect(text).toContain('参观贴士');
     expect(text).not.toContain('语音稿');
     expect(text).not.toContain('听讲解');
     expect(text).not.toContain('录音播报');
+    // 点击「参观贴士」打开弹窗查看参观提示与拍照礼仪
+    act(() => {
+      renderer.root.findByProps({ testID: 'story-visit-tips-btn' }).props.onPress();
+    });
+    const tipText = collectText(renderer);
+    expect(tipText).toContain('参观提示');
+    expect(tipText).toContain('馆方最新公告');
+    expect(tipText).not.toContain('无午休');
+    expect(tipText).toContain('拍照礼仪');
     act(() => {
       renderer.unmount();
     });

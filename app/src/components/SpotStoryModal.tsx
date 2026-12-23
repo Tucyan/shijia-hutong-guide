@@ -1,9 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  LayoutChangeEvent,
   Modal,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -18,10 +15,8 @@ import {
   StarIcon,
 } from './icons/HutongIcons';
 import { PaperHintGlyph } from './icons/MapArtwork';
-import {
-  DISCLAIMER_TEXT,
-  PHOTO_PRIVACY_TIP,
-} from '../data/hutongPreviewData';
+import { VisitTipsModal } from './VisitTipsModal';
+import { DISCLAIMER_TEXT } from '../data/hutongPreviewData';
 import type { HutongSpot } from '../types/models';
 import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
 
@@ -50,7 +45,8 @@ interface SpotStoryModalProps {
 
 /**
  * 院落故事绘本弹窗（主页 / 图鉴 / 漫游中共用）
- * - 展示核准介绍文案、参观提示与隐私礼仪提醒
+ * - 纵向完整呈现「地点介绍」与「院落故事」全部内容，避免分页漏读
+ * - 参观提示与拍照礼仪收起至「参观贴士」按钮弹窗（VisitTipsModal）
  * - 普通地图不展示音频按钮；体素内可按需显示预留「播放讲解」（只提示「录音待提供」，绝不播放或 TTS）
  */
 export function SpotStoryModal({
@@ -66,82 +62,12 @@ export function SpotStoryModal({
   onToggleFavorite,
   onRequestCheckin,
 }: SpotStoryModalProps) {
-  const [pageIdx, setPageIdx] = useState(0);
-  const [stageWidth, setStageWidth] = useState(0);
-
-  const storyPages = spot?.storyPages ?? [];
-  const totalPages = storyPages.length;
-  const maxPageIdx = Math.max(0, totalPages - 1);
-  const safePageIdx = Math.max(0, Math.min(pageIdx, maxPageIdx));
-
-  const pagerRef = useRef<ScrollView | null>(null);
-  const pageIdxRef = useRef(safePageIdx);
-  const totalPagesRef = useRef(totalPages);
-  const stageWidthRef = useRef(stageWidth);
-
-  pageIdxRef.current = safePageIdx;
-  totalPagesRef.current = totalPages;
-  stageWidthRef.current = stageWidth;
-
-  const syncPageFromOffset = useCallback((offsetX: number) => {
-    const width = stageWidthRef.current;
-    if (width <= 0 || totalPagesRef.current <= 1) {
-      return;
-    }
-    const maxIdx = Math.max(0, totalPagesRef.current - 1);
-    const nextIdx = Math.max(0, Math.min(maxIdx, Math.round(offsetX / width)));
-    if (nextIdx !== pageIdxRef.current) {
-      pageIdxRef.current = nextIdx;
-      setPageIdx(nextIdx);
-    }
-  }, []);
-
-  const goToPage = useCallback((targetIdx: number, animated = true) => {
-    const maxIdx = Math.max(0, totalPagesRef.current - 1);
-    const clamped = Math.max(0, Math.min(maxIdx, targetIdx));
-    pageIdxRef.current = clamped;
-    setPageIdx(clamped);
-
-    const width = stageWidthRef.current;
-    if (width > 0) {
-      pagerRef.current?.scrollTo({ x: clamped * width, animated });
-    }
-  }, []);
-
-  const handleStageLayout = useCallback((event: LayoutChangeEvent) => {
-    const nextWidth = Math.round(event.nativeEvent.layout.width);
-    if (nextWidth <= 0 || nextWidth === stageWidthRef.current) {
-      return;
-    }
-    stageWidthRef.current = nextWidth;
-    setStageWidth(nextWidth);
-    pagerRef.current?.scrollTo({
-      x: pageIdxRef.current * nextWidth,
-      animated: false,
-    });
-  }, []);
-
-  const handlePagerMomentumEnd = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      syncPageFromOffset(event.nativeEvent.contentOffset.x);
-    },
-    [syncPageFromOffset],
-  );
-
-  const handlePagerScrollEndDrag = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const vx = event.nativeEvent.velocity?.x ?? 0;
-      if (Platform.OS === 'web' || Math.abs(vx) < 0.05) {
-        syncPageFromOffset(event.nativeEvent.contentOffset.x);
-      }
-    },
-    [syncPageFromOffset],
-  );
+  const [tipsOpen, setTipsOpen] = useState(false);
+  const bodyScrollRef = useRef<ScrollView | null>(null);
 
   useEffect(() => {
-    pageIdxRef.current = 0;
-    setPageIdx(0);
-    pagerRef.current?.scrollTo({ x: 0, animated: false });
+    setTipsOpen(false);
+    bodyScrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [spot?.id, visible]);
 
   if (!spot) {
@@ -149,7 +75,28 @@ export function SpotStoryModal({
   }
 
   const accent = STAMP_COLOR_MAP[spot.stampColor];
-  const lastPage = totalPages <= 1 || safePageIdx >= totalPages - 1;
+  const spotTitle = `${spot.houseNumber} · ${spot.name}`;
+  const tagline = spot.tagline?.trim() ?? '';
+  const architecture = spot.architecture?.trim() ?? '';
+  const category = spot.category?.trim() ?? '';
+  const protectionTier = spot.protectionTier?.trim() ?? '';
+  const metaTags = [category, protectionTier].filter(Boolean);
+
+  const storyPages = (spot.storyPages ?? [])
+    .map(page => page.trim())
+    .filter(Boolean);
+
+  const rawAudioScript = spot.audioScript?.trim() ?? '';
+  const showAudioScript = Boolean(
+    rawAudioScript &&
+      rawAudioScript !== tagline &&
+      !storyPages.some(page => page === rawAudioScript),
+  );
+
+  const hasIntroContent = Boolean(
+    tagline || architecture || showAudioScript || metaTags.length > 0,
+  );
+  const visitTip = spot.visitTip ?? spot.openingNote;
 
   return (
     <Modal
@@ -161,7 +108,7 @@ export function SpotStoryModal({
         <Pressable style={styles.sheet} onPress={() => {}}>
           {/* 顶部秋日门楼原创 SVG 插画 */}
           <View style={styles.heroWrap}>
-            <HutongGateIllustration accent={accent} height={172} />
+            <HutongGateIllustration accent={accent} height={164} />
             <Pressable
               onPress={onClose}
               accessibilityRole="button"
@@ -210,7 +157,8 @@ export function SpotStoryModal({
                   }
                   style={[
                     styles.heroStampChip,
-                    isStamped && !requireVoxelPhoto && { backgroundColor: COLORS.pine },
+                    isStamped &&
+                      !requireVoxelPhoto && { backgroundColor: COLORS.pine },
                   ]}>
                   <Text style={styles.heroStampText}>
                     {requireVoxelPhoto
@@ -227,148 +175,156 @@ export function SpotStoryModal({
             </View>
           </View>
 
-          <View testID="story-swipe-area" style={styles.bodySwipeWrap}>
+          <View testID="story-content-area" style={styles.bodyWrap}>
             <ScrollView
+              ref={bodyScrollRef}
+              testID="story-body-scroll"
               style={styles.bodyScroll}
-              contentContainerStyle={styles.bodyContent}>
-              <View style={[styles.bodyPadded, styles.ribbonRow]}>
+              contentContainerStyle={styles.bodyContent}
+              showsVerticalScrollIndicator>
+              <View style={styles.ribbonRow}>
                 <View style={[styles.ribbon, { backgroundColor: accent }]}>
-                  <Text style={styles.ribbonText} numberOfLines={1}>
-                    {spot.houseNumber} · {spot.name}
+                  <Text style={styles.ribbonText} numberOfLines={2}>
+                    {spotTitle}
                   </Text>
                 </View>
               </View>
 
               {showAudioPlaceholder ? (
-                <View style={styles.bodyPadded}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="播放讲解"
-                    onPress={() => onPlayGuidePlaceholder?.()}
-                    style={({ pressed }) => [
-                      styles.audioPlaceholderBtn,
-                      pressed && styles.primaryBtnPressed,
-                    ]}>
-                    <Text style={styles.audioPlaceholderText}>
-                      播放讲解 · 录音待提供
-                    </Text>
-                  </Pressable>
-                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="播放讲解"
+                  onPress={() => onPlayGuidePlaceholder?.()}
+                  style={({ pressed }) => [
+                    styles.audioPlaceholderBtn,
+                    pressed && styles.btnPressed,
+                  ]}>
+                  <Text style={styles.audioPlaceholderText}>
+                    播放讲解 · 录音待提供
+                  </Text>
+                </Pressable>
               ) : null}
 
               {requireVoxelPhoto ? (
-                <Text style={[styles.bodyPadded, styles.voxelCheckinHint]}>
+                <Text style={styles.voxelCheckinHint}>
                   体素内打卡须回到街景对准拍照验证
                 </Text>
               ) : null}
 
-              <View
-                testID="story-pager-viewport"
-                onLayout={handleStageLayout}
-                style={styles.storyViewport}>
-                <ScrollView
-                  ref={pagerRef}
-                  testID="story-pager-scroll"
-                  horizontal
-                  pagingEnabled
-                  nestedScrollEnabled
-                  bounces={false}
-                  overScrollMode="never"
-                  directionalLockEnabled
-                  showsHorizontalScrollIndicator={false}
-                  scrollEnabled={totalPages > 1 && stageWidth > 0}
-                  onMomentumScrollEnd={handlePagerMomentumEnd}
-                  onScrollEndDrag={handlePagerScrollEndDrag}
-                  contentContainerStyle={
-                    stageWidth > 0 && totalPages > 1
-                      ? styles.storyTrack
-                      : styles.storyTrackSingle
-                  }>
-                  {(stageWidth > 0 && totalPages > 1
-                    ? storyPages
-                    : [storyPages[safePageIdx] ?? '']
-                  ).map((pageText, i) => (
+              {/* 地点介绍区块 */}
+              {hasIntroContent ? (
+                <View
+                  testID="story-intro-section"
+                  style={styles.introSection}>
+                  <View style={styles.sectionHeader}>
                     <View
-                      key={`${spot.id}-page-${stageWidth > 0 && totalPages > 1 ? i : safePageIdx}`}
                       style={[
-                        styles.storyPage,
-                        stageWidth > 0 ? { width: stageWidth } : styles.storyPageFull,
-                      ]}>
-                      <Text selectable={false} style={styles.storyText}>
+                        styles.sectionDot,
+                        { backgroundColor: accent },
+                      ]}
+                    />
+                    <Text style={styles.sectionLabel}>地点介绍</Text>
+                  </View>
+
+                  {metaTags.length > 0 ? (
+                    <View style={styles.metaRow}>
+                      {metaTags.map((tag, idx) => (
+                        <View key={`${tag}-${idx}`} style={styles.metaChip}>
+                          <Text style={styles.metaChipText}>{tag}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+
+                  {tagline ? (
+                    <Text style={styles.introTagline}>{tagline}</Text>
+                  ) : null}
+
+                  {architecture ? (
+                    <Text style={styles.introDetail}>
+                      <Text style={styles.introDetailLead}>建筑特征：</Text>
+                      {architecture}
+                    </Text>
+                  ) : null}
+
+                  {showAudioScript ? (
+                    <Text style={styles.introDetail}>{rawAudioScript}</Text>
+                  ) : null}
+                </View>
+              ) : null}
+
+              {/* 院落故事区块 */}
+              {storyPages.length > 0 ? (
+                <View
+                  testID="story-narrative-section"
+                  style={styles.storySection}>
+                  <View style={styles.sectionHeader}>
+                    <View
+                      style={[
+                        styles.sectionDot,
+                        { backgroundColor: COLORS.vermilion },
+                      ]}
+                    />
+                    <Text style={styles.sectionLabel}>院落故事</Text>
+                    {storyPages.length > 1 ? (
+                      <Text style={styles.sectionCount}>
+                        共 {storyPages.length} 段
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  <View style={styles.storyParagraphs}>
+                    {storyPages.map((pageText, i) => (
+                      <Text
+                        key={`${spot.id}-story-${i}`}
+                        style={styles.storyText}>
                         {pageText}
                       </Text>
-
-                      {spot.visitTip ? (
-                        <View style={styles.tipBox}>
-                          <View style={styles.tipIconWrap}>
-                            <PaperHintGlyph
-                              variant="tip"
-                              size={15}
-                              color={COLORS.slateRoof}
-                            />
-                          </View>
-                          <View style={styles.tipBody}>
-                            <Text style={styles.tipHead}>参观提示</Text>
-                            <Text style={styles.tipText}>{spot.visitTip}</Text>
-                          </View>
-                        </View>
-                      ) : null}
-
-                      <View style={styles.privacyBox}>
-                        <View style={styles.privacyIconWrap}>
-                          <PaperHintGlyph
-                            variant="privacy"
-                            size={14}
-                            color={COLORS.muted}
-                          />
-                        </View>
-                        <Text style={styles.privacyText}>{PHOTO_PRIVACY_TIP}</Text>
-                      </View>
-                    </View>
-                  ))}
-                </ScrollView>
-              </View>
-
-              <View style={[styles.bodyPadded, styles.footerRow]}>
-                <View style={styles.dots}>
-                  {storyPages.map((_, i) => {
-                    const active = i === safePageIdx;
-                    return (
-                      <Pressable
-                        key={i}
-                        testID={`story-page-dot-${i}`}
-                        accessibilityRole="button"
-                        accessibilityLabel={`第 ${i + 1} 页`}
-                        accessibilityState={{ selected: active }}
-                        hitSlop={6}
-                        onPress={() => goToPage(i, true)}
-                        style={[styles.dot, active && styles.dotActive]}
-                      />
-                    );
-                  })}
+                    ))}
+                  </View>
                 </View>
+              ) : null}
 
-                <GameButton
-                  label={lastPage ? '读完返回' : '下一页 →'}
-                  variant="vermilion"
-                  compact
-                  onPress={() => {
-                    if (lastPage) {
-                      onClose();
-                    } else {
-                      goToPage(safePageIdx + 1, true);
-                    }
-                  }}
-                />
-              </View>
-
-              <Text style={[styles.bodyPadded, styles.disclaimer]}>
-                {DISCLAIMER_TEXT}
-              </Text>
+              <Text style={styles.disclaimer}>{DISCLAIMER_TEXT}</Text>
             </ScrollView>
+
+            {/* 底部固定操作栏：参观贴士弹窗入口 + 读完返回 */}
+            <View style={styles.footerBar}>
+              <GameButton
+                testID="story-visit-tips-btn"
+                accessibilityLabel="参观贴士"
+                label="参观贴士"
+                variant="paper"
+                compact
+                icon={
+                  <PaperHintGlyph
+                    variant="tip"
+                    size={14}
+                    color={COLORS.slateRoof}
+                  />
+                }
+                onPress={() => setTipsOpen(true)}
+                style={styles.footerTipsBtn}
+              />
+
+              <GameButton
+                label="读完返回"
+                variant="vermilion"
+                compact
+                onPress={onClose}
+                style={styles.footerCloseBtn}
+              />
+            </View>
           </View>
         </Pressable>
       </Pressable>
+
+      <VisitTipsModal
+        visible={visible && tipsOpen}
+        spotTitle={spotTitle}
+        visitTip={visitTip}
+        onClose={() => setTipsOpen(false)}
+      />
     </Modal>
   );
 }
@@ -383,7 +339,7 @@ const styles = StyleSheet.create({
   },
   sheet: {
     width: '100%',
-    maxWidth: 364,
+    maxWidth: 368,
     maxHeight: '88%',
     backgroundColor: COLORS.cream,
     borderRadius: 22,
@@ -476,7 +432,7 @@ const styles = StyleSheet.create({
     color: COLORS.cream,
     fontSize: 10,
   },
-  bodySwipeWrap: {
+  bodyWrap: {
     width: '100%',
     flexGrow: 0,
     flexShrink: 1,
@@ -484,46 +440,25 @@ const styles = StyleSheet.create({
   bodyScroll: {
     flexGrow: 0,
   },
-  storyViewport: {
-    width: '100%',
-    overflow: 'hidden',
-  },
-  storyTrack: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  storyTrackSingle: {
-    width: '100%',
-  },
-  storyPage: {
-    paddingHorizontal: 16,
-    gap: 12,
-  },
-  storyPageFull: {
-    width: '100%',
-  },
   bodyContent: {
-    paddingVertical: 16,
-    gap: 12,
-  },
-  bodyPadded: {
     paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+    gap: 12,
   },
   ribbonRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
   },
   ribbon: {
     flex: 1,
     paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
+    paddingVertical: 8,
+    borderRadius: 9,
   },
   ribbonText: {
     color: COLORS.cream,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
     fontFamily: SERIF_FONT,
   },
@@ -543,96 +478,113 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.slateRoof,
   },
+  btnPressed: {
+    transform: [{ translateY: 1 }],
+  },
   voxelCheckinHint: {
     fontSize: 11.5,
     color: COLORS.muted,
     fontWeight: '600',
+  },
+  introSection: {
+    backgroundColor: COLORS.paperWarm,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.paperEdge,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    gap: 7,
+  },
+  storySection: {
+    gap: 8,
+    paddingTop: 2,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  sectionDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+  sectionLabel: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+    letterSpacing: 0.4,
+  },
+  sectionCount: {
+    marginLeft: 'auto',
+    fontSize: 11,
+    color: COLORS.muted,
+    fontWeight: '600',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  metaChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: 10,
+    backgroundColor: COLORS.cream,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+  },
+  metaChipText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.slateRoof,
+  },
+  introTagline: {
+    fontSize: 14.5,
+    lineHeight: 22,
+    fontWeight: '700',
+    color: COLORS.walnut,
+    fontFamily: SERIF_FONT,
+  },
+  introDetail: {
+    fontSize: 13.5,
+    lineHeight: 21,
+    color: COLORS.inkSoft,
+  },
+  introDetailLead: {
+    fontWeight: '700',
+    color: COLORS.brick,
+  },
+  storyParagraphs: {
+    gap: 10,
   },
   storyText: {
     fontSize: 15,
     lineHeight: 24,
     color: COLORS.walnut,
   },
-  tipBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    paddingHorizontal: 2,
-    paddingVertical: 4,
-  },
-  tipIconWrap: {
-    marginTop: 2,
-  },
-  tipBody: {
-    flex: 1,
-    gap: 2,
-  },
-  tipHead: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.slateRoof,
-  },
-  tipText: {
-    fontSize: 12.2,
-    lineHeight: 19,
-    color: COLORS.brick,
-  },
-  privacyBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 7,
-    paddingHorizontal: 2,
-    paddingVertical: 2,
-  },
-  privacyIconWrap: {
-    marginTop: 1.5,
-  },
-  privacyText: {
-    flex: 1,
-    fontSize: 11.4,
-    lineHeight: 17.5,
-    color: COLORS.muted,
-  },
-  footerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 4,
-  },
-  dots: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    backgroundColor: '#D6CCB9',
-  },
-  dotActive: {
-    width: 18,
-    backgroundColor: COLORS.vermilion,
-  },
-  primaryBtn: {
-    backgroundColor: COLORS.vermilion,
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: 20,
-    borderBottomWidth: 3,
-    borderBottomColor: COLORS.vermilionDeep,
-  },
-  primaryBtnPressed: {
-    transform: [{ translateY: 1 }],
-  },
-  primaryBtnText: {
-    color: COLORS.cream,
-    fontSize: 13,
-    fontWeight: '700',
-  },
   disclaimer: {
     marginTop: 2,
     fontSize: 11,
     color: '#8D8377',
     textAlign: 'center',
+  },
+  footerBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 14,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.line,
+    backgroundColor: COLORS.cream,
+  },
+  footerTipsBtn: {
+    flexShrink: 0,
+  },
+  footerCloseBtn: {
+    flexShrink: 0,
   },
 });

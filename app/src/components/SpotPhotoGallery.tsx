@@ -1,14 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Image,
+  LayoutChangeEvent,
   Modal,
-  Pressable,
+  PanResponder,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import type { AddPoiPhotoResult, PoiPhotoMoveDirection } from '../integration';
 import { PHOTO_PRIVACY_TIP } from '../data/hutongPreviewData';
 import { COLORS, RADII, SERIF_FONT, SHADOWS } from '../theme/tokens';
@@ -17,6 +27,412 @@ import { CameraIcon } from './icons/HutongIcons';
 import { SpotPhotoPlaceholder } from './SpotPhotoPlaceholder';
 import { SouvenirCard, getSouvenir } from './SouvenirCard';
 import type { StampRecord } from '../db/types';
+
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 4;
+const ZOOM_STEP = 0.5;
+const DOUBLE_TAP_MS = 280;
+const DOUBLE_TAP_SCALE = 2;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function getTouchDistance(
+  touches: ReadonlyArray<{ pageX: number; pageY: number }>,
+): number {
+  if (touches.length < 2) {
+    return 0;
+  }
+  const dx = touches[0].pageX - touches[1].pageX;
+  const dy = touches[0].pageY - touches[1].pageY;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+interface ZoomablePhotoProps {
+  uri: string;
+  accessibilityLabel?: string;
+  imageTestID?: string;
+  stageHeight?: number;
+  fillHeight?: boolean;
+  backgroundColor?: string;
+  borderRadius?: number;
+  hintText?: string;
+  showExpandAction?: boolean;
+  expandLabel?: string;
+  expandTestID?: string;
+  expandAccessibilityLabel?: string;
+  onExpandPress?: () => void;
+  onError: () => void;
+  onParentScrollEnabledChange?: (enabled: boolean) => void;
+}
+
+/**
+ * 完整显示不裁切（resizeMode="contain"）+ 自由缩放平移照片组件
+ * - 零新增原生依赖，基于 PanResponder + Image transform，兼容 Android 与 Web
+ * - 双指捏合无级缩放（1x ~ 4x）、缩放后单指拖拽平移、双击切换 1x / 2x
+ * - 独立底部缩放工具条（-/百分比/+/复位），绝不遮挡照片画面
+ */
+function ZoomablePhoto({
+  uri,
+  accessibilityLabel,
+  imageTestID,
+  stageHeight = 260,
+  fillHeight = false,
+  backgroundColor = '#26201B',
+  borderRadius = 12,
+  hintText = '双指捏合 / 双击缩放 · 完整显示不裁切',
+  showExpandAction = false,
+  expandLabel = '查看大图',
+  expandTestID,
+  expandAccessibilityLabel,
+  onExpandPress,
+  onError,
+  onParentScrollEnabledChange,
+}: ZoomablePhotoProps) {
+  const [transform, setTransform] = useState({ scale: 1, tx: 0, ty: 0 });
+  const scaleRef = useRef(1);
+  const txRef = useRef(0);
+  const tyRef = useRef(0);
+  const sizeRef = useRef({ width: 320, height: stageHeight });
+
+  const gestureModeRef = useRef<'none' | 'pan' | 'pinch'>('none');
+  const pinchStartDistRef = useRef(1);
+  const pinchStartScaleRef = useRef(1);
+  const panStartRef = useRef({ x: 0, y: 0 });
+  const panAnchorRef = useRef({ pageX: 0, pageY: 0 });
+  const lastTapRef = useRef(0);
+  const parentScrollCbRef = useRef(onParentScrollEnabledChange);
+  parentScrollCbRef.current = onParentScrollEnabledChange;
+
+  const applyTransform = useCallback((nextScale: number, rawTx: number, rawTy: number) => {
+    const s = clamp(Math.round(nextScale * 100) / 100, MIN_ZOOM, MAX_ZOOM);
+    const { width, height } = sizeRef.current;
+    const maxTx = Math.max(0, ((s - 1) * width) / 2);
+    const maxTy = Math.max(0, ((s - 1) * height) / 2);
+    const tx = s <= 1.01 ? 0 : clamp(rawTx, -maxTx, maxTx);
+    const ty = s <= 1.01 ? 0 : clamp(rawTy, -maxTy, maxTy);
+    scaleRef.current = s;
+    txRef.current = tx;
+    tyRef.current = ty;
+    setTransform({ scale: s, tx, ty });
+  }, []);
+
+  const resetZoom = useCallback(() => {
+    applyTransform(1, 0, 0);
+  }, [applyTransform]);
+
+  useEffect(() => {
+    resetZoom();
+    lastTapRef.current = 0;
+  }, [uri, resetZoom]);
+
+  useEffect(() => {
+    return () => {
+      parentScrollCbRef.current?.(true);
+    };
+  }, []);
+
+  const handleLayout = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    if (width > 0 && height > 0) {
+      sizeRef.current = { width, height };
+      if (scaleRef.current > 1) {
+        applyTransform(scaleRef.current, txRef.current, tyRef.current);
+      }
+    }
+  };
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: evt => {
+          const count = evt.nativeEvent.touches.length;
+          return count >= 2 || scaleRef.current > 1.01;
+        },
+        onStartShouldSetPanResponderCapture: evt =>
+          evt.nativeEvent.touches.length >= 2,
+        onMoveShouldSetPanResponder: (evt, gestureState) => {
+          if (evt.nativeEvent.touches.length >= 2) {
+            return true;
+          }
+          if (scaleRef.current > 1.01) {
+            return Math.abs(gestureState.dx) > 3 || Math.abs(gestureState.dy) > 3;
+          }
+          return false;
+        },
+        onMoveShouldSetPanResponderCapture: evt =>
+          evt.nativeEvent.touches.length >= 2,
+        onPanResponderGrant: evt => {
+          const touches = evt.nativeEvent.touches;
+          if (touches.length >= 2) {
+            gestureModeRef.current = 'pinch';
+            pinchStartDistRef.current = Math.max(getTouchDistance(touches), 1);
+            pinchStartScaleRef.current = scaleRef.current;
+            parentScrollCbRef.current?.(false);
+          } else {
+            gestureModeRef.current = scaleRef.current > 1.01 ? 'pan' : 'none';
+            panStartRef.current = { x: txRef.current, y: tyRef.current };
+            const t = touches[0];
+            if (t) {
+              panAnchorRef.current = { pageX: t.pageX, pageY: t.pageY };
+            }
+            if (scaleRef.current > 1.01) {
+              parentScrollCbRef.current?.(false);
+            }
+          }
+        },
+        onPanResponderMove: evt => {
+          const touches = evt.nativeEvent.touches;
+          if (touches.length >= 2) {
+            const dist = getTouchDistance(touches);
+            if (gestureModeRef.current !== 'pinch') {
+              gestureModeRef.current = 'pinch';
+              pinchStartDistRef.current = Math.max(dist, 1);
+              pinchStartScaleRef.current = scaleRef.current;
+              parentScrollCbRef.current?.(false);
+              return;
+            }
+            const nextScale =
+              pinchStartScaleRef.current *
+              (dist / Math.max(pinchStartDistRef.current, 1));
+            applyTransform(nextScale, txRef.current, tyRef.current);
+            return;
+          }
+
+          if (touches.length === 1 && scaleRef.current > 1.01) {
+            const t = touches[0];
+            if (gestureModeRef.current !== 'pan') {
+              gestureModeRef.current = 'pan';
+              panStartRef.current = { x: txRef.current, y: tyRef.current };
+              panAnchorRef.current = { pageX: t.pageX, pageY: t.pageY };
+              parentScrollCbRef.current?.(false);
+              return;
+            }
+            const dx = t.pageX - panAnchorRef.current.pageX;
+            const dy = t.pageY - panAnchorRef.current.pageY;
+            applyTransform(
+              scaleRef.current,
+              panStartRef.current.x + dx,
+              panStartRef.current.y + dy,
+            );
+          }
+        },
+        onPanResponderRelease: (_evt, gestureState) => {
+          const wasTap =
+            gestureModeRef.current !== 'pinch' &&
+            Math.abs(gestureState.dx) < 8 &&
+            Math.abs(gestureState.dy) < 8;
+          gestureModeRef.current = 'none';
+          parentScrollCbRef.current?.(true);
+
+          if (wasTap) {
+            const now = Date.now();
+            if (now - lastTapRef.current < DOUBLE_TAP_MS) {
+              lastTapRef.current = 0;
+              if (scaleRef.current > 1.05) {
+                applyTransform(1, 0, 0);
+              } else {
+                applyTransform(DOUBLE_TAP_SCALE, 0, 0);
+              }
+            } else {
+              lastTapRef.current = now;
+            }
+          }
+        },
+        onPanResponderTerminate: () => {
+          gestureModeRef.current = 'none';
+          parentScrollCbRef.current?.(true);
+        },
+        onPanResponderTerminationRequest: () =>
+          gestureModeRef.current === 'none',
+      }),
+    [applyTransform],
+  );
+
+  const handleToggleDoubleTapFallback = () => {
+    const now = Date.now();
+    if (now - lastTapRef.current < DOUBLE_TAP_MS) {
+      lastTapRef.current = 0;
+      if (scaleRef.current > 1.05) {
+        applyTransform(1, 0, 0);
+      } else {
+        applyTransform(DOUBLE_TAP_SCALE, 0, 0);
+      }
+    } else {
+      lastTapRef.current = now;
+    }
+  };
+
+  const percent = Math.round(transform.scale * 100);
+  const canZoomOut = transform.scale > MIN_ZOOM + 0.01;
+  const canZoomIn = transform.scale < MAX_ZOOM - 0.01;
+  const isModified =
+    transform.scale > 1.01 ||
+    Math.abs(transform.tx) > 0.5 ||
+    Math.abs(transform.ty) > 0.5;
+
+  return (
+    <View style={[styles.zoomRoot, fillHeight && styles.zoomRootFill]}>
+      <View
+        onLayout={handleLayout}
+        {...panResponder.panHandlers}
+        style={[
+          styles.zoomStage,
+          fillHeight ? styles.zoomStageFill : { height: stageHeight },
+          { backgroundColor, borderRadius },
+        ]}
+      >
+        <Pressable
+          accessible={false}
+          onPress={handleToggleDoubleTapFallback}
+          style={styles.zoomImageHit}
+        >
+          <Image
+            source={{ uri }}
+            resizeMode="contain"
+            accessibilityLabel={accessibilityLabel}
+            testID={imageTestID}
+            onError={onError}
+            style={[
+              styles.zoomImage,
+              {
+                transform: [
+                  { translateX: transform.tx },
+                  { translateY: transform.ty },
+                  { scale: transform.scale },
+                ],
+              },
+            ]}
+          />
+        </Pressable>
+      </View>
+
+      {/* 独立缩放工具条：置于图片下方，绝不遮挡照片画面 */}
+      <View style={[styles.zoomToolbar, fillHeight && styles.zoomToolbarDark]}>
+        <View style={styles.zoomControls}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="缩小照片"
+            disabled={!canZoomOut}
+            onPress={() =>
+              applyTransform(
+                transform.scale - ZOOM_STEP,
+                txRef.current,
+                tyRef.current,
+              )
+            }
+            style={({ pressed }) => [
+              styles.zoomBtn,
+              fillHeight && styles.zoomBtnDark,
+              !canZoomOut && styles.zoomBtnDisabled,
+              pressed && canZoomOut && styles.pressed,
+            ]}
+          >
+            <Text
+              style={[
+                styles.zoomBtnText,
+                fillHeight && styles.zoomBtnTextDark,
+              ]}
+            >
+              −
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`当前缩放比例 ${percent}%，点击复位`}
+            onPress={resetZoom}
+            style={[styles.zoomPctPill, fillHeight && styles.zoomPctPillDark]}
+          >
+            <Text
+              style={[
+                styles.zoomPctText,
+                fillHeight && styles.zoomPctTextDark,
+              ]}
+            >
+              {percent}%
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="放大照片"
+            disabled={!canZoomIn}
+            onPress={() =>
+              applyTransform(
+                transform.scale + ZOOM_STEP,
+                txRef.current,
+                tyRef.current,
+              )
+            }
+            style={({ pressed }) => [
+              styles.zoomBtn,
+              fillHeight && styles.zoomBtnDark,
+              !canZoomIn && styles.zoomBtnDisabled,
+              pressed && canZoomIn && styles.pressed,
+            ]}
+          >
+            <Text
+              style={[
+                styles.zoomBtnText,
+                fillHeight && styles.zoomBtnTextDark,
+              ]}
+            >
+              ＋
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="复位照片缩放"
+            disabled={!isModified}
+            onPress={resetZoom}
+            style={({ pressed }) => [
+              styles.zoomResetBtn,
+              fillHeight && styles.zoomResetBtnDark,
+              !isModified && styles.zoomBtnDisabled,
+              pressed && isModified && styles.pressed,
+            ]}
+          >
+            <Text
+              style={[
+                styles.zoomResetText,
+                fillHeight && styles.zoomResetTextDark,
+              ]}
+            >
+              复位
+            </Text>
+          </Pressable>
+        </View>
+
+        {showExpandAction && onExpandPress ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={expandAccessibilityLabel ?? expandLabel}
+            testID={expandTestID}
+            onPress={onExpandPress}
+            style={({ pressed }) => [
+              styles.expandBtn,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.expandBtnText}>{expandLabel}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {hintText ? (
+        <Text
+          style={[styles.zoomHint, fillHeight && styles.zoomHintDark]}
+          numberOfLines={1}
+        >
+          {hintText}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
 
 interface SpotCoverThumbnailProps {
   coverUri: string | null;
@@ -30,7 +446,7 @@ interface SpotCoverThumbnailProps {
 }
 
 /**
- * 图鉴列表封面组件：
+ * 图鉴列表封面组件（保留导出以免破坏其他引用/测试）：
  * - 无照片时回退渲染现有无字纯色占位 SpotPhotoPlaceholder
  * - 有照片时显示用户相册首张（封面）真实图片，多张时右上角显示张数角标
  */
@@ -117,13 +533,16 @@ interface SpotPhotoManagerProps {
     index: number,
     direction: PoiPhotoMoveDirection,
   ) => Promise<void>;
+  /** 可选：缩放/拖拽图片时通知外层 ScrollView 暂时停用滚动 */
+  onParentScrollEnabledChange?: (enabled: boolean) => void;
 }
 
 /**
  * 图鉴地点多照片管理区（纸面小游戏风，禁侧边彩条）：
+ * - 浏览模式主图完整显示不裁切（resizeMode="contain"），支持双指捏合 / 双击 / 工具条自由缩放与拖拽平移
  * - 未打卡亦可自由添加、排序、设封面、删除
  * - 第一张始终为封面；删光后恢复原有无字纯色占位 SpotPhotoPlaceholder
- * - 点击缩略图可查看大图预览并左右切换
+ * - 点击缩略图或「查看大图」可打开全屏无裁切缩放查看器并左右切换
  * - 删除必须经过二次确认，移除最后一张时取消打卡，不影响收藏/手记和原照片文件
  */
 export function SpotPhotoManager({
@@ -139,17 +558,30 @@ export function SpotPhotoManager({
   onAddPhoto,
   onDeletePhoto,
   onMovePhoto,
+  onParentScrollEnabledChange,
 }: SpotPhotoManagerProps) {
+  const safeInsets = useContext(SafeAreaInsetsContext) ?? {
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+  };
+
   const [busy, setBusy] = useState<
     'album' | 'camera' | 'delete' | 'move' | null
   >(null);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
+  const [activeBrowseIndex, setActiveBrowseIndex] = useState(0);
   const index = Math.max(0, photos.indexOf(selected ?? ''));
   const current = photos[index];
   const managing = mode === 'manage' || mode === 'delete';
   const removing = mode === 'delete';
   const lastStamp = photos.length === 1 && isStamped;
+
+  const safeBrowseIndex =
+    photos.length > 0 ? Math.min(activeBrowseIndex, photos.length - 1) : 0;
+  const activeBrowseUri = photos[safeBrowseIndex] ?? null;
 
   const change = (next: PhotoMode) => {
     if (busy) return;
@@ -163,10 +595,19 @@ export function SpotPhotoManager({
   useEffect(() => {
     setError('');
     setSelected(null);
+    setActiveBrowseIndex(0);
     setViewerIndex(null);
     setPreviewUri(null);
     setFailedUris({});
   }, [spotId]);
+
+  useEffect(() => {
+    if (photos.length === 0) {
+      setActiveBrowseIndex(0);
+    } else if (activeBrowseIndex >= photos.length) {
+      setActiveBrowseIndex(photos.length - 1);
+    }
+  }, [photos.length, activeBrowseIndex]);
 
   useEffect(() => {
     if (viewerIndex === null) {
@@ -239,6 +680,10 @@ export function SpotPhotoManager({
     if (!previewing) setViewerIndex(null);
   };
 
+  const markFailed = useCallback((uri: string) => {
+    setFailedUris(prev => ({ ...prev, [uri]: true }));
+  }, []);
+
   return (
     <View style={styles.section}>
       {mode === 'add' ? (
@@ -280,11 +725,11 @@ export function SpotPhotoManager({
             <SpotPhotoPlaceholder
               color={placeholderColor}
               spotTitle={spotTitle}
-              height={88}
-              borderRadius={10}
+              height={112}
+              borderRadius={12}
               testID="atlas-modal-placeholder"
             />
-          ) : (
+          ) : managing ? (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -296,35 +741,24 @@ export function SpotPhotoManager({
                   key={uri}
                   testID={`atlas-photo-card-${i}`}
                   accessibilityRole="button"
-                  accessibilityLabel={`${managing ? '选择' : '放大查看'}第${
-                    i + 1
-                  }张照片`}
-                  accessibilityState={
-                    managing ? { selected: index === i } : undefined
-                  }
+                  accessibilityLabel={`选择第${i + 1}张照片`}
+                  accessibilityState={{ selected: index === i }}
                   disabled={!!busy}
-                  onPress={() =>
-                    managing ? setSelected(uri) : setViewerIndex(i)
-                  }
+                  onPress={() => setSelected(uri)}
                   style={[
                     styles.tile,
                     photos.length === 1 && styles.single,
-                    managing &&
-                      index === i &&
-                      photos.length > 1 &&
-                      styles.selected,
+                    index === i && photos.length > 1 && styles.selected,
                   ]}
                 >
                   {failedUris[uri] ? (
-                    <Text style={styles.meta}>图片无法加载</Text>
+                    <Text style={styles.tileBrokenText}>图片无法加载</Text>
                   ) : (
                     <Image
                       source={{ uri }}
-                      resizeMode="cover"
+                      resizeMode="contain"
                       style={styles.photo}
-                      onError={() =>
-                        setFailedUris(prev => ({ ...prev, [uri]: true }))
-                      }
+                      onError={() => markFailed(uri)}
                     />
                   )}
                   {i === 0 && photos.length > 1 && (
@@ -333,7 +767,151 @@ export function SpotPhotoManager({
                 </Pressable>
               ))}
             </ScrollView>
+          ) : (
+            <View style={styles.browseGallery}>
+              {/* 浏览模式主图区：完整无裁切 + 捏合/双击/工具条自由缩放与平移 */}
+              {activeBrowseUri && failedUris[activeBrowseUri] ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    photos.length === 1
+                      ? '放大查看第1张照片'
+                      : `放大查看第${safeBrowseIndex + 1}张照片`
+                  }
+                  testID={
+                    photos.length === 1
+                      ? 'atlas-photo-card-0'
+                      : 'atlas-expand-photo-btn'
+                  }
+                  onPress={() => setViewerIndex(safeBrowseIndex)}
+                  style={({ pressed }) => [
+                    styles.mainBrokenStage,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.viewerBrokenText}>图片无法加载</Text>
+                </Pressable>
+              ) : activeBrowseUri ? (
+                <ZoomablePhoto
+                  uri={activeBrowseUri}
+                  accessibilityLabel={`${spotTitle}第${safeBrowseIndex + 1}张照片`}
+                  imageTestID="atlas-main-photo"
+                  stageHeight={260}
+                  backgroundColor="#26201B"
+                  borderRadius={14}
+                  showExpandAction
+                  expandLabel="查看大图"
+                  expandTestID={
+                    photos.length === 1 ? 'atlas-photo-card-0' : 'atlas-expand-photo-btn'
+                  }
+                  expandAccessibilityLabel={
+                    photos.length === 1
+                      ? '放大查看第1张照片'
+                      : `放大查看第${safeBrowseIndex + 1}张照片`
+                  }
+                  onExpandPress={() => setViewerIndex(safeBrowseIndex)}
+                  onError={() => markFailed(activeBrowseUri)}
+                  onParentScrollEnabledChange={onParentScrollEnabledChange}
+                />
+              ) : null}
+
+              {/* 多张照片时的快捷切换与无裁切缩略图条 */}
+              {photos.length > 1 ? (
+                <>
+                  <View style={styles.switchBar}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="切换到上一张主图"
+                      disabled={safeBrowseIndex <= 0}
+                      onPress={() =>
+                        setActiveBrowseIndex(i => Math.max(0, i - 1))
+                      }
+                      style={({ pressed }) => [
+                        styles.switchChip,
+                        safeBrowseIndex <= 0 && styles.zoomBtnDisabled,
+                        pressed && safeBrowseIndex > 0 && styles.pressed,
+                      ]}
+                    >
+                      <Text style={styles.switchChipText}>‹ 上一张</Text>
+                    </Pressable>
+
+                    <View style={styles.switchCenter}>
+                      <Text style={styles.switchCounter}>
+                        {safeBrowseIndex + 1} / {photos.length}
+                      </Text>
+                      {safeBrowseIndex === 0 ? (
+                        <View style={styles.inlineCoverTag}>
+                          <Text style={styles.inlineCoverTagText}>封面</Text>
+                        </View>
+                      ) : null}
+                    </View>
+
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="切换到下一张主图"
+                      disabled={safeBrowseIndex >= photos.length - 1}
+                      onPress={() =>
+                        setActiveBrowseIndex(i =>
+                          Math.min(photos.length - 1, i + 1),
+                        )
+                      }
+                      style={({ pressed }) => [
+                        styles.switchChip,
+                        safeBrowseIndex >= photos.length - 1 &&
+                          styles.zoomBtnDisabled,
+                        pressed &&
+                          safeBrowseIndex < photos.length - 1 &&
+                          styles.pressed,
+                      ]}
+                    >
+                      <Text style={styles.switchChipText}>下一张 ›</Text>
+                    </Pressable>
+                  </View>
+
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.strip}
+                    testID="atlas-photo-strip"
+                  >
+                    {photos.map((uri, i) => (
+                      <Pressable
+                        key={uri}
+                        testID={`atlas-photo-card-${i}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={`放大查看第${i + 1}张照片`}
+                        disabled={!!busy}
+                        onPress={() => {
+                          setActiveBrowseIndex(i);
+                          setViewerIndex(i);
+                        }}
+                        style={({ pressed }) => [
+                          styles.thumbTile,
+                          safeBrowseIndex === i && styles.thumbTileActive,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        {failedUris[uri] ? (
+                          <Text style={styles.tileBrokenText}>加载失败</Text>
+                        ) : (
+                          <Image
+                            source={{ uri }}
+                            resizeMode="contain"
+                            style={styles.photo}
+                            onError={() => markFailed(uri)}
+                          />
+                        )}
+                        {i === 0 ? (
+                          <Text style={styles.thumbBadge}>封面</Text>
+                        ) : null}
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </>
+              ) : null}
+            </View>
           )}
+
           {managing ? (
             <View style={styles.line}>
               {index > 0 && action('左移', () => void move('left'))}
@@ -352,12 +930,14 @@ export function SpotPhotoManager({
                   ? '地点相册'
                   : '添加首张照片即可打卡'}
               </Text>
-              {!!photos.length &&
-                action('管理', () => {
-                  setSelected(photos[0]);
-                  change('manage');
-                })}
-              {action('＋ 添加照片', () => change('add'))}
+              <View style={styles.lineRight}>
+                {!!photos.length &&
+                  action('管理', () => {
+                    setSelected(photos[0]);
+                    change('manage');
+                  })}
+                {action('＋ 添加照片', () => change('add'))}
+              </View>
             </View>
           )}
         </>
@@ -410,79 +990,100 @@ export function SpotPhotoManager({
         </Modal>
       )}
 
-      {/* 全屏大图预览弹窗 */}
+      {/* 全屏大图预览灯箱（无裁切 + 捏合/双击/工具条自由缩放与拖拽平移） */}
       <Modal
         visible={activeViewerUri !== null}
-        transparent
+        transparent={false}
         animationType="fade"
+        statusBarTranslucent={Platform.OS === 'android'}
         onRequestClose={closeViewer}
       >
-        <Pressable style={styles.viewerBackdrop} onPress={closeViewer}>
-          <ScrollView
-            style={styles.viewerCard}
-            contentContainerStyle={styles.viewerContent}
+        {previewing && souvenir ? (
+          <View
+            style={[
+              styles.souvenirScreen,
+              {
+                paddingTop: Math.max(safeInsets.top, 16),
+                paddingBottom: Math.max(safeInsets.bottom, 16),
+              },
+            ]}
           >
-            {previewing && souvenir ? (
+            <ScrollView
+              style={styles.souvenirScroll}
+              contentContainerStyle={styles.souvenirScrollContent}
+            >
               <SouvenirCard
                 key={souvenir.uri}
                 {...souvenir}
                 onBack={closeViewer}
               />
-            ) : (
-              <>
-                <View style={styles.viewerHeader}>
-                  <View style={styles.viewerTitleWrap}>
-                    <Text style={styles.viewerTitle} numberOfLines={1}>
-                      {spotTitle}
-                    </Text>
-                    {photos.length > 1 && (
-                      <View style={styles.viewerMetaRow}>
-                        <Text style={styles.viewerCounter}>
-                          {(viewerIndex ?? 0) + 1} / {photos.length}
-                        </Text>
-                        {viewerIndex === 0 ? (
-                          <View style={styles.viewerCoverBadge}>
-                            <Text style={styles.viewerCoverBadgeText}>
-                              封面
-                            </Text>
-                          </View>
-                        ) : null}
-                      </View>
-                    )}
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="关闭大图预览"
-                    hitSlop={10}
-                    onPress={() => setViewerIndex(null)}
-                  >
-                    <Text style={styles.viewerClose}>×</Text>
-                  </Pressable>
-                </View>
-
-                <View style={styles.viewerStage}>
-                  {activeViewerUri ? (
-                    failedUris[activeViewerUri] ? (
-                      <Text style={styles.viewerBrokenText}>
-                        图片暂无法加载，可在相册中移除后重新添加
-                      </Text>
-                    ) : (
-                      <Image
-                        source={{ uri: activeViewerUri }}
-                        resizeMode="contain"
-                        testID="atlas-viewer-image"
-                        onError={() =>
-                          setFailedUris(prev => ({
-                            ...prev,
-                            [activeViewerUri]: true,
-                          }))
-                        }
-                        style={styles.viewerImage}
-                      />
-                    )
+            </ScrollView>
+          </View>
+        ) : (
+          <View
+            style={[
+              styles.viewerScreen,
+              {
+                paddingTop: Math.max(safeInsets.top, 12),
+                paddingBottom: Math.max(safeInsets.bottom, 14),
+              },
+            ]}
+          >
+            <View style={styles.viewerHeader}>
+              <View style={styles.viewerTitleWrap}>
+                <Text style={styles.viewerTitle} numberOfLines={1}>
+                  {spotTitle}
+                </Text>
+                <View style={styles.viewerMetaRow}>
+                  <Text style={styles.viewerCounter}>
+                    {(viewerIndex ?? 0) + 1} / {photos.length}
+                  </Text>
+                  {viewerIndex === 0 && photos.length > 1 ? (
+                    <View style={styles.viewerCoverBadge}>
+                      <Text style={styles.viewerCoverBadgeText}>封面</Text>
+                    </View>
                   ) : null}
                 </View>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="关闭大图预览"
+                hitSlop={10}
+                onPress={() => setViewerIndex(null)}
+                style={({ pressed }) => [
+                  styles.viewerCloseBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.viewerClose}>×</Text>
+              </Pressable>
+            </View>
 
+            <View style={styles.viewerStageWrap}>
+              {activeViewerUri ? (
+                failedUris[activeViewerUri] ? (
+                  <View style={styles.viewerBrokenStage}>
+                    <Text style={styles.viewerBrokenText}>
+                      图片暂无法加载，可在相册中移除后重新添加
+                    </Text>
+                  </View>
+                ) : (
+                  <ZoomablePhoto
+                    uri={activeViewerUri}
+                    accessibilityLabel={`${spotTitle}大图预览`}
+                    imageTestID="atlas-viewer-image"
+                    fillHeight
+                    backgroundColor="#1A1613"
+                    borderRadius={12}
+                    hintText="双指捏合无级缩放 · 双击切换 1x / 2x · 放大后单指拖拽"
+                    onError={() => markFailed(activeViewerUri)}
+                  />
+                )
+              ) : null}
+            </View>
+
+            {(photos.length > 1 || souvenir) && (
+              <View style={styles.viewerFooter}>
                 {photos.length > 1 && (
                   <View style={styles.viewerControls}>
                     <GameButton
@@ -519,10 +1120,10 @@ export function SpotPhotoManager({
                     onPress={() => setPreviewUri(souvenir.uri)}
                   />
                 )}
-              </>
+              </View>
             )}
-          </ScrollView>
-        </Pressable>
+          </View>
+        )}
       </Modal>
     </View>
   );
@@ -532,9 +1133,10 @@ const webBlur = {
   backdropFilter: 'blur(7px)',
   WebkitBackdropFilter: 'blur(7px)',
 } as import('react-native').ViewStyle;
+
 const styles = StyleSheet.create({
   pressed: {
-    opacity: 0.86,
+    opacity: 0.84,
   },
   coverWrap: {
     width: '100%',
@@ -575,42 +1177,272 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.muted,
   },
-  section: { gap: 4 },
-  strip: { flexGrow: 1, gap: 8 },
+  section: { gap: 8 },
+  browseGallery: { gap: 8 },
+  zoomRoot: {
+    width: '100%',
+    gap: 6,
+  },
+  zoomRootFill: {
+    flex: 1,
+    gap: 8,
+  },
+  zoomStage: {
+    width: '100%',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.2,
+    borderColor: 'rgba(51, 40, 32, 0.18)',
+  },
+  zoomStageFill: {
+    flex: 1,
+    borderWidth: 0,
+  },
+  zoomImageHit: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomImage: {
+    width: '100%',
+    height: '100%',
+  },
+  zoomToolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  zoomToolbarDark: {
+    justifyContent: 'center',
+  },
+  zoomControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  zoomBtn: {
+    width: 32,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: COLORS.paperWarm,
+    borderWidth: 1.2,
+    borderColor: COLORS.woodLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomBtnDark: {
+    backgroundColor: 'rgba(255, 249, 238, 0.14)',
+    borderColor: 'rgba(255, 249, 238, 0.28)',
+  },
+  zoomBtnDisabled: {
+    opacity: 0.4,
+  },
+  zoomBtnText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.brick,
+    lineHeight: 18,
+  },
+  zoomBtnTextDark: {
+    color: COLORS.cream,
+  },
+  zoomPctPill: {
+    minWidth: 50,
+    height: 30,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    backgroundColor: COLORS.cream,
+    borderWidth: 1,
+    borderColor: COLORS.paperEdge,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomPctPillDark: {
+    backgroundColor: 'rgba(255, 249, 238, 0.1)',
+    borderColor: 'rgba(255, 249, 238, 0.2)',
+  },
+  zoomPctText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.inkSoft,
+  },
+  zoomPctTextDark: {
+    color: COLORS.cream,
+  },
+  zoomResetBtn: {
+    height: 30,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: COLORS.parchment,
+    borderWidth: 1,
+    borderColor: COLORS.woodLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomResetBtnDark: {
+    backgroundColor: 'rgba(255, 249, 238, 0.14)',
+    borderColor: 'rgba(255, 249, 238, 0.26)',
+  },
+  zoomResetText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+  },
+  zoomResetTextDark: {
+    color: COLORS.cream,
+  },
+  expandBtn: {
+    height: 30,
+    paddingHorizontal: 11,
+    borderRadius: 8,
+    backgroundColor: COLORS.slateRoof,
+    borderWidth: 1,
+    borderColor: COLORS.slateDeep,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  expandBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.cream,
+  },
+  zoomHint: {
+    fontSize: 11,
+    color: COLORS.muted,
+    textAlign: 'center',
+  },
+  zoomHintDark: {
+    color: 'rgba(235, 226, 209, 0.72)',
+  },
+  mainBrokenStage: {
+    width: '100%',
+    height: 200,
+    borderRadius: 14,
+    backgroundColor: '#26201B',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+  switchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  switchChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    backgroundColor: COLORS.paperWarm,
+    borderWidth: 1,
+    borderColor: COLORS.woodLight,
+  },
+  switchChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.brick,
+  },
+  switchCenter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  switchCounter: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.muted,
+  },
+  inlineCoverTag: {
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 6,
+    backgroundColor: COLORS.slateRoof,
+  },
+  inlineCoverTagText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.cream,
+  },
+  strip: { flexGrow: 1, gap: 8, paddingVertical: 2 },
   tile: {
-    width: 134,
-    height: 113,
+    width: 128,
+    height: 104,
     overflow: 'hidden',
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.parchment,
+    backgroundColor: '#26201B',
+    borderWidth: 1.5,
+    borderColor: 'rgba(51, 40, 32, 0.16)',
+  },
+  thumbTile: {
+    width: 82,
+    height: 68,
+    overflow: 'hidden',
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#26201B',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  thumbTileActive: {
+    borderColor: COLORS.vermilion,
+  },
+  tileBrokenText: {
+    fontSize: 10.5,
+    color: '#E7DEC9',
+    textAlign: 'center',
+    paddingHorizontal: 4,
   },
   single: { flex: 1, height: 152 },
   selected: { borderWidth: 3, borderColor: COLORS.ochre },
   photo: { width: '100%', height: '100%' },
   badge: {
     position: 'absolute',
-    top: 6,
-    left: 6,
+    top: 5,
+    left: 5,
     color: COLORS.cream,
     backgroundColor: COLORS.slateRoof,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     borderRadius: 6,
-    fontSize: 11,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  thumbBadge: {
+    position: 'absolute',
+    top: 3,
+    left: 3,
+    color: COLORS.cream,
+    backgroundColor: 'rgba(59, 91, 91, 0.88)',
+    paddingHorizontal: 4.5,
+    paddingVertical: 1,
+    borderRadius: 5,
+    fontSize: 9,
+    fontWeight: '700',
   },
   line: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
+    gap: 6,
   },
-  action: { minHeight: 38, paddingHorizontal: 6, justifyContent: 'center' },
+  lineRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  action: { minHeight: 36, paddingHorizontal: 8, justifyContent: 'center' },
   actionText: { fontSize: 13, color: COLORS.slateRoof, fontWeight: '700' },
   danger: { color: COLORS.vermilionDeep },
   meta: { fontSize: 12, lineHeight: 18, color: COLORS.muted, flexShrink: 1 },
-  row: { flexDirection: 'row', gap: 10, marginVertical: 6 },
+  row: { flexDirection: 'row', gap: 10, marginVertical: 4 },
   flexBtn: { flex: 1 },
   scrim: {
     flex: 1,
@@ -635,41 +1467,40 @@ const styles = StyleSheet.create({
     fontFamily: SERIF_FONT,
   },
   body: { fontSize: 14, lineHeight: 22, color: COLORS.inkSoft },
-  viewerBackdrop: {
+  souvenirScreen: {
     flex: 1,
-    backgroundColor: 'rgba(28, 24, 20, 0.86)',
-    alignItems: 'center',
+    backgroundColor: 'rgba(28, 24, 20, 0.92)',
+    paddingHorizontal: 16,
+  },
+  souvenirScroll: {
+    flex: 1,
+  },
+  souvenirScrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
-    padding: 16,
+    alignItems: 'center',
   },
-  viewerCard: {
-    width: '100%',
-    maxWidth: 380,
-    backgroundColor: COLORS.cream,
-    borderRadius: RADII.panel,
-    borderWidth: 2,
-    borderColor: COLORS.woodLight,
-    flexGrow: 0,
-    ...SHADOWS.floating,
-  },
-  viewerContent: {
-    padding: 14,
+  viewerScreen: {
+    flex: 1,
+    backgroundColor: '#1A1613',
+    paddingHorizontal: 14,
     gap: 10,
   },
   viewerHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 10,
+    paddingBottom: 4,
   },
   viewerTitleWrap: {
     flex: 1,
     gap: 2,
   },
   viewerTitle: {
-    fontSize: 14.5,
+    fontSize: 15.5,
     fontWeight: '700',
-    color: COLORS.brick,
+    color: COLORS.cream,
     fontFamily: SERIF_FONT,
   },
   viewerMetaRow: {
@@ -678,9 +1509,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   viewerCounter: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '700',
-    color: COLORS.muted,
+    color: 'rgba(235, 226, 209, 0.8)',
   },
   viewerCoverBadge: {
     paddingHorizontal: 6,
@@ -693,33 +1524,40 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.cream,
   },
-  viewerClose: {
-    fontSize: 26,
-    lineHeight: 26,
-    color: COLORS.muted,
-    paddingHorizontal: 4,
-  },
-  viewerStage: {
-    width: '100%',
-    height: 360,
-    borderRadius: 12,
-    backgroundColor: '#231E1A',
+  viewerCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 249, 238, 0.14)',
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
-  viewerImage: {
-    width: '100%',
-    height: '100%',
+  viewerClose: {
+    fontSize: 24,
+    lineHeight: 26,
+    color: COLORS.cream,
+  },
+  viewerStageWrap: {
+    flex: 1,
+  },
+  viewerBrokenStage: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
   },
   viewerBrokenText: {
     color: '#E7DEC9',
-    fontSize: 12.5,
+    fontSize: 13,
+    lineHeight: 20,
     textAlign: 'center',
-    paddingHorizontal: 20,
+  },
+  viewerFooter: {
+    gap: 8,
+    paddingTop: 4,
   },
   viewerControls: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
 });

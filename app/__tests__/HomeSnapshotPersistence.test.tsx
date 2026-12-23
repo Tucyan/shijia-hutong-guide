@@ -326,7 +326,7 @@ describe('HomeSnapshotPersistence：图鉴/手记往返保留首页状态与漫�
 
       // 2. 进入图鉴 -> 打开 24 号院故事并收起 -> 通过底栏「拍照点亮印章」打卡下一待打卡点（59号） -> 点击「返回主页」
       act(() => {
-        findPressableByLabel(renderer, '打开胡同图鉴，当前进度 0/10').props.onPress();
+        findPressableByLabel(renderer, '打开胡同图鉴，当前进度 0/13').props.onPress();
       });
       expect(collectText(renderer)).toContain('胡同图鉴');
 
@@ -337,9 +337,7 @@ describe('HomeSnapshotPersistence：图鉴/手记往返保留首页状态与漫�
           `${museum.houseNumber} ${museum.name} 未点亮`,
         ).props.onPress();
       });
-      act(() => {
-        findPressableByLabel(renderer, '展开故事').props.onPress();
-      });
+      expect(JSON.stringify(renderer.toJSON())).toContain(museum.storyPages[0]);
       act(() => {
         findPressableByLabel(renderer, '关闭地点卡').props.onPress();
       });
@@ -364,7 +362,7 @@ describe('HomeSnapshotPersistence：图鉴/手记往返保留首页状态与漫�
       expect(afterAtlas.selectedSpotId).toBe('H01-P011');
       expect(
         renderer.root.findAll(
-          n => n.props?.accessibilityLabel === '打开胡同图鉴，当前进度 1/10',
+          n => n.props?.accessibilityLabel === '打开胡同图鉴，当前进度 1/13',
         ).length,
       ).toBeGreaterThan(0);
       const afterAtlasText = collectText(renderer);
@@ -373,7 +371,7 @@ describe('HomeSnapshotPersistence：图鉴/手记往返保留首页状态与漫�
 
       // 3. 进入图鉴后经 Android BackHandler 返回，状态仍不变
       act(() => {
-        findPressableByLabel(renderer, '打开胡同图鉴，当前进度 1/10').props.onPress();
+        findPressableByLabel(renderer, '打开胡同图鉴，当前进度 1/13').props.onPress();
       });
       expect(collectText(renderer)).toContain('胡同图鉴');
       act(() => {
@@ -427,7 +425,7 @@ describe('HomeSnapshotPersistence：图鉴/手记往返保留首页状态与漫�
 
       // 6. 漫游返回后再进图鉴并返回，仍保留漫游同步后的新位置与视野
       act(() => {
-        findPressableByLabel(renderer, '打开胡同图鉴，当前进度 1/10').props.onPress();
+        findPressableByLabel(renderer, '打开胡同图鉴，当前进度 1/13').props.onPress();
       });
       act(() => {
         findPressableByLabel(renderer, '返回主页').props.onPress();
@@ -475,7 +473,7 @@ describe('HomeSnapshotPersistence：图鉴/手记往返保留首页状态与漫�
       const map = renderer.root.findByType(HutongVectorMap);
       map.props.onPanBy(30, -80);
       map.props.onSelectSpot('H01-P013');
-      findPressableByLabel(renderer, '打开胡同图鉴，当前进度 0/10').props.onPress();
+      findPressableByLabel(renderer, '打开胡同图鉴，当前进度 0/13').props.onPress();
     });
 
     expect(onOpenAtlas).toHaveBeenCalledTimes(1);
@@ -541,7 +539,7 @@ describe('HomeSnapshotPersistence：图鉴/手记往返保留首页状态与漫�
     expect(state.scale).toBeCloseTo(0.85, 3);
 
     act(() => {
-      findPressableByLabel(renderer, '打开胡同图鉴，当前进度 0/10').props.onPress();
+      findPressableByLabel(renderer, '打开胡同图鉴，当前进度 0/13').props.onPress();
       findPressableByLabel(renderer, '打开漫游手记').props.onPress();
     });
     expect(atlasCalled).toBe(true);
@@ -639,7 +637,8 @@ describe('HomeSnapshotPersistence：图鉴/手记往返保留首页状态与漫�
     expect(onConsumed).toHaveBeenCalledTimes(1);
     const renderedText = JSON.stringify(renderer.toJSON());
     expect(renderedText).toContain('45号');
-    expect(renderedText).toContain('展开故事');
+    expect(renderedText).toContain('地点介绍');
+    expect(renderedText).toContain('院落故事');
     act(() => {
       renderer.unmount();
     });
