@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Animated,
   LayoutChangeEvent,
   Modal,
-  PanResponder,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -29,19 +29,6 @@ const SERIF_FONT =
   Platform.OS === 'web'
     ? 'Songti SC, STSong, Noto Serif CJK SC, SimSun, serif'
     : 'serif';
-
-const SWIPE_ACTIVATE_DX = 12;
-const SWIPE_AXIS_RATIO = 1.2;
-const SWIPE_MIN_DISTANCE = 44;
-const SWIPE_MAX_DISTANCE = 68;
-const SWIPE_DISTANCE_RATIO = 0.18;
-const SWIPE_FALLBACK_DISTANCE = 48;
-const SWIPE_VELOCITY_THRESHOLD = 0.45;
-const SWIPE_FLICK_MIN_DX = 20;
-const EDGE_RESISTANCE = 0.25;
-const EDGE_MAX_OFFSET = 40;
-const PRE_LAYOUT_DRAG_FACTOR = 0.45;
-const PRE_LAYOUT_MAX_OFFSET = 56;
 
 interface SpotStoryModalProps {
   visible: boolean;
@@ -87,8 +74,7 @@ export function SpotStoryModal({
   const maxPageIdx = Math.max(0, totalPages - 1);
   const safePageIdx = Math.max(0, Math.min(pageIdx, maxPageIdx));
 
-  const trackX = useRef(new Animated.Value(0)).current;
-  const activeAnimRef = useRef<Animated.CompositeAnimation | null>(null);
+  const pagerRef = useRef<ScrollView | null>(null);
   const pageIdxRef = useRef(safePageIdx);
   const totalPagesRef = useRef(totalPages);
   const stageWidthRef = useRef(stageWidth);
@@ -97,169 +83,66 @@ export function SpotStoryModal({
   totalPagesRef.current = totalPages;
   stageWidthRef.current = stageWidth;
 
-  const stopActiveAnimation = useCallback(() => {
-    activeAnimRef.current?.stop();
-    activeAnimRef.current = null;
+  const syncPageFromOffset = useCallback((offsetX: number) => {
+    const width = stageWidthRef.current;
+    if (width <= 0 || totalPagesRef.current <= 1) {
+      return;
+    }
+    const maxIdx = Math.max(0, totalPagesRef.current - 1);
+    const nextIdx = Math.max(0, Math.min(maxIdx, Math.round(offsetX / width)));
+    if (nextIdx !== pageIdxRef.current) {
+      pageIdxRef.current = nextIdx;
+      setPageIdx(nextIdx);
+    }
   }, []);
 
-  const animateTrackTo = useCallback(
-    (toValue: number) => {
-      stopActiveAnimation();
-      const anim = Animated.spring(trackX, {
-        toValue,
-        tension: 90,
-        friction: 13,
-        useNativeDriver: false,
-      });
-      activeAnimRef.current = anim;
-      anim.start(() => {
-        if (activeAnimRef.current === anim) {
-          activeAnimRef.current = null;
-        }
-      });
-    },
-    [stopActiveAnimation, trackX],
-  );
+  const goToPage = useCallback((targetIdx: number, animated = true) => {
+    const maxIdx = Math.max(0, totalPagesRef.current - 1);
+    const clamped = Math.max(0, Math.min(maxIdx, targetIdx));
+    pageIdxRef.current = clamped;
+    setPageIdx(clamped);
 
-  const goToPage = useCallback(
-    (targetIdx: number, animated = true) => {
-      const maxIdx = Math.max(0, totalPagesRef.current - 1);
-      const clamped = Math.max(0, Math.min(maxIdx, targetIdx));
-      pageIdxRef.current = clamped;
-      setPageIdx(clamped);
+    const width = stageWidthRef.current;
+    if (width > 0) {
+      pagerRef.current?.scrollTo({ x: clamped * width, animated });
+    }
+  }, []);
 
-      const width = stageWidthRef.current;
-      const targetX = width > 0 ? -clamped * width : 0;
-      if (animated) {
-        animateTrackTo(targetX);
-      } else {
-        stopActiveAnimation();
-        trackX.setValue(targetX);
-      }
-    },
-    [animateTrackTo, stopActiveAnimation, trackX],
-  );
-
-  const handleStageLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      const nextWidth = Math.round(event.nativeEvent.layout.width);
-      if (nextWidth <= 0 || nextWidth === stageWidthRef.current) {
-        return;
-      }
-      stageWidthRef.current = nextWidth;
-      setStageWidth(nextWidth);
-      stopActiveAnimation();
-      trackX.setValue(-pageIdxRef.current * nextWidth);
-    },
-    [stopActiveAnimation, trackX],
-  );
-
-  const panResponder = useMemo(() => {
-    const shouldClaimHorizontal = (dx: number, dy: number) =>
-      totalPagesRef.current > 1 &&
-      Math.abs(dx) > SWIPE_ACTIVATE_DX &&
-      Math.abs(dx) > Math.abs(dy) * SWIPE_AXIS_RATIO;
-
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponderCapture: (_evt, gesture) =>
-        shouldClaimHorizontal(gesture.dx, gesture.dy),
-      onMoveShouldSetPanResponder: (_evt, gesture) =>
-        shouldClaimHorizontal(gesture.dx, gesture.dy),
-      onPanResponderGrant: () => {
-        stopActiveAnimation();
-      },
-      onPanResponderMove: (_evt, gesture) => {
-        const idx = pageIdxRef.current;
-        const maxIdx = Math.max(0, totalPagesRef.current - 1);
-        const width = stageWidthRef.current;
-
-        if (width > 0) {
-          const base = -idx * width;
-          const clampedDx = Math.max(-width, Math.min(width, gesture.dx));
-          const raw = base + clampedDx;
-          const minX = -maxIdx * width;
-          const maxX = 0;
-
-          if (raw > maxX) {
-            const over = raw - maxX;
-            trackX.setValue(
-              maxX + Math.min(EDGE_MAX_OFFSET, over * EDGE_RESISTANCE),
-            );
-          } else if (raw < minX) {
-            const under = minX - raw;
-            trackX.setValue(
-              minX - Math.min(EDGE_MAX_OFFSET, under * EDGE_RESISTANCE),
-            );
-          } else {
-            trackX.setValue(raw);
-          }
-          return;
-        }
-
-        const atBoundary =
-          (idx === 0 && gesture.dx > 0) || (idx >= maxIdx && gesture.dx < 0);
-        const factor = atBoundary ? EDGE_RESISTANCE : PRE_LAYOUT_DRAG_FACTOR;
-        const maxOffset = atBoundary ? EDGE_MAX_OFFSET : PRE_LAYOUT_MAX_OFFSET;
-        const offset =
-          Math.sign(gesture.dx) *
-          Math.min(maxOffset, Math.abs(gesture.dx) * factor);
-        trackX.setValue(offset);
-      },
-      onPanResponderRelease: (_evt, gesture) => {
-        const idx = pageIdxRef.current;
-        const maxIdx = Math.max(0, totalPagesRef.current - 1);
-        const width = stageWidthRef.current;
-        const distanceThreshold =
-          width > 0
-            ? Math.max(
-                SWIPE_MIN_DISTANCE,
-                Math.min(SWIPE_MAX_DISTANCE, width * SWIPE_DISTANCE_RATIO),
-              )
-            : SWIPE_FALLBACK_DISTANCE;
-        const absDx = Math.abs(gesture.dx);
-        const absDy = Math.abs(gesture.dy);
-        const passedThreshold =
-          absDx >= distanceThreshold ||
-          (Math.abs(gesture.vx) >= SWIPE_VELOCITY_THRESHOLD &&
-            absDx >= SWIPE_FLICK_MIN_DX);
-
-        if (passedThreshold && absDx >= absDy) {
-          if (gesture.dx < 0 && idx < maxIdx) {
-            goToPage(idx + 1, true);
-            return;
-          }
-          if (gesture.dx > 0 && idx > 0) {
-            goToPage(idx - 1, true);
-            return;
-          }
-        }
-        goToPage(idx, true);
-      },
-      onPanResponderTerminationRequest: (_evt, gesture) =>
-        !(
-          Math.abs(gesture.dx) > SWIPE_ACTIVATE_DX &&
-          Math.abs(gesture.dx) > Math.abs(gesture.dy)
-        ),
-      onPanResponderTerminate: () => {
-        goToPage(pageIdxRef.current, true);
-      },
-      onShouldBlockNativeResponder: () => true,
+  const handleStageLayout = useCallback((event: LayoutChangeEvent) => {
+    const nextWidth = Math.round(event.nativeEvent.layout.width);
+    if (nextWidth <= 0 || nextWidth === stageWidthRef.current) {
+      return;
+    }
+    stageWidthRef.current = nextWidth;
+    setStageWidth(nextWidth);
+    pagerRef.current?.scrollTo({
+      x: pageIdxRef.current * nextWidth,
+      animated: false,
     });
-  }, [goToPage, stopActiveAnimation, trackX]);
+  }, []);
+
+  const handlePagerMomentumEnd = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      syncPageFromOffset(event.nativeEvent.contentOffset.x);
+    },
+    [syncPageFromOffset],
+  );
+
+  const handlePagerScrollEndDrag = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const vx = event.nativeEvent.velocity?.x ?? 0;
+      if (Platform.OS === 'web' || Math.abs(vx) < 0.05) {
+        syncPageFromOffset(event.nativeEvent.contentOffset.x);
+      }
+    },
+    [syncPageFromOffset],
+  );
 
   useEffect(() => {
-    stopActiveAnimation();
     pageIdxRef.current = 0;
     setPageIdx(0);
-    trackX.setValue(0);
-  }, [spot?.id, visible, stopActiveAnimation, trackX]);
-
-  useEffect(() => {
-    return () => {
-      stopActiveAnimation();
-    };
-  }, [stopActiveAnimation]);
+    pagerRef.current?.scrollTo({ x: 0, animated: false });
+  }, [spot?.id, visible]);
 
   if (!spot) {
     return null;
@@ -344,14 +227,11 @@ export function SpotStoryModal({
             </View>
           </View>
 
-          <View
-            testID="story-swipe-area"
-            style={styles.bodySwipeWrap}
-            {...panResponder.panHandlers}>
+          <View testID="story-swipe-area" style={styles.bodySwipeWrap}>
             <ScrollView
               style={styles.bodyScroll}
               contentContainerStyle={styles.bodyContent}>
-              <View style={styles.ribbonRow}>
+              <View style={[styles.bodyPadded, styles.ribbonRow]}>
                 <View style={[styles.ribbon, { backgroundColor: accent }]}>
                   <Text style={styles.ribbonText} numberOfLines={1}>
                     {spot.houseNumber} · {spot.name}
@@ -360,22 +240,24 @@ export function SpotStoryModal({
               </View>
 
               {showAudioPlaceholder ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="播放讲解"
-                  onPress={() => onPlayGuidePlaceholder?.()}
-                  style={({ pressed }) => [
-                    styles.audioPlaceholderBtn,
-                    pressed && styles.primaryBtnPressed,
-                  ]}>
-                  <Text style={styles.audioPlaceholderText}>
-                    播放讲解 · 录音待提供
-                  </Text>
-                </Pressable>
+                <View style={styles.bodyPadded}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="播放讲解"
+                    onPress={() => onPlayGuidePlaceholder?.()}
+                    style={({ pressed }) => [
+                      styles.audioPlaceholderBtn,
+                      pressed && styles.primaryBtnPressed,
+                    ]}>
+                    <Text style={styles.audioPlaceholderText}>
+                      播放讲解 · 录音待提供
+                    </Text>
+                  </Pressable>
+                </View>
               ) : null}
 
               {requireVoxelPhoto ? (
-                <Text style={styles.voxelCheckinHint}>
+                <Text style={[styles.bodyPadded, styles.voxelCheckinHint]}>
                   体素内打卡须回到街景对准拍照验证
                 </Text>
               ) : null}
@@ -384,65 +266,70 @@ export function SpotStoryModal({
                 testID="story-pager-viewport"
                 onLayout={handleStageLayout}
                 style={styles.storyViewport}>
-                {stageWidth > 0 && totalPages > 1 ? (
-                  <Animated.View
-                    testID="story-pager-track"
-                    style={[
-                      styles.storyTrack,
-                      {
-                        width: stageWidth * totalPages,
-                        transform: [{ translateX: trackX }],
-                      },
-                    ]}>
-                    {storyPages.map((pageText, i) => (
-                      <View
-                        key={`${spot.id}-page-${i}`}
-                        style={{ width: stageWidth }}>
-                        <Text selectable={false} style={styles.storyText}>
-                          {pageText}
-                        </Text>
+                <ScrollView
+                  ref={pagerRef}
+                  testID="story-pager-scroll"
+                  horizontal
+                  pagingEnabled
+                  nestedScrollEnabled
+                  bounces={false}
+                  overScrollMode="never"
+                  directionalLockEnabled
+                  showsHorizontalScrollIndicator={false}
+                  scrollEnabled={totalPages > 1 && stageWidth > 0}
+                  onMomentumScrollEnd={handlePagerMomentumEnd}
+                  onScrollEndDrag={handlePagerScrollEndDrag}
+                  contentContainerStyle={
+                    stageWidth > 0 && totalPages > 1
+                      ? styles.storyTrack
+                      : styles.storyTrackSingle
+                  }>
+                  {(stageWidth > 0 && totalPages > 1
+                    ? storyPages
+                    : [storyPages[safePageIdx] ?? '']
+                  ).map((pageText, i) => (
+                    <View
+                      key={`${spot.id}-page-${stageWidth > 0 && totalPages > 1 ? i : safePageIdx}`}
+                      style={[
+                        styles.storyPage,
+                        stageWidth > 0 ? { width: stageWidth } : styles.storyPageFull,
+                      ]}>
+                      <Text selectable={false} style={styles.storyText}>
+                        {pageText}
+                      </Text>
+
+                      {spot.visitTip ? (
+                        <View style={styles.tipBox}>
+                          <View style={styles.tipIconWrap}>
+                            <PaperHintGlyph
+                              variant="tip"
+                              size={15}
+                              color={COLORS.slateRoof}
+                            />
+                          </View>
+                          <View style={styles.tipBody}>
+                            <Text style={styles.tipHead}>参观提示</Text>
+                            <Text style={styles.tipText}>{spot.visitTip}</Text>
+                          </View>
+                        </View>
+                      ) : null}
+
+                      <View style={styles.privacyBox}>
+                        <View style={styles.privacyIconWrap}>
+                          <PaperHintGlyph
+                            variant="privacy"
+                            size={14}
+                            color={COLORS.muted}
+                          />
+                        </View>
+                        <Text style={styles.privacyText}>{PHOTO_PRIVACY_TIP}</Text>
                       </View>
-                    ))}
-                  </Animated.View>
-                ) : (
-                  <Animated.View
-                    testID="story-pager-track"
-                    style={{ transform: [{ translateX: trackX }] }}>
-                    <Text selectable={false} style={styles.storyText}>
-                      {storyPages[safePageIdx] ?? ''}
-                    </Text>
-                  </Animated.View>
-                )}
+                    </View>
+                  ))}
+                </ScrollView>
               </View>
 
-              {spot.visitTip ? (
-                <View style={styles.tipBox}>
-                  <View style={styles.tipIconWrap}>
-                    <PaperHintGlyph
-                      variant="tip"
-                      size={15}
-                      color={COLORS.slateRoof}
-                    />
-                  </View>
-                  <View style={styles.tipBody}>
-                    <Text style={styles.tipHead}>参观提示</Text>
-                    <Text style={styles.tipText}>{spot.visitTip}</Text>
-                  </View>
-                </View>
-              ) : null}
-
-              <View style={styles.privacyBox}>
-                <View style={styles.privacyIconWrap}>
-                  <PaperHintGlyph
-                    variant="privacy"
-                    size={14}
-                    color={COLORS.muted}
-                  />
-                </View>
-                <Text style={styles.privacyText}>{PHOTO_PRIVACY_TIP}</Text>
-              </View>
-
-              <View style={styles.footerRow}>
+              <View style={[styles.bodyPadded, styles.footerRow]}>
                 <View style={styles.dots}>
                   {storyPages.map((_, i) => {
                     const active = i === safePageIdx;
@@ -475,7 +362,9 @@ export function SpotStoryModal({
                 />
               </View>
 
-              <Text style={styles.disclaimer}>{DISCLAIMER_TEXT}</Text>
+              <Text style={[styles.bodyPadded, styles.disclaimer]}>
+                {DISCLAIMER_TEXT}
+              </Text>
             </ScrollView>
           </View>
         </Pressable>
@@ -603,9 +492,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
   },
-  bodyContent: {
-    padding: 16,
+  storyTrackSingle: {
+    width: '100%',
+  },
+  storyPage: {
+    paddingHorizontal: 16,
     gap: 12,
+  },
+  storyPageFull: {
+    width: '100%',
+  },
+  bodyContent: {
+    paddingVertical: 16,
+    gap: 12,
+  },
+  bodyPadded: {
+    paddingHorizontal: 16,
   },
   ribbonRow: {
     flexDirection: 'row',
