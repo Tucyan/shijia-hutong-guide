@@ -119,3 +119,4 @@ R3 交付独立模型、配色和来源说明，R2 汇总场景清单与桥接�
 [办公大厅](../../qa-renders/trafficHall.jpg)银色卷帘门中心比对街彩绘院门偏西 0.48 个场景米，雨棚、台阶与标牌随门西移。四层沿街窗户按九列上下对齐，列中心距 2 个场景米，首层第七列卷帘门帘面与单窗同宽（1.12 个场景米），[南侧车库](../../qa-renders/trafficGarage.jpg)紧邻彩绘院门西侧，图 7、8 为同一车库。按图 9 [向西回看](../../qa-renders/trafficWest.jpg)。按补图在北侧卷帘门与东单大队灰蓝门之间保留[两扇独立网窗](../../qa-renders/trafficWindows.jpg)、落水管及表箱，灰蓝门正对[南侧平房红门](../../qa-renders/trafficWicket.jpg)。
 
 离线 Chrome 运行 [preview-test.cjs](../../scripts/preview-test.cjs) 通过，检查两窗数量、两组门相对位置、车库方向、巷口宽度和通用模型重叠。补图调整后复核四层窗轴，214881 个方块，页面错误 0。安卓内置 HTML 与预览 SHA-256 一致，未进行模拟器验收。
+东单大队东门柱与 11 号西墙间补灰砖短墙和瓦帽。[正面](../../qa-renders/trafficJoin.jpg)和[斜侧](../../qa-renders/trafficAngle.jpg)均未见穿透空隙。离线 Chrome 复测 214926 个方块，接缝覆盖检查通过，页面错误 0。

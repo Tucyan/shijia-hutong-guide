@@ -23,7 +23,8 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
   run(.04,h,.102,(y,j,d)=>b(x,y,z+.08,w-.12,d-.012,.065,m,j%2?.95:1))
   for(const t of sides)b(x+t*w/2,h/2,z+.14,.13,h,.27,slate)
  }
- const frontage=create('traffic-north',540.5)
+ const frontageX=540.5
+ const frontage=create('traffic-north',frontageX)
  // Exhibition cases below the high windows west of the community entrance.
  masonry(-19.5,-13.6,3.54,metal)
  roof(-19.5,-13.6,3.59)
@@ -111,6 +112,13 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
  sign('接待区',hallX-1.04,1.46,.23,.56,.22,ivory)
  // Recessed blue-grey gate at the eastern end, facing the low red wicket.
  const entrance=5.56
+ // Lap the gatepost and the neighbouring west wall under its tiled cap.
+ const joinStart=entrance+1.03
+ const joinEnd=scene.frontages['yard-11'][0]-frontageX-8.97
+ masonry(joinStart,joinEnd,2.76,wall,-.06,1.14)
+ const mid=(joinStart+joinEnd)/2
+ b(mid,2.81,-.24,joinEnd-joinStart,.16,.77,slate)
+ run(joinStart,joinEnd,.15,x=>b(x,2.94,-.24,.102,.12,.84,slate))
  lamps(4.54)
  for(const t of sides){
   b(entrance+t*.46,1.36,-.31,.9,2.72,.17,blue)

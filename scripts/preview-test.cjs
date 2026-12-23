@@ -41,7 +41,8 @@ try{
   const widths=row('north').filter(v=>v[2]===.11&&v[4]===1.51).map(v=>v[3])
   const block=row('north').find(v=>v[4]===11.98)
   const lane=row('south').find(v=>v[4]===.024&&v[5]===10)
-  return {aspect:block[3]/block[5],offset:(block[0]-block[3]/2+lane[0])/block[3],
+  const join=row('north').find(v=>v[4]===2.76&&v[5]===1.14)
+  return {join,aspect:block[3]/block[5],offset:(block[0]-block[3]/2+lane[0])/block[3],
    next:scene.frontages['yard-11'][0],widths,slats:shutter('north').map(v=>v[3]),floors,alley,windows,east:center('north',.9,2.72),opposite:center('south',.84,2.74),hall:shutter('north').map(v=>v[0]),garage:shutter('south').map(v=>v[0]),
    gate:row('south').filter(v=>v[3]===1.31&&v[4]===2.94).map(v=>v[0]),
    origins:scene.instances.filter(i=>i.assetId?.startsWith('traffic-')).map(i=>i.position[0]),
@@ -51,6 +52,9 @@ try{
  assert(Math.abs(traffic.aspect-1.8)<.01)
  assert(Math.abs(traffic.offset-1/3)<.03)
  assert(traffic.origins[0]+traffic.east+1.06<traffic.next-9.345)
+ const [mid,,,span]=traffic.join
+ assert(mid-span/2<=traffic.east+1.057)
+ assert(traffic.origins[0]+mid+span/2>=traffic.next-9.04)
  assert.deepEqual(traffic.origins,[540.5,540.5])
  assert.deepEqual(traffic.gate,[-.663,.663])
  assert(traffic.hall.length>20&&traffic.hall.every(x=>x===-.48))
@@ -171,7 +175,7 @@ try{
  if(n===24)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P011')
  if(n===47)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P006')
  }
- for(const key of ['trafficPlan','trafficWindows','trafficDoors','trafficWicket','trafficWest','trafficEast','trafficLane','communityGate','trafficHall','trafficGarage','eastTo23','oldDoor','boards23','gate23','south23','eastTo27','garage27','gate27','north27','south27','corner27','north20','westRow20','row20','red20','entry20','inn','east35','brick42','cafe928','northGate','haoyuanWest','arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
+ for(const key of ['trafficJoin','trafficAngle','trafficPlan','trafficWindows','trafficDoors','trafficWicket','trafficWest','trafficEast','trafficLane','communityGate','trafficHall','trafficGarage','eastTo23','oldDoor','boards23','gate23','south23','eastTo27','garage27','gate27','north27','south27','corner27','north20','westRow20','row20','red20','entry20','inn','east35','brick42','cafe928','northGate','haoyuanWest','arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
   await p.selectOption('#jump',key)
   await p.waitForFunction(()=>document.getElementById('info').textContent.includes('街景示意'))
   assert.equal(await p.inputValue('#jump'),key)
