@@ -86,6 +86,18 @@ export interface HomeRoamSnapshot {
   selectedSpotId: string | null;
 }
 
+function isValidCameraState(
+  cam: HomeCameraState | null | undefined,
+): cam is HomeCameraState {
+  return Boolean(
+    cam &&
+      Number.isFinite(cam.x) &&
+      Number.isFinite(cam.y) &&
+      Number.isFinite(cam.scale) &&
+      cam.scale > 0,
+  );
+}
+
 function clampCamera(
   camX: number,
   camY: number,
@@ -203,13 +215,13 @@ function computeSmartPopupPlacement(
 export interface FormalHomeScreenProps {
   stampedIds: string[];
   focusedSpotId?: string | null;
-  /** 从漫游返回时恢复角色纵向位置与地图视野 */
+  /** 从漫游、图鉴或手记返回时恢复角色纵向位置、地图视野与选中院落 */
   initialPlayerY?: number;
   initialCamera?: HomeCameraState | null;
   initialSelectedSpotId?: string | null;
   onFocusHandled?: () => void;
-  onOpenAtlas: () => void;
-  onOpenJournal: () => void;
+  onOpenAtlas: (snapshot?: HomeRoamSnapshot) => void;
+  onOpenJournal: (snapshot?: HomeRoamSnapshot) => void;
   onOpenRoam: (
     spotId: string | null,
     startProgress: number,
@@ -247,7 +259,7 @@ export function FormalHomeScreen({
         : DEFAULT_PLAYER_Y,
   }));
   const [camera, setCamera] = useState<HomeCameraState>(() =>
-    initialCamera
+    isValidCameraState(initialCamera)
       ? { x: initialCamera.x, y: initialCamera.y, scale: initialCamera.scale }
       : { x: 40, y: 980, scale: 0.85 },
   );
@@ -257,7 +269,7 @@ export function FormalHomeScreen({
       : null,
   );
   const [popupHeight, setPopupHeight] = useState(156);
-  const hasInitialCameraRef = useRef(Boolean(initialCamera));
+  const hasInitialCameraRef = useRef(isValidCameraState(initialCamera));
 
   const velRef = useRef({ vx: 0, vy: 0 });
   const rafRef = useRef<number | null>(null);
@@ -267,7 +279,44 @@ export function FormalHomeScreen({
   const playerRef = useRef(player);
   playerRef.current = player;
   const cameraRef = useRef(camera);
-  cameraRef.current = camera;
+  const selectedSpotIdRef = useRef<string | null>(selectedSpotId);
+
+  const commitCamera = useCallback(
+    (updater: (prev: HomeCameraState) => HomeCameraState) => {
+      const prev = cameraRef.current;
+      const next = updater(prev);
+      if (
+        next === prev ||
+        (next.x === prev.x && next.y === prev.y && next.scale === prev.scale)
+      ) {
+        return;
+      }
+      cameraRef.current = next;
+      setCamera(next);
+    },
+    [],
+  );
+
+  const commitSelectedSpotId = useCallback((nextId: string | null) => {
+    if (selectedSpotIdRef.current === nextId) {
+      return;
+    }
+    selectedSpotIdRef.current = nextId;
+    setSelectedSpotId(nextId);
+  }, []);
+
+  const captureSnapshot = useCallback((): HomeRoamSnapshot => {
+    const currentCam = cameraRef.current;
+    return {
+      playerY: playerRef.current.y,
+      camera: {
+        x: currentCam.x,
+        y: currentCam.y,
+        scale: currentCam.scale,
+      },
+      selectedSpotId: selectedSpotIdRef.current,
+    };
+  }, []);
 
   const minZoom = useMemo(
     () => Math.max(MIN_ZOOM_FLOOR, viewport.width / MAP_WORLD.width),
@@ -315,10 +364,10 @@ export function FormalHomeScreen({
   const handleSelectSpot = useCallback(
     (spotId: string) => {
       if (displayIdSet.has(spotId)) {
-        setSelectedSpotId(spotId);
+        commitSelectedSpotId(spotId);
       }
     },
-    [displayIdSet],
+    [displayIdSet, commitSelectedSpotId],
   );
 
   const progressRatio =
@@ -361,7 +410,7 @@ export function FormalHomeScreen({
       }
       // 视角支持左右自由平移（放宽限位），上下跟随旅行者
       if (yMoved || Math.abs(vx) >= 0.02) {
-        setCamera(prevCam => {
+        commitCamera(prevCam => {
           const { width, height } = viewportRef.current;
           const curVisH = height / prevCam.scale;
           const targetCamX =
@@ -382,7 +431,7 @@ export function FormalHomeScreen({
       }
       rafRef.current = requestAnimationFrame(stepLoop);
     },
-    [stopLoop],
+    [commitCamera, stopLoop],
   );
 
   const handleJoystickMove = useCallback(
@@ -404,7 +453,7 @@ export function FormalHomeScreen({
 
   const applyZoomAt = useCallback(
     (rawNextScale: number, anchorX: number, anchorY: number) => {
-      setCamera(prev => {
+      commitCamera(prev => {
         const nextScale = clamp(rawNextScale, minZoomRef.current, MAX_ZOOM);
         if (Math.abs(nextScale - prev.scale) < 0.001) {
           return prev;
@@ -422,7 +471,7 @@ export function FormalHomeScreen({
         return { x: clamped.x, y: clamped.y, scale: nextScale };
       });
     },
-    [],
+    [commitCamera],
   );
 
   const applyZoom = useCallback(
@@ -433,26 +482,29 @@ export function FormalHomeScreen({
     [applyZoomAt],
   );
 
-  const handlePanBy = useCallback((dxWorld: number, dyWorld: number) => {
-    setCamera(prev => {
-      const { width, height } = viewportRef.current;
-      const clamped = clampCamera(
-        prev.x + dxWorld,
-        prev.y + dyWorld,
-        prev.scale,
-        width,
-        height,
-      );
-      if (clamped.x === prev.x && clamped.y === prev.y) {
-        return prev;
-      }
-      return { x: clamped.x, y: clamped.y, scale: prev.scale };
-    });
-  }, []);
+  const handlePanBy = useCallback(
+    (dxWorld: number, dyWorld: number) => {
+      commitCamera(prev => {
+        const { width, height } = viewportRef.current;
+        const clamped = clampCamera(
+          prev.x + dxWorld,
+          prev.y + dyWorld,
+          prev.scale,
+          width,
+          height,
+        );
+        if (clamped.x === prev.x && clamped.y === prev.y) {
+          return prev;
+        }
+        return { x: clamped.x, y: clamped.y, scale: prev.scale };
+      });
+    },
+    [commitCamera],
+  );
 
   const handleRecenter = useCallback(() => {
     const p = playerRef.current;
-    setCamera(prev => {
+    commitCamera(prev => {
       const { width, height } = viewportRef.current;
       const curVisW = width / prev.scale;
       const curVisH = height / prev.scale;
@@ -465,23 +517,26 @@ export function FormalHomeScreen({
       );
       return { x: clamped.x, y: clamped.y, scale: prev.scale };
     });
-  }, []);
+  }, [commitCamera]);
 
-  const handleMiniMapJump = useCallback((worldX: number, worldY: number) => {
-    setCamera(prev => {
-      const { width, height } = viewportRef.current;
-      const curVisW = width / prev.scale;
-      const curVisH = height / prev.scale;
-      const clamped = clampCamera(
-        worldX - curVisW / 2,
-        worldY - curVisH / 2,
-        prev.scale,
-        width,
-        height,
-      );
-      return { x: clamped.x, y: clamped.y, scale: prev.scale };
-    });
-  }, []);
+  const handleMiniMapJump = useCallback(
+    (worldX: number, worldY: number) => {
+      commitCamera(prev => {
+        const { width, height } = viewportRef.current;
+        const curVisW = width / prev.scale;
+        const curVisH = height / prev.scale;
+        const clamped = clampCamera(
+          worldX - curVisW / 2,
+          worldY - curVisH / 2,
+          prev.scale,
+          width,
+          height,
+        );
+        return { x: clamped.x, y: clamped.y, scale: prev.scale };
+      });
+    },
+    [commitCamera],
+  );
 
   const didFrameMap = useRef(false);
   const handleRootLayout = (e: LayoutChangeEvent) => {
@@ -489,8 +544,9 @@ export function FormalHomeScreen({
     if (width > 0 && height > 0) {
       const firstLayout = !didFrameMap.current;
       didFrameMap.current = true;
+      viewportRef.current = { width, height };
       setViewport({ width, height });
-      setCamera(prev => {
+      commitCamera(prev => {
         const nextMin = Math.max(MIN_ZOOM_FLOOR, width / MAP_WORLD.width);
         const shouldUseDefaultFraming =
           firstLayout && !hasInitialCameraRef.current;
@@ -501,14 +557,17 @@ export function FormalHomeScreen({
           MAX_ZOOM,
         );
         // Frame the hall below the floating title and keep the school above the joystick.
+        const currentPlayerY = playerRef.current.y;
         const playerScreenY = Math.min(
-          Math.max(height * 0.65, topPad + 98 + (player.y - HALL_Y) * s),
+          Math.max(height * 0.65, topPad + 98 + (currentPlayerY - HALL_Y) * s),
           height - bottomPad - 144,
         );
         const clamped = clampCamera(
           shouldUseDefaultFraming ? MAP_WORLD.laneX - width / (2 * s) : prev.x,
-          shouldUseDefaultFraming ? player.y - playerScreenY / s : prev.y,
-          s, width, height,
+          shouldUseDefaultFraming ? currentPlayerY - playerScreenY / s : prev.y,
+          s,
+          width,
+          height,
         );
         return { x: clamped.x, y: clamped.y, scale: s };
       });
@@ -523,14 +582,21 @@ export function FormalHomeScreen({
     if (target) {
       const placement = getMapPlacementForSpot(target);
       if (placement) {
-        setSelectedSpotId(target.id);
+        commitSelectedSpotId(target.id);
         handleMiniMapJump(placement.node.x, placement.node.y);
       } else {
         onOpenStory(target);
       }
     }
     onFocusHandled?.();
-  }, [displaySpots, focusedSpotId, handleMiniMapJump, onFocusHandled, onOpenStory]);
+  }, [
+    commitSelectedSpotId,
+    displaySpots,
+    focusedSpotId,
+    handleMiniMapJump,
+    onFocusHandled,
+    onOpenStory,
+  ]);
 
   const compact = viewport.width < 385 || viewport.height < 720;
   const topPad = Math.max(insets.top, 12);
@@ -619,7 +685,7 @@ export function FormalHomeScreen({
             accessibilityRole="button"
             accessibilityLabel={`打开胡同图鉴，当前进度 ${displayStampedIds.length}/${totalDisplayCount}`}
             hitSlop={6}
-            onPress={onOpenAtlas}
+            onPress={() => onOpenAtlas(captureSnapshot())}
             style={({ pressed }) => [
               styles.hudPlainBtn,
               pressed && styles.hudPlainBtnPressed,
@@ -643,7 +709,7 @@ export function FormalHomeScreen({
             accessibilityRole="button"
             accessibilityLabel="打开漫游手记"
             hitSlop={6}
-            onPress={onOpenJournal}
+            onPress={() => onOpenJournal(captureSnapshot())}
             style={({ pressed }) => [
               styles.hudPlainBtn,
               pressed && styles.hudPlainBtnPressed,
@@ -738,17 +804,12 @@ export function FormalHomeScreen({
           accessibilityRole="button"
           accessibilityLabel="进入漫游"
           onPress={() => {
-            const currentY = playerRef.current.y;
-            const currentCam = cameraRef.current;
-            onOpenRoam(selectedSpotId, playerYToRoamProgress(currentY), {
-              playerY: currentY,
-              camera: {
-                x: currentCam.x,
-                y: currentCam.y,
-                scale: currentCam.scale,
-              },
-              selectedSpotId,
-            });
+            const snapshot = captureSnapshot();
+            onOpenRoam(
+              snapshot.selectedSpotId,
+              playerYToRoamProgress(snapshot.playerY),
+              snapshot,
+            );
           }}>
           {({ pressed }) => (
             <EnterRoamButtonGraphic width={compact ? 152 : 182} pressed={pressed} />
@@ -789,7 +850,7 @@ export function FormalHomeScreen({
               </Text>
               <Pressable
                 hitSlop={10}
-                onPress={() => setSelectedSpotId(null)}
+                onPress={() => commitSelectedSpotId(null)}
                 accessibilityLabel="收起卡片">
                 <Text style={styles.popupClose}>×</Text>
               </Pressable>

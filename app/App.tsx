@@ -454,6 +454,20 @@ function AppShell() {
     setFocusedHomeSpotId(null);
   }, []);
 
+  const handleOpenAtlas = useCallback((snapshot?: HomeRoamSnapshot) => {
+    if (snapshot) {
+      setHomeSnapshot(snapshot);
+    }
+    setScreen('atlas');
+  }, []);
+
+  const handleOpenJournal = useCallback((snapshot?: HomeRoamSnapshot) => {
+    if (snapshot) {
+      setHomeSnapshot(snapshot);
+    }
+    setScreen('journal');
+  }, []);
+
   const handleOpenRoam = useCallback(
     (
       spotId: string | null,
@@ -733,8 +747,8 @@ function AppShell() {
           initialCamera={homeSnapshot?.camera ?? null}
           initialSelectedSpotId={homeSnapshot?.selectedSpotId ?? null}
           onFocusHandled={handleFocusHandled}
-          onOpenAtlas={() => setScreen('atlas')}
-          onOpenJournal={() => setScreen('journal')}
+          onOpenAtlas={handleOpenAtlas}
+          onOpenJournal={handleOpenJournal}
           onOpenRoam={handleOpenRoam}
           onOpenOverview={() => setOverviewOpen(true)}
           onOpenSearch={() => setSearchOpen(true)}
