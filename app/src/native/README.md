@@ -92,7 +92,7 @@ import { VoxelView } from '../native/VoxelView';
 
 ## 3. 已知边界与缺口
 
-- 当前无真机、无随包录音文件；安卓侧验证仅在 `Pixel_9a` 模拟器完成。
+- 课程正式验收基线为 `Pixel_9a` 模拟器（无随包录音文件；另按用户指令在 `Xiaomi 23117RK66C` 实机装机试用）。
 - `captureAndExportView` 使用 `View.draw(Canvas)`，不包含原生 `WebView` / `SurfaceView` 的 GPU 合成纹理；卡片导出页使用 RN 视图与 `react-native-svg` 可完整导出。
 - 若后续需要更换或重生成离线体素包，请在仓库根重建 `dist-web3d/index.html` 后同步覆盖 `app/android/app/src/main/assets/web3d/index.html`。
-- 手记贴纸偏好暂存于 Android `SharedPreferences` / Web `localStorage`，以保持 SQLite 物理表严格为设计稿规定的 8 张表。
+- 手记贴纸偏好暂存于 Android `SharedPreferences` / Web `localStorage` 以保持 SQLite 物理表严格为设计稿规定的 8 张表；2026-12-23 起编辑页与导出页已暂隐贴纸 UI，待后续放到导出预览页自由粘贴。
