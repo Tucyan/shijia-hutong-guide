@@ -53,8 +53,6 @@ import {
   STAMP_COLOR_MAP,
 } from '../theme/tokens';
 
-type AtlasFilter = 'all' | 'stamped' | 'pending';
-
 interface AtlasScreenProps {
   stampedIds: string[];
   favoriteIds: string[];
@@ -108,7 +106,6 @@ export function AtlasScreen({
   const narrow = winWidth < 370;
   const appData = useOptionalAppData();
 
-  const [filter, setFilter] = useState<AtlasFilter>('all');
   const [activeSpot, setActiveSpot] = useState<HutongSpot | null>(null);
   const [photoMode, setPhotoMode] = useState<PhotoMode>('browse');
   const [storyExpanded, setStoryExpanded] = useState(false);
@@ -147,30 +144,13 @@ export function AtlasScreen({
 
   const totalCount = displaySpots.length;
   const litCount = displayStampedIds.length;
-  const pendingCount = Math.max(0, totalCount - litCount);
   const progress =
     totalCount > 0 ? Math.round((litCount / totalCount) * 100) : 0;
-
-  const filteredSpots = useMemo(() => {
-    if (filter === 'stamped') {
-      return displaySpots.filter(s => displayStampedIds.includes(s.id));
-    }
-    if (filter === 'pending') {
-      return displaySpots.filter(s => !displayStampedIds.includes(s.id));
-    }
-    return displaySpots;
-  }, [displaySpots, filter, displayStampedIds]);
 
   const nextPendingSpot =
     displaySpots.find(s => !displayStampedIds.includes(s.id)) ??
     displaySpots[0] ??
     null;
-
-  const filterTabs: { id: AtlasFilter; label: string }[] = [
-    { id: 'all', label: `全部 ${totalCount}` },
-    { id: 'stamped', label: `已亮 ${litCount}` },
-    { id: 'pending', label: `待亮 ${pendingCount}` },
-  ];
 
   const handleOpenSpot = (spot: HutongSpot) => {
     setStoryExpanded(false);
@@ -327,37 +307,11 @@ export function AtlasScreen({
           </View>
         </View>
 
-        {/* 纯地点状态筛选条 */}
-        <View style={styles.filterTray}>
-          {filterTabs.map(t => {
-            const active = filter === t.id;
-            return (
-              <Pressable
-                key={t.id}
-                accessibilityRole="button"
-                accessibilityLabel={`筛选${t.label}`}
-                onPress={() => setFilter(t.id)}
-                style={({ pressed }) => [
-                  styles.filterPill,
-                  active && styles.filterPillActive,
-                  pressed && styles.filterPressed,
-                ]}
-              >
-                <Text
-                  style={[styles.filterText, active && styles.filterTextActive]}
-                >
-                  {t.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
         {/* 木盒收集格（2 列响应式网格，每格含独立徽章 + 状态 + 无字纯色实拍占位） */}
         <View style={styles.woodFrame}>
           <WoodGrainStrip height={7} style={styles.woodStripTop} />
           <View style={styles.grid}>
-            {filteredSpots.map(spot => {
+            {displaySpots.map(spot => {
               const done = displayStampedIds.includes(spot.id);
               const tint = STAMP_COLOR_MAP[spot.stampColor];
               return (
@@ -441,14 +395,6 @@ export function AtlasScreen({
               );
             })}
           </View>
-          {filteredSpots.length === 0 ? (
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyText}>当前筛选下暂无地点</Text>
-              <Pressable onPress={() => setFilter('all')}>
-                <Text style={styles.emptyReset}>查看全部 {totalCount} 处</Text>
-              </Pressable>
-            </View>
-          ) : null}
           <WoodGrainStrip height={6} style={styles.woodStripBottom} />
         </View>
 
@@ -882,39 +828,6 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     marginTop: 1,
   },
-  filterTray: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.parchment,
-    borderRadius: 16,
-    borderWidth: 1.2,
-    borderColor: COLORS.line,
-    padding: 4,
-    gap: 6,
-  },
-  filterPill: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 7,
-    borderRadius: 12,
-    backgroundColor: 'transparent',
-  },
-  filterPillActive: {
-    backgroundColor: COLORS.slateRoof,
-    borderBottomWidth: 2.5,
-    borderBottomColor: COLORS.slateDeep,
-  },
-  filterPressed: {
-    transform: [{ scale: 0.96 }],
-  },
-  filterText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.muted,
-  },
-  filterTextActive: {
-    color: COLORS.cream,
-  },
   woodFrame: {
     backgroundColor: COLORS.woodTray,
     borderRadius: RADII.panel,
@@ -1002,20 +915,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     color: COLORS.muted,
-  },
-  emptyBox: {
-    alignItems: 'center',
-    paddingVertical: 24,
-    gap: 6,
-  },
-  emptyText: {
-    fontSize: 13,
-    color: COLORS.muted,
-  },
-  emptyReset: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: COLORS.vermilion,
   },
   disclaimer: {
     fontSize: 11,

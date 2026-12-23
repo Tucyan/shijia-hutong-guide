@@ -274,7 +274,11 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
       );
     });
     const text = collectText(renderer);
-    expect(text).toContain(`全部 ${DISPLAY_SPOTS.length}`);
+    expect(text).not.toContain(`全部 ${DISPLAY_SPOTS.length}`);
+    expect(renderer.root.findAll(n => /^筛选/.test(n.props.accessibilityLabel ?? ''))).toHaveLength(0);
+    for (const spot of DISPLAY_SPOTS) {
+      expect(text).toContain(spot.houseNumber);
+    }
     expect(text).toContain(`已点亮 5 / ${DISPLAY_SPOTS.length}`);
     expect(text).toContain('收藏 1');
     // 纯地点图鉴：不显示路线成就章或其它收藏品
