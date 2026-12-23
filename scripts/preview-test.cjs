@@ -28,6 +28,16 @@ try{
  })
  assert.deepStrictEqual(autumnScene.cars,[])
  assert(autumnScene.crowns.every(r=>r>=.8)&&autumnScene.crowns.some(r=>r<1))
+ // FUNC-VOXEL-01: the eastern neighbour has a real return, not a flush facade.
+ const frontage27=await p.evaluate(()=>{
+  const {scene,models}=DATA
+  const boxes=models['lane27-north'][0]
+  const face=x=>Math.max(...boxes.filter(([u,y,z,w,h])=>h>3&&w>3&&Math.abs(x-u)<w/2).map(v=>v[2]+v[5]/2))
+  return {step:face(7)-face(3),duplicates:scene.instances.filter(i=>
+   i.position&&[458,467,476].includes(i.position[0])&&/^lane-/.test(i.assetId)&&Math.abs(i.position[2])<12).length}
+ })
+ assert(frontage27.step>1&&frontage27.step<1.5)
+ assert.equal(frontage27.duplicates,0)
  // Compute world edges from the rendered stone blocks, not from POI anchors.
  const survey=await p.evaluate(()=>{
   const {scene,models,places}=DATA
@@ -120,7 +130,7 @@ try{
  if(n===24)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P011')
  if(n===47)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P006')
  }
- for(const key of ['north20','westRow20','row20','red20','entry20','inn','east35','brick42','cafe928','northGate','haoyuanWest','arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
+ for(const key of ['eastTo27','garage27','gate27','north27','south27','corner27','north20','westRow20','row20','red20','entry20','inn','east35','brick42','cafe928','northGate','haoyuanWest','arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
   await p.selectOption('#jump',key)
   await p.waitForFunction(()=>document.getElementById('info').textContent.includes('街景示意'))
   assert.equal(await p.inputValue('#jump'),key)

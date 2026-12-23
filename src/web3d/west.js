@@ -1,3 +1,4 @@
+import {eastTo27} from './eastTo27.js'
 import {courtyard20} from './courtyard20.js'
 import {shopRow} from './shops.js'
 import {eastOfHaoyuan} from './haoyuan.js'
@@ -274,6 +275,7 @@ export function west(data,plate,kit,rand){
   middleStreet(helpers)
   if(!plate)kindergarten(helpers)
   if(!plate||plate===20)courtyard20(helpers)
+  if(!plate)eastTo27(helpers)
  }
  if(plate){middle();return}
  scene.instances=scene.instances.filter(i=>{
