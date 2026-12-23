@@ -7,7 +7,6 @@ import React, {
   useState,
 } from 'react';
 import {
-  ActivityIndicator,
   BackHandler,
   Platform,
   Pressable,
@@ -16,6 +15,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { GuideLoadingScreen } from './src/components/GuideLoadingScreen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   CheckinPrivacyModal,
@@ -708,13 +708,7 @@ function AppShell() {
   );
 
   if (loading && !ready) {
-    return (
-      <View style={styles.stateScreen}>
-        <ActivityIndicator size="small" color={COLORS.vermilion} />
-        <Text style={styles.stateTitle}>史家胡同 · 漫游志</Text>
-        <Text style={styles.stateBody}>正在加载本地离线资料…</Text>
-      </View>
-    );
+    return <GuideLoadingScreen />;
   }
 
   if (error && !ready) {
