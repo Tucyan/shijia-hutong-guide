@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 840" width="1440" height="840" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>删除最后一张照片的交互时序</title><defs><marker id="end" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#006f69"/></marker></defs>
+<rect x="0" y="0" width="1440" height="840" rx="0" fill="#f8faf9" stroke="#f8faf9" stroke-width="2"/>
+<text x="56" y="67" font-size="30" font-weight="700" text-anchor="start" fill="#a7452b">07</text>
+<text x="130" y="67" font-size="35" font-weight="700" text-anchor="start" fill="#163348">删除最后一张照片的交互时序</text>
+<text x="1385" y="65" font-size="22" font-weight="700" text-anchor="end" fill="#006f69">史家胡同 · 漫游志</text>
+<text x="130" y="109" font-size="22" font-weight="400" text-anchor="start" fill="#415b70">前提为游客已确认删除，且该地点仅剩一张照片。实线表示调用，虚线表示返回。</text>
+<rect x="22" y="150" width="272" height="61" rx="0" fill="#163348" stroke="#163348" stroke-width="2"/>
+<text x="158" y="190" font-size="23" font-weight="700" text-anchor="middle" fill="white">图鉴界面</text>
+<path d="M158 211 V735" stroke="#89a8a5" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="368" y="150" width="272" height="61" rx="0" fill="#163348" stroke="#163348" stroke-width="2"/>
+<text x="504" y="190" font-size="23" font-weight="700" text-anchor="middle" fill="white">AppDataProvider</text>
+<path d="M504 211 V735" stroke="#89a8a5" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="734" y="150" width="272" height="61" rx="0" fill="#163348" stroke="#163348" stroke-width="2"/>
+<text x="870" y="190" font-size="23" font-weight="700" text-anchor="middle" fill="white">DataRepository</text>
+<path d="M870 211 V735" stroke="#89a8a5" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="1109" y="150" width="272" height="61" rx="0" fill="#163348" stroke="#163348" stroke-width="2"/>
+<text x="1245" y="190" font-size="23" font-weight="700" text-anchor="middle" fill="white">SQLite</text>
+<path d="M1245 211 V735" stroke="#89a8a5" stroke-width="2" stroke-dasharray="7 6"/>
+<path d="M158 263 L504 263" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="331.0" y="252" font-size="20" font-weight="400" text-anchor="middle" fill="#163348">deletePoiPhoto(id, uri)</text>
+<path d="M504 316 L870 316" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="687.0" y="305" font-size="20" font-weight="400" text-anchor="middle" fill="#163348">getUserMark(id)</text>
+<path stroke-dasharray="8 5" d="M870 368 L504 368" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="687.0" y="357" font-size="20" font-weight="400" text-anchor="middle" fill="#163348">当前相册 [uri]</text>
+<path d="M504 423 L870 423" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="687.0" y="412" font-size="20" font-weight="400" text-anchor="middle" fill="#163348">setPoiPhotos(id, [])</text>
+<rect x="805" y="439" width="548" height="161" rx="6" fill="#e4f2ee" stroke="#006f69" stroke-width="2"/>
+<text x="820" y="466" font-size="18" font-weight="700" text-anchor="start" fill="#a7452b">事务</text>
+<path d="M870 489 L1245 489" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1057.5" y="478" font-size="20" font-weight="400" text-anchor="middle" fill="#163348">删除该地点所有打卡记录</text>
+<path d="M870 541 L1245 541" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1057.5" y="530" font-size="20" font-weight="400" text-anchor="middle" fill="#163348">清空相册，置 is_visited = 0</text>
+<path stroke-dasharray="8 5" d="M1245 588 L870 588" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1057.5" y="577" font-size="20" font-weight="400" text-anchor="middle" fill="#163348">提交成功</text>
+<path stroke-dasharray="8 5" d="M870 630 L504 630" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="687.0" y="619" font-size="20" font-weight="400" text-anchor="middle" fill="#163348">保存后的标记</text>
+<path d="M504 679 L870 679" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="687.0" y="668" font-size="20" font-weight="400" text-anchor="middle" fill="#163348">刷新统计和标记（省略返回）</text>
+<path stroke-dasharray="8 5" d="M504 720 L158 720" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="331.0" y="709" font-size="20" font-weight="400" text-anchor="middle" fill="#163348">空相册，撤章</text>
+<path d="M55 760 L1385 760" fill="none" stroke="#bececd" stroke-width="2.5"/>
+<text x="56" y="805" font-size="21" font-weight="400" text-anchor="start" fill="#415b70">同一事务保证两次写入一起生效。收藏、短笔记、手记及原始图片保留。未删空时只更新有序的照片地址列表。</text>
+</svg>

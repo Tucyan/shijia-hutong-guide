@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 840" width="1440" height="840" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>媒体数据流（DFD 接续）</title><defs><marker id="end" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#006f69"/></marker></defs>
+<rect x="0" y="0" width="1440" height="840" rx="0" fill="#f8faf9" stroke="#f8faf9" stroke-width="2"/>
+<text x="56" y="67" font-size="30" font-weight="700" text-anchor="start" fill="#a7452b">03</text>
+<text x="130" y="67" font-size="35" font-weight="700" text-anchor="start" fill="#163348">媒体数据流（DFD 接续）</text>
+<text x="1385" y="65" font-size="22" font-weight="700" text-anchor="end" fill="#006f69">史家胡同 · 漫游志</text>
+<text x="130" y="109" font-size="22" font-weight="400" text-anchor="start" fill="#415b70">沿用上一图的处理编号，补充 3.0 和 4.0 的外部接口，以及体素照片写入手记的路径。</text>
+<rect x="55" y="175" width="320" height="108" rx="36" fill="#e3f3ee" stroke="#006f69" stroke-width="2"/>
+<text x="215.0" y="237.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">2.0   体素漫游</text>
+<rect x="55" y="375" width="320" height="108" rx="36" fill="#e3f3ee" stroke="#006f69" stroke-width="2"/>
+<text x="215.0" y="437.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">3.0   相册与打卡</text>
+<rect x="55" y="590" width="320" height="108" rx="36" fill="#e3f3ee" stroke="#006f69" stroke-width="2"/>
+<text x="215.0" y="652.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">4.0   手记与导出</text>
+<rect x="1000" y="278" width="375" height="265" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="1187.5" y="400.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">E2   系统媒体服务</text>
+<text x="1187.5" y="437.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">设备相机、相册与保存接口</text>
+<rect x="1000" y="590" width="375" height="108" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="1187.5" y="652.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">E3   系统分享面板</text>
+<path d="M375 412 L1000 412" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="687.5" y="400" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">拍照或选图请求</text>
+<path d="M1000 468 L375 468" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="687.5" y="456" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">照片 URI 或取消结果</text>
+<path d="M375 228 L480 228 L480 335 L30 335 L30 642 L55 642" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="249" y="323" font-size="20" font-weight="400" text-anchor="middle" fill="#163348">取景图片与可选关联地点</text>
+<path d="M375 609 L572 609 L572 500 L1000 500" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="780" y="530" font-size="20" font-weight="400" text-anchor="middle" fill="#163348">选图请求或待保存图片</text>
+<path d="M1000 537 L620 537 L620 635 L375 635" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="819" y="570" font-size="20" font-weight="400" text-anchor="middle" fill="#163348">照片 URI 或保存结果</text>
+<path d="M375 686 L1000 686" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="687.5" y="674" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">分享图片与文案</text>
+<path d="M55 760 L1385 760" fill="none" stroke="#bececd" stroke-width="2.5"/>
+<text x="56" y="805" font-size="21" font-weight="400" text-anchor="start" fill="#415b70">向系统分享面板交付图片后，由游客选择目标应用。调起面板只能证明交接成功，不能证明对方收到。</text>
+</svg>

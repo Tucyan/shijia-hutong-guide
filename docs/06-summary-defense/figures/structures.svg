@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 840" width="1440" height="840" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>从关系表到 TypeScript 数据结构</title><defs><marker id="end" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#006f69"/></marker></defs>
+<rect x="0" y="0" width="1440" height="840" rx="0" fill="#f8faf9" stroke="#f8faf9" stroke-width="2"/>
+<text x="56" y="67" font-size="30" font-weight="700" text-anchor="start" fill="#a7452b">05</text>
+<text x="130" y="67" font-size="35" font-weight="700" text-anchor="start" fill="#163348">从关系表到 TypeScript 数据结构</text>
+<text x="1385" y="65" font-size="22" font-weight="700" text-anchor="end" fill="#006f69">史家胡同 · 漫游志</text>
+<text x="130" y="109" font-size="22" font-weight="400" text-anchor="start" fill="#415b70">以 R03 第五站为例。相同的地点 ID 让搜索结果与路线站点打开同一份博物馆资料。</text>
+<text x="55" y="173" font-size="24" font-weight="700" text-anchor="start" fill="#006f69">SQLite 记录</text>
+<text x="561" y="173" font-size="24" font-weight="700" text-anchor="start" fill="#006f69">TypeScript 对象</text>
+<text x="1060" y="173" font-size="24" font-weight="700" text-anchor="start" fill="#006f69">界面使用规则</text>
+<rect x="55" y="205" width="400" height="144" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="255.0" y="248.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">pois</text>
+<text x="255.0" y="285.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">id = H01-P011</text>
+<text x="255.0" y="322.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">fact_status = verified</text>
+<rect x="561" y="205" width="395" height="144" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="758.5" y="248.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">PoiRecord</text>
+<text x="758.5" y="285.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">id = H01-P011</text>
+<text x="758.5" y="322.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">factStatus = verified</text>
+<rect x="1060" y="205" width="325" height="144" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="1222.5" y="248.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">图鉴与搜索</text>
+<text x="1222.5" y="285.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">核验状态与展示名单</text>
+<text x="1222.5" y="322.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">共同决定可见地点</text>
+<path d="M455 277 L561 277" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M956 277 L1060 277" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="55" y="387" width="400" height="144" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="255.0" y="430.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">route_stops</text>
+<text x="255.0" y="467.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">route_id = R03    stop_order = 5</text>
+<text x="255.0" y="504.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">poi_id = H01-P011</text>
+<rect x="561" y="387" width="395" height="144" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="758.5" y="430.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">RouteRecord.stops[4]</text>
+<text x="758.5" y="467.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">stopOrder = 5</text>
+<text x="758.5" y="504.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">poiId = H01-P011</text>
+<rect x="1060" y="387" width="325" height="144" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="1222.5" y="430.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">概览推荐</text>
+<text x="1222.5" y="467.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">按站序排列后取第 5 项</text>
+<text x="1222.5" y="504.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">打开 24 号博物馆</text>
+<path d="M455 459 L561 459" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M956 459 L1060 459" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="55" y="569" width="400" height="144" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="255.0" y="612.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">user_marks</text>
+<text x="255.0" y="649.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">poi_id = H01-P011</text>
+<text x="255.0" y="686.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">photo_uris_json = [&quot;B&quot;,&quot;A&quot;]</text>
+<rect x="561" y="569" width="395" height="144" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="758.5" y="612.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">UserMarkRecord</text>
+<text x="758.5" y="649.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">poiId = H01-P011</text>
+<text x="758.5" y="686.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">photoUris = [&quot;B&quot;,&quot;A&quot;]</text>
+<rect x="1060" y="569" width="325" height="144" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="1222.5" y="612.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">地点相册</text>
+<text x="1222.5" y="649.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">第 1 项 B 为封面</text>
+<text x="1222.5" y="686.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">删除后 A 递补</text>
+<path d="M455 641 L561 641" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M956 641 L1060 641" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M55 760 L1385 760" fill="none" stroke="#bececd" stroke-width="2.5"/>
+<text x="56" y="805" font-size="21" font-weight="400" text-anchor="start" fill="#415b70">B、A 是示例图片地址的简写。数据库站序从 1 开始，数组下标从 0 开始。空相册显示纯色占位。</text>
+</svg>

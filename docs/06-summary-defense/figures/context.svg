@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 840" width="1440" height="840" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>系统上下文图（顶层数据流图）</title><defs><marker id="end" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#006f69"/></marker></defs>
+<rect x="0" y="0" width="1440" height="840" rx="0" fill="#f8faf9" stroke="#f8faf9" stroke-width="2"/>
+<text x="56" y="67" font-size="30" font-weight="700" text-anchor="start" fill="#a7452b">01</text>
+<text x="130" y="67" font-size="35" font-weight="700" text-anchor="start" fill="#163348">系统上下文图（顶层数据流图）</text>
+<text x="1385" y="65" font-size="22" font-weight="700" text-anchor="end" fill="#006f69">史家胡同 · 漫游志</text>
+<text x="130" y="109" font-size="22" font-weight="400" text-anchor="start" fill="#415b70">范围包括安卓客户端、离线体素场景和本地数据库。系统相册与分享面板位于应用边界之外。</text>
+<rect x="55" y="274" width="170" height="290" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="140.0" y="427.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">游客</text>
+<rect x="528" y="254" width="380" height="330" rx="36" fill="#e3f3ee" stroke="#006f69" stroke-width="2"/>
+<text x="718.0" y="390.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">0</text>
+<text x="718.0" y="427.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">史家胡同离线导览系统</text>
+<text x="718.0" y="464.0" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">检索、漫游、打卡与手记</text>
+<rect x="1190" y="203" width="195" height="180" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="1287.5" y="282.5" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">系统媒体服务</text>
+<text x="1287.5" y="319.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">相机与相册</text>
+<rect x="1190" y="500" width="195" height="148" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="1287.5" y="582.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">系统分享面板</text>
+<path d="M225 323 L528 323" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="376.5" y="311" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">关键词、站点或移动指令</text>
+<path d="M225 390 L528 390" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="376.5" y="378" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">取景、打卡、手记与导出选项</text>
+<path d="M528 473 L225 473" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="376.5" y="461" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">地点、路线与漫游画面</text>
+<path d="M528 540 L225 540" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="376.5" y="528" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">打卡结果与手记预览</text>
+<path d="M908 270 L1190 270" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1049.0" y="258" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">媒体请求或待保存图片</text>
+<path d="M1190 340 L908 340" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1049.0" y="328" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">照片 URI 或操作结果</text>
+<path d="M908 566 L1190 566" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1049.0" y="554" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">分享图片与文案</text>
+<path d="M55 760 L1385 760" fill="none" stroke="#bececd" stroke-width="2.5"/>
+<text x="56" y="805" font-size="21" font-weight="400" text-anchor="start" fill="#415b70">URI 表示图片资源的位置。体素内拍照来自场景取景，普通图鉴可以调用设备相机或相册。</text>
+</svg>

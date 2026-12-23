@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 840" width="1440" height="840" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>安卓客户端分层架构</title><defs><marker id="end" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#006f69"/></marker></defs>
+<rect x="0" y="0" width="1440" height="840" rx="0" fill="#f8faf9" stroke="#f8faf9" stroke-width="2"/>
+<text x="56" y="67" font-size="30" font-weight="700" text-anchor="start" fill="#a7452b">06</text>
+<text x="130" y="67" font-size="35" font-weight="700" text-anchor="start" fill="#163348">安卓客户端分层架构</text>
+<text x="1385" y="65" font-size="22" font-weight="700" text-anchor="end" fill="#006f69">史家胡同 · 漫游志</text>
+<text x="130" y="109" font-size="22" font-weight="400" text-anchor="start" fill="#415b70">五个页面共用一份应用状态。图中箭头表示调用或依赖，返回结果沿原路径更新界面。</text>
+<rect x="60" y="157" width="1320" height="92" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="720.0" y="192.5" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">React Native 视图层</text>
+<text x="720.0" y="229.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">主页　　图鉴　　手记　　漫游中　　手记导出页</text>
+<rect x="60" y="319" width="645" height="92" rx="36" fill="#e3f3ee" stroke="#006f69" stroke-width="2"/>
+<text x="382.5" y="354.5" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">应用状态与展示适配</text>
+<text x="382.5" y="391.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">AppDataProvider   /   repositoryAdapter</text>
+<rect x="60" y="485" width="645" height="92" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="382.5" y="520.5" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">DataRepository</text>
+<text x="382.5" y="557.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">查询地点、迁移旧库、管理相册与手记事务</text>
+<rect x="60" y="642" width="645" height="86" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="382.5" y="674.5" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">原生 SQLite 接口与本地数据库</text>
+<text x="382.5" y="711.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">schema.sql 建表，seed.sql 更新导览内容</text>
+<rect x="804" y="319" width="576" height="92" rx="36" fill="#e3f3ee" stroke="#006f69" stroke-width="2"/>
+<text x="1092.0" y="354.5" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">原生能力接口</text>
+<text x="1092.0" y="391.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">VoxelView   /   media   /   orientation</text>
+<rect x="804" y="485" width="576" height="92" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="1092.0" y="520.5" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">安卓原生组件</text>
+<text x="1092.0" y="557.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">WebView、媒体服务与屏幕方向控制</text>
+<rect x="804" y="642" width="576" height="86" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="1092.0" y="674.5" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">内置体素场景与系统服务</text>
+<text x="1092.0" y="711.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">本地 HTML、设备相册与系统分享面板</text>
+<path d="M382 249 L382 319" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="400" y="290.0" font-size="20" font-weight="400" text-anchor="start" fill="#415b70">读取状态或发起操作</text>
+<path d="M382 411 L382 485" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="400" y="454.0" font-size="20" font-weight="400" text-anchor="start" fill="#415b70">查询与写入</text>
+<path d="M382 577 L382 642" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="400" y="615.5" font-size="20" font-weight="400" text-anchor="start" fill="#415b70">参数化 SQL</text>
+<path d="M1092 249 L1092 319" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1110" y="290.0" font-size="20" font-weight="400" text-anchor="start" fill="#415b70">取景、选图与横屏</text>
+<path d="M1092 411 L1092 485" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1110" y="454.0" font-size="20" font-weight="400" text-anchor="start" fill="#415b70">原生调用</text>
+<path d="M1092 577 L1092 642" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1110" y="615.5" font-size="20" font-weight="400" text-anchor="start" fill="#415b70">加载资源或调用系统</text>
+<path d="M55 760 L1385 760" fill="none" stroke="#bececd" stroke-width="2.5"/>
+<text x="56" y="805" font-size="21" font-weight="400" text-anchor="start" fill="#415b70">示意沙盘 · 非测绘复原。场景加载失败时可回退至 2.5D，核心导览数据仍来自本地。</text>
+</svg>

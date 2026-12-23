@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 840" width="1440" height="840" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>第一层数据流图（DFD）</title><defs><marker id="end" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#006f69"/></marker></defs>
+<rect x="0" y="0" width="1440" height="840" rx="0" fill="#f8faf9" stroke="#f8faf9" stroke-width="2"/>
+<text x="56" y="67" font-size="30" font-weight="700" text-anchor="start" fill="#a7452b">02</text>
+<text x="130" y="67" font-size="35" font-weight="700" text-anchor="start" fill="#163348">第一层数据流图（DFD）</text>
+<text x="1385" y="65" font-size="22" font-weight="700" text-anchor="end" fill="#006f69">史家胡同 · 漫游志</text>
+<text x="130" y="109" font-size="22" font-weight="400" text-anchor="start" fill="#415b70">按业务拆分为四个处理过程。相同的 E1、E2 和 D1 分别表示同一外部实体或同一数据存储。</text>
+<rect x="55" y="149" width="160" height="104" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="135.0" y="209.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">E1  游客</text>
+<rect x="520" y="149" width="332" height="104" rx="36" fill="#e3f3ee" stroke="#006f69" stroke-width="2"/>
+<text x="686.0" y="209.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">1.0   检索与路线</text>
+<path d="M1150 149 L1385 149" fill="none" stroke="#006f69" stroke-width="2.5"/>
+<path d="M1150 253 L1385 253" fill="none" stroke="#006f69" stroke-width="2.5"/>
+<text x="1267.5" y="209.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">D1  导览资料</text>
+<path d="M215 185 L520 185" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="367.5" y="173" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">关键词、站点</text>
+<path d="M520 241 L215 241" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="367.5" y="229" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">地点详情与推荐路线</text>
+<path d="M852 185 L1150 185" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1001.0" y="173" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">查询条件</text>
+<path d="M1150 241 L852 241" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1001.0" y="229" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">地点、路线及站序</text>
+<rect x="55" y="300" width="160" height="104" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="135.0" y="360.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">E1  游客</text>
+<rect x="520" y="300" width="332" height="104" rx="36" fill="#e3f3ee" stroke="#006f69" stroke-width="2"/>
+<text x="686.0" y="360.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">2.0   体素漫游</text>
+<path d="M1150 300 L1385 300" fill="none" stroke="#006f69" stroke-width="2.5"/>
+<path d="M1150 404 L1385 404" fill="none" stroke="#006f69" stroke-width="2.5"/>
+<text x="1267.5" y="360.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">D1  导览资料</text>
+<path d="M215 336 L520 336" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="367.5" y="324" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">移动指令、取景请求</text>
+<path d="M520 392 L215 392" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="367.5" y="380" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">漫游画面</text>
+<path d="M852 336 L1150 336" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1001.0" y="324" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">地点标识</text>
+<path d="M1150 392 L852 392" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1001.0" y="380" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">模型对应的地点信息</text>
+<rect x="55" y="451" width="160" height="104" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="135.0" y="511.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">E1  游客</text>
+<rect x="520" y="451" width="332" height="104" rx="36" fill="#e3f3ee" stroke="#006f69" stroke-width="2"/>
+<text x="686.0" y="511.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">3.0   相册与打卡</text>
+<path d="M1150 451 L1385 451" fill="none" stroke="#006f69" stroke-width="2.5"/>
+<path d="M1150 555 L1385 555" fill="none" stroke="#006f69" stroke-width="2.5"/>
+<text x="1267.5" y="511.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">D2  标记与印章</text>
+<path d="M215 487 L520 487" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="367.5" y="475" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">普通打卡请求</text>
+<path d="M520 543 L215 543" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="367.5" y="531" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">打卡结果</text>
+<path d="M852 487 L1150 487" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1001.0" y="475" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">相册顺序与打卡状态</text>
+<path d="M1150 543 L852 543" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1001.0" y="531" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">已有照片与章记录</text>
+<rect x="55" y="602" width="160" height="104" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
+<text x="135.0" y="662.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">E1  游客</text>
+<rect x="520" y="602" width="332" height="104" rx="36" fill="#e3f3ee" stroke="#006f69" stroke-width="2"/>
+<text x="686.0" y="662.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">4.0   手记与导出</text>
+<path d="M1150 602 L1385 602" fill="none" stroke="#006f69" stroke-width="2.5"/>
+<path d="M1150 706 L1385 706" fill="none" stroke="#006f69" stroke-width="2.5"/>
+<text x="1267.5" y="662.0" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">D3  手记与媒体</text>
+<path d="M215 638 L520 638" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="367.5" y="626" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">手记与导出选项</text>
+<path d="M520 694 L215 694" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="367.5" y="682" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">手记预览</text>
+<path d="M852 638 L1150 638" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1001.0" y="626" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">手记、照片与关联地点</text>
+<path d="M1150 694 L852 694" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="1001.0" y="682" font-size="21" font-weight="400" text-anchor="middle" fill="#163348">正文与有序媒体</text>
+<path d="M685 404 L685 451" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
+<text x="702" y="435" font-size="19" font-weight="400" text-anchor="start" fill="#a7452b">取景图片、命中地点与确认信息</text>
+<path d="M55 760 L1385 760" fill="none" stroke="#bececd" stroke-width="2.5"/>
+<text x="56" y="805" font-size="21" font-weight="400" text-anchor="start" fill="#415b70">媒体接口见图 03。D1 含胡同、地点、路线与站点，D2 和 D3 各对应两张用户数据表。</text>
+</svg>
