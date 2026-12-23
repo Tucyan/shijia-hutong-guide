@@ -348,10 +348,9 @@ export function FormalHomeScreen({
       lastTsRef.current = ts;
 
       const prevPlayer = playerRef.current;
-      // 单向西→东漫游：旅行者 X 严格固定在道路正中，仅允许向东（vy < 0，Y 减小）前进，不允许倒退
-      const forwardVy = Math.min(0, vy);
+      // 沿街自由前后移动：旅行者 X 固定在道路正中，允许向东（vy < 0）和向西（vy > 0）移动并限制在起止范围内
       const nextY = clamp(
-        prevPlayer.y + forwardVy * WALK_SPEED * dt,
+        prevPlayer.y + vy * WALK_SPEED * dt,
         LANE_TOP_BOUND,
         LANE_BOTTOM_BOUND,
       );

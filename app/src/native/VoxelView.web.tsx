@@ -71,6 +71,7 @@ export function VoxelView({
 }: VoxelViewProps) {
   const iframeRef = useRef<MinimalIFrameElement | null>(null);
   const initialProgressRef = useRef<number>(clampVoxelProgress(startProgress));
+  const lastStartProgressPropRef = useRef<number | undefined>(startProgress);
   const initialSrcRef = useRef<string>(
     buildVoxelSourceUri(voxelHtmlAssetUrl, initialProgressRef.current),
   );
@@ -143,16 +144,15 @@ export function VoxelView({
     }
   }, []);
 
-  const reportProgressMonotonic = useCallback(
+  const reportProgress = useCallback(
     (rawProgress: number) => {
       const next = clampVoxelProgress(rawProgress);
-      if (next < currentProgressRef.current - 1e-6) {
+      if (Math.abs(next - currentProgressRef.current) < 1e-6) {
         return;
       }
-      const monotonic = Math.max(currentProgressRef.current, next);
-      currentProgressRef.current = monotonic;
-      setFallbackProgress(monotonic);
-      onProgress?.(monotonic);
+      currentProgressRef.current = next;
+      setFallbackProgress(next);
+      onProgress?.(next);
     },
     [onProgress],
   );
@@ -167,8 +167,12 @@ export function VoxelView({
     if (typeof startProgress !== 'number' || !Number.isFinite(startProgress)) {
       return;
     }
+    if (lastStartProgressPropRef.current === startProgress) {
+      return;
+    }
+    lastStartProgressPropRef.current = startProgress;
     const incoming = clampVoxelProgress(startProgress);
-    if (incoming > currentProgressRef.current + 0.002) {
+    if (Math.abs(incoming - currentProgressRef.current) > 0.002) {
       currentProgressRef.current = incoming;
       setFallbackProgress(incoming);
       if (ready && !useFallback) {
@@ -262,7 +266,7 @@ export function VoxelView({
         return;
       }
       if (msg.type === 'progress') {
-        reportProgressMonotonic(msg.progress);
+        reportProgress(msg.progress);
         return;
       }
       if (msg.type === 'nearby') {
@@ -308,7 +312,7 @@ export function VoxelView({
     };
   }, [
     onSelectSpot,
-    reportProgressMonotonic,
+    reportProgress,
     syncInitialProgress,
     emitNearby,
     clearCaptureTimer,

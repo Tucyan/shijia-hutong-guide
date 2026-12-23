@@ -59,7 +59,7 @@ export const EXPORT_FOOTER_TEXT = '史家胡同漫游志 · 电子纪念卡';
 export const PHOTO_PRIVACY_TIP =
   '拍照礼仪：请勿对准住户正门私密空间、院内生活区或小学生拍摄；课程版仅作本地预览与记录。';
 export const EAST_PENDING_NOTE =
-  '仅西→东单向漫游 · 东段资料不全，待后续补充';
+  '可沿街前后自由漫游 · 东段资料不全，待后续补充';
 export const PHOTO_PLACEHOLDER_HINT = '实拍图待补 · 轻触纯色块可放大查看';
 
 /** 按西→东距离（m）映射至细长纵轴世界坐标（下西→上东） */

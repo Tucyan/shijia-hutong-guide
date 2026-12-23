@@ -500,20 +500,20 @@ export function RoamScreen({
     ? STAMP_COLOR_MAP[selectedSpot.stampColor]
     : COLORS.vermilion;
 
-  // 接收体素 3D 进度回调（两边只同步东西位置，单向西→东不倒退、不循环、不吸附建筑）
+  // 接收体素 3D 进度回调（两边同步东西位置，支持前后自由移动，不循环、不吸附建筑）
   const handleVoxelProgress = useCallback(
     (nextRaw: number) => {
       if (!Number.isFinite(nextRaw)) {
         return;
       }
-      const clamped = clampProgress(nextRaw);
+      const next = clampProgress(nextRaw);
       setCurrentProgress(prev => {
-        const next = Math.max(prev, clamped);
-        if (next !== prev) {
+        if (Math.abs(next - prev) >= 1e-6) {
           currentProgressRef.current = next;
           onProgress?.(next);
+          return next;
         }
-        return next;
+        return prev;
       });
     },
     [onProgress],
@@ -682,18 +682,27 @@ export function RoamScreen({
     onBack(currentProgressRef.current);
   }, [onBack]);
 
-  // 降级视图内仅允许向东前进（禁止倒退、换向或循环）
-  const advanceEastTo = useCallback(
+  // 降级视图内允许沿已核验十点前后自由切换（不越界、不循环）
+  const moveToSpot = useCallback(
     (targetId: string) => {
       const targetIdx = orderedSpotIds.indexOf(targetId);
-      if (targetIdx < 0 || targetIdx < currentIdx) {
+      if (targetIdx < 0) {
         return;
       }
       setSpotId(targetId);
       appData?.selectRoamSpot?.(targetId);
     },
-    [appData, currentIdx, orderedSpotIds],
+    [appData, orderedSpotIds],
   );
+
+  const stepWest = () => {
+    if (totalStops === 0 || currentIdx <= 0) {
+      return;
+    }
+    const prevId = orderedSpotIds[currentIdx - 1];
+    setSpotId(prevId);
+    appData?.stepRoamSpot?.('west');
+  };
 
   const stepEast = () => {
     if (totalStops === 0 || currentIdx < 0 || currentIdx >= totalStops - 1) {
@@ -939,7 +948,7 @@ export function RoamScreen({
             style={styles.questTape}
           />
           <View style={styles.questHeadRow}>
-            <Text style={styles.questTitle}>西→东单向漫游</Text>
+            <Text style={styles.questTitle}>西↔东自由漫游</Text>
             <Text style={styles.questTotal}>
               已打卡 {displayStampedIds.length}/{totalStops} 站
             </Text>
@@ -966,7 +975,7 @@ export function RoamScreen({
             <Text style={styles.directionNote}>{EAST_PENDING_NOTE}</Text>
           </View>
 
-          {/* 严格西 → 东站点条：已走过站不可回退，前方站点可向东前进 */}
+          {/* 已核验十点站点条：支持沿街前后自由切换 */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -976,32 +985,26 @@ export function RoamScreen({
                 return null;
               }
               const selected = stop.id === selectedSpot.id;
-              const passed = idx < currentIdx;
               const done = displayStampedIds.includes(stop.id);
               return (
                 <Pressable
                   key={stop.id}
                   accessibilityRole="button"
-                  accessibilityLabel={
-                    passed
-                      ? `${idx + 1}.${stop.houseNumber}（已走过，不可倒退）`
-                      : `${idx + 1}.${stop.houseNumber}${done ? '，已打卡' : ''}`
-                  }
-                  accessibilityState={{ disabled: passed, selected }}
-                  disabled={passed}
-                  onPress={() => advanceEastTo(stop.id)}
+                  accessibilityLabel={`${idx + 1}.${stop.houseNumber}${
+                    done ? '，已打卡' : ''
+                  }`}
+                  accessibilityState={{ selected }}
+                  onPress={() => moveToSpot(stop.id)}
                   style={({ pressed }) => [
                     styles.stopPill,
                     done && !selected && styles.stopPillDone,
-                    passed && styles.stopPillPassed,
                     selected && styles.stopPillActive,
-                    pressed && !passed && styles.cardPressed,
+                    pressed && styles.cardPressed,
                   ]}>
                   <Text
                     style={[
                       styles.stopPillText,
-                      done && !selected && !passed && { color: COLORS.pine },
-                      passed && styles.stopPillTextPassed,
+                      done && !selected && { color: COLORS.pine },
                       selected && styles.stopPillTextActive,
                     ]}>
                     {idx + 1}.{stop.houseNumber}
@@ -1022,7 +1025,7 @@ export function RoamScreen({
               />
             </View>
             <Text style={styles.fallbackNoticeText}>
-              已到达当前已核验东端（11号）。东段资料不全，待后续补充，暂不支持换向、倒退或循环。
+              已到达当前已核验东端（11号）。东段资料不全，待后续补充，可向西返回。
             </Text>
           </View>
         ) : null}
@@ -1048,7 +1051,7 @@ export function RoamScreen({
               selectedId={selectedSpot.id}
               onPick={id => {
                 if (displayIdSet.has(id)) {
-                  advanceEastTo(id);
+                  moveToSpot(id);
                 }
               }}
             />
@@ -1158,6 +1161,18 @@ export function RoamScreen({
                   ]}>
                   {isStamped ? '已打卡' : '打卡'}
                 </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="向西上一站"
+                disabled={currentIdx <= 0}
+                onPress={stepWest}
+                style={({ pressed }) => [
+                  styles.stepBtn,
+                  currentIdx <= 0 && { opacity: 0.45 },
+                  pressed && currentIdx > 0 && styles.cardPressed,
+                ]}>
+                <Text style={styles.stepBtnText}>← 上一站</Text>
               </Pressable>
               <GameButton
                 label={isAtEastEnd ? '已至核验东端' : '向东下一站 →'}
