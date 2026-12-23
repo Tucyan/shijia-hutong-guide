@@ -18,12 +18,8 @@ import Svg, {
 } from 'react-native-svg';
 import {
   DISPLAY_SPOTS,
-  FRONTAGE_RANGES,
-  HUTONG_SPOTS,
-  MAP_SPOTS,
   MAP_WORLD,
   SOUTH_JUNCTIONS,
-  isDisplaySpot,
 } from '../data/hutongPreviewData';
 import { COLORS } from '../theme/tokens';
 
@@ -61,9 +57,8 @@ const LANE_RIGHT = MAP_WORLD.laneX + MAP_WORLD.laneWidth / 2;
 /**
  * 细长比例全街 2.5D 建筑矢量地图（540 × 1960 世界坐标）
  * 方向：上东（东口·朝阳门南小街）· 下西（西口·东四南大街）· 左北 · 右南
- * - 全部 10 处 verified 点位均可点击交互：7 处有 OSM 参考锚点，3 处（47/45/11号）仅相对示意并标注“示意”
- * - 42 号等非 verified 点位仅作普通门牌参照，不可点击、无特殊地标图标
- * - 已完全取消路线高亮虚线
+ * - 展示全部 13 处已核验可交互 POI（7 处 OSM 参考锚点 + 6 处体素模型相对示意）
+ * - 已移除非展示占位门牌（50/41/42/32号）与路线高亮虚线
  */
 export const ALL_INTERACTIVE_MAP_SPOTS = DISPLAY_SPOTS.map(spot => {
   const placement = getMapPlacementForSpot(spot);
@@ -76,11 +71,6 @@ export const ALL_INTERACTIVE_MAP_SPOTS = DISPLAY_SPOTS.map(spot => {
     node: NonNullable<ReturnType<typeof getMapPlacementForSpot>>['node'];
     isSchematic: boolean;
   } => item !== null,
-);
-
-const REFERENCE_MAP_SPOTS = MAP_SPOTS.filter(spot => !isDisplaySpot(spot.id));
-const PLAIN_FRONTAGE_RANGES = FRONTAGE_RANGES.filter(
-  range => !isDisplaySpot(range.id),
 );
 
 const MapWorldSvg = React.memo(function MapWorldSvg({
@@ -461,62 +451,7 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
           <Circle cx={-5} cy={11} r={1.6} />
         </G>
       ))}
-      {PLAIN_FRONTAGE_RANGES.map(({ id, x, y, width, height }) => (
-        <G key={id} transform={`translate(${x} ${y})`}>
-          <Rect
-            x={-width / 2}
-            y={-height / 2}
-            width={width}
-            height={height}
-            fill="#FFFFFF"
-            stroke="#D5DCD7"
-            strokeWidth={1}
-            rx={5}
-          />
-          <SvgText
-            x={0}
-            y={5}
-            textAnchor="middle"
-            fontSize={14}
-            fontFamily={SANS_FONT}
-            fill={COLORS.muted}
-          >
-            {HUTONG_SPOTS.find(spot => spot.id === id)?.houseNumber}
-          </SvgText>
-        </G>
-      ))}
-      {/* 非 verified 展示集的有坐标院落（42号）严格只作普通门牌，不可交互 */}
-      {REFERENCE_MAP_SPOTS.map(spot => {
-        if (!spot.mapNode) {
-          return null;
-        }
-        const { x, y, width, height } = spot.mapNode;
-        return (
-          <G key={spot.id} transform={`translate(${x} ${y})`}>
-            <Rect
-              x={-width / 2}
-              y={-height / 2}
-              width={width}
-              height={height}
-              fill="#FFFFFF"
-              stroke="#D5DCD7"
-              strokeWidth={1}
-              rx={5}
-            />
-            <SvgText
-              x={0}
-              y={5}
-              textAnchor="middle"
-              fontSize={14}
-              fontFamily={SANS_FONT}
-              fill={COLORS.muted}
-            >
-              {spot.houseNumber}
-            </SvgText>
-          </G>
-        );
-      })}
-      {/* 全部 10 处 verified 地标（7 处 OSM 参考 + 3 处 47/45/11 号相对示意） */}
+      {/* 全部 13 处已核验可交互地标（7 处 OSM 参考 + 6 处体素模型相对示意） */}
       {ALL_INTERACTIVE_MAP_SPOTS.map(({ spot, node, isSchematic }) => (
         <Landmark
           key={spot.id}

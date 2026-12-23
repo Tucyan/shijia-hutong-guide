@@ -77,7 +77,10 @@ describe('HutongVectorMap 自由漫游十点与 42 号普通门牌契约', () =>
     expect(svgText).toContain('47 戒欺室');
     expect(svgText).toContain('45 垂花门');
     expect(svgText).toContain('11 历史建筑');
-    expect(svgText).toContain('42号');
+    expect(svgText).not.toContain('42号');
+    expect(svgText).not.toContain('50号');
+    expect(svgText).not.toContain('41号');
+    expect(svgText).not.toContain('32号');
     expect(svgText).not.toContain('会堂旧址');
     expect(svgText).toContain('示意');
 
@@ -114,14 +117,12 @@ describe('HutongVectorMap 自由漫游十点与 42 号普通门牌契约', () =>
     );
     expect(dashedRouteLines).toHaveLength(0);
 
-    // 验证 42 号普通门牌祖先不含 onPress
+    // 确认地图不再渲染非展示占位门牌（42/50/41/32号）
     const plaque42 = renderer.root.findAllByType(SvgText).find(n => {
       const ch = n.props.children;
       return (Array.isArray(ch) ? ch.join('') : String(ch)) === '42号';
     });
-    expect(plaque42).toBeDefined();
-    expect(plaque42!.parent?.props?.onPress).toBeUndefined();
-    expect(plaque42!.parent?.parent?.props?.onPress).toBeUndefined();
+    expect(plaque42).toBeUndefined();
 
     act(() => {
       renderer.unmount();
