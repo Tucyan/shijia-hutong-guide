@@ -214,16 +214,17 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
   }
   hood(x,1.54,2.73)
  }
+ // One lacquer throughout the row, independent of exposure in the references.
  function gate(x,open){
   masonry(x-1.82,x+1.82,3.65,black,-2.65)
-  roof(x-1.82,x+1.82,3.69,true)
+  roof(x-1.82,x+1.82,3.69,true,wine)
   b(x,3.23,-.83,3.64,.78,2.06,wine)
   b(x,.055,-1,3.64,.11,2.65,wall)
   for(const t of sides){
    const u=x+t*1.54
    b(u,1.65,-1.21,.56,3.3,2.78,wall)
    for(let j=0;j<4;j++)b(u,2.82+j*.13,.16,.57+j*.045,.12,.23+j*.08,slate)
-   b(x+t*1.21,1.48,-.21,.17,2.96,.32,red)
+   b(x+t*1.21,1.48,-.21,.17,2.96,.32,wine)
    if(open&&t<0)b(x-1.04,1.46,-1.52,.14,2.8,1.15,wine)
    else b(x+t*.58,1.46,-.83,1.15,2.8,.16,wine)
    if(open){
@@ -234,12 +235,66 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
   }
  }
  create('dongdan-north',582.5)
- row(-16.22,-11,wall)
- windowBay(-13.6,1.84,.09,2.44,1.48,black)
- hood(-13.6,3.25,2.85)
- gate(-9.18,false)
- b(-10.93,1.06,.42,.74,2.12,.58,green)
- frame(-10.93,1.06,.73,.64,1.98,jade)
+ // The green leaf folds back against the pier between two independent doors.
+ masonry(-16.22,-12.87,3.28,wall)
+ masonry(-11.55,-11,3.28,wall)
+ roof(-16.22,-11,3.34)
+ b(-13.61,3.03,.04,5.22,.43,.18,wine)
+ windowBay(-14.56,1.72,.09,2.59,1.97,black,2)
+ b(-14.56,1.72,.21,2.59,.09,.08,black)
+ const shop=-12.21,leaf=-10.98
+ b(shop,1.49,-1.09,1.34,2.98,.22,black)
+ b(shop,.05,-.44,1.35,.1,1.28,wall)
+ frame(shop,1.42,.09,1.29,2.84,slate,.1)
+ b(shop,2.48,.06,1.23,.62,.1,black)
+ for(const y of [2.19,2.31,2.44])b(shop,y,.14,1.23,.026,.04,metal)
+ run(shop-.6,shop+.6,.12,(x,i)=>{
+  b(x,2.32,.14,.025,.27,.03,metal)
+  for(let j=0;j<9;j++)for(const t of sides)
+   b(x+t*.014*(j-4),2.47+j*.034,.14,.025,.04,.035,metal)
+ })
+ for(const [i,char] of [...'细活里'].entries()){
+  const y=1.67-i*.27
+  b(shop,y,-.95,.23,.24,.05,wine)
+  sign(char,shop,y,-.91,.19,.2,black)
+ }
+ b(leaf,1.09,.32,1.12,2.14,.11,green)
+ frame(leaf,1.33,.39,.62,.86,jade,.042)
+ b(leaf+.43,.93,.41,.08,.28,.06,metal)
+ b(leaf+.36,.98,.46,.21,.04,.06,black)
+ b(leaf+.16,1.21,.43,.54,.17,.05,wood)
+ sign('史家13號',leaf+.16,1.21,.47,.49,.14,black)
+ for(const y of [.34,1.12,1.9])b(leaf-.56,y,.24,.058,.14,.31,metal)
+
+ const portal=-9.18
+ roof(-11,-7.36,4.09,true,wine)
+ masonry(-11,-10.56,4.04,wall)
+ masonry(-7.8,-7.36,4.04,wall)
+ b(portal,3.19,-.21,2.79,1.58,.6,wine)
+ b(portal,2.48,-1.69,2.78,.18,2.62,wine)
+ b(portal,2.52,.13,2.68,.2,.29,wine)
+ b(portal,.045,-1.36,2.8,.09,3.12,slate)
+ b(portal,1.36,-2.92,2.8,2.72,.18,black)
+ for(const t of sides){
+  b(portal+t*1.16,1.22,-.11,.45,2.44,.4,wine)
+  b(portal+t*.94,1.22,-1.51,.12,2.44,2.81,wine)
+  part('lantern',portal+t*1.04,3.45,.5,.82)
+  b(portal+t*1.06,1.25,.15,.15,.39,.12,blue)
+ }
+ // West leaf shut, east leaf turned into the passage.
+ b(portal-.47,1.22,-.02,.94,2.44,.14,wine)
+ b(portal+.86,1.22,-.48,.14,2.44,.96,wine)
+ for(const x of [-.18,.86]){
+  b(portal+x,1.29,.095,.09,.1,.11,gold)
+  frame(portal+x,1.23,.16,.077,.095,gold,.018)
+ }
+ for(const x of [-.6,-.32])b(portal+x,1.68,.07,.22,.32,.028,ivory)
+ for(const x of [-.72,-.24,.24,.72]){
+  b(portal+x,2.56,.37,.14,.14,.32,wine)
+  b(portal+x,2.56,.54,.15,.15,.04,jade)
+ }
+ b(-7.59,1.24,.16,.33,.46,.22,metal)
+ b(-7.59,1.85,.09,.33,.24,.04,green)
  row(-7.36,-1.82)
  for(const x of [-6.42,-4.72,-2.98])lattice(x)
  grille(-5.54,2.37,.69,.86)
@@ -265,7 +320,7 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
   }
  }
  b(4.75,4.56,.13,.12,9.12,.13,metal)
- row(4.62,15,red)
+ row(4.62,15,wine)
  b(9.81,3.01,.15,10.38,.48,.28,navy)
  run(4.62,15,1.75,x=>{
   for(let j=0;j<4;j++)b(x,2.72+j*.13,.34,.22+j*.17,.12,.26,j%2?jade:gold)

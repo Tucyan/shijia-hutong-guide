@@ -53,11 +53,11 @@ export function west(data,plate,kit,rand){
    }
   }
  }
- function roof(a,c,y,painted=false){
+ function roof(a,c,y,painted=false,trim=red){
   const x=(a+c)/2,w=c-a
   for(let i=0;i<10;i++)b(x,y+i*.097,-1.83,w+.14,.135,4.55-i*.433,4,.85+i*.023)
   b(x,y+1.02,-1.83,w+.27,.18,.29,5)
-  b(x,y-.136,.12,w,.21,.39,painted?red:5)
+  b(x,y-.136,.12,w,.21,.39,painted?trim:5)
   run(a,c,.22,(u,j)=>{
    b(u,y+.014,.38,.145,.143,.35,4)
    b(u,y,.568,.093,.071,.047,2)

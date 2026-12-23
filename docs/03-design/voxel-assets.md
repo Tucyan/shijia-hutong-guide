@@ -126,3 +126,5 @@ R3 交付独立模型、配色和来源说明，R2 汇总场景清单与桥接�
 按用户八张参考图，前四张沿街[向东](../../qa-renders/dongdanEast.jpg)经过[灰墙小院](../../qa-renders/dongdanWalk.jpg)，后四张按同一站位环视，北侧[双灯笼门楼](../../qa-renders/dongdanGate.jpg)以东依次为[窄院口、红墙彩檐和浅色楼房](../../qa-renders/dongdanLane.jpg)，南侧为[窗罩和红门](../../qa-renders/dongdanSouth.jpg)。沿用 11 号及南侧巷口的示意位置，保留秋景，省略临停车，不据小地图增设 POI。尺寸与遮挡处为推断。
 
 离线 Chrome 预览测试通过，213323 个方块，页面错误 0。检查南侧巷口净宽、门楼双灯笼和通用资产重叠，安卓内置 HTML 与预览 SHA-256 一致。未进行安卓模拟器验收。
+
+补图修订（FUNC-VOXEL-01）。[正面](../../qa-renders/dongdanPair.jpg)及[东行斜视](../../qa-renders/dongdanApproach.jpg)展示外翻绿门、菱格亮窗与右扇内开的红门。该段院门、檐板及红墙沿用同一底色 #792326，灯笼保留暖红。门牌和店名仅作图中可见装饰，未新增 POI 或采信字幕史实。离线 Chrome 复测 213887 个方块，页面错误 0，安卓与预览 HTML 哈希一致，未做模拟器验收。
