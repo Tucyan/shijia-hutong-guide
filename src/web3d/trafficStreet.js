@@ -261,10 +261,11 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
  }
  b(leaf,1.09,.32,1.12,2.14,.11,green)
  // Offset the dark rebate from the lit edge so the panels read without shadows.
- const [mint,pine,rim,oxblood,glint]='77b8a0 112f30 c15d51 340f18 ffda80'.split(' ').map(paint)
+ const [mint,pine,rim,oxblood,glint]='548278 204840 98403c 49161b e4bb72'.split(' ').map(paint)
  function panel(x,y,z,w,h,light,shade){
-  frame(x,y-.012,z,w,h,shade,.054)
-  frame(x-.009,y+.009,z+.029,w,h,light,.026)
+  frame(x,y-.006,z,w,h,shade,.041)
+  b(x,y+h/2+.005,z+.024,w,.021,.018,light)
+  b(x-w/2-.005,y,z+.024,.018,h,.018,light)
  }
  panel(leaf,1.33,.385,.62,.86,mint,pine)
  panel(leaf,.48,.385,.85,.54,mint,pine)
@@ -283,7 +284,7 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
  b(portal,3.19,-.21,2.79,1.58,.6,wine)
  b(portal,2.48,-1.69,2.78,.18,2.62,oxblood)
  b(portal,2.415,.14,2.69,.055,.31,oxblood)
- b(portal,2.62,.28,2.68,.036,.04,rim)
+ b(portal,2.62,.28,2.68,.018,.04,rim)
  b(portal,2.52,.13,2.68,.2,.29,wine)
  b(portal,.045,-1.36,2.8,.09,3.12,slate)
  b(portal,1.36,-2.92,2.8,2.72,.18,black)
@@ -306,7 +307,7 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
  for(const t of sides){
   b(portal+t*1.16,1.22,-.11,.45,2.44,.4,wine)
   b(portal+t*.94,1.22,-1.51,.12,2.44,2.81,oxblood)
-  b(portal+t*.965,1.22,.098,.046,2.44,.046,rim)
+  b(portal+t*.965,1.22,.098,.024,2.44,.046,rim)
   pendant(portal+t*1.04)
   const pier=portal+t*1.59
   for(let j=0;j<3;j++)b(pier,3.29+j*.13,.13,.44+j*.044,.102,.18+j*.062,slate)
@@ -319,7 +320,7 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
  b(portal+.86,1.22,-.48,.14,2.44,.96,wine)
  for(const y of [.54,1.74])panel(portal-.47,y,.06,.79,y<1?.79:1.14,rim,oxblood)
  b(portal-.022,1.22,.069,.044,2.44,.043,oxblood)
- b(portal+.86,1.22,.012,.067,2.44,.03,rim)
+ b(portal+.86,1.22,.012,.024,2.44,.03,rim)
  for(const x of [-.18,.86]){
   b(portal+x,1.29,.095,.135,.135,.09,brass)
   b(portal+x,1.29,.154,.072,.072,.07,gold)
