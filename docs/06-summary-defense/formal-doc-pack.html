@@ -6,16 +6,16 @@
   <title>史家胡同 · 漫游志 —— 课程设计正式文档（10页 A4）</title>
   <style>
     :root {
-      --paper: #faf7ed;
-      --card: #fffdf7;
+      --paper: #fcfbf7;
+      --card: #ffffff;
       --ink: #2c241d;
       --muted: #65594e;
       --teal: #3b5b5b;
       --teal-dark: #243c3c;
       --red: #c74532;
       --gold: #ebb24a;
-      --line: #d9cfbe;
-      --soft: #f2ece0;
+      --line: #e6decf;
+      --soft: #f5f2eb;
     }
 
     * { box-sizing: border-box; }
@@ -409,14 +409,14 @@
       <p>前期共横向比较了 7 条北京代表性胡同（史家胡同、杨梅竹斜街、南锣鼓巷、砖塔胡同、什刹海、五道营、烟袋斜街），从范围清晰度、点位基础、文化故事性、路线适配度、资料可查性与视觉潜力六方面打分，<strong>史家胡同以 93 分（满分 100）位列第一</strong>。</p>
       <div class="kpi-row">
         <div class="kpi"><strong>约 726m</strong><span>官方记载全长（地图参照约 746m）</span></div>
-        <div class="kpi"><strong>15 处</strong><span>资料调研候选点位</span></div>
-        <div class="kpi"><strong>10 处</strong><span>已核验用于图鉴与交互</span></div>
-        <div class="kpi"><strong>8 处</strong><span>具备公开地图坐标点位</span></div>
+        <div class="kpi"><strong>18 条</strong><span>资料调研候选数据</span></div>
+        <div class="kpi"><strong>13 处</strong><span>已核验用于图鉴与交互</span></div>
+        <div class="kpi"><strong>8 处</strong><span>具备公开 OSM 参考坐标</span></div>
       </div>
       <ul>
-        <li><strong>空间边界清楚</strong>：位于北京市东城区朝阳门街道，西起东四南大街，东至朝阳门南小街，东西走向规整，适合围绕一条主街构建俯视矢量地图、仅西向东单向沿街漫游与体素 3D 示意街景（东段资料不全待后续补全）。</li>
-        <li><strong>文化层次集中</strong>：涵盖 59 号小学、51/53/55 号近现代宅院、45 号微更新垂花门、24 号史家胡同博物馆（声音展厅与微缩沙盘）、20 号北京人艺发祥地以及 11 号中西合璧历史建筑。</li>
-        <li><strong>资料纠偏价值突出</strong>：公开信息中存在不少门牌与人物误传（如 20 号常被误传为老舍故居、47 号与 32 号说法冲突等），系统通过多源比对将争议留在备注说明中，只把扎实资料放入游客主界面。</li>
+        <li><strong>空间边界清楚</strong>：位于北京市东城区朝阳门街道，西起东四南大街，东至朝阳门南小街，东西走向规整，适合围绕一条主街构建俯视矢量地图、西↔东双向沿街自由漫游（<code>ADR-009</code>）与体素 3D 示意街景（东段资料不全待后续补全，含东段街景精细建模）。</li>
+        <li><strong>文化层次集中</strong>：涵盖 59 号小学、51/53/55 号近现代宅院、47 号荣毅仁故居、45 号微更新垂花门、24 号史家胡同博物馆、33 号王炳南旧居、22 号文创社、20 号北京人艺发祥地、27 号艾青寓所、11 号历史建筑与 13 号细活里。</li>
+        <li><strong>资料纠偏价值突出</strong>：公开信息存在门牌与人物误传（如 20 号非老舍故居、53 号剔除民间传说、47 号与 32 号说法冲突等），系统严守史实红线（33 号不写“兰畹敬庐”孤证、27 号表述为临时过渡寓所/曾居处、13 号不写“邹雅曾居”孤证），将待核争议隔离在备注说明中。</li>
       </ul>
 
       <h2>1.3 团队信息与职责分工</h2>
@@ -449,21 +449,21 @@
       </div>
 
       <h2>1.4 核心功能列表与优先级</h2>
-      <p>整体界面采用全局轻治愈<strong>小游戏风</strong>，规划<strong>主页、图鉴、手记、漫游中、手记导出页</strong>五个核心页面。<strong>概览提供一条推荐走法，不设路线章与筛选</strong>，改为<strong>仅西向东单向沿街漫游（东段资料不全待后续，不允许换向倒退或循环）</strong>；图鉴仅放已核验 10 点且可<strong>无需打卡原地展开/收起故事</strong>。</p>
+      <p>整体界面采用全局轻治愈<strong>小游戏风</strong>与通透白底层次（<code>#FCFBF7</code> 主底 + <code>#FFFFFF</code> 纯白卡片），规划<strong>主页、图鉴、手记、漫游中、手记导出页</strong>五个核心页面。<strong>概览提供一条西向东六站推荐，不设路线章与筛选</strong>，支持<strong>西↔东沿街自由前后移动（<code>ADR-009</code>，东段资料不全待后续，到达两端停住不越界、不循环）</strong>；图鉴仅放已核验 <strong>13 处</strong>点位，卡片去图清爽排布，点击进入<strong>真全屏详情页</strong>一次完整呈现介绍与故事。</p>
       <table>
         <thead>
-          <tr><th style="width:12%;">优先级</th><th style="width:20%;">功能模块</th><th style="width:15%;">所在页面</th><th>主要功能说明</th><th style="width:16%;">当前状态</th></tr>
+          <tr><th style="width:11%;">优先级</th><th style="width:19%;">功能模块</th><th style="width:15%;">所在页面</th><th>主要功能说明</th><th style="width:17%;">当前状态</th></tr>
         </thead>
         <tbody>
-          <tr><td>必做</td><td>胡同概览</td><td>主页弹窗</td><td>展示区位、长度、起源、地铁接驳、24 号馆规则与社区礼仪</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
-          <tr><td>必做</td><td>点位列表与故事</td><td>图鉴 / 弹层</td><td>仅放已核验 10 点（含 47/45/11，不含 42），独立图标，原地展开/收起故事无需打卡</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
-          <tr><td>P0</td><td>推荐路线</td><td>主页概览</td><td>一条西向东路线，逐站关联六处地点介绍</td><td>模拟器待验</td></tr>
-          <tr><td>必做</td><td>关键词搜索</td><td>主页 / 图鉴</td><td>按名称、别名或门牌本地查询已核验 10 点，不设分类/状态筛选条</td><td><span class="tag tag-pending">并行清理中</span></td></tr>
-          <tr><td>必做</td><td>导航与异常处理</td><td>全部页面</td><td>五页面往返与安卓返回键、初始化失败重试、权限拒绝提示、空状态兜底</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
-          <tr><td>特色</td><td>可选电子打卡</td><td>图鉴</td><td>原创矢量印章（无路线章）、拍照或相册选图打卡，删空撤章、隐私提示、图鉴长图导出</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
-          <tr><td>特色</td><td>漫游手记与导出</td><td>手记 / 导出页</td><td>图文手记增删改查、心情标签、贴纸；2 套 3:4 模板导出与复制配文</td><td><span class="tag tag-coded">已编码·待验</span></td></tr>
-          <tr><td>特色</td><td>离线体素 3D 沙盘</td><td>漫游中</td><td>从当前地图角色位置直入 3D 向东游览（不固定西口、不吸附最近点、不经 2.5D 选站页）；仅失败/超时降级 2.5D，退出恢复角色与视野</td><td><span class="tag tag-coded">入口已接·待验</span></td></tr>
-          <tr><td>不做</td><td>录音讲解播放</td><td>—</td><td>无授权录音素材且无真机环境，本期不做音频播放，保留文字讲解稿</td><td><span class="tag tag-off">本期不做</span></td></tr>
+          <tr><td>必做</td><td>胡同概览</td><td>真全屏视图</td><td>展示区位、长度、起源、地铁接驳、六站推荐、24 号馆规则与社区礼仪</td><td><span class="tag tag-coded">Web 已验·待模拟器</span></td></tr>
+          <tr><td>必做</td><td>点位列表与故事</td><td>图鉴 / 全屏页</td><td>仅展示核验 13 处（含 33/27/13，不含 42），独立图标；详情与故事页全屏直读（263–320 字/处），参观提示收至「参观贴士」弹窗</td><td><span class="tag tag-coded">Web 已验·待模拟器</span></td></tr>
+          <tr><td>P0</td><td>推荐路线</td><td>主页概览</td><td>一条西向东六站推荐走法（59→55→53→51→24→20），不设路线章</td><td><span class="tag tag-pending">待新版模拟器验</span></td></tr>
+          <tr><td>必做</td><td>关键词搜索</td><td>真全屏视图</td><td>按名称、别名或门牌本地查询已核验 13 处，无分类/状态筛选条</td><td><span class="tag tag-coded">Web 已验·待模拟器</span></td></tr>
+          <tr><td>必做</td><td>导航与异常处理</td><td>全部页面</td><td>五页面往返与安卓返回键、初始化重试、权限拒绝提示、空状态兜底</td><td><span class="tag tag-coded">单测通过·待复测</span></td></tr>
+          <tr><td>特色</td><td>相册与电子打卡</td><td>图鉴 / 漫游</td><td>多图相册（首图封面、<code>contain</code> 无裁切、双指 1×–4× 缩放/拖拽/双击），删空撤章；普通图鉴首图打卡，体素打卡须命中目标建筑</td><td><span class="tag tag-coded">核心已验·待复测</span></td></tr>
+          <tr><td>特色</td><td>漫游手记与导出</td><td>全屏编辑 / 导出</td><td>极简自由流（标题正文非必填、日期可勾选、自由 <code>#</code> 标签）；2 套 <code>3:4</code> 模板导出 <code>1080×1440</code> PNG 与复制配文</td><td><span class="tag tag-coded">单测/导出已验</span></td></tr>
+          <tr><td>特色</td><td>离线体素 3D 沙盘</td><td>漫游中</td><td>按当前角色位置直入 3D，西↔东双向自由移动、实时方向罗盘、<code>pointerdown</code> 多指加速、仅面向建筑提示、横屏体验切换、东段街景精细建模；失败降级 2.5D</td><td><span class="tag tag-pending">待重打包与实测</span></td></tr>
+          <tr><td>不做</td><td>录音讲解播放</td><td>—</td><td>无授权录音素材，本期不播音频与 TTS；面向建筑时预留「播放讲解」按钮提示「录音待提供」</td><td><span class="tag tag-off">本期不做</span></td></tr>
           <tr><td>后续</td><td>云端同步与分享 SDK</td><td>—</td><td>只读云端内容同步、微信等直连分享、商店上架等留在后续版本</td><td><span class="tag tag-off">后续规划</span></td></tr>
         </tbody>
       </table>
@@ -476,21 +476,21 @@
         </div>
         <div class="box">
           <h3>本地数据存储</h3>
-          <p>采用<strong>本地 SQLite 数据库（8 张表）</strong>，通过纯文本建表与种子脚本初始化，断网可用，重复导入不会覆盖用户的收藏、打卡与手记数据。</p>
+          <p>采用<strong>本地 SQLite 数据库（8 张表）</strong>，通过纯文本建表与种子脚本初始化，断网可用，重复导入或原地升级不会覆盖用户的收藏、打卡与手记数据。</p>
         </div>
         <div class="box">
           <h3>原生能力封装</h3>
-          <p>在工程内直接编写 Kotlin 原生模块提供数据库、拍照/相册/导出分享与离线体素 WebView，<strong>不额外引入第三方原生依赖</strong>，降低打包报错风险。</p>
+          <p>在工程内直接编写 <strong>4 个 Kotlin 原生模块</strong>提供数据库、拍照/相册/导出分享、离线体素 WebView 与横竖屏切换，<strong>不额外引入第三方原生依赖</strong>。</p>
         </div>
       </div>
 
       <h2>1.6 本期范围取舍说明</h2>
       <p>结合 5 天实训时间与现有条件，小组明确了四项取舍原则，保证作品真实稳定：</p>
       <ul>
-        <li><strong>图鉴精简为 10 个已核验点位</strong>：保留 15 条候选用于底图参照，图鉴与互动只放事实已核实的 10 处点位（含 47、45、11 号，不含 42 号），各独立设计矢量图标，<strong>无需打卡即可原地展开/收起故事</strong>。</li>
-        <li><strong>六站推荐走法</strong> · 主页概览按需展开，查看介绍后可从当前位置进入漫游。</li>
-        <li><strong>实拍纯色占位、录音不做</strong>：授权实拍未齐前统一用无字纯色矩形占位（可点击放大）；取消音频播放按钮，保留完整可读文字讲解稿，未测距不填估算值。</li>
-        <li><strong>仅用安卓模拟器、不扩张云端</strong>：当前无实体手机，课程测试与演示均在安卓模拟器（Pixel 9a）完成；云端同步等上线期功能本期不开发。</li>
+        <li><strong>图鉴精简为 13 处已核验点位</strong>：保留 18 条候选数据（4 partial + 1 conflict），对外展示与互动严格限定 13 处（含 47/45/33/27/11/13 号，不含 42 号）；各配独立矢量图标，点进即在<strong>真全屏页同时呈现介绍与故事</strong>。</li>
+        <li><strong>空间基准与界面简洁</strong>：暂不接入实际底图时，相对位置与西→东街序统一以<strong>体素模型地图位置为准</strong>；无 OSM 坐标者仍保持 <code>NULL</code> 不伪造；首页移除 50/41/42/32 非展示门牌与单点「示意」角标/虚线区分。</li>
+        <li><strong>实拍纯色占位、录音不做</strong>：授权实拍未齐前空相册使用纯色矩形占位（支持无裁切 <code>contain</code> 放大缩放）；本期绝不播放音频与 TTS，仅预留按钮提示「录音待提供」，保留完整文字讲解稿。</li>
+        <li><strong>正式基线以安卓模拟器为准、不扩张云端</strong>：课程正式验收与演示采用安卓模拟器（<code>Pixel 9a</code>）基线（另按需在 <code>Xiaomi 23117RK66C</code> 实机试用，不替代模拟器）；云端同步等本期不开发。</li>
       </ul>
 
       <h2>1.7 五天迭代进度安排</h2>
@@ -499,11 +499,11 @@
           <tr><th style="width:10%;">天数</th><th style="width:24%;">阶段重点</th><th>主要交付内容</th></tr>
         </thead>
         <tbody>
-          <tr><td>第 1 天</td><td>调研、定位与设计</td><td>胡同对比与半页摘要、15 处候选资料整理、8 表结构设计、初版五屏线框与分工</td></tr>
-          <tr><td>第 2 天</td><td>编码与文档同步</td><td>客户端工程、8 表种子、原生模块、全局小游戏风五页面（10 点图标、原地展开故事与纯色占位）、正式文档包与离线幻灯片（重启前已验旧 UI Release 飞行模式首页）</td></tr>
-          <tr><td>第 3 天</td><td>模拟器集成联调</td><td>清理残留旧筛选/路线/双向控件，在 Pixel 9a 模拟器运行最新版核心流程、10 点原地展开故事、搜索、仅西向东单向沿街漫游与 3D/2.5D 降级验证</td></tr>
-          <tr><td>第 4 天</td><td>系统测试与打包</td><td>飞行模式全离线测试、权限拒绝与重启持久化验证、APK 打包与体积记录、用户手册定稿</td></tr>
-          <tr><td>第 5 天</td><td>演练与正式答辩</td><td>模拟器演示彩排、9 页离线幻灯片展示、14:30–15:30 正式答辩、回填总结报告与最终归档</td></tr>
+          <tr><td>第 1 天</td><td>调研、定位与设计</td><td>胡同对比与半页摘要、候选资料调研整理、8 表结构设计、初版五屏线框与分工</td></tr>
+          <tr><td>第 2 天</td><td>编码与文档同步</td><td>客户端工程、8 表种子、原生模块、全局小游戏风五页面初版、正式文档包与离线幻灯片</td></tr>
+          <tr><td>第 3 天</td><td>联调、横屏与体验精修</td><td>合入双向自由漫游（<code>ADR-009</code>）、体素内直达图鉴/手记/拍照校验、横屏切换、多指加速与故事翻页；4 GB 模拟器离线核心自测与实机装机试用</td></tr>
+          <tr><td>第 4 天</td><td>扩点、全屏化与打包复测</td><td><strong>已完成</strong>：扩至 13 处展示、故事扩充至 263–320 字/处、全屏视图升级、无裁切捏合看图与通透白底提亮（Web 预览与单测已验）；<strong>待办</strong>：重打体素包与 APK、模拟器全量回归及用户手册定稿</td></tr>
+          <tr><td>第 5 天</td><td>演练与正式答辩</td><td>模拟器演示彩排、离线幻灯片展示、14:30–15:30 正式答辩、回填总结报告与最终归档</td></tr>
         </tbody>
       </table>
 
@@ -521,7 +521,7 @@
       </div>
 
       <h2>2.1 离线优先系统架构</h2>
-      <p>应用采用<strong>离线优先（Offline-First）</strong>分层架构，界面层、数据仓库层与原生能力层职责分离。全部核心史料、矢量地图、10 点独立图标与体素街景网页都随安装包打包在本地，不依赖任何外部地图密钥或联网接口，保证无网和飞行模式下正常使用。</p>
+      <p>应用采用<strong>离线优先（Offline-First）</strong>分层架构，界面层、数据仓库层与原生能力层职责分离。全部核心史料、矢量地图、13 点独立图标与体素街景网页都随安装包打包在本地，不依赖任何外部地图密钥或联网接口，保证无网和飞行模式下正常使用。</p>
 
       <div class="arch-wrap">
         <svg viewBox="0 0 680 265" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="系统分层架构图">
@@ -532,16 +532,16 @@
           </defs>
           <!-- Layer 1: UI -->
           <rect x="14" y="12" width="652" height="66" rx="8" fill="#f3ede0" stroke="#3b5b5b" stroke-width="1.4"/>
-          <text x="28" y="30" font-size="11" font-weight="700" fill="#243c3c">界面层（React Native + TypeScript · 五个核心页面 + 页内弹层）</text>
-          <rect x="28" y="38" width="114" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
-          <text x="85" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">1. 主页（矢量地图）</text>
-          <rect x="155" y="38" width="114" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
-          <text x="212" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">2. 图鉴（10点故事）</text>
-          <rect x="282" y="38" width="114" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
-          <text x="339" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">3. 手记（图文记录）</text>
-          <rect x="409" y="38" width="118" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
-          <text x="468" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">4. 漫游中（仅西向东）</text>
-          <rect x="540" y="38" width="112" height="30" rx="5" fill="#fffdf7" stroke="#c74532" stroke-width="1.1"/>
+          <text x="28" y="30" font-size="11" font-weight="700" fill="#243c3c">界面层（React Native + TypeScript · 五个核心页面 + 全屏子视图与贴士弹窗）</text>
+          <rect x="28" y="38" width="114" height="30" rx="5" fill="#ffffff" stroke="#c74532" stroke-width="1.1"/>
+          <text x="85" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">1. 主页（13点地图）</text>
+          <rect x="155" y="38" width="114" height="30" rx="5" fill="#ffffff" stroke="#c74532" stroke-width="1.1"/>
+          <text x="212" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">2. 图鉴（全屏详情）</text>
+          <rect x="282" y="38" width="114" height="30" rx="5" fill="#ffffff" stroke="#c74532" stroke-width="1.1"/>
+          <text x="339" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">3. 手记（全屏编辑）</text>
+          <rect x="409" y="38" width="118" height="30" rx="5" fill="#ffffff" stroke="#c74532" stroke-width="1.1"/>
+          <text x="468" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">4. 漫游中（西↔东）</text>
+          <rect x="540" y="38" width="112" height="30" rx="5" fill="#ffffff" stroke="#c74532" stroke-width="1.1"/>
           <text x="596" y="57" font-size="10" text-anchor="middle" fill="#2c241d" font-weight="700">5. 手记导出页</text>
 
           <!-- Arrows down -->
@@ -551,53 +551,60 @@
           <!-- Layer 2: Provider / Repo -->
           <rect x="14" y="100" width="380" height="58" rx="8" fill="#ebf2f0" stroke="#3b5b5b" stroke-width="1.3"/>
           <text x="28" y="119" font-size="11" font-weight="700" fill="#243c3c">状态与数据仓库层（AppDataProvider + DataRepository）</text>
-          <text x="28" y="136" font-size="9.5" fill="#3c4c4a">• 默认过滤已核验 10 点（DISPLAY_SPOTS / isDisplaySpot）</text>
-          <text x="28" y="150" font-size="9.5" fill="#3c4c4a">• 参数化搜索转义 · 初始化重试 · 事务内幂等种子导入</text>
+          <text x="28" y="136" font-size="9.5" fill="#3c4c4a">• 默认过滤已核验 13 点（DISPLAY_SPOTS / isDisplaySpot）</text>
+          <text x="28" y="150" font-size="9.5" fill="#3c4c4a">• 参数化搜索转义 · 初始化重试 · 事务内幂等种子导入与升级</text>
 
           <rect x="408" y="100" width="258" height="58" rx="8" fill="#fbf3df" stroke="#b9862a" stroke-width="1.3"/>
           <text x="422" y="119" font-size="11" font-weight="700" fill="#6b4b12">跨端适配与降级边界</text>
-          <text x="422" y="136" font-size="9.5" fill="#594726">• 安卓端走 Kotlin 原生模块</text>
+          <text x="422" y="136" font-size="9.5" fill="#594726">• 安卓端走 4 个 Kotlin 原生模块</text>
           <text x="422" y="150" font-size="9.5" fill="#594726">• Web 端回退本地存储与 2.5D 视图</text>
 
           <!-- Arrows down -->
-          <line x1="150" y1="158" x2="150" y2="178" stroke="#3b5b5b" stroke-width="1.4" marker-end="url(#arr)"/>
-          <line x1="330" y1="158" x2="330" y2="178" stroke="#3b5b5b" stroke-width="1.4" marker-end="url(#arr)"/>
-          <line x1="538" y1="158" x2="538" y2="178" stroke="#3b5b5b" stroke-width="1.4" marker-end="url(#arr)"/>
+          <line x1="115" y1="158" x2="115" y2="178" stroke="#3b5b5b" stroke-width="1.4" marker-end="url(#arr)"/>
+          <line x1="270" y1="158" x2="270" y2="178" stroke="#3b5b5b" stroke-width="1.4" marker-end="url(#arr)"/>
+          <line x1="430" y1="158" x2="430" y2="178" stroke="#3b5b5b" stroke-width="1.4" marker-end="url(#arr)"/>
+          <line x1="590" y1="158" x2="590" y2="178" stroke="#3b5b5b" stroke-width="1.4" marker-end="url(#arr)"/>
 
           <!-- Layer 3: Native -->
-          <rect x="14" y="180" width="206" height="72" rx="8" fill="#fffdf7" stroke="#243c3c" stroke-width="1.2"/>
-          <text x="26" y="198" font-size="10.5" font-weight="700" fill="#243c3c">原生数据库模块</text>
-          <text x="26" y="214" font-size="9.2" fill="#4f463d">ShijiaSqliteModule</text>
-          <text x="26" y="229" font-size="9" fill="#65594e">8 张本地表 · 外键保护</text>
-          <text x="26" y="243" font-size="9" fill="#65594e">建表脚本与种子随包内置</text>
+          <rect x="14" y="180" width="155" height="72" rx="8" fill="#ffffff" stroke="#243c3c" stroke-width="1.2"/>
+          <text x="24" y="198" font-size="10" font-weight="700" fill="#243c3c">原生数据库模块</text>
+          <text x="24" y="214" font-size="8.6" fill="#4f463d">ShijiaSqliteModule</text>
+          <text x="24" y="229" font-size="8.5" fill="#65594e">8 张本地表 · 外键保护</text>
+          <text x="24" y="243" font-size="8.5" fill="#65594e">建表脚本与种子随包内置</text>
 
-          <rect x="236" y="180" width="208" height="72" rx="8" fill="#fffdf7" stroke="#243c3c" stroke-width="1.2"/>
-          <text x="248" y="198" font-size="10.5" font-weight="700" fill="#243c3c">原生媒体与导出模块</text>
-          <text x="248" y="214" font-size="9.2" fill="#4f463d">ShijiaMediaModule</text>
-          <text x="248" y="229" font-size="9" fill="#65594e">拍照 · 相册选图 · 沙盒文件</text>
-          <text x="248" y="243" font-size="9" fill="#65594e">复制文案 · 存相册与系统分享</text>
+          <rect x="179" y="180" width="160" height="72" rx="8" fill="#ffffff" stroke="#243c3c" stroke-width="1.2"/>
+          <text x="189" y="198" font-size="10" font-weight="700" fill="#243c3c">原生媒体与导出模块</text>
+          <text x="189" y="214" font-size="8.6" fill="#4f463d">ShijiaMediaModule</text>
+          <text x="189" y="229" font-size="8.5" fill="#65594e">拍照 · 相册选图 · 沙盒</text>
+          <text x="189" y="243" font-size="8.5" fill="#65594e">复制文案 · 存相册与分享</text>
 
-          <rect x="460" y="180" width="206" height="72" rx="8" fill="#fffdf7" stroke="#243c3c" stroke-width="1.2"/>
-          <text x="472" y="198" font-size="10.5" font-weight="700" fill="#243c3c">离线体素 3D 容器</text>
-          <text x="472" y="214" font-size="9.2" fill="#4f463d">ShijiaVoxelWebViewManager</text>
-          <text x="472" y="229" font-size="9" fill="#65594e">仅加载本地 assets/web3d/</text>
-          <text x="472" y="243" font-size="9" fill="#65594e">拦截外网 · 超时自动降级 2.5D</text>
+          <rect x="349" y="180" width="165" height="72" rx="8" fill="#ffffff" stroke="#243c3c" stroke-width="1.2"/>
+          <text x="359" y="198" font-size="10" font-weight="700" fill="#243c3c">离线体素 3D 容器</text>
+          <text x="359" y="214" font-size="8.2" fill="#4f463d">ShijiaVoxelWebViewManager</text>
+          <text x="359" y="229" font-size="8.5" fill="#65594e">仅加载 assets/web3d/</text>
+          <text x="359" y="243" font-size="8.5" fill="#65594e">拦截外网 · 8秒降级 2.5D</text>
+
+          <rect x="524" y="180" width="142" height="72" rx="8" fill="#ffffff" stroke="#243c3c" stroke-width="1.2"/>
+          <text x="534" y="198" font-size="10" font-weight="700" fill="#243c3c">屏幕方向模块</text>
+          <text x="534" y="214" font-size="8.1" fill="#4f463d">ShijiaOrientationModule</text>
+          <text x="534" y="229" font-size="8.5" fill="#65594e">漫游页横竖屏切换</text>
+          <text x="534" y="243" font-size="8.5" fill="#65594e">非漫游页锁竖屏</text>
         </svg>
       </div>
 
       <h2>2.2 模块职责与目录组织</h2>
       <table>
         <thead>
-          <tr><th style="width:26%;">目录 / 文件</th><th style="width:22%;">所属层次</th><th>职责说明</th></tr>
+          <tr><th style="width:26%;">目录 / 文件</th><th style="width:20%;">所属层次</th><th>职责说明</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>src/screens/</code></td><td>页面层</td><td>五个主页面（主页、图鉴、手记、漫游中、手记导出页）与手记辅助函数</td></tr>
-          <tr><td><code>src/components/</code></td><td>组件层</td><td>俯视矢量地图、地图控件、院落介绍弹窗、胡同概览/搜索弹窗、10 个独立图标与纯色占位矩形组件</td></tr>
-          <tr><td><code>src/data/hutongPreviewData.ts</code></td><td>数据参照层</td><td>保留 15 条 <code>HUTONG_SPOTS</code> 供底图参照；导出 <code>DISPLAY_SPOTS</code> 与 <code>isDisplaySpot</code> 严格过滤核验 10 点</td></tr>
-          <tr><td><code>src/db/</code></td><td>数据层</td><td><code>schema.sql</code>（8 表）、<code>seed.sql</code>（幂等更新）、<code>DataRepository</code> 封装与类型定义</td></tr>
+          <tr><td><code>src/screens/</code></td><td>页面层</td><td>五个主页面（主页、图鉴、手记、漫游中、手记导出页），含真全屏图鉴详情与全屏手记编辑页</td></tr>
+          <tr><td><code>src/components/</code></td><td>组件层</td><td>俯视矢量地图（仅 13 处可交互 POI）、全屏概览/搜索/故事阅读页、<code>VisitTipsModal</code>、无裁切缩放相册组件 <code>SpotPhotoGallery</code>、13 个独立 SVG 图标</td></tr>
+          <tr><td><code>src/data/hutongPreviewData.ts</code></td><td>数据参照层</td><td>保留 18 条 <code>HUTONG_SPOTS</code> 候选数据；导出 <code>DISPLAY_SPOTS</code> 与 <code>isDisplaySpot</code> 严格过滤展示 13 处</td></tr>
+          <tr><td><code>src/db/</code></td><td>数据层</td><td><code>schema.sql</code>（8 表）、<code>seed.sql</code> 与 <code>sqlAssets.ts</code>（逐字一致、幂等更新）、<code>DataRepository</code> 封装</td></tr>
           <tr><td><code>src/integration/</code></td><td>集成层</td><td><code>AppDataProvider</code> 统一连接界面、本地数据库、媒体与白名单映射</td></tr>
-          <tr><td><code>src/native/</code> 与 <code>android/.../</code></td><td>原生桥接层</td><td>三个 Kotlin 原生模块及 Web 回退实现；随包内置离线体素网页资源</td></tr>
-          <tr><td><code>__tests__/</code></td><td>测试层</td><td>已编写 6 份 Jest 测试文件，覆盖数据层、10 点过滤、图标、占位矩形、手记与地图对齐</td></tr>
+          <tr><td><code>src/native/</code> 与 <code>android/.../</code></td><td>原生桥接层</td><td>4 个 Kotlin 原生模块及 Web 回退实现；随包内置离线体素网页资源（待按最新 13 点重打）</td></tr>
+          <tr><td><code>__tests__/</code></td><td>测试层</td><td>共 15 份 Jest 测试文件，覆盖数据层、13 点过滤、全屏故事、相册、手记、横屏、体素拍照校验与地图对齐</td></tr>
         </tbody>
       </table>
 
@@ -607,7 +614,7 @@
           <h3>数据与权限容错</h3>
           <ul>
             <li>数据库初始化失败时显示重试界面，避免白屏或闪退；</li>
-            <li>拒绝相机或相册权限时提示引导，并提供相册选图或取消打卡选项；</li>
+            <li>拒绝相机或相册权限时提示引导，普通图鉴可改选相册或取消打卡；</li>
             <li>图片删除接口校验沙盒目录，仅允许删除应用私有照片目录内的文件。</li>
           </ul>
         </div>
@@ -615,14 +622,14 @@
           <h3>体素 3D 与离线防护</h3>
           <ul>
             <li>原生 WebView 仅放行本地资产协议，拦截外网请求并返回禁止状态；</li>
-            <li>遇到页面加载错误、WebGL 异常、渲染进程崩溃或 8 秒超时，自动切换为 2.5D 等距矢量视图；</li>
-            <li>回传点位 ID 经 10 点白名单校验，防止异常跳转。</li>
+            <li>遇到页面加载错误、WebGL 异常、渲染进程崩溃或 8 秒超时，自动切换为 2.5D 等距矢量视图（支持前后切站）；</li>
+            <li>回传点位 ID 经 13 点白名单校验，防止异常跳转与绕过拍照打卡。</li>
           </ul>
         </div>
       </div>
 
       <div class="box warn">
-        <strong>实现与验收区分：</strong>重启前已在安卓模拟器（Pixel 9a）验证 <strong>Release 飞行模式首页（但为旧 UI）</strong>；最新版界面、旧筛选/路线/双向控件收口、全流程离线操作、导出分享与打包体积仍待验证。云端同步服务预留在仓库抽象接口之外，本期不接入网络后端。
+        <strong>实现与验收区分：</strong><code>npx tsc --noEmit</code> 0 报错、<code>npm run build:web</code> 构建成功、核心 Jest 套件通过及无头 Chrome <code>390×844</code> 2× 截图预览已核验；但离线 <code>assets/web3d/index.html</code> 与新版 APK 尚未按最新 13 点与全屏白底 UI 重打包，课程正式安卓模拟器全量回归仍待完成。
       </div>
 
       <div class="page-footer">
@@ -664,7 +671,7 @@
         </div>
         <div class="box accent">
           <h3>实事求是的空值规则</h3>
-          <p>对暂未查到精确位置节点的 7 处点位，数据库检查约束强制其经纬度和相对距离字段为空，避免在地图上强行编造坐标。对本期未录制的讲解音频，<code>audio_path</code> 全部留空，仅以文字讲解稿呈现。</p>
+          <p>对暂未取得 OSM 实测节点的 <strong>10 处 <code>range_pending</code> 点位</strong>（含 47/45/33/27/11/13 号等），数据库检查约束强制其 <code>lat/lng</code> 与相对距离字段为 <code>NULL</code>，不伪造经纬度；<code>audio_path</code> 全部留空，仅以文字讲解稿呈现。</p>
         </div>
       </div>
 
@@ -674,11 +681,11 @@
           <tr><th style="width:28%;">方法名称</th><th style="width:22%;">服务页面</th><th>返回内容与保护机制</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>getHutongOverview()</code></td><td>主页概览弹窗</td><td>读取胡同主信息、交通距离说明、24 号馆规则与社区礼仪</td></tr>
-          <tr><td><code>listPois({ q, routeId })</code></td><td>图鉴、搜索、漫游中</td><td>默认仅返回已核验 10 点；搜索关键词做参数化绑定并转义通配符</td></tr>
-          <tr><td><code>getPoiDetail(id)</code></td><td>介绍卡片与详情</td><td>点位详情、关联路线前后站、收藏与最新打卡记录；无效 ID 返回空态</td></tr>
-          <tr><td><code>listRoutes()</code></td><td>底层兼容（未启用）</td><td>保留历史调研路线查询兼容；当前界面改由 <code>freeRoam.ts</code> 收口为仅西向东单向沿街漫游（禁换向倒退/循环）</td></tr>
-          <tr><td><code>recordStamp()</code> / <code>saveJournalEntry()</code></td><td>图鉴、手记、导出页</td><td>写入用户扩展表并返回最新记录，供页面刷新及重启后恢复</td></tr>
+          <tr><td><code>getHutongOverview()</code></td><td>全屏概览视图</td><td>读取胡同主信息、交通距离说明、六站推荐、24 号馆规则与社区礼仪</td></tr>
+          <tr><td><code>listPois({ q, routeId })</code></td><td>图鉴、全屏搜索、漫游中</td><td>默认仅返回已核验 <strong>13 处</strong>；搜索关键词做参数化绑定并转义通配符</td></tr>
+          <tr><td><code>getPoiDetail(id)</code></td><td>全屏详情与故事页</td><td>点位详情（263–320 字故事）、收藏与多图打卡相册；无效 ID 返回空态</td></tr>
+          <tr><td><code>listRoutes()</code></td><td>底层兼容（未启用）</td><td>保留历史调研路线查询兼容；漫游期按 <code>ADR-009</code> 支持西↔东双向沿街自由前后移动</td></tr>
+          <tr><td><code>recordStamp()</code> / <code>saveJournalEntry()</code></td><td>图鉴、手记、导出页</td><td>写入用户扩展表；删空最后一张照片自动撤章，重启与原地升级后均完整保留</td></tr>
         </tbody>
       </table>
 
@@ -699,16 +706,16 @@
         <span>《史家胡同 · 漫游志》软件工程课程设计</span>
       </div>
 
-      <h2>2.7 五个核心页面布局示意（全局轻治愈小游戏风）</h2>
-      <p>应用去掉了厚重的常驻底栏，采用全屏地图与轻悬浮控件，把全部功能收拢进<strong>主页、图鉴、手记、漫游中、手记导出页</strong>五个页面；<strong>概览展示推荐走法，不设路线章与筛选条</strong>。页内弹层承接胡同概览、关键词搜索、院落故事、可选拍照确认和纯色块放大预览。</p>
+      <h2>2.7 五个核心页面布局示意（全局通透白底小游戏风）</h2>
+      <p>应用采用全屏地图与轻悬浮控件，将全部功能收拢进<strong>主页、图鉴、手记、漫游中、手记导出页</strong>五个页面；<strong>概览、搜索、故事阅读与新建/编辑手记全部升级为真全屏视图</strong>，仅「参观贴士」、拍照隐私提醒、删除确认与横屏提示保留简洁弹窗。</p>
 
       <div class="grid-5">
         <div class="wireframe-phone">
           <div class="wf-head">1. 主页</div>
           <div class="wf-body">
             <div style="display:flex;justify-content:space-between;font-size:6.2pt;"><span>[图鉴][手记]</span><span>[印章]</span></div>
-            <div style="text-align:center;color:#243c3c;font-weight:700;margin:2px 0;">俯视 2.5D 地图<br>上东 · 下西</div>
-            <div style="background:#efe7d6;border-radius:3px;padding:2px;text-align:center;font-size:6.2pt;">保留 15 处参照<br>点选核验院落弹卡</div>
+            <div style="text-align:center;color:#243c3c;font-weight:700;margin:2px 0;">俯视矢量地图<br>上东 · 下西</div>
+            <div style="background:#efe7d6;border-radius:3px;padding:2px;text-align:center;font-size:6pt;">仅展 13 处 POI<br>无非展示占位门牌</div>
             <div style="display:flex;justify-content:space-between;font-size:6.2pt;"><span>[概览][搜]</span><span>[罗盘]</span></div>
           </div>
           <div class="wf-btn red">进入漫游</div>
@@ -717,14 +724,14 @@
         <div class="wireframe-phone">
           <div class="wf-head">2. 图鉴</div>
           <div class="wf-body">
-            <div style="text-align:center;font-weight:700;color:#243c3c;">已核验 10 点</div>
+            <div style="text-align:center;font-weight:700;color:#243c3c;">已核验 13 处</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;">
-              <div style="background:#c06e5b;height:20px;border-radius:3px;"></div>
-              <div style="background:#698d7b;height:20px;border-radius:3px;"></div>
-              <div style="background:#7d95ab;height:20px;border-radius:3px;"></div>
-              <div style="background:#d4a564;height:20px;border-radius:3px;"></div>
+              <div style="background:#fff;border:0.75px solid #d9cfbe;height:20px;border-radius:3px;text-align:center;line-height:20px;font-size:5.6pt;">59号</div>
+              <div style="background:#fff;border:0.75px solid #d9cfbe;height:20px;border-radius:3px;text-align:center;line-height:20px;font-size:5.6pt;">55号</div>
+              <div style="background:#fff;border:0.75px solid #d9cfbe;height:20px;border-radius:3px;text-align:center;line-height:20px;font-size:5.6pt;">33号</div>
+              <div style="background:#fff;border:0.75px solid #d9cfbe;height:20px;border-radius:3px;text-align:center;line-height:20px;font-size:5.6pt;">13号</div>
             </div>
-            <div style="text-align:center;font-size:6.1pt;">独立图标 · 无筛选<br>原地展开/收起故事<br>无需打卡 · 可选印章</div>
+            <div style="text-align:center;font-size:5.9pt;">卡片去图 · 无筛选<br>真全屏详情直读<br>介绍+故事同屏</div>
           </div>
           <div class="wf-btn">导出图鉴长图</div>
         </div>
@@ -732,15 +739,15 @@
         <div class="wireframe-phone">
           <div class="wf-head">3. 手记</div>
           <div class="wf-body">
-            <div style="background:#f3ede0;border-radius:3px;padding:3px;font-size:6.2pt;">
-              <strong>标题 / 正文</strong><br>关联核验点位与路线
+            <div style="background:#f5f2eb;border-radius:3px;padding:3px;font-size:6pt;">
+              <strong>全屏自由编辑</strong><br>标题/正文均非必填
             </div>
-            <div style="display:flex;gap:2px;justify-content:center;font-size:5.9pt;">
-              <span style="border:0.5px solid #bbb;border-radius:3px;padding:0 2px;">秋日</span>
-              <span style="border:0.5px solid #bbb;border-radius:3px;padding:0 2px;">贴纸</span>
+            <div style="display:flex;gap:2px;justify-content:center;font-size:5.8pt;">
+              <span style="border:0.5px solid #bbb;border-radius:3px;padding:0 2px;">日期勾选</span>
+              <span style="border:0.5px solid #bbb;border-radius:3px;padding:0 2px;">#标签</span>
               <span style="border:0.5px solid #bbb;border-radius:3px;padding:0 2px;">本地图</span>
             </div>
-            <div style="text-align:center;font-size:6pt;">支持新建 · 编辑 · 删除</div>
+            <div style="text-align:center;font-size:5.9pt;">支持新建 · 编辑 · 删除</div>
           </div>
           <div class="wf-btn">前往导出页</div>
         </div>
@@ -748,11 +755,11 @@
         <div class="wireframe-phone">
           <div class="wf-head">4. 漫游中</div>
           <div class="wf-body">
-            <div style="text-align:center;font-size:5.9pt;color:#805712;">示意沙盘 · 非测绘复原</div>
-            <div style="background:#e3ecea;border-radius:4px;height:40px;display:flex;align-items:center;justify-content:center;color:#243c3c;font-weight:700;font-size:6.4pt;">离线体素 3D 街景<br>（失败切 2.5D）</div>
-            <div style="text-align:center;font-size:6.1pt;">仅西向东单向漫游<br>（禁换向/倒退/循环）</div>
+            <div style="text-align:center;font-size:5.8pt;color:#805712;">示意沙盘 · 非测绘复原</div>
+            <div style="background:#e3ecea;border-radius:4px;height:40px;display:flex;align-items:center;justify-content:center;color:#243c3c;font-weight:700;font-size:6.1pt;">离线体素 3D 街景<br>罗盘 · 多指加速</div>
+            <div style="text-align:center;font-size:5.9pt;">西↔东自由前后移<br>支持横屏 · 失败2.5D</div>
           </div>
-          <div class="wf-btn">打卡 · 向东 →（东段待续）</div>
+          <div class="wf-btn">拍照验证打卡 · ⇄</div>
         </div>
 
         <div class="wireframe-phone">
@@ -763,7 +770,7 @@
               <span style="border:0.5px solid #888;padding:0 3px;border-radius:2px;">拍立得</span>
             </div>
             <div style="border:1px solid #d5c9b6;background:#fff;border-radius:3px;padding:4px;text-align:center;font-size:6pt;">
-              3:4 竖版海报预览<br>路线 · 贴纸 · 标题<br><span style="color:#888;">电子纪念卡</span>
+              3:4 竖版海报预览<br>贴纸 · 标题 · 配图<br><span style="color:#888;">1080×1440 PNG</span>
             </div>
             <div style="text-align:center;font-size:5.9pt;">无伪造网址与二维码</div>
           </div>
@@ -771,14 +778,14 @@
         </div>
       </div>
 
-      <h2>2.8 视觉配色与排版规范</h2>
-      <p>整体配色取自老北京四合院常见材料与秋日街景，营造温和、纸本手账与轻游戏结合的视觉感受，同时保证文字与底色有足够对比度。</p>
+      <h2>2.8 视觉配色与排版规范（通透白底层次优化）</h2>
+      <p>整体配色取自老北京四合院材料与秋日街景，已由早期暖米灰底提亮为通透白底层次（<code>#FCFBF7</code> 主底 + <code>#FFFFFF</code> 纯白卡片与固定栏 + 细描边 <code>#E6DECF</code> + <code>PaperTextureOverlay</code> <code>0.08</code>），消除灰闷感并强化可读性。</p>
       <div class="swatch-list">
-        <div class="swatch-card"><div class="swatch-bar" style="background:#faf7ed;border-bottom:1px solid #e6dfd1;"></div><div class="swatch-info"><strong>宣纸米白</strong><br>#FAF7ED（主底色）</div></div>
+        <div class="swatch-card"><div class="swatch-bar" style="background:#fcfbf7;border-bottom:1px solid #e6decf;"></div><div class="swatch-info"><strong>宣纸亮白</strong><br>#FCFBF7（主底色）</div></div>
+        <div class="swatch-card"><div class="swatch-bar" style="background:#ffffff;border-bottom:1px solid #e6decf;"></div><div class="swatch-info"><strong>纯白卡片</strong><br>#FFFFFF（卡片/栏）</div></div>
         <div class="swatch-card"><div class="swatch-bar" style="background:#3b5b5b;"></div><div class="swatch-info"><strong>瓦青 / 青灰</strong><br>#3B5B5B（主导航）</div></div>
         <div class="swatch-card"><div class="swatch-bar" style="background:#c74532;"></div><div class="swatch-info"><strong>朱漆门红</strong><br>#C74532（主操作）</div></div>
         <div class="swatch-card"><div class="swatch-bar" style="background:#ebb24a;"></div><div class="swatch-info"><strong>胡同秋金</strong><br>#EBB24A（点缀）</div></div>
-        <div class="swatch-card"><div class="swatch-bar" style="background:#332820;"></div><div class="swatch-info"><strong>胡桃木棕</strong><br>#332820（描边字）</div></div>
       </div>
 
       <h2>2.9 面向用户的展示与合规规则</h2>
@@ -786,18 +793,18 @@
         <div class="box">
           <h3>界面文字口径</h3>
           <ul>
-            <li>面向游客的页面只展示简洁清晰的说明，隐藏内部开发标签或未整理状态词；</li>
-            <li>涉及历史争议的点位采用资料最充分的主流表述，并在详情底部用灰色小字注明「历史资料整理自公开档案，仅供参考」；</li>
+            <li>面向游客不显示单点「示意」角标、虚线边框或空心环（仅留全局声明与文档/数据库记录）；</li>
+            <li>涉及历史争议的点位隔离至备注，严格遵守史实红线，底部注明「历史资料整理自公开档案，仅供参考」；</li>
             <li>未实测的路线距离和耗时留空处理，不编写虚构数字。</li>
           </ul>
         </div>
         <div class="box">
           <h3>标识与隐私提示</h3>
           <ul>
-            <li>体素 3D 与 2.5D 视图固定标注「示意沙盘 · 非测绘复原」；</li>
-            <li>电子印章固定标注「App 原创电子纪念章 · 非馆方官方实体印章」；</li>
-            <li>导出卡片底栏标注「史家胡同漫游志 · 电子纪念卡」，无伪造域名或未上线二维码；</li>
-            <li>拍照前弹窗提醒请勿拍摄住户正门私密空间和小学生。</li>
+            <li>全局标注「位置示意 · 非等比例」及体素「示意沙盘 · 非测绘复原」；</li>
+            <li>电子印章标注「App 原创电子纪念章 · 非馆方官方实体印章」；</li>
+            <li>「参观提示 + 拍照礼仪」折叠收起至「参观贴士」弹窗（<code>VisitTipsModal</code>）；</li>
+            <li>拍照前通过 <code>CheckinPrivacyModal</code> 提醒勿拍摄住户私密空间和小学生。</li>
           </ul>
         </div>
       </div>
@@ -823,79 +830,81 @@
     <!-- Page 6: 设计说明书 4/4 -->
     <section class="page">
       <div class="page-header">
-        <span class="sec">二、设计说明书（4 / 4）· 核验十点与体素降级</span>
+        <span class="sec">二、设计说明书（4 / 4）· 展示十三点与体素降级</span>
         <span>《史家胡同 · 漫游志》软件工程课程设计</span>
       </div>
 
-      <h2>2.11 图鉴唯一展示数据集（已核验 10 处点位）</h2>
-      <p>应用底图保留 15 条候选参照，而图鉴、搜索、仅西向东单向沿街漫游、手记关联与导出海报统一限定为以下 <strong>10 处已核验点位</strong>（<strong>含 47、45、11 号，不含 42 号</strong>）。每处各独立设计矢量图标，<strong>无需打卡即可原地展开/收起故事</strong>；实拍图位统一采用无字纯色矩形占位，轻触可放大预览。</p>
-      <table>
+      <h2>2.11 图鉴唯一展示数据集（已核验 13 处点位，按体素西→东街序）</h2>
+      <p style="font-size:8.2pt;">数据层保留 <strong>18 条候选</strong>（4 partial + 1 conflict），首页地图已移除 50/41/42/32 非展示门牌，图鉴/搜索/漫游/导出统一限定以下 <strong>13 处点位</strong>（不含 42 号）。各配独立矢量图标，<code>storyPages</code> 已扩充至 <strong>263–320 字/处</strong>；图鉴网格去图，点击进入真全屏详情页（空相册纯色占位，实拍图 <code>contain</code> 无裁切并支持 1×–4× 捏合缩放）。</p>
+      <table style="font-size:7.35pt;margin:4px 0 5px;">
         <thead>
-          <tr><th style="width:9%;">门牌</th><th style="width:22%;">点位名称</th><th style="width:15%;">类型</th><th style="width:22%;">独立图标意象</th><th style="width:11%;">纯色占位</th><th style="width:21%;">开放与参观提示</th></tr>
+          <tr><th style="width:8%;padding:2.5px 4px;">门牌</th><th style="width:22%;padding:2.5px 4px;">点位名称</th><th style="width:12%;padding:2.5px 4px;">类型</th><th style="width:24%;padding:2.5px 4px;">独立图标意象</th><th style="width:11%;padding:2.5px 4px;">空相册色</th><th style="width:23%;padding:2.5px 4px;">开放与史实红线提示</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>59号</strong></td><td>史家胡同小学二年级部</td><td>教育史迹</td><td>校门钟楼与摊开书卷</td><td><span class="color-chip" style="background:#7D95AB;"></span> #7D95AB</td><td>在用小学，仅外观，避高峰</td></tr>
-          <tr><td><strong>55号</strong></td><td>史家胡同 55 号院</td><td>市级文保</td><td>广亮大门与双门墩</td><td><span class="color-chip" style="background:#B67768;"></span> #B67768</td><td>外交部宿舍，不开放</td></tr>
-          <tr><td><strong>53号</strong></td><td>好园宾馆 / 53 号宅院</td><td>市级文保</td><td>松竹花木与门楼题匾</td><td><span class="color-chip" style="background:#7FA18C;"></span> #7FA18C</td><td>宾馆经营（非住客规则待核）</td></tr>
-          <tr><td><strong>51号</strong></td><td>史家胡同 51 号院</td><td>市级文保</td><td>厚重大红门与铜铺首</td><td><span class="color-chip" style="background:#A85C50;"></span> #A85C50</td><td>封闭管理，不开放</td></tr>
-          <tr><td><strong>47号</strong></td><td>史家胡同 47 号（荣毅仁故居）</td><td>名人故居</td><td>宽幅匾额与对称六角窗</td><td><span class="color-chip" style="background:#6D859B;"></span> #6D859B</td><td>不开放，门外静览</td></tr>
-          <tr><td><strong>45号</strong></td><td>史家胡同 45 号</td><td>社区更新</td><td>垂花门双吊柱与嫩芽</td><td><span class="color-chip" style="background:#8EA68B;"></span> #8EA68B</td><td>居民自治院落，仅外观</td></tr>
-          <tr><td><strong>24号</strong></td><td>史家胡同博物馆</td><td>博物馆</td><td>声景弧波与四合院沙盘</td><td><span class="color-chip" style="background:#C06E5B;"></span> #C06E5B</td><td>免费免预约，周一闭馆</td></tr>
-          <tr><td><strong>22号</strong></td><td>史家胡同文创社 / 文创馆</td><td>公共文化</td><td>手作灯笼、毛笔与印泥</td><td><span class="color-chip" style="background:#D4A564;"></span> #D4A564</td><td>文创空间（营业时间待查）</td></tr>
-          <tr><td><strong>20号</strong></td><td>北京人艺发祥地大院</td><td>戏剧文化</td><td>舞台红幕与海棠花</td><td><span class="color-chip" style="background:#698D7B;"></span> #698D7B</td><td>大院不开放，非老舍故居</td></tr>
-          <tr><td><strong>11号</strong></td><td>史家胡同 11 号住宅</td><td>历史建筑</td><td>西洋山花楼与倒座房</td><td><span class="color-chip" style="background:#7E8FA5;"></span> #7E8FA5</td><td>历史建筑，推测仅外观</td></tr>
+          <tr><td style="padding:2.3px 4px;"><strong>59号</strong></td><td style="padding:2.3px 4px;">史家胡同小学二年级部</td><td style="padding:2.3px 4px;">教育史迹</td><td style="padding:2.3px 4px;">校门钟楼与摊开书卷</td><td style="padding:2.3px 4px;"><span class="color-chip" style="background:#7D95AB;"></span> #7D95AB</td><td style="padding:2.3px 4px;">在用小学，仅外观，避高峰</td></tr>
+          <tr><td style="padding:2.3px 4px;"><strong>55号</strong></td><td style="padding:2.3px 4px;">史家胡同 55 号院</td><td style="padding:2.3px 4px;">市级文保</td><td style="padding:2.3px 4px;">广亮大门与双门墩</td><td style="padding:2.3px 4px;"><span class="color-chip" style="background:#B67768;"></span> #B67768</td><td style="padding:2.3px 4px;">外交部宿舍，不开放</td></tr>
+          <tr><td style="padding:2.3px 4px;"><strong>53号</strong></td><td style="padding:2.3px 4px;">好园宾馆 · 53 号宅院</td><td style="padding:2.3px 4px;">市级文保</td><td style="padding:2.3px 4px;">松竹花木与门楼题匾</td><td style="padding:2.3px 4px;"><span class="color-chip" style="background:#7FA18C;"></span> #7FA18C</td><td style="padding:2.3px 4px;">宾馆经营；剔除民间传说</td></tr>
+          <tr><td style="padding:2.3px 4px;"><strong>51号</strong></td><td style="padding:2.3px 4px;">史家胡同 51 号院</td><td style="padding:2.3px 4px;">市级文保</td><td style="padding:2.3px 4px;">厚重大红门与铜铺首</td><td style="padding:2.3px 4px;"><span class="color-chip" style="background:#A85C50;"></span> #A85C50</td><td style="padding:2.3px 4px;">封闭管理，不开放</td></tr>
+          <tr><td style="padding:2.3px 4px;"><strong>47号</strong></td><td style="padding:2.3px 4px;">史家胡同 47 号（荣毅仁故居）</td><td style="padding:2.3px 4px;">名人故居</td><td style="padding:2.3px 4px;">宽幅匾额与对称六角窗</td><td style="padding:2.3px 4px;"><span class="color-chip" style="background:#6D859B;"></span> #6D859B</td><td style="padding:2.3px 4px;">不开放，门外静览</td></tr>
+          <tr><td style="padding:2.3px 4px;"><strong>45号</strong></td><td style="padding:2.3px 4px;">史家胡同 45 号</td><td style="padding:2.3px 4px;">社区更新</td><td style="padding:2.3px 4px;">垂花门双吊柱与嫩芽</td><td style="padding:2.3px 4px;"><span class="color-chip" style="background:#8EA68B;"></span> #8EA68B</td><td style="padding:2.3px 4px;">居民自治院落，仅外观</td></tr>
+          <tr><td style="padding:2.3px 4px;"><strong>24号</strong></td><td style="padding:2.3px 4px;">史家胡同博物馆</td><td style="padding:2.3px 4px;">博物馆</td><td style="padding:2.3px 4px;">声景弧波与四合院沙盘</td><td style="padding:2.3px 4px;"><span class="color-chip" style="background:#C06E5B;"></span> #C06E5B</td><td style="padding:2.3px 4px;">免费免预约，周一闭馆</td></tr>
+          <tr><td style="padding:2.3px 4px;"><strong>33号</strong></td><td style="padding:2.3px 4px;">史家胡同 33 号院（王炳南旧居）</td><td style="padding:2.3px 4px;">名人旧居</td><td style="padding:2.3px 4px;">青砖双灯笼门楼与彩绘墙</td><td style="padding:2.3px 4px;"><span class="color-chip" style="background:#6E8294;"></span> #6E8294</td><td style="padding:2.3px 4px;">不开放；不写“兰畹敬庐”孤证</td></tr>
+          <tr><td style="padding:2.3px 4px;"><strong>22号</strong></td><td style="padding:2.3px 4px;">史家胡同文创社</td><td style="padding:2.3px 4px;">公共文化</td><td style="padding:2.3px 4px;">手作灯笼、毛笔与印泥</td><td style="padding:2.3px 4px;"><span class="color-chip" style="background:#D4A564;"></span> #D4A564</td><td style="padding:2.3px 4px;">文创空间（营业时间待查）</td></tr>
+          <tr><td style="padding:2.3px 4px;"><strong>20号</strong></td><td style="padding:2.3px 4px;">北京人艺发祥地大院</td><td style="padding:2.3px 4px;">戏剧文化</td><td style="padding:2.3px 4px;">舞台红幕与海棠花</td><td style="padding:2.3px 4px;"><span class="color-chip" style="background:#698D7B;"></span> #698D7B</td><td style="padding:2.3px 4px;">不开放；明确非老舍故居</td></tr>
+          <tr><td style="padding:2.3px 4px;"><strong>27号</strong></td><td style="padding:2.3px 4px;">史家胡同 27 号（艾青寓所）</td><td style="padding:2.3px 4px;">名人寓所</td><td style="padding:2.3px 4px;">彩绘门楼与诗笺光芒</td><td style="padding:2.3px 4px;"><span class="color-chip" style="background:#B98C5E;"></span> #B98C5E</td><td style="padding:2.3px 4px;">不开放；表述为临时过渡寓所</td></tr>
+          <tr><td style="padding:2.3px 4px;"><strong>11号</strong></td><td style="padding:2.3px 4px;">史家胡同 11 号住宅</td><td style="padding:2.3px 4px;">历史建筑</td><td style="padding:2.3px 4px;">西洋山花楼与倒座房</td><td style="padding:2.3px 4px;"><span class="color-chip" style="background:#7E8FA5;"></span> #7E8FA5</td><td style="padding:2.3px 4px;">历史建筑，推测仅外观</td></tr>
+          <tr><td style="padding:2.3px 4px;"><strong>13号</strong></td><td style="padding:2.3px 4px;">史家胡同 13 号（细活里）</td><td style="padding:2.3px 4px;">街景空间</td><td style="padding:2.3px 4px;">外翻绿门与红门、菱格窗</td><td style="padding:2.3px 4px;"><span class="color-chip" style="background:#5E8A7F;"></span> #5E8A7F</td><td style="padding:2.3px 4px;">开放以现场为准；不写“邹雅曾居”</td></tr>
         </tbody>
       </table>
-      <p class="mini-note">未进入图鉴的 5 处候选（50 号、41 号、42 号、32 号、8 号）因来源单一、旧门牌地块边界待查或归属存在冲突，仅保留在底图参照与资料档案中，不进入游客交互主流程。</p>
+      <p class="mini-note" style="font-size:7.3pt;margin:2px 0 4px;">未进入图鉴的 5 处候选（50/41/42/32/8 号）含 4 <code>partial</code> 与 1 <code>conflict</code>，仅保留于数据库与文档档案中，首页地图已移除 50/41/42/32 号占位门牌。</p>
 
-      <h2>2.12 地图坐标与仅西向东单向沿街漫游口径</h2>
-      <div class="grid-2">
-        <div class="box">
-          <h3>空间落位原则</h3>
-          <p>地图数据源自 OpenStreetMap 公开节点与地块面中心，仅对有明确依据的 8 处点位做示意落位（面中心不代表院门入口）。其余 7 处点位在数据库中保持为空，界面不编造坐标，以文字和区间条提示位置顺序。</p>
+      <h2 style="margin:7px 0 4px;">2.12 空间基准规范与西↔东双向自由漫游口径</h2>
+      <div class="grid-2" style="margin-bottom:5px;">
+        <div class="box" style="padding:5px 8px;">
+          <h3 style="margin:2px 0;">空间基准（以体素模型为准）</h3>
+          <p style="font-size:7.8pt;margin:0;">暂不接入实际底图时，相对位置与西→东街序统一以<strong>体素模型地图位置为准</strong>。8 处具公开 OSM 参考；其余 <strong>10 处 <code>range_pending</code></strong>（47/45/33/27/11/13 等）在 SQLite 中强制 <code>lat/lng = NULL</code>，不伪造坐标。用户 UI 不显示单点「示意」角标/虚线/空心环，仅保留全局免责声明。</p>
         </div>
-        <div class="box">
-          <h3>仅西向东单向沿街漫游</h3>
-          <p>从西向东依次经过 59、55、53、51、24、20 号。点任一站可查看介绍。</p>
-          <p class="mini-note">步行距离与耗时未实测，暂不展示。</p>
+        <div class="box" style="padding:5px 8px;">
+          <h3 style="margin:2px 0;">西↔东双向自由漫游（ADR-009）</h3>
+          <p style="font-size:7.8pt;margin:0;">点「进入漫游」从角色当前纵向位置直入 3D，两边同步东西位置，支持<strong>西↔东自由前后移动</strong>（两端停住不越界、不循环），含东段街景精细建模、实时方向罗盘、<code>pointerdown</code> 多指加速与横屏体验切换。概览另提供 59→55→53→51→24→20 六站推荐。</p>
         </div>
       </div>
 
-      <h2>2.13 离线体素 3D 与自动降级流程</h2>
-      <div class="arch-wrap" style="padding:7px 10px;">
-        <svg viewBox="0 0 680 90" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="体素3D加载与降级流程图">
+      <h2 style="margin:7px 0 4px;">2.13 离线体素 3D 与自动降级流程</h2>
+      <div class="arch-wrap" style="padding:5px 9px;margin:4px 0;">
+        <svg viewBox="0 0 680 86" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="体素3D加载与降级流程图">
           <defs>
             <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b5b5b"/>
             </marker>
           </defs>
-          <rect x="10" y="16" width="128" height="38" rx="6" fill="#fffdf7" stroke="#3b5b5b" stroke-width="1.2"/>
-          <text x="74" y="33" font-size="9.5" font-weight="700" text-anchor="middle" fill="#243c3c">进入「漫游中」页面</text>
-          <text x="74" y="46" font-size="8.2" text-anchor="middle" fill="#65594e">挂载原生离线 WebView</text>
-          <line x1="138" y1="35" x2="170" y2="35" stroke="#3b5b5b" stroke-width="1.3" marker-end="url(#arr2)"/>
+          <rect x="10" y="14" width="128" height="38" rx="6" fill="#ffffff" stroke="#3b5b5b" stroke-width="1.2"/>
+          <text x="74" y="31" font-size="9.5" font-weight="700" text-anchor="middle" fill="#243c3c">按当前位置进入漫游</text>
+          <text x="74" y="44" font-size="8" text-anchor="middle" fill="#65594e">默认提示「横屏体验更佳」</text>
+          <line x1="138" y1="33" x2="170" y2="33" stroke="#3b5b5b" stroke-width="1.3" marker-end="url(#arr2)"/>
 
-          <rect x="172" y="16" width="150" height="38" rx="6" fill="#ebf2f0" stroke="#3b5b5b" stroke-width="1.2"/>
-          <text x="247" y="33" font-size="9.5" font-weight="700" text-anchor="middle" fill="#243c3c">加载本地 web3d 资产</text>
-          <text x="247" y="46" font-size="8.2" text-anchor="middle" fill="#3c4c4a">拦截外网请求（返回 403）</text>
-          <line x1="322" y1="35" x2="358" y2="35" stroke="#3b5b5b" stroke-width="1.3" marker-end="url(#arr2)"/>
+          <rect x="172" y="14" width="150" height="38" rx="6" fill="#ebf2f0" stroke="#3b5b5b" stroke-width="1.2"/>
+          <text x="247" y="31" font-size="9.5" font-weight="700" text-anchor="middle" fill="#243c3c">加载本地 web3d 资产</text>
+          <text x="247" y="44" font-size="8" text-anchor="middle" fill="#3c4c4a">拦截外网请求（返回 403）</text>
+          <line x1="322" y1="33" x2="358" y2="33" stroke="#3b5b5b" stroke-width="1.3" marker-end="url(#arr2)"/>
 
-          <rect x="360" y="10" width="142" height="28" rx="5" fill="#e3f0ec" stroke="#215145" stroke-width="1.1"/>
-          <text x="431" y="28" font-size="9" font-weight="700" text-anchor="middle" fill="#215145">正常：展示体素 3D 沙盘</text>
+          <rect x="360" y="8" width="146" height="28" rx="5" fill="#e3f0ec" stroke="#215145" stroke-width="1.1"/>
+          <text x="433" y="26" font-size="8.8" font-weight="700" text-anchor="middle" fill="#215145">正常：体素 3D 西↔东漫游</text>
 
-          <rect x="360" y="48" width="142" height="32" rx="5" fill="#fdf8eb" stroke="#b9862a" stroke-width="1.1"/>
-          <text x="431" y="62" font-size="8.6" font-weight="700" text-anchor="middle" fill="#805712">错误 / 崩溃 / 8秒超时</text>
-          <text x="431" y="74" font-size="8" text-anchor="middle" fill="#805712">自动切换 2.5D 等距视图</text>
-          <path d="M 322 35 L 340 35 L 340 64 L 358 64" fill="none" stroke="#b9862a" stroke-width="1.2" marker-end="url(#arr2)"/>
+          <rect x="360" y="46" width="146" height="32" rx="5" fill="#fdf8eb" stroke="#b9862a" stroke-width="1.1"/>
+          <text x="433" y="60" font-size="8.4" font-weight="700" text-anchor="middle" fill="#805712">错误 / 崩溃 / 8秒超时</text>
+          <text x="433" y="72" font-size="7.8" text-anchor="middle" fill="#805712">自动降级 2.5D（前后切站）</text>
+          <path d="M 322 33 L 340 33 L 340 62 L 358 62" fill="none" stroke="#b9862a" stroke-width="1.2" marker-end="url(#arr2)"/>
 
-          <line x1="502" y1="24" x2="536" y2="42" stroke="#3b5b5b" stroke-width="1.2" marker-end="url(#arr2)"/>
-          <line x1="502" y1="64" x2="536" y2="48" stroke="#3b5b5b" stroke-width="1.2" marker-end="url(#arr2)"/>
-          <rect x="538" y="20" width="132" height="48" rx="6" fill="#fffdf7" stroke="#c74532" stroke-width="1.2"/>
-          <text x="604" y="39" font-size="9.4" font-weight="700" text-anchor="middle" fill="#2c241d">点击地标打开详情</text>
-          <text x="604" y="53" font-size="8.2" text-anchor="middle" fill="#65594e">仅放行已核验 10 点</text>
-          <text x="604" y="64" font-size="7.8" text-anchor="middle" fill="#65594e">附完整文字讲解稿</text>
+          <line x1="506" y1="22" x2="536" y2="40" stroke="#3b5b5b" stroke-width="1.2" marker-end="url(#arr2)"/>
+          <line x1="506" y1="62" x2="536" y2="46" stroke="#3b5b5b" stroke-width="1.2" marker-end="url(#arr2)"/>
+          <rect x="538" y="18" width="132" height="48" rx="6" fill="#ffffff" stroke="#c74532" stroke-width="1.2"/>
+          <text x="604" y="36" font-size="9.2" font-weight="700" text-anchor="middle" fill="#2c241d">直达图鉴/手记/打卡</text>
+          <text x="604" y="49" font-size="7.9" text-anchor="middle" fill="#65594e">仅放行已核验 13 处</text>
+          <text x="604" y="60" font-size="7.6" text-anchor="middle" fill="#65594e">体素打卡须命中目标建筑</text>
         </svg>
       </div>
-      <p class="mini-note">说明：两种视图均常驻「示意沙盘 · 非测绘复原」标识，全街景统一秋季配色且不含汽车配景。离线网页源自项目前期体素预览产物，安卓模拟器内的帧率与触控仍待实测确认。</p>
+      <p class="mini-note" style="font-size:7.3pt;">说明：两种视图常驻「示意沙盘 · 非测绘复原」。已移除右上角手动 2.5D 按钮，仅加载失败自动降级。面向建筑时预留「播放讲解」提示「录音待提供」。最新 13 点离线体素包 <code>assets/web3d/index.html</code> 仍待重打包与模拟器实测。</p>
 
       <div class="page-footer">
         <span>史家胡同 · 漫游志｜正式课程文档</span>
@@ -911,20 +920,20 @@
       </div>
 
       <h2>3.1 应用简介与运行环境</h2>
-      <p>《史家胡同 · 漫游志》是一款面向胡同兴趣人群的轻治愈小游戏风安卓导览应用。课程版采用离线优先设计，胡同介绍、10 处已核验点位故事、文字讲解稿、电子印章与离线体素 3D 示意资源均保存在安装包内，<strong>不需要联网，也不需要配置外部地图密钥</strong>。</p>
+      <p>《史家胡同 · 漫游志》是一款面向胡同兴趣人群的轻治愈小游戏风安卓导览应用。课程版采用离线优先设计，胡同介绍、<strong>13 处已核验点位故事（263–320 字/处）</strong>、文字讲解稿、电子印章与离线体素 3D 示意资源均保存在安装包内，<strong>不需要联网，也不需要配置外部地图密钥</strong>。</p>
       <div class="grid-2">
         <div class="box">
           <h3>环境要求</h3>
           <ul>
             <li>系统版本：Android 10（API 29）及以上；</li>
             <li>存储空间：建议预留不少于 150 MB；</li>
-            <li>验证设备：课程阶段仅在安卓模拟器（Pixel 9a）测试与演示。</li>
+            <li>验证设备：课程正式验收基线为安卓模拟器（<code>Pixel 9a</code>），实机试用不替代模拟器验收。</li>
           </ul>
         </div>
         <div class="box">
-          <h3>安装步骤（待打包测试后补校验值）</h3>
+          <h3>安装步骤（待新版重打包后补校验值）</h3>
           <ol>
-            <li>启动 Pixel 9a 模拟器并确认已连接 <code>adb</code>；</li>
+            <li>启动 <code>Pixel 9a</code> 模拟器并确认已连接 <code>adb</code>；</li>
             <li>执行 <code>adb install &lt;安装包路径&gt;</code> 完成安装；</li>
             <li>首次使用拍照或保存图片时按提示授权；拒绝授权不影响浏览导览。</li>
           </ol>
@@ -941,35 +950,35 @@
             <td><strong>1. 主页</strong><br><span class="mini-note">俯视矢量地图</span></td>
             <td>启动应用后默认进入</td>
             <td>
-              地图采用<strong>上东下西、左北右南</strong>方向布局，保留沿街 15 处门牌作参照。可拖动、缩放查看街段；左上角前往「图鉴」「手记」，顶部打开「胡同概览」与「搜索」，底部点击「进入漫游」打开漫游页。轻点已核验院落可查看名称、简介、文字讲稿与可选打卡入口。
+              地图采用<strong>上东下西、左北右南</strong>方向布局，仅展示 <strong>13 处可交互核验点位</strong>（已移除非展示占位门牌及单点「示意」角标/虚线），罗盘悬浮左上、右侧定位/缩放与摇杆居中对齐。点击「概览」「搜索」打开<strong>真全屏视图</strong>；点击院落打开<strong>全屏故事阅读页</strong>。
             </td>
           </tr>
           <tr>
-            <td><strong>2. 图鉴</strong><br><span class="mini-note">10 点与故事展开</span></td>
+            <td><strong>2. 图鉴</strong><br><span class="mini-note">13 处与全屏详情</span></td>
             <td>主页左上「图鉴」</td>
             <td>
-              集中展示已核验的 <strong>10 处院落</strong>（59、55、53、51、47、45、24、22、20、11 号；不含 42 号），每处配独立原创矢量图标，不设路线章与筛选条。点开任意院落后<strong>无需打卡即可原地展开/收起完整故事</strong>。点击<strong>纯色矩形实拍占位</strong>可放大 1× / 1.5× / 2×；也支持可选拍照或相册选图打卡，删空撤章及导出图鉴长图。
+              展示已核验的 <strong>13 处点位</strong>（按体素西→东：59→55→53→51→47→45→24→33→22→20→27→11→13；不含 42 号），卡片清爽去图、无筛选条。点击进入<strong>真全屏详情页</strong>（默认完整展示介绍与故事），参观提示收于「参观贴士」弹窗；照片主图与看图器均为 <code>contain</code> 无裁切，支持<strong>双指 1×–4× 捏合缩放、拖拽平移与双击切换 1×/2×</strong>；支持多图相册与删空撤章。
             </td>
           </tr>
           <tr>
-            <td><strong>3. 手记</strong><br><span class="mini-note">图文漫步记录</span></td>
+            <td><strong>3. 手记</strong><br><span class="mini-note">全屏自由编辑</span></td>
             <td>主页左上「手记」</td>
             <td>
-              支持新建、编辑和删除个人手记。可填写标题与正文、选择关联的已核验点位、添加心情标签与装饰贴纸，并从相机或相册加入本地照片。删除时配有二次确认弹窗，所有记录保存在本地数据库中，退出重启不会丢失。
+              新建/编辑升级为<strong>真全屏编辑页</strong>（极简自由流：标题与正文均非必填、保留「记录日期」勾选框、合并为自由 <code>#</code> 标签栏，贴纸延后至导出预览自由粘贴）。支持从相机或相册加入本地照片，删除配二次确认弹窗。
             </td>
           </tr>
           <tr>
-            <td><strong>4. 漫游中</strong><br><span class="mini-note">直入体素·西向东</span></td>
+            <td><strong>4. 漫游中</strong><br><span class="mini-note">直入体素·西↔东</span></td>
             <td>主页底部「进入漫游」</td>
             <td>
-              按首页角色<strong>当前世界纵向位置直接进入体素 3D 街景向东游览</strong>（不固定西口、不吸附最近点、不经过 2.5D 选站页），浮层保留「介绍」与「打卡」入口，退出恢复角色与地图视野。沿街<strong>仅西向东单向推进</strong>（<strong>东段资料不全待后续，不允许换向、倒退或循环回起点</strong>），<strong>无推荐路线切换、路线筛选与录音播放</strong>；仅加载失败或超时时自动降级 2.5D 等距矢量视图。
+              按角色当前世界位置直入体素 3D（两边同步东西位置，支持<strong>西↔东自由前后移动</strong>、两端停住不越界不循环）。默认弹窗提示「横屏体验更佳」（可勾选不再弹出，非漫游页锁竖屏）；含实时方向罗盘、<code>pointerdown</code> 多指加速、直达手记/图鉴/拍照打卡（必须命中目标建筑）。仅加载失败自动降级 2.5D。
             </td>
           </tr>
           <tr>
             <td><strong>5. 手记导出页</strong><br><span class="mini-note">模板导出分享</span></td>
             <td>手记页点击「去导出」</td>
             <td>
-              提供「京城报刊特刊」「拍立得手账碎片」两套 3:4 竖版模板，实时预览标题、贴纸与配图效果。点击「复制文案」可复制带标签的分享配文；点击保存或分享按钮可将卡片图片写入相册或呼出安卓系统分享面板。
+              提供「京城报刊特刊」「拍立得手账碎片」两套 <code>3:4</code> 竖版模板（实测输出 <code>1080×1440</code> PNG），预览标题、贴纸与配图。点击「复制文案」可复制配文；保存或分享按钮将图片写入相册或呼出安卓系统分享面板。
             </td>
           </tr>
         </tbody>
@@ -978,10 +987,10 @@
       <h2>3.3 典型使用流程（从认识胡同到留下纪念）</h2>
       <div class="box accent">
         <p style="margin:0;">
-          <strong>第一步：</strong>打开主页，查看「胡同概览」了解地铁接驳与 24 号馆规则，用搜索框查找感兴趣的院落；<br>
-          <strong>第二步：</strong>移动角色至任意街段后点「进入漫游」，直接按当前地图位置进入体素 3D 向东游览（不固定西口、不吸附最近点、不经 2.5D 选站页；退出恢复角色与地图视野）；<br>
-          <strong>第三步：</strong>在「图鉴」里直接展开/收起任意院落故事（无需打卡），也可按兴趣打卡点亮 10 处独立原创印章；<br>
-          <strong>第四步：</strong>在「手记」写下当日感受，进入「手记导出页」挑一套 3:4 模板，复制文案并导出分享图片。
+          <strong>第一步：</strong>打开主页，进入全屏「胡同概览」了解地铁接驳、六站推荐与 24 号馆规则，用全屏搜索查找院落；<br>
+          <strong>第二步：</strong>移动角色至任意街段后点「进入漫游」，直入体素 3D 西↔东自由游览（可切横屏、使用多指加速与实时罗盘，退出保留位置）；<br>
+          <strong>第三步：</strong>在「图鉴」点击任意院落进入<strong>真全屏详情页</strong>完整阅读介绍与故事，或通过相册/体素拍照验证点亮 13 枚原创印章；<br>
+          <strong>第四步：</strong>在全屏「手记」写下当日感受，进入「手记导出页」挑一套 <code>3:4</code> 模板，复制文案并导出分享图片。
         </p>
       </div>
 
@@ -1039,19 +1048,19 @@
           <tr><th style="width:32%;">常见问题</th><th>说明与解决办法</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>1. 断网或飞行模式下能用吗？</strong></td><td>可以。胡同概览、10 处点位资料、文字讲解稿、数据库、独立图标和离线体素网页都随应用内置，无需网络连接。</td></tr>
-          <tr><td><strong>2. 为什么没有语音播报按钮？</strong></td><td>本期没有录制授权讲解音频，也不具备实体手机音频测试条件，因此暂不提供录音播放功能，改为提供完整可读的文字讲解稿。</td></tr>
-          <tr><td><strong>3. 图鉴的实拍图为啥是纯色块？</strong></td><td>当前授权实拍图尚未齐备，为避免误用未授权照片，统一使用无字纯色矩形占位，轻触即可打开放大预览。</td></tr>
-          <tr><td><strong>4. 为什么图鉴只有 10 个院落？</strong></td><td>前期共整理 15 处候选，其中 5 处存在资料缺口或归属争议，因此图鉴与互动只放已核验的 10 处，其余仅留在底图做参照。</td></tr>
-          <tr><td><strong>5. 模拟器里没有摄像头怎么打卡？</strong></td><td>普通图鉴可从相册选图，删除最后一张即撤章。手记可不配图。</td></tr>
-          <tr><td><strong>6. 3D 街景打不开或太卡怎么办？</strong></td><td>容器内置异常与 8 秒超时检测，会自动切换成轻量化的 2.5D 等距矢量视图，照常点击看文字讲稿。</td></tr>
-          <tr><td><strong>7. 可以直接发微信或小红书吗？</strong></td><td>支持保存图片到相册并调用安卓系统分享面板转发；直连微信等官方分享 SDK 属于后续上线期规划。</td></tr>
-          <tr><td><strong>8. 卸载重装会丢手记和打卡吗？</strong></td><td>会的。课程版为纯本地存储，不上传云端；日常退出应用或彻底关闭进程后再打开，记录都会保留在本地数据库中。</td></tr>
+          <tr><td><strong>1. 断网或飞行模式下能用吗？</strong></td><td>可以。胡同概览、13 处点位资料、文字讲解稿、数据库、独立图标和离线体素网页都随应用内置，无需网络连接。</td></tr>
+          <tr><td><strong>2. 为什么点击「播放讲解」提示录音待提供？</strong></td><td>本期没有录制授权讲解音频，绝不播放音频与 TTS；仅面向有模型建筑时预留按钮提示「录音待提供」，完整内容见文字讲解稿。</td></tr>
+          <tr><td><strong>3. 图鉴的空相册为啥是纯色块？</strong></td><td>授权实拍尚未齐备时用无字纯色矩形占位，不混入未授权图；上传照片后按序首图作封面，看图器 <code>contain</code> 无裁切并支持 1×–4× 缩放。</td></tr>
+          <tr><td><strong>4. 为什么图鉴展示 13 处院落？</strong></td><td>数据层共保留 18 条候选（含 4 partial + 1 conflict）；按最新核验与体素建模基准对外展示 13 处（含 33/27/13 号，不含 42 号）。</td></tr>
+          <tr><td><strong>5. 模拟器里没有摄像头怎么打卡？</strong></td><td>普通图鉴可从相册选图（删除最后一张即撤章）；体素内打卡必须命中目标建筑，不可绕过拍照验证。手记可不配图。</td></tr>
+          <tr><td><strong>6. 3D 街景打不开或太卡怎么办？</strong></td><td>容器内置异常与 8 秒超时检测，会自动降级为 2.5D 等距矢量视图（支持前后切站），照常点击阅读文字讲稿。</td></tr>
+          <tr><td><strong>7. 可以直接发微信或小红书吗？</strong></td><td>支持导出 <code>1080×1440</code> PNG 到相册并调用安卓系统分享面板转发；直连微信等官方分享 SDK 属于后续上线期规划。</td></tr>
+          <tr><td><strong>8. 卸载重装会丢手记和打卡吗？</strong></td><td>会的。课程版为纯本地存储，不上传云端；日常退出、重启或旧库原地升级，记录都会保留在本地数据库中。</td></tr>
         </tbody>
       </table>
 
       <div class="box warn" style="margin-top:8px;">
-        <strong>当前版本限制提示：</strong>安装包名称、具体文件大小、校验值以及 Pixel 9a 模拟器运行截图将在第 4 天完成打包和系统测试后补充至本手册。
+        <strong>当前版本限制提示：</strong>最新 13 点离线体素包与新版 APK 尚待重打包，安装包大小、SHA-256 校验值与 <code>Pixel 9a</code> 模拟器回归截图将在完成重打包与系统测试后补录。
       </div>
 
       <div class="page-footer">
@@ -1067,55 +1076,55 @@
         <span>《史家胡同 · 漫游志》软件工程课程设计</span>
       </div>
 
-      <h2>4.1 阶段完成情况汇总（截至 2026 年 12 月 22 日）</h2>
-      <p>下表严格区分<strong>已完成编码</strong>与<strong>待模拟器测试验收</strong>的内容。所有尚未在安卓模拟器实际跑通的功能均如实标为待验，不提前填报为已通过。</p>
+      <h2>4.1 阶段完成情况汇总（截至 2026 年 12 月 23 日 · Day 4）</h2>
+      <p>下表严格区分<strong>已完成验证</strong>与<strong>仍待重打包 / 模拟器回归</strong>的内容。所有尚未在新版安卓模拟器跑通的功能均如实标为待验，不提前填报为已通过。</p>
       <table>
         <thead>
-          <tr><th style="width:20%;">项目模块</th><th style="width:24%;">计划目标</th><th style="width:18%;">当前状态</th><th>完成说明与待办</th></tr>
+          <tr><th style="width:20%;">项目模块</th><th style="width:22%;">计划目标</th><th style="width:18%;">当前状态</th><th>真实完成说明与待办</th></tr>
         </thead>
         <tbody>
-          <tr><td>胡同调研与资料核验</td><td>1 条具体胡同、≥10 处核验点位</td><td><span class="tag tag-coded">资料已完成</span></td><td>7 条胡同比选中史家胡同 93 分居首；15 处候选整理完成，10 处必要事实已核验（另 7 处待补坐标）</td></tr>
-          <tr><td>五页面界面与交互</td><td>主页/图鉴/手记/漫游中/导出页</td><td><span class="tag tag-pending">核心已编·待收口</span></td><td>全局小游戏风；图鉴仅放核验 10 点（含 47/45/11，不含 42）独立图标、原地展开/收起故事无需打卡；取消路线/路线章/筛选（少量旧控件待清理）</td></tr>
-          <tr><td>推荐走法</td><td>六站关联详情</td><td>模拟器待验</td><td>Web 已逐站打开并返回</td></tr>
-          <tr><td>本地 8 表数据库</td><td>离线存储与非破坏更新</td><td><span class="tag tag-coded">已编码·待验</span></td><td>建表脚本、幂等种子、数据仓库与异常重试已实现；需在模拟器验证重启持久化</td></tr>
-          <tr><td>原生媒体与导出分享</td><td>拍照、相册、沙盒与海报导出</td><td><span class="tag tag-coded">已编码·待验</span></td><td>通过 Kotlin 原生模块封装相机、选图、复制文案、存相册和系统分享</td></tr>
-          <tr><td>离线体素 3D 沙盘</td><td>离线加载与 2.5D 降级</td><td><span class="tag tag-coded">已编码·待验</span></td><td>内置街景资源、外网拦截、8 秒超时与出错降级已实现；模拟器帧率待测</td></tr>
-          <tr><td>录音讲解播放</td><td>原规划音频播报</td><td><span class="tag tag-off">本期不做</span></td><td>无录音素材、无真机条件，已取消音频按钮，保留文字讲解稿</td></tr>
-          <tr><td>测试与安装包构建</td><td>单元测试、模拟器测试、APK</td><td><span class="tag tag-pending">旧首页已验·待测</span></td><td>重启前已验 Release 飞行模式首页（旧 UI）；Jest 测试需用 <code>--runInBand</code> 串行运行，最新版待 Pixel 9a 实测</td></tr>
-          <tr><td>课程文档与答辩材料</td><td>≤10 页文档包 + 答辩幻灯片</td><td><span class="tag tag-coded">初稿已完成</span></td><td>已生成可打印 10 页 A4 文档包 HTML 与 9 页离线答辩幻灯片，待实测数据回填</td></tr>
+          <tr><td>胡同调研与资料核验</td><td>1 条具体胡同、≥10 处核验点位</td><td><span class="tag tag-coded">已超额完成</span></td><td>18 条候选（4 partial + 1 conflict），<strong>对外展示 13 处</strong>（新增 33/27/13）；故事扩充至 <strong>263–320 字/处</strong>，严守史实红线</td></tr>
+          <tr><td>五页面与全屏 UI 提亮</td><td>主页/图鉴/手记/漫游中/导出页</td><td><span class="tag tag-coded">Web 预览已验</span></td><td>移除非展示占位门牌与单点「示意」；图鉴卡片去图、4 大长内容升级真全屏、<code>VisitTipsModal</code> 收纳贴士、全局 <code>#FCFBF7</code> 通透白底提亮</td></tr>
+          <tr><td>推荐走法与漫游</td><td>西向东六站推荐 + 西↔东自由漫游</td><td><span class="tag tag-pending">待新版模拟器验</span></td><td>已合入 <code>ADR-009</code> 双向自由移动、横屏切换、多指加速与东段精细建模；待重打体素包后复测</td></tr>
+          <tr><td>本地 8 表数据库</td><td>离线存储与原地升级</td><td><span class="tag tag-coded">单测与升级已验</span></td><td><code>seed.sql</code> 与 <code>sqlAssets.ts</code> 逐字一致；10 处 <code>range_pending</code> 强制 <code>NULL</code>；<code>ST-03/04c/07a</code> 旧库原地升级已验</td></tr>
+          <tr><td>相册、看图器与导出</td><td>多图相册、<code>contain</code> 缩放、海报导出</td><td><span class="tag tag-coded">核心已验·待复测</span></td><td><code>ST-06</code> 两套 <code>3:4</code> 模板输出 <code>1080×1440</code> PNG 与分享已验；无裁切双指 1×–4× 缩放已编码待模拟器实测</td></tr>
+          <tr><td>原生模块与体素 3D</td><td>4 个 Kotlin 模块与 2.5D 降级</td><td><span class="tag tag-pending">待重打包</span></td><td>已接入 <code>ShijiaOrientationModule</code>；最新 13 点离线 <code>assets/web3d/index.html</code> 与新版 APK 尚待重建</td></tr>
+          <tr><td>录音讲解播放</td><td>原规划音频播报</td><td><span class="tag tag-off">本期不做</span></td><td>无授权录音素材，绝不播音频/TTS；仅预留按钮提示「录音待提供」，保留文字讲解稿</td></tr>
+          <tr><td>测试与安装包构建</td><td>类型检查、单测、模拟器、APK</td><td><span class="tag tag-pending">部分已验·待回归</span></td><td><code>tsc --noEmit</code> 0 报错、<code>build:web</code> 成功、核心 Jest 套件通过、无头 Chrome <code>390×844</code> 2× 复核；课程正式模拟器全量回归待做</td></tr>
+          <tr><td>课程文档与答辩材料</td><td>≤10 页文档包 + 答辩幻灯片</td><td><span class="tag tag-coded">已同步·待复核</span></td><td>本 HTML 已同步至 13 点/全屏/白底最新口径，最终导出 PDF 时须实测确认 <strong>≤10 页 A4</strong></td></tr>
         </tbody>
       </table>
 
       <h2>4.2 主要技术难点与解决方式</h2>
       <div class="grid-2">
         <div class="box">
-          <h3>难点 1：离线优先与用户数据保护</h3>
-          <p><strong>问题：</strong>重复导入胡同种子数据时，容易误删或覆盖用户已经保存的收藏、打卡和手记。<br>
-          <strong>做法：</strong>在本地 SQLite 中开启外键检查，将用户表外键设为限制删除；种子导入在事务内使用冲突更新方式，只更新胡同和点位的基础信息字段，不动用户记录表。</p>
+          <h3>难点 1：离线优先与旧库原地升级</h3>
+          <p><strong>问题：</strong>迭代扩充 POI 或重复导入种子时，容易误删用户已保存的收藏、打卡和手记。<br>
+          <strong>做法：</strong>开启外键限制删除，种子在事务内执行非破坏式 upsert；已在旧库原地覆盖升级（<code>91b950b</code>→<code>1a8e6f6</code>）中验证用户记录零丢失。</p>
         </div>
         <div class="box">
-          <h3>难点 2：统一 10 点展示与底图参照</h3>
-          <p><strong>问题：</strong>底图需要保留沿街 15 处门牌帮助认路，但图鉴、搜索、互动路线和导出又不能混入资料有缺口或有争议的 5 处点位。<br>
-          <strong>做法：</strong>保留完整 15 条参照数组，同时在数据层和预览层分别建立已核验 10 点白名单过滤函数，统一控制交互和导出范围。</p>
+          <h3>难点 2：统一 13 点展示与空间基准</h3>
+          <p><strong>问题：</strong>无实际底图条件下，部分核验点位缺乏 OSM 精确坐标，且单点「示意」角标易干扰阅读。<br>
+          <strong>做法：</strong>以体素模型位置作为相对街序基准，库内保持 10 处 <code>range_pending</code> 为 <code>NULL</code>；数据层严格过滤 13 点，UI 去除占位门牌与单点虚线/角标。</p>
         </div>
         <div class="box">
-          <h3>难点 3：零额外原生依赖实现系统能力</h3>
-          <p><strong>问题：</strong>在有限实训时间内引入过多第三方原生库，容易遇到版本冲突和编译下载超时。<br>
-          <strong>做法：</strong>直接在项目内部编写三个轻量 Kotlin 模块处理数据库、媒体沙盒/导出分享和离线体素 WebView，同时提供独立的网页端回退实现，方便样式预览。</p>
+          <h3>难点 3：零额外原生依赖实现横竖屏与媒体</h3>
+          <p><strong>问题：</strong>有限实训期内引入大量第三方原生库易产生编译冲突与下载超时。<br>
+          <strong>做法：</strong>内部编写 4 个轻量 Kotlin 模块处理数据库、媒体/分享、离线体素 WebView 与屏幕方向切换，并提供 Web 端回退预览实现。</p>
         </div>
         <div class="box">
-          <h3>难点 4：离线 3D 沙盘的稳定性兜底</h3>
-          <p><strong>问题：</strong>安卓模拟器环境下的 WebGL 渲染性能和兼容性不确定，可能出现白屏或卡死。<br>
-          <strong>做法：</strong>将街景页面内置到应用资产目录并拦截外网请求，增加加载报错、渲染崩溃和 8 秒超时检测，一旦触发立即切换至 2.5D 等距矢量视图，确保游览和讲解稿可读。</p>
+          <h3>难点 4：离线 3D 稳定性与无裁切看图</h3>
+          <p><strong>问题：</strong>模拟器 WebGL 性能不确定；早期固定比例缩略图易裁切用户拍摄照片。<br>
+          <strong>做法：</strong>内置外网拦截、报错/崩溃/8 秒超时自动降级 2.5D；相册主图与看图器改为 <code>contain</code> 无裁切并自研双指 1×–4× 捏合缩放、拖拽与双击切换。</p>
         </div>
       </div>
 
-      <h2>4.3 静态审查发现的真实问题</h2>
+      <h2>4.3 已知问题与代码审查记录</h2>
       <ul>
-        <li><strong>旧筛选/路线与双向控件待清理</strong>：静态抽查可见前序代码仍保留状态筛选条、推荐路线卡片或初版双向换向/倒退逻辑，需待后续代码收口后再做全流程复核。</li>
-        <li>仅展示 R03，历史路线不参与当前推荐。</li>
-        <li><strong>数据库字段默认值残留（低风险）</strong>：建表脚本中音频类型列的默认值仍为早期方案字符串，但种子脚本已显式写入并把路径全部留空，界面也无音频按钮，不影响使用。</li>
-        <li><strong>测试执行环境受限</strong>：文档整理所在终端执行单元测试命令遇到权限拦截，需要回到正常本地终端补跑 6 份测试文件及类型检查并保存真实结果。</li>
+        <li><strong><code>BUG-005</code>（短笔记无 UI）</strong>：数据库支持短笔记字段，但当前界面尚未暴露独立编辑入口，待后续版本排期补齐。</li>
+        <li><strong>体素 CSS 单测既有差异</strong>：<code>VoxelView.test.tsx</code> 存在 1 条既有 <code>body.embedded header,...</code> CSS 字符串断言失败，待重新打包 <code>assets/web3d/index.html</code> 时同步核对。</li>
+        <li><strong>首页摇杆轻度遮挡与文本细节</strong>：首页初始视角左下摇杆仍略微遮挡「59 史家小学」部分文字；53 号 <code>audioScript</code> 结尾含一句准入提醒待顺手精修。</li>
+        <li><strong>实机 HyperOS 观察</strong>：<code>Xiaomi 23117RK66C</code> 实机试用（不替代模拟器基线）曾见故事弹层首次打开偶发第 1 次快速横滑未接管；当前已改纵向全屏直读消除隐藏翻页。</li>
       </ul>
 
       <div class="page-footer">
@@ -1134,25 +1143,25 @@
       <h2>4.4 当前调研缺口与待验证事项</h2>
       <table>
         <thead>
-          <tr><th style="width:22%;">类别</th><th>具体未完成项</th><th style="width:24%;">当前处理方式</th></tr>
+          <tr><th style="width:22%;">类别</th><th>具体未完成项</th><th style="width:25%;">当前处理方式</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>坐标与步行测量</strong></td><td>7 处候选点位缺少公开精确坐标节点；单街分段步行距离与耗时未经实地测量</td><td>数据库严格保持为空，界面不编造坐标和估算分钟数</td></tr>
-          <tr><td>推荐路线</td><td>概览内展开西向东六站</td><td>按 IT-03 验证离线查看与返回</td></tr>
-          <tr><td><strong>线下档案核查</strong></td><td>32 号与 47 号门牌归属争议缺《东城区地名志》原件对照；个别院落旧门牌边界与文创社营业时间待查</td><td>存在归属争议的 32 号不进入图鉴；其余争议点位底注灰色免责声明</td></tr>
-          <tr><td><strong>实拍图与音频</strong></td><td>大部分院落缺少已登记授权实拍照片；本期未录制讲解音频</td><td>实拍图位统一以无字纯色矩形占位；不做录音播放，保留文字讲解稿</td></tr>
-          <tr><td><strong>安卓模拟器验收</strong></td><td>重启前已验证 Release 飞行模式首页（但为旧 UI）；最新版冷启动、飞行模式全流程、权限拒绝、持久化、导出分享与 APK 体积待测</td><td>待按集成与系统测试计划对最新版逐项执行并回填真实记录</td></tr>
-          <tr><td><strong>单元测试执行</strong></td><td>Jest 测试文件已编写，尚未在当前轮次执行</td><td>在本地开发终端以 <code>--runInBand</code> 串行执行并补录结果</td></tr>
+          <tr><td><strong>坐标与步行测量</strong></td><td>10 处 <code>range_pending</code> 点位缺少公开 OSM 节点；单街分段步行距离与耗时未经实地测量</td><td>SQLite 严格保持 <code>NULL</code>，界面以体素位置为相对街序基准，不编造经纬度或分钟数</td></tr>
+          <tr><td><strong>线下档案核查</strong></td><td>32 号与 47 号归属争议缺《东城区地名志》原件；33/13 号个别网络说法缺权威交叉印证；22 号营业时间待查</td><td>争议点位 32 号不入图鉴；33/13 号严守红线，未证实说法仅留备注说明</td></tr>
+          <tr><td><strong>实拍图与音频</strong></td><td>大部分院落缺少已登记授权实拍照片；本期未录制讲解音频</td><td>空相册用纯色矩形占位，实拍图 <code>contain</code> 无裁切；不做录音与 TTS，仅预留按钮提示</td></tr>
+          <tr><td><strong>重打包与模拟器回归</strong></td><td><strong>待按最新 13 点与新 UI 重新打包</strong>离线体素包 <code>assets/web3d/index.html</code> 与新版 Android APK</td><td>待重建后在课程正式 <strong><code>Pixel 9a</code> 模拟器</strong>完成全量回归与截图（含 <code>ST-02/04a/07</code>、性能与 <code>360×800</code> 窄屏）</td></tr>
+          <tr><td><strong>手册与 PDF 页数核验</strong></td><td>用户手册尚需定稿对齐 13 点口径；本正式文档导出 PDF 时需实测分页</td><td>完成用户手册与答辩材料定稿，浏览器打印导出 PDF 时实测确认 <strong>≤10 页 A4</strong></td></tr>
+          <tr><td><strong>已验自动化基础</strong></td><td>已完成 <code>tsc --noEmit</code> 0 报错、<code>build:web</code> 成功、核心 Jest 套件通过及无头 Chrome <code>390×844</code> 2× 截图预览</td><td>待体素 HTML 重打包时同步核对 <code>VoxelView.test.tsx</code> 的 1 条既有 CSS 断言</td></tr>
         </tbody>
       </table>
 
       <h2>4.5 团队协作与实训体会</h2>
       <div class="box accent">
-        <p>五天集中实训节奏紧凑，从最初的纯网页构想到确定离线优先的安卓移动应用，再到根据现实条件果断收敛范围（只展示核验 10 点、实拍用纯色矩形、不做录音、仅用模拟器、不扩张云端），小组最大的体会是：</p>
+        <p>五天集中实训节奏紧凑，从最初的网页构想到离线优先的安卓应用，再到坚持史实底线与体验精修（扩至 13 处核验展示、严守史实红线、升级真全屏与通透白底、无裁切缩放相册、西↔东双向体素漫游与横屏切换），小组最大的体会是：</p>
         <ul style="margin-bottom:0;">
-          <li><strong>先保真实底线，再做体验亮点</strong>：把资料来源、门牌争议和未测字段诚实地隔离开，比堆砌未经核实的图文更能保证软件质量。</li>
-          <li><strong>学会做减法与准备降级方案</strong>：没有真机和授权音频就坦然取消播放按钮、保留文字稿；体素 3D 可能不稳定就提前准备 2.5D 矢量视图，避免答辩卡壳。</li>
-          <li><strong>分工明确、文档与代码同步</strong>：一人统筹数据与文稿、一人专注原生客户端与数据层、一人推进界面与测试文档，配合高频小步提交，能够明显减少集成返工。</li>
+          <li><strong>先保真实底线，再做体验亮点</strong>：把资料来源、门牌争议、<code>range_pending</code> 空值与未完成测试诚实地记录清楚，比堆砌未经核实的图文更能保证软件质量。</li>
+          <li><strong>学会做减法与准备降级方案</strong>：没有授权音频就绝不强播 TTS、仅留提示与文字稿；体素 3D 可能不稳定就准备 2.5D 自动降级，避免答辩卡壳。</li>
+          <li><strong>分工明确、文档与代码同步</strong>：组长统筹数据红线与内容扩充、主程专注客户端/原生模块/全屏重构、测试文档成员推进回归与报告对齐，高频小步提交减少返工。</li>
         </ul>
       </div>
 
@@ -1161,11 +1170,11 @@
       <div class="grid-3">
         <div class="box">
           <h3>第一阶段：内容补实</h3>
-          <p>实地走访补测路线分段距离与耗时、补充 7 处门牌坐标、线下查阅地方志核对争议点位，并逐步将纯色矩形替换为经授权核验的实拍照片。</p>
+          <p>实地走访补测路线分段距离与耗时、补充 10 处 <code>range_pending</code> 门牌实测坐标、查阅地方志核对争议点位，并逐步将空相册占位替换为授权实拍照片。</p>
         </div>
         <div class="box">
           <h3>第二阶段：体验丰富</h3>
-          <p>在具备真机测试与配音授权条件后，录制核心点位讲解音频与获准的老城声景；增加第三套电影感海报模板，并进一步细化体素街景模型。</p>
+          <p>在具备配音授权条件后，录制核心点位讲解音频与获准的老城声景；补齐 <code>BUG-005</code> 短笔记 UI、增加导出海报贴纸自由粘贴与第三套电影感模板。</p>
         </div>
         <div class="box">
           <h3>第三阶段：上线合规</h3>
@@ -1174,8 +1183,8 @@
       </div>
 
       <div class="box warn" style="margin-top:8px;">
-        <strong>答辩后回填区（待第 5 天补充）：</strong><br>
-        • 最终 APK 体积与模拟器实测结果：<em>待第 4–5 天填写</em><br>
+        <strong>答辩后回填区（待重打包与第 5 天答辩后补充）：</strong><br>
+        • 新版 APK 体积、SHA-256 校验值与 <code>Pixel 9a</code> 模拟器实测结果：<em>待第 4–5 天填写</em><br>
         • 教师点评与改进建议：<em>待第 5 天 14:30–15:30 答辩后填写</em>
       </div>
 

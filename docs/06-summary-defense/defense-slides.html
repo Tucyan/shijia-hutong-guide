@@ -6,16 +6,18 @@
   <title>史家胡同 · 漫游志 —— 课程设计答辩幻灯片</title>
   <style>
     :root {
-      --bg: #26211c;
-      --paper: #faf7ed;
-      --card: #fffdf7;
+      --bg: #24211d;
+      --paper: #fcfbf7;
+      --card: #ffffff;
+      --soft: #faf9f6;
       --ink: #2c241d;
       --muted: #665a4f;
       --teal: #3b5b5b;
       --teal-dark: #243c3c;
       --red: #c74532;
       --gold: #ebb24a;
-      --line: #d9cfbe;
+      --line: #e6decf;
+      --line-soft: #ece5d8;
     }
 
     * { box-sizing: border-box; }
@@ -54,7 +56,7 @@
       display: none;
       width: 100%;
       height: 100%;
-      padding: 4.5% 5.5% 5.5%;
+      padding: 4.2% 5.2% 5.2%;
       flex-direction: column;
       justify-content: flex-start;
       position: relative;
@@ -105,8 +107,8 @@
     }
 
     .cover-meta {
-      font-size: clamp(12px, 1.15vw, 15px);
-      opacity: 0.88;
+      font-size: clamp(12px, 1.12vw, 15px);
+      opacity: 0.9;
       line-height: 1.8;
       border-left: 3px solid var(--gold);
       padding-left: 14px;
@@ -142,93 +144,127 @@
     }
 
     .slide h2 {
-      margin: 0 0 14px;
+      margin: 0 0 12px;
       font-family: "Songti SC", "STSong", "SimSun", serif;
-      font-size: clamp(22px, 2.5vw, 34px);
+      font-size: clamp(21px, 2.4vw, 32px);
       color: var(--teal-dark);
       border-bottom: 2px solid var(--teal);
-      padding-bottom: 7px;
+      padding-bottom: 6px;
     }
 
     .content {
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
       min-height: 0;
     }
 
-    .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
     .cols-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 
     .card {
       background: var(--card);
       border: 1.5px solid var(--line);
       border-radius: 10px;
-      padding: 12px 14px;
-      font-size: clamp(11px, 1.08vw, 14.5px);
-      line-height: 1.52;
+      padding: 11px 13px;
+      font-size: clamp(10.5px, 1.02vw, 14px);
+      line-height: 1.5;
+      box-shadow: 0 2px 8px rgba(44, 36, 29, 0.04);
     }
 
     .card.accent { border-top: 4px solid var(--teal); }
     .card.red { border-top: 4px solid var(--red); }
-    .card.gold { border-top: 4px solid var(--gold); background: #fdf9ee; }
+    .card.gold { border-top: 4px solid var(--gold); background: var(--soft); }
 
     .card h3 {
       margin: 0 0 6px;
-      font-size: clamp(12.5px, 1.25vw, 17px);
+      font-size: clamp(12px, 1.2vw, 16.5px);
       color: var(--teal-dark);
     }
 
-    .card ul { margin: 4px 0 0; padding-left: 18px; }
+    .card ul { margin: 4px 0 0; padding-left: 17px; }
     .card li { margin-bottom: 4px; }
 
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
+      gap: 11px;
     }
 
     .kpi {
       background: var(--card);
       border: 1.5px solid var(--line);
       border-radius: 10px;
-      padding: 10px 8px;
+      padding: 8px 8px;
       text-align: center;
+      box-shadow: 0 2px 6px rgba(44, 36, 29, 0.03);
     }
 
     .kpi b {
       display: block;
       font-family: "Songti SC", "SimSun", serif;
-      font-size: clamp(20px, 2.3vw, 31px);
+      font-size: clamp(19px, 2.2vw, 29px);
       color: var(--red);
       line-height: 1.15;
     }
 
     .kpi span {
-      font-size: clamp(10px, 0.95vw, 12.5px);
+      font-size: clamp(9.5px, 0.9vw, 12px);
       color: var(--muted);
     }
 
     .spots-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
+      gap: 7px;
     }
 
     .spot-tile {
       background: var(--card);
-      border: 1.2px solid var(--line);
+      border: 1.2px solid var(--line-soft);
       border-radius: 8px;
-      padding: 7px 8px;
-      font-size: clamp(10px, 0.92vw, 12.2px);
+      padding: 6px 8px;
+      font-size: clamp(9.5px, 0.88vw, 11.8px);
+      line-height: 1.32;
+    }
+
+    .spot-tile.is-new {
+      border-color: var(--teal);
+      background: #f5faf8;
     }
 
     .spot-color {
-      height: 18px;
+      height: 12px;
+      border-radius: 3px;
+      margin-bottom: 4px;
+    }
+
+    .spot-tag {
+      display: inline-block;
+      margin-left: 3px;
+      padding: 0 4px;
       border-radius: 4px;
-      margin-bottom: 5px;
+      background: var(--teal);
+      color: #ffffff;
+      font-size: 0.78em;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .spots-summary {
+      grid-column: span 2;
+      background: var(--soft);
+      border: 1.2px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: clamp(9.2px, 0.85vw, 11.4px);
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      line-height: 1.42;
     }
 
     .phone-card {
@@ -239,11 +275,13 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      font-size: clamp(10px, 0.95vw, 12.5px);
+      font-size: clamp(9.6px, 0.9vw, 12px);
+      box-shadow: 0 3px 10px rgba(36, 60, 60, 0.06);
     }
 
     .phone-top {
-      background: #efe6d5;
+      background: var(--soft);
+      border: 1px solid var(--line-soft);
       color: var(--teal-dark);
       font-weight: 700;
       text-align: center;
@@ -253,12 +291,12 @@
 
     .phone-mid {
       flex: 1;
-      border: 1px dashed #bfb39f;
+      border: 1px dashed #cfc5b4;
       border-radius: 6px;
-      padding: 8px 6px;
-      background: #fffdf9;
+      padding: 7px 6px;
+      background: #ffffff;
       color: var(--muted);
-      line-height: 1.45;
+      line-height: 1.42;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -267,11 +305,11 @@
 
     .phone-foot {
       background: var(--teal);
-      color: #fff;
+      color: #ffffff;
       text-align: center;
       padding: 4px;
       border-radius: 6px;
-      font-size: clamp(9.5px, 0.88vw, 11.5px);
+      font-size: clamp(9px, 0.84vw, 11px);
       font-weight: 700;
     }
 
@@ -280,25 +318,25 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: clamp(10.5px, 0.98vw, 13px);
+      font-size: clamp(10px, 0.94vw, 12.6px);
       background: var(--card);
     }
 
     th, td {
       border: 1px solid var(--line);
-      padding: 6px 8px;
+      padding: 5.5px 8px;
       text-align: left;
       vertical-align: top;
       line-height: 1.38;
     }
 
-    th { background: #eee7d8; color: var(--teal-dark); }
+    th { background: var(--soft); color: var(--teal-dark); }
 
     .pill {
       display: inline-block;
       padding: 2px 7px;
       border-radius: 999px;
-      font-size: clamp(9.5px, 0.85vw, 11.5px);
+      font-size: clamp(9px, 0.82vw, 11px);
       font-weight: 700;
       white-space: nowrap;
     }
@@ -309,16 +347,16 @@
 
     .slide-foot {
       position: absolute;
-      left: 5.5%;
-      right: 5.5%;
-      bottom: 2.2%;
+      left: 5.2%;
+      right: 5.2%;
+      bottom: 2.1%;
       display: flex;
       justify-content: space-between;
-      font-size: clamp(9.5px, 0.85vw, 11.5px);
+      font-size: clamp(9.5px, 0.84vw, 11.2px);
       color: var(--muted);
     }
 
-    .slide.cover .slide-foot { color: rgba(255, 250, 240, 0.7); }
+    .slide.cover .slide-foot { color: rgba(255, 250, 240, 0.72); }
 
     .controls {
       position: fixed;
@@ -364,7 +402,7 @@
       position: fixed;
       right: 18px;
       bottom: 62px;
-      width: min(380px, 90vw);
+      width: min(390px, 90vw);
       background: #231e19;
       color: #f4ecde;
       border: 1px solid #6b5d4e;
@@ -412,6 +450,13 @@
     .ov-item small { color: var(--red); font-weight: 700; }
     .ov-item h4 { margin: 4px 0 0; font-size: 15px; color: var(--teal-dark); }
 
+    code {
+      background: #f2ede3;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-size: 0.92em;
+    }
+
     @media print {
       html, body { height: auto; overflow: visible; background: #fff; }
       .deck-shell { height: auto; padding: 0; display: block; }
@@ -428,7 +473,7 @@
     <div class="stage" id="stage">
 
       <!-- Slide 1: 封面 -->
-      <section class="slide cover active" data-title="封面" data-note="开场约 20 秒：介绍小组三人、项目名称与核心定位——面向安卓移动设备的轻治愈小游戏风胡同文化导览应用。">
+      <section class="slide cover active" data-title="封面" data-note="开场约 20 秒：介绍小组三人、项目名称与核心定位——面向安卓移动设备的轻治愈小游戏风胡同文化导览应用，已升级为 13 处核验展示点位与通透白底全屏交互。">
         <div class="cover-grid">
           <div>
             <span class="badge">软件工程课程设计 · 正式答辩（离线版）</span>
@@ -437,7 +482,7 @@
             <div class="cover-meta">
               学院班级：机器人学院 · 软件2401B<br>
               小组成员：冯子轩（组长）、王瑔涛、王子熙<br>
-              技术方案：React Native + TypeScript · 离线优先安卓应用
+              技术方案：React Native 0.81 + TypeScript · Offline-First 安卓应用
             </div>
           </div>
           <div>
@@ -448,17 +493,17 @@
       </section>
 
       <!-- Slide 2: 背景与定位 -->
-      <section class="slide" data-title="背景、用户与定位" data-note="约 35 秒：强调三个痛点、目标用户画像（对胡同感兴趣或可能感兴趣的人），以及为什么做离线优先的安卓应用。">
+      <section class="slide" data-title="背景、用户与定位" data-note="约 35 秒：强调三个痛点、目标用户画像（对胡同感兴趣或可能感兴趣的人），以及 ADR-009 开放西↔东自由前后漫游与通透白底界面体验升级。">
         <div class="slide-kicker">01 · 项目背景与定位</div>
-        <h2>解决信息分散，让胡同游览更有趣、好记录</h2>
+        <h2>解决信息分散，让胡同游览更清爽、好记录</h2>
         <div class="content">
           <div class="cols-3">
             <div class="card red">
               <h3>三大现实痛点</h3>
               <ul>
-                <li>网上信息分散、门牌说法混淆</li>
-                <li>游览体验单一，闭门宅院难了解</li>
-                <li>缺乏适合年轻人记录分享的载体</li>
+                <li>网上信息分散、门牌与旧居说法混淆</li>
+                <li>游览体验单一，闭门宅院难读懂故事</li>
+                <li>缺乏适合年轻人轻量记录与分享的载体</li>
               </ul>
             </div>
             <div class="card accent">
@@ -469,126 +514,136 @@
             <div class="card gold">
               <h3>产品核心目的</h3>
               <ul>
-                <li><strong>辅助游览</strong>：地图、单向漫游与讲稿</li>
-                <li><strong>情绪价值</strong>：独立图标、读故事与手账</li>
-                <li><strong>社交价值</strong>：模板一键导出分享图</li>
+                <li><strong>辅助游览</strong>：概览六站推荐、自由漫游与讲稿</li>
+                <li><strong>情绪价值</strong>：清爽图鉴、长篇故事与极简手记</li>
+                <li><strong>社交价值</strong>：双模板 <code>1080×1440</code> 导出分享</li>
               </ul>
             </div>
           </div>
           <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;">
             <div>
-              <strong>整体风格与部署定位：</strong>
-              全局轻治愈<strong>小游戏风</strong>界面，面向安卓移动设备设计；<strong>概览提供一条推荐走法，不设路线章与筛选</strong>，改为<strong>仅西向东单向沿街漫游</strong>（东段资料不全待后续，不允许换向倒退或循环）；课程阶段采用<strong>离线优先</strong>架构，云端能力留待后续版本。
+              <strong>最新漫游与视觉定位：</strong>
+              全局采用轻治愈<strong>小游戏风</strong>与<strong>通透白底层次</strong>（<code>#FCFBF7</code> + <code>#FFFFFF</code>）；概览提供一条西向东六站推荐，不设路线章与筛选；<strong>ADR-009 已重新开放西↔东沿街自由前后移动</strong>（两端停住不越界、不循环，东段资料不全待后续）；课程阶段保持离线优先，云端同步留待后续版本。
             </div>
-            <span class="pill pill-ok">Offline-First · 安卓模拟器验收</span>
+            <span class="pill pill-ok">Offline-First · 模拟器正式验收</span>
           </div>
         </div>
         <div class="slide-foot"><span>史家胡同 · 漫游志 · 背景与定位</span><span>2 / 9</span></div>
       </section>
 
-      <!-- Slide 3: 调研与十点筛选 -->
-      <section class="slide" data-title="调研与核验十点" data-note="约 45 秒：说明 7 条胡同对比 93 分选定史家胡同；解释为什么保留 15 条参照但图鉴与交互只用已核验 10 点，以及实拍暂时用纯色矩形。">
+      <!-- Slide 3: 调研与 13 处核验展示 -->
+      <section class="slide" data-title="调研与核验 13 点" data-note="约 45 秒：说明 7 条胡同对比 93 分选定史家胡同；最新扩展为 18 条候选 / 13 处已核验对外展示（西→东按体素模型位置排列，新增 33、27、13 号，不含 42 号），故事扩充至 263–320 字/处；数据库诚实保持 10 处 range_pending、lat/lng=NULL。">
         <div class="slide-kicker">02 · 胡同调研与数据筛选</div>
-        <h2>史家胡同 93 分居首，图鉴严格只放已核验 10 点</h2>
+        <h2>史家胡同 93 分居首，核验扩至 13 处对外展示</h2>
         <div class="content">
           <div class="kpi-grid">
-            <div class="kpi"><b>93/100</b><span>7 条候选胡同首轮第一</span></div>
-            <div class="kpi"><b>15 处</b><span>候选点位（供地图参照）</span></div>
-            <div class="kpi"><b>10 处</b><span>已核验（唯一图鉴交互集）</span></div>
-            <div class="kpi"><b>7 处</b><span>暂缺精确坐标（库内留空）</span></div>
+            <div class="kpi"><b>93 / 100</b><span>7 条候选胡同首轮第一</span></div>
+            <div class="kpi"><b>18 处</b><span>候选点位（含历史留档）</span></div>
+            <div class="kpi"><b>13 处</b><span>已核验唯一展示交互集</span></div>
+            <div class="kpi"><b>10 处</b><span><code>range_pending</code>（库内留空）</span></div>
           </div>
           <div class="spots-grid">
-            <div class="spot-tile"><div class="spot-color" style="background:#7D95AB;"></div><strong>59 号</strong> · 小学<br><span style="color:var(--muted);">校门钟楼与书卷</span></div>
-            <div class="spot-tile"><div class="spot-color" style="background:#B67768;"></div><strong>55 号</strong> · 宅院<br><span style="color:var(--muted);">广亮大门与门墩</span></div>
-            <div class="spot-tile"><div class="spot-color" style="background:#7FA18C;"></div><strong>53 号</strong> · 好园<br><span style="color:var(--muted);">松竹花木与题匾</span></div>
-            <div class="spot-tile"><div class="spot-color" style="background:#A85C50;"></div><strong>51 号</strong> · 宅院<br><span style="color:var(--muted);">厚重大红门铺首</span></div>
-            <div class="spot-tile"><div class="spot-color" style="background:#6D859B;"></div><strong>47 号</strong> · 故居<br><span style="color:var(--muted);">匾额与六角窗</span></div>
-            <div class="spot-tile"><div class="spot-color" style="background:#8EA68B;"></div><strong>45 号</strong> · 微更新<br><span style="color:var(--muted);">垂花门与嫩芽</span></div>
-            <div class="spot-tile"><div class="spot-color" style="background:#C06E5B;"></div><strong>24 号</strong> · 博物馆<br><span style="color:var(--muted);">声景弧波与沙盘</span></div>
-            <div class="spot-tile"><div class="spot-color" style="background:#D4A564;"></div><strong>22 号</strong> · 文创社<br><span style="color:var(--muted);">灯笼毛笔与印泥</span></div>
-            <div class="spot-tile"><div class="spot-color" style="background:#698D7B;"></div><strong>20 号</strong> · 人艺院<br><span style="color:var(--muted);">舞台红幕与海棠</span></div>
-            <div class="spot-tile"><div class="spot-color" style="background:#7E8FA5;"></div><strong>11 号</strong> · 历史楼<br><span style="color:var(--muted);">西洋山花与倒座</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#7D95AB;"></div><strong>59 号</strong> · 小学<br><span style="color:var(--muted);">1939 年校址</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#B67768;"></div><strong>55 号</strong> · 55 号院<br><span style="color:var(--muted);">广亮大门与三进</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#7FA18C;"></div><strong>53 号</strong> · 好园<br><span style="color:var(--muted);">妇联旧址与题匾</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#A85C50;"></div><strong>51 号</strong> · 51 号院<br><span style="color:var(--muted);">大公报与大红门</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#6D859B;"></div><strong>47 号</strong> · 故居<br><span style="color:var(--muted);">荣毅仁“戒欺室”</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#8EA68B;"></div><strong>45 号</strong> · 微更新<br><span style="color:var(--muted);">垂花门修复试点</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#C06E5B;"></div><strong>24 号</strong> · 博物馆<br><span style="color:var(--muted);">沙盘与胡同声景</span></div>
+            <div class="spot-tile is-new"><div class="spot-color" style="background:#6E8294;"></div><strong>33 号</strong><span class="spot-tag">新</span><br><span style="color:var(--muted);">王炳南曾居旧院</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#D4A564;"></div><strong>22 号</strong> · 文创社<br><span style="color:var(--muted);">社区研学与画卷</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#698D7B;"></div><strong>20 号</strong> · 人艺院<br><span style="color:var(--muted);">海棠院建院起点</span></div>
+            <div class="spot-tile is-new"><div class="spot-color" style="background:#B98C5E;"></div><strong>27 号</strong><span class="spot-tag">新</span><br><span style="color:var(--muted);">艾青过渡寓所</span></div>
+            <div class="spot-tile"><div class="spot-color" style="background:#7E8FA5;"></div><strong>11 号</strong> · 历史建筑<br><span style="color:var(--muted);">西式楼房与倒座</span></div>
+            <div class="spot-tile is-new"><div class="spot-color" style="background:#5E8A7F;"></div><strong>13 号</strong><span class="spot-tag">新</span><br><span style="color:var(--muted);">绿门红墙细活里</span></div>
+            <div class="spots-summary">
+              <div><strong>空间基准与史实红线：</strong>按<strong>体素模型西→东位置</strong>排序（<strong>不含 42 号</strong>），每处故事扩充至 <strong>263–320 字</strong>。</div>
+              <div>严守孤证隔离：33 号不写“兰畹敬庐”，27 号标明临时过渡寓所，13 号未核说法仅留 <code>correction_note</code>。</div>
+            </div>
           </div>
-          <p style="margin:0;font-size:clamp(10.5px,0.95vw,13px);color:var(--muted);">
-            <strong>说明：</strong>图鉴严格限定以上 10 处已核验点位（<strong>含 47、45、11 号，不含 42 号</strong>），色块对应无字<strong>纯色矩形实拍占位</strong>（可放大 1×/1.5×/2×），<strong>无需打卡即可原地展开/收起故事</strong>；其余 5 处仅留底图参照。
+          <p style="margin:0;font-size:clamp(10px,0.9vw,12.2px);color:var(--muted);">
+            <strong>前端纯净呈现：</strong>暂不接入实际底图，首页已移除非展示占位门牌（<code>50/41/42/32</code>）与单点「示意」角标/虚线，保留全局免责声明；图鉴空相册仍以纯色占位呈现，库内 10 处无 OSM 坐标者 <code>lat/lng</code> 诚实保持 <code>NULL</code>。
           </p>
         </div>
         <div class="slide-foot"><span>史家胡同 · 漫游志 · 调研与数据</span><span>3 / 9</span></div>
       </section>
 
       <!-- Slide 4: 五个核心页面 -->
-      <section class="slide" data-title="五页面产品结构" data-note="约 45 秒：介绍去掉厚重底部五栏后，如何通过主页/图鉴/手记/漫游中/手记导出页覆盖全部课程必做和特色功能。">
-        <div class="slide-kicker">03 · 产品信息架构</div>
-        <h2>五个核心页面，像逛小游戏一样探索胡同</h2>
+      <section class="slide" data-title="五页面与最新 UI 亮点" data-note="约 45 秒：重点介绍最新全屏视图升级——概览、搜索、故事阅读、图鉴详情与手记编辑均已改为真全屏视图；图鉴网格去图清爽收集，图片 contain 无裁切 + 1x–4x 捏合缩放；参观提示与礼仪折叠为「参观贴士」弹窗。">
+        <div class="slide-kicker">03 · 产品信息架构与最新交互</div>
+        <h2>五页面全屏化升级，通透白底层次更清爽</h2>
         <div class="content" style="justify-content:center;">
-          <div class="cols-5" style="height:68%;">
+          <div class="cols-5" style="height:66%;">
             <div class="phone-card">
-              <div class="phone-top">1. 主页</div>
-              <div class="phone-mid">全屏俯视 2.5D<br>建筑矢量地图<br><br>保留 15 处参照<br>概览 · 搜索</div>
+              <div class="phone-top">1. 主页（地图）</div>
+              <div class="phone-mid">仅渲染 13 处核验 POI<br>无占位门牌与示意角标<br><br>概览 / 搜索 / 故事<br>全部升真全屏视图<br>独立罗盘 · 摇杆对齐</div>
               <div class="phone-foot red">进入漫游 →</div>
             </div>
             <div class="phone-card">
-              <div class="phone-top">2. 图鉴</div>
-              <div class="phone-mid">核验 10 点各独立图标<br>无路线章 / 无筛选条<br><br>原地展开/收起故事<br>无需打卡 · 纯色占位</div>
-              <div class="phone-foot">导出图鉴长图</div>
+              <div class="phone-top">2. 图鉴（13 点）</div>
+              <div class="phone-mid">网格去图清爽收集<br>各配独立矢量徽章<br><br>真全屏详情页<br>介绍 + 故事完整同屏<br>1x–4x 无裁切捏合缩放</div>
+              <div class="phone-foot">参观贴士弹窗</div>
             </div>
             <div class="phone-card">
               <div class="phone-top">3. 手记</div>
-              <div class="phone-mid">图文手记增删改查<br>关联核验点位<br><br>心情标签 · 贴纸<br>本地照片预览</div>
+              <div class="phone-mid">极简自由编辑流<br>全屏编辑页<br><br>标题/正文非必填<br>记录日期勾选开关<br>自由 # 标签确认</div>
               <div class="phone-foot">去导出 →</div>
             </div>
             <div class="phone-card">
               <div class="phone-top">4. 漫游中</div>
-              <div class="phone-mid">按当前位置直入体素 3D<br>不经 2.5D 选站页<br><br>向东单向 · 失败才降级<br>退出恢复角色与视野</div>
-              <div class="phone-foot">介绍/打卡可达</div>
+              <div class="phone-mid">同步位置直入体素 3D<br>西↔东自由前后漫游<br><br>实时方向罗盘 · 横屏<br>多指加速 · 建筑提示<br>拍照校验不可绕过</div>
+              <div class="phone-foot">直达图鉴/手记</div>
             </div>
             <div class="phone-card">
               <div class="phone-top">5. 手记导出页</div>
-              <div class="phone-mid">京城报刊特刊 3:4<br>拍立得手账 3:4<br><br>复制分享文案<br>保存相册与分享</div>
+              <div class="phone-mid">京城报刊特刊 3:4<br>拍立得手账 3:4<br><br>1080×1440 高清导出<br>复制文案 · 保存相册<br>系统分享面板</div>
               <div class="phone-foot red">一键导出</div>
             </div>
           </div>
-          <div class="card gold" style="padding:8px 14px;text-align:center;">
-            <strong>课程四项功能</strong> · 胡同概览、十处图鉴与详情、西向东六站推荐走法、地点搜索。
+          <div class="card gold" style="padding:8px 14px;text-align:center;font-size:clamp(10px,0.96vw,13px);">
+            <strong>最新 UI 细节：</strong><code>#FCFBF7</code> 主底 + <code>#FFFFFF</code> 纯白卡片消除灰闷感；图片 <code>contain</code> 无裁切支持双指捏合（1x–4x）/ 单指平移 / 双击 1x/2x / 独立工具条；「参观提示 + 拍照礼仪」折叠至「参观贴士」弹窗。
           </div>
         </div>
         <div class="slide-foot"><span>史家胡同 · 漫游志 · 五页面架构</span><span>4 / 9</span></div>
       </section>
 
       <!-- Slide 5: 技术架构与范围取舍 -->
-      <section class="slide" data-title="技术架构与范围取舍" data-note="约 45 秒：突出零新增第三方 Maven 原生依赖、Kotlin 封装三大模块、以及诚实清楚的四大取舍边界。">
+      <section class="slide" data-title="技术架构与范围取舍" data-note="约 45 秒：突出 React Native 0.81 + 零新增第三方 Maven 原生依赖、四大 Kotlin 原生能力（含横屏方向模块），以及诚实的范围取舍。">
         <div class="slide-kicker">04 · 技术架构与工程取舍</div>
         <h2>轻量化原生封装，主动收敛范围保稳定</h2>
         <div class="content">
           <div class="cols-2" style="flex:1;">
             <div class="card accent">
               <h3>技术栈与原生模块</h3>
-              <svg viewBox="0 0 420 190" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简化架构图">
-                <rect x="8" y="8" width="404" height="42" rx="7" fill="#f3ede0" stroke="#3b5b5b" stroke-width="1.3"/>
-                <text x="210" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#243c3c">React Native 0.81 + TypeScript（五页面）</text>
-                <rect x="8" y="64" width="404" height="40" rx="7" fill="#e7f0ee" stroke="#3b5b5b" stroke-width="1.2"/>
-                <text x="210" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#243c3c">AppDataProvider + DataRepository（统一过滤 10 点）</text>
-                <rect x="8" y="120" width="126" height="60" rx="7" fill="#fffdf7" stroke="#c74532" stroke-width="1.2"/>
-                <text x="71" y="146" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2c241d">SQLite 模块</text>
-                <text x="71" y="164" text-anchor="middle" font-size="10" fill="#665a4f">8 张本地表</text>
-                <rect x="147" y="120" width="126" height="60" rx="7" fill="#fffdf7" stroke="#c74532" stroke-width="1.2"/>
-                <text x="210" y="146" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2c241d">媒体与导出模块</text>
-                <text x="210" y="164" text-anchor="middle" font-size="10" fill="#665a4f">拍照 · 选图 · 分享</text>
-                <rect x="286" y="120" width="126" height="60" rx="7" fill="#fffdf7" stroke="#c74532" stroke-width="1.2"/>
-                <text x="349" y="146" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2c241d">离线体素容器</text>
-                <text x="349" y="164" text-anchor="middle" font-size="10" fill="#665a4f">拦外网 · 降级 2.5D</text>
+              <svg viewBox="0 0 420 194" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简化架构图">
+                <rect x="8" y="8" width="404" height="40" rx="7" fill="#faf9f6" stroke="#3b5b5b" stroke-width="1.3"/>
+                <text x="210" y="32" text-anchor="middle" font-size="12.5" font-weight="700" fill="#243c3c">React Native 0.81 + TypeScript（五页面全屏化 UI）</text>
+                <rect x="8" y="60" width="404" height="38" rx="7" fill="#e9f2f0" stroke="#3b5b5b" stroke-width="1.2"/>
+                <text x="210" y="83" text-anchor="middle" font-size="11.5" font-weight="700" fill="#243c3c">AppDataProvider + DataRepository（统一 13 处核验白名单）</text>
+                <rect x="8" y="112" width="94" height="72" rx="7" fill="#ffffff" stroke="#c74532" stroke-width="1.2"/>
+                <text x="55" y="142" text-anchor="middle" font-size="11" font-weight="700" fill="#2c241d">SQLite 模块</text>
+                <text x="55" y="162" text-anchor="middle" font-size="9.5" fill="#665a4f">8 张本地表</text>
+                <rect x="111" y="112" width="94" height="72" rx="7" fill="#ffffff" stroke="#c74532" stroke-width="1.2"/>
+                <text x="158" y="142" text-anchor="middle" font-size="11" font-weight="700" fill="#2c241d">媒体与导出</text>
+                <text x="158" y="162" text-anchor="middle" font-size="9.5" fill="#665a4f">拍照 · 相册 · 分享</text>
+                <rect x="215" y="112" width="94" height="72" rx="7" fill="#ffffff" stroke="#c74532" stroke-width="1.2"/>
+                <text x="262" y="142" text-anchor="middle" font-size="11" font-weight="700" fill="#2c241d">离线体素容器</text>
+                <text x="262" y="162" text-anchor="middle" font-size="9.5" fill="#665a4f">拦外网 · 降级2.5D</text>
+                <rect x="318" y="112" width="94" height="72" rx="7" fill="#ffffff" stroke="#c74532" stroke-width="1.2"/>
+                <text x="365" y="142" text-anchor="middle" font-size="11" font-weight="700" fill="#2c241d">方向控制模块</text>
+                <text x="365" y="162" text-anchor="middle" font-size="9.5" fill="#665a4f">漫游横屏切换</text>
               </svg>
-              <p style="margin:6px 0 0;font-size:clamp(10px,0.92vw,12.5px);color:var(--muted);">
-                零新增第三方 Maven 原生依赖，附带浏览器回退实现方便调试样式。
+              <p style="margin:6px 0 0;font-size:clamp(9.8px,0.9vw,12px);color:var(--muted);">
+                零新增第三方 Maven 原生依赖，附带 Vite Web 预览与浏览器回退，加速界面迭代与截图回归。
               </p>
             </div>
             <div class="card red">
-              <h3>本期明确取舍</h3>
+              <h3>本期明确规则与取舍</h3>
               <ul>
-                <li><strong>推荐走法</strong> · 在概览中展开六站，点击查看介绍，漫游从当前位置开始。</li>
-                <li><strong>图鉴免打卡读故事：</strong>核验 10 点（含 47/45/11，不含 42）各独立图标，原地展开/收起故事。</li>
-                <li><strong>录音不做 / 纯色占位：</strong>无音频按钮保留文字稿；实拍未齐统一纯色矩形可放大。</li>
-                <li><strong>仅模拟器 / 不扩云端：</strong>安卓验收用 Pixel 9a 模拟器；云同步等留待上线期。</li>
+                <li><strong>自由前后漫游（ADR-009）：</strong>首页与体素双向同步东西位置，不吸附建筑；非漫游页锁竖屏，进入漫游提示横屏体验更佳。</li>
+                <li><strong>多图相册与防绕过打卡（ADR-007）：</strong>每地点支持多图，删空最后一张自动撤章；体素内须拍照命中建筑方可打卡，不可绕过。</li>
+                <li><strong>预留录音提示 / 不扩云端：</strong>全局无音频播放与 TTS，仅面向建筑预留「播放讲解」点击提示「录音待提供」；云同步与微信 SDK 留待后续。</li>
+                <li><strong>验收基线：</strong>课程正式测试与答辩演示以<strong>安卓模拟器</strong>为准。</li>
               </ul>
             </div>
           </div>
@@ -597,88 +652,89 @@
       </section>
 
       <!-- Slide 6: 数据库设计 -->
-      <section class="slide" data-title="8表本地数据库" data-note="约 35 秒：讲清 4 张核心表和 4 张扩展表，重点强调外键保护、非破坏更新、缺坐标留空和未测距不估算。">
+      <section class="slide" data-title="8表本地数据库" data-note="约 35 秒：讲清 4 张核心表与 4 张扩展表，强调 photo_uris_json 多图相册、外键保护、非破坏 upsert、10 处 range_pending 如实留空。">
         <div class="slide-kicker">05 · 数据可靠性设计</div>
-        <h2>8 张 SQLite 本地表：断网可用，重启不丢数据</h2>
+        <h2>8 张 SQLite 本地表：断网可用，升级不丢记录</h2>
         <div class="content">
           <div class="cols-2">
             <div class="card accent">
               <h3>4 张核心内容表（只读字典）</h3>
               <ul>
                 <li><strong>hutongs：</strong>胡同区位、长度、交通、礼仪与规则</li>
-                <li><strong>pois：</strong>15 处候选（10 核验），独立状态枚举</li>
-                <li><strong>routes / route_stops：</strong>仅作结构兼容保留，UI 不启用</li>
+                <li><strong>pois：</strong>18 处候选（13 核验对外展示），三维度状态枚举</li>
+                <li><strong>routes / route_stops：</strong>仅作结构兼容保留，UI 不启用选线筛选</li>
               </ul>
             </div>
             <div class="card gold">
               <h3>4 张用户扩展表（持久化数据）</h3>
               <ul>
-                <li><strong>user_marks：</strong>收藏与个人短笔记</li>
-                <li><strong>stamp_records：</strong>打卡印章、本地照片与时间</li>
-                <li><strong>journal_entries：</strong>手记正文、心情与导出模板</li>
+                <li><strong>user_marks：</strong>收藏、短笔记与 <code>photo_uris_json</code> 多图相册</li>
+                <li><strong>stamp_records：</strong>打卡印章、本地照片与时间（删空撤章）</li>
+                <li><strong>journal_entries：</strong>非必填标题/正文、日期开关与自由标签</li>
                 <li><strong>journal_media：</strong>手记配图与关联点位</li>
               </ul>
             </div>
           </div>
           <div class="cols-3">
-            <div class="card"><strong>非破坏更新：</strong>种子在事务内仅更新字典字段，不清空用户打卡与手记。</div>
-            <div class="card"><strong>外键保护：</strong>开启外键约束，用户表关联设为限制删除，防止误删数据。</div>
-            <div class="card"><strong>如实留空：</strong>7 处无节点点位经纬度为空；<code>audio_path</code> 全为空；路线耗时未测留空。</div>
+            <div class="card"><strong>非破坏更新：</strong><code>seed.sql</code> 与 <code>sqlAssets.ts</code> 逐字一致，事务内仅 upsert 字典字段，旧库升级不丢用户记录。</div>
+            <div class="card"><strong>外键保护：</strong>开启 <code>PRAGMA foreign_keys = ON</code>，用户表关联设为 <code>RESTRICT</code> 防止误删。</div>
+            <div class="card"><strong>如实留空：</strong>10 处 <code>range_pending</code> 强制经纬度 <code>NULL</code>；<code>audio_path</code> 全为空；距离未实测留空。</div>
           </div>
         </div>
         <div class="slide-foot"><span>史家胡同 · 漫游志 · 数据库设计</span><span>6 / 9</span></div>
       </section>
 
       <!-- Slide 7: 演示导览与当前状态 -->
-      <section class="slide" data-title="演示流程与状态" data-note="约 4 分钟配合安卓模拟器 Live 演示。先说明哪些已编码、哪些待模拟器验收，避免夸大。">
+      <section class="slide" data-title="演示流程与状态" data-note="约 4 分钟配合演示：诚实区分「已完成编码与 Web/Jest 验证」与「待重打新版离线体素包/APK 及课程正式安卓模拟器全量回归」，不虚构未完成的实测。">
         <div class="slide-kicker">06 · 功能演示与状态说明</div>
-        <h2>安卓模拟器演示路径（区分已编码与待验证）</h2>
+        <h2>演示路径与诚实状态（区分已验证与待重打包）</h2>
         <div class="content">
           <table>
             <thead>
-              <tr><th style="width:10%;">顺序</th><th style="width:20%;">演示页面</th><th>计划现场操作要点</th><th style="width:18%;">当前状态</th></tr>
+              <tr><th style="width:7%;">顺序</th><th style="width:19%;">演示页面</th><th>现场操作要点</th><th style="width:23%;">当前状态</th></tr>
             </thead>
             <tbody>
-              <tr><td><strong>①</strong></td><td>主页（地图）</td><td>打开胡同概览与礼仪 → 关键词搜索（无筛选条） → 点开 24 号院落卡片</td><td><span class="pill pill-wait">核心已编 · 待清理/验</span></td></tr>
-              <tr><td><strong>②</strong></td><td>图鉴（10 点）</td><td>展示 10 个独立图标（含 47/45/11，不含 42）→ <strong>不打卡原地展开/收起故事</strong> → 纯色占位放大</td><td><span class="pill pill-wait">核心已编 · 待清理/验</span></td></tr>
-              <tr><td><strong>③</strong></td><td>漫游中（直入体素）</td><td>从首页角色当前纵向位置直入体素 3D 向东游览（不固定西口、不吸附最近点、不经 2.5D 选站页）→ 介绍/打卡可达 → 退出恢复角色与视野</td><td><span class="pill pill-wait">入口已接 · 待原生/验</span></td></tr>
-              <tr><td><strong>④</strong></td><td>手记 &amp; 导出页</td><td>新建一条图文手记 → 切换报刊/拍立得 3:4 模板 → 复制文案与导出分享</td><td><span class="pill pill-wait">已编码 · 待模拟器验</span></td></tr>
-              <tr><td><strong>⑤</strong></td><td>离线与持久化</td><td>重启前已验 Release 飞行模式首页（旧 UI）；最新版离线浏览与杀进程重开待测</td><td><span class="pill pill-wait">旧首页已验·新版待测</span></td></tr>
+              <tr><td><strong>①</strong></td><td>主页（地图）</td><td>13 处清爽地图（无占位门牌/单点示意角标）→ 全屏概览（含六站推荐）与全屏搜索 → 移动角色</td><td><span class="pill pill-ok">编码与 Web/Jest 已验</span></td></tr>
+              <tr><td><strong>②</strong></td><td>图鉴（13 点）</td><td>去图清爽收集网格（含 33/27/13，不含 42）→ 真全屏详情页（介绍+故事同屏 263–320 字）→ <code>contain</code> 捏合缩放 1x–4x → 参观贴士弹窗</td><td><span class="pill pill-ok">编码与 Web/Jest 已验</span></td></tr>
+              <tr><td><strong>③</strong></td><td>漫游中（体素 3D）</td><td>同步东西位置直入体素 → 西↔东自由前后漫游、罗盘、<code>pointerdown</code> 多指加速、横屏切换、面向建筑提示与「录音待提供」、拍照校验打卡</td><td><span class="pill pill-wait">新版体素包/APK 待重打</span></td></tr>
+              <tr><td><strong>④</strong></td><td>手记 &amp; 导出页</td><td>全屏极简编辑（非必填、日期开关、自由 <code>#</code> 标签）→ 双模板 <code>1080×1440</code> 导出预览、复制文案与分享</td><td><span class="pill pill-ok">编码与 Web/Jest 已验</span></td></tr>
+              <tr><td><strong>⑤</strong></td><td>模拟器全量回归</td><td>重打 <code>assets/web3d/index.html</code> 与 APK 后，在安卓模拟器复核离线飞行模式、旧库升级与重启持久化</td><td><span class="pill pill-wait">待模拟器全量回归</span></td></tr>
             </tbody>
           </table>
-          <div class="card accent" style="padding:10px 14px;">
-            <strong>透明演示提示：</strong>若答辩现场模拟器 3D 渲染较慢，应用自带 <strong>2.5D 等距矢量降级视图</strong>；音频播放本期不做，界面仅展示可读文字讲解稿。
+          <div class="card accent" style="padding:9px 13px;font-size:clamp(10px,0.92vw,12.5px);">
+            <strong>透明演示说明：</strong>早期基线已在 4GB <code>Pixel_9a</code> 模拟器验证飞行模式四项核心与旧库升级，<code>c6467dd</code> 旧包已在实机安装试用；本轮 13 处扩点与全屏白底 UI 升级已完成 <code>tsc</code>、<code>build:web</code>、Jest 及无头 Chrome 截图复核，<strong>新版体素包与 APK 尚待重建并回归模拟器</strong>。
           </div>
         </div>
         <div class="slide-foot"><span>史家胡同 · 漫游志 · 演示与状态</span><span>7 / 9</span></div>
       </section>
 
       <!-- Slide 8: 测试、问题与合规 -->
-      <section class="slide" data-title="测试计划与问题" data-note="约 40 秒：诚实汇报 6 份单元测试文件待在正常终端执行、模拟器测试用例待执行，以及静态审查发现的路线差异问题。">
-        <div class="slide-kicker">07 · 测试计划、问题与合规</div>
-        <h2>已编写测试与静态初审，问题透明追踪</h2>
+      <section class="slide" data-title="测试验证、遗留问题与合规" data-note="约 40 秒：如实汇报本轮已跑通的验证与全部遗留待办，绝不隐瞒旧包/新包差异和已知小缺陷。">
+        <div class="slide-kicker">07 · 测试验证、遗留问题与合规</div>
+        <h2>验证结果可追溯，遗留项与红线公开透明</h2>
         <div class="content">
           <div class="cols-2">
             <div class="card accent">
-              <h3>测试覆盖准备</h3>
+              <h3>已完成验证</h3>
               <ul>
-                <li><strong>Jest 测试文件（--runInBand 串行）：</strong>覆盖 8 表约束、10 点过滤、10 个独立图标、纯色占位放大、手记 CRUD 与地图门牌对齐</li>
-                <li><strong>Day 3/4 模拟器测试清单：</strong>飞行模式、拒绝权限、重启持久化、导出分享与 3D 降级</li>
-                <li><span class="pill pill-wait">旧首页已验</span> 重启前已验 Release 飞行模式首页（旧 UI）；最新版与测试结果待实测回填</li>
+                <li><strong>类型与构建：</strong><code>npx tsc --noEmit</code> 0 报错；<code>npm run build:web</code> 成功（<code>1.81s</code>）。</li>
+                <li><strong>Jest 串行回归：</strong><code>FreeRoamMap</code>、<code>SpotStoryModal</code>、<code>Journal</code>、<code>GuideDisplayAndUI</code>、<code>AppIntegration</code>、<code>DataLayer</code>、<code>VoxelPhoto</code> 等对应轮次全部通过。</li>
+                <li><strong>界面复核：</strong>无头 Chrome（<code>390×844</code> <code>2x</code>）截取 8 组通透白底全屏前后对比图。</li>
+                <li><strong>既有端到端基线：</strong>旧基线已过 <code>Pixel_9a</code> 离线四项核心及删空撤章/旧库原地升级。</li>
               </ul>
             </div>
             <div class="card red">
-              <h3>初审发现的已知问题</h3>
+              <h3>已知遗留待办（答辩前收口）</h3>
               <ul>
-                <li><strong>旧筛选/路线与双向控件待收口：</strong>部分代码仍留状态筛选条、推荐路线卡片或双向换向/倒退逻辑，待后续清理</li>
-                <li><strong>六站路线</strong> · Web 已逐站验证，安卓模拟器待离线复核。</li>
-                <li><strong>无实测距离 / 音频默认值残留：</strong>距离耗时保持为空；建表默认值已被种子覆盖（低风险）</li>
+                <li><strong>新版重打包与模拟器回归：</strong><code>assets/web3d/index.html</code> 与 APK 尚未按 13 点白名单及新 UI 重建，待正式安卓模拟器全量回归。</li>
+                <li><strong>既有断言待核：</strong><code>VoxelView.test.tsx</code> 一条旧 CSS 字符串断言（改动前即失败），重打体素包时同步核对。</li>
+                <li><strong>体验细节：</strong>首页左下摇杆略遮「59 史家小学」部分文字；53 号 <code>audioScript</code> 结尾准入提醒；短笔记无 UI（<code>BUG-005</code>）。</li>
               </ul>
             </div>
           </div>
           <div class="cols-3">
-            <div class="card gold" style="text-align:center;"><strong>示意沙盘 · 非测绘复原</strong><br><span style="color:var(--muted);">3D 与 2.5D 视图固定标注</span></div>
-            <div class="card gold" style="text-align:center;"><strong>App 原创 · 非官方实体章</strong><br><span style="color:var(--muted);">电子印章固定标注</span></div>
+            <div class="card gold" style="text-align:center;"><strong>示意沙盘 · 非测绘复原</strong><br><span style="color:var(--muted);">全局 3D 与 2.5D 视图固定标注</span></div>
+            <div class="card gold" style="text-align:center;"><strong>App 原创 · 非官方实体章</strong><br><span style="color:var(--muted);">电子纪念章固定标注</span></div>
             <div class="card gold" style="text-align:center;"><strong>电子纪念卡 · 无假二维码</strong><br><span style="color:var(--muted);">导出海报底栏固定标注</span></div>
           </div>
         </div>
@@ -691,20 +747,20 @@
           <div>
             <span class="badge">08 · 后续规划与致谢</span>
             <h1 style="font-size:clamp(28px,3.6vw,48px);">感谢聆听，欢迎指正</h1>
-            <p class="subtitle">五天做好一个克制、离线、真实可信的胡同小应用</p>
+            <p class="subtitle">克制、离线、真实可信的轻治愈胡同漫游应用</p>
             <div class="cover-meta">
-              下一步计划（本期不扩张）：<br>
-              1. 完成本地单元测试与 Pixel 9a 模拟器全量实测<br>
-              2. 实地测距、补查门牌争议并替换经授权的实拍照片<br>
-              3. 后续上线期再规划讲解录音、云端同步与官方分享 SDK
+              下一步计划（答辩前收口 &amp; 上线期展望）：<br>
+              1. 重打 13 处白名单离线体素包与 APK，完成模拟器全量回归<br>
+              2. 修复摇杆微遮标签、既有 CSS 断言与实测距离/门牌档案补查<br>
+              3. 上线期再接入授权实拍、讲解录音、云端同步与官方分享 SDK
             </div>
           </div>
-          <div style="background:rgba(255,250,240,0.12);border:1px solid rgba(255,250,240,0.3);border-radius:14px;padding:18px 20px;font-size:clamp(12px,1.1vw,15px);line-height:1.85;">
-            <strong style="color:#fae1aa;font-size:clamp(14px,1.35vw,18px);display:block;margin-bottom:6px;">问答准备要点（5 分钟）</strong>
-            • 为什么只推荐一条西向东的走法？<br>
-            • 为何保留 15 条但图鉴只放 10 点（不含 42）？<br>
-            • 为何免打卡读故事、无录音、实拍纯色块？<br>
-            • 哪些代码已实现、哪些仍待清理与实测？
+          <div style="background:rgba(255,250,240,0.12);border:1px solid rgba(255,250,240,0.3);border-radius:14px;padding:18px 20px;font-size:clamp(11.5px,1.06vw,14.5px);line-height:1.85;">
+            <strong style="color:#fae1aa;font-size:clamp(14px,1.3vw,17.5px);display:block;margin-bottom:6px;">问答准备要点（5 分钟）</strong>
+            • 为何扩至 13 处展示、保留 18 条候选（不含 42）？<br>
+            • 无实际底图时如何以体素位置为准又不伪造经纬度？<br>
+            • 为何恢复西↔东自由漫游、升级全屏与无裁切缩放？<br>
+            • 哪些已完成 Web/Jest 验证、哪些待重打包模拟器回归？
           </div>
         </div>
         <div class="slide-foot"><span>史家胡同 · 漫游志 · 机器人学院 软件2401B</span><span>9 / 9</span></div>
