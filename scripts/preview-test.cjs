@@ -29,6 +29,16 @@ try{
  assert.deepStrictEqual(autumnScene.cars,[])
  assert(autumnScene.crowns.every(r=>r>=.8)&&autumnScene.crowns.some(r=>r<1))
  // FUNC-VOXEL-01: the eastern neighbour has a real return, not a flush facade.
+ const dongdan=await p.evaluate(()=>{
+  const {models,scene}=DATA
+  const south=models['dongdan-south'][0]
+  return {
+   crossingBlocked:south.some(([x,y,z,w])=>Math.abs(x-21.5)<w/2+2.42),
+   lanterns:models['dongdan-north'][1].filter(i=>i.componentId==='lantern'&&Math.abs(i.position[0])<1).length,
+   overlap:scene.instances.some(({assetId,position:p})=>p&&p[0]>566.5&&p[0]<597.5&&p[2]>-14&&p[2]<3&&/^(lane-|boundary$|prop-)/.test(assetId))
+  }
+ })
+ assert.deepStrictEqual(dongdan,{crossingBlocked:false,lanterns:2,overlap:false})
  const traffic=await p.evaluate(()=>{
   const {models,scene}=DATA
   const row=side=>models['traffic-'+side][0]
@@ -175,7 +185,7 @@ try{
  if(n===24)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P011')
  if(n===47)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P006')
  }
- for(const key of ['trafficJoin','trafficAngle','trafficPlan','trafficWindows','trafficDoors','trafficWicket','trafficWest','trafficEast','trafficLane','communityGate','trafficHall','trafficGarage','eastTo23','oldDoor','boards23','gate23','south23','eastTo27','garage27','gate27','north27','south27','corner27','north20','westRow20','row20','red20','entry20','inn','east35','brick42','cafe928','northGate','haoyuanWest','arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
+ for(const key of ['dongdanEast','dongdanWalk','dongdanGate','dongdanLane','dongdanSouth','trafficJoin','trafficAngle','trafficPlan','trafficWindows','trafficDoors','trafficWicket','trafficWest','trafficEast','trafficLane','communityGate','trafficHall','trafficGarage','eastTo23','oldDoor','boards23','gate23','south23','eastTo27','garage27','gate27','north27','south27','corner27','north20','westRow20','row20','red20','entry20','inn','east35','brick42','cafe928','northGate','haoyuanWest','arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
   await p.selectOption('#jump',key)
   await p.waitForFunction(()=>document.getElementById('info').textContent.includes('街景示意'))
   assert.equal(await p.inputValue('#jump'),key)

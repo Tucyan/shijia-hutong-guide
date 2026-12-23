@@ -120,3 +120,9 @@ R3 交付独立模型、配色和来源说明，R2 汇总场景清单与桥接�
 
 离线 Chrome 运行 [preview-test.cjs](../../scripts/preview-test.cjs) 通过，检查两窗数量、两组门相对位置、车库方向、巷口宽度和通用模型重叠。补图调整后复核四层窗轴，214881 个方块，页面错误 0。安卓内置 HTML 与预览 SHA-256 一致，未进行模拟器验收。
 东单大队东门柱与 11 号西墙间补灰砖短墙和瓦帽。[正面](../../qa-renders/trafficJoin.jpg)和[斜侧](../../qa-renders/trafficAngle.jpg)均未见穿透空隙。离线 Chrome 复测 214926 个方块，接缝覆盖检查通过，页面错误 0。
+
+### 东单大队以东街景（FUNC-VOXEL-01）
+
+按用户八张参考图，前四张沿街[向东](../../qa-renders/dongdanEast.jpg)经过[灰墙小院](../../qa-renders/dongdanWalk.jpg)，后四张按同一站位环视，北侧[双灯笼门楼](../../qa-renders/dongdanGate.jpg)以东依次为[窄院口、红墙彩檐和浅色楼房](../../qa-renders/dongdanLane.jpg)，南侧为[窗罩和红门](../../qa-renders/dongdanSouth.jpg)。沿用 11 号及南侧巷口的示意位置，保留秋景，省略临停车，不据小地图增设 POI。尺寸与遮挡处为推断。
+
+离线 Chrome 预览测试通过，213323 个方块，页面错误 0。检查南侧巷口净宽、门楼双灯笼和通用资产重叠，安卓内置 HTML 与预览 SHA-256 一致。未进行安卓模拟器验收。

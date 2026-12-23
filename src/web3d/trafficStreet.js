@@ -193,4 +193,111 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
   b(x,1.99,.41,.37,.13,.06,black)
   b(x,1.12,.16,.044,1.25,.07,black)
  }
+ // East of No. 11. Local zero is the paired-lantern gate in the panorama.
+ scene.instances=scene.instances.filter(({assetId,position})=>{
+  if(!position||!/^(lane-|boundary$|prop-)/.test(assetId))return true
+  const [x,,z]=position
+  return z< -14||z>3||x<(z< -5?566.4:552.5)||x>=597.5
+ })
+ const plaster=paint('949fab'),jade=paint('27665a')
+ function row(a,c,m=plaster){
+  b((a+c)/2,1.98,-1.75,c-a,2.76,3.5,m)
+  masonry(a,c,.68,slate)
+  roof(a,c,3.39)
+ }
+ function lattice(x){
+  windowBay(x,2.03,.07,1.16,1.12,wine,1)
+  frame(x,2.03,.19,.94,.91,jade)
+  for(const t of sides){
+   frame(x+t*.28,2.03,.21,.18,.74,jade)
+   b(x,2.03+t*.27,.21,.93,.034,.04,jade)
+  }
+  hood(x,1.54,2.73)
+ }
+ function gate(x,open){
+  masonry(x-1.82,x+1.82,3.65,black,-2.65)
+  roof(x-1.82,x+1.82,3.69,true)
+  b(x,3.23,-.83,3.64,.78,2.06,wine)
+  b(x,.055,-1,3.64,.11,2.65,wall)
+  for(const t of sides){
+   const u=x+t*1.54
+   b(u,1.65,-1.21,.56,3.3,2.78,wall)
+   for(let j=0;j<4;j++)b(u,2.82+j*.13,.16,.57+j*.045,.12,.23+j*.08,slate)
+   b(x+t*1.21,1.48,-.21,.17,2.96,.32,red)
+   if(open&&t<0)b(x-1.04,1.46,-1.52,.14,2.8,1.15,wine)
+   else b(x+t*.58,1.46,-.83,1.15,2.8,.16,wine)
+   if(open){
+    part('lantern',x+t*.89,2.88,.43,.92)
+    b(x+t*1.02,.29,-.19,.24,.51,.44,slate)
+    b(x+t*1.02,.58,-.19,.18,.13,.24,wall)
+   }
+  }
+ }
+ create('dongdan-north',582.5)
+ row(-16.22,-11,wall)
+ windowBay(-13.6,1.84,.09,2.44,1.48,black)
+ hood(-13.6,3.25,2.85)
+ gate(-9.18,false)
+ b(-10.93,1.06,.42,.74,2.12,.58,green)
+ frame(-10.93,1.06,.73,.64,1.98,jade)
+ row(-7.36,-1.82)
+ for(const x of [-6.42,-4.72,-2.98])lattice(x)
+ grille(-5.54,2.37,.69,.86)
+ for(const x of [-14,-7,-2.98,6,14])bench(x,.61)
+ lamps(-2.12)
+ gate(0,true)
+ b(1.61,.4,.52,.68,.8,.55,slate)
+ // Recessed passage with one slatted leaf and a visible return wall.
+ b(3.22,.02,-3,2.8,.04,6.4,wall)
+ b(3.22,1.68,-6,2.8,3.36,.3,slate)
+ masonry(4.08,4.62,3.08,wall)
+ run(2.9,4.08,.13,x=>b(x,1.28,-.19,.105,2.56,.087,wood))
+ frame(3.49,1.28,-.13,1.19,2.56,black,.095)
+ for(const y of [.29,2.25])b(3.49,y,-.11,1.2,.074,.08,black)
+ b(9.81,4.7,-5,10.38,9.4,9.12,paint('c9bba9'))
+ b(9.81,9.41,-5,10.66,.18,9.46,wall)
+ for(const y of [5.06,7.91]){
+  for(const x of [5.94,8.52,11.1,13.68])windowBay(x,y,-.39,1.22,1.62,ivory,2)
+  for(const z of [-1.89,-4.6,-7.31]){
+   b(4.59,y,z,.11,1.61,1.26,ivory)
+   for(const t of sides)b(4.52,y,z+t*.29,.06,1.49,.51,blue)
+   b(4.4,y-.99,z,.44,.45,.74,cream)
+  }
+ }
+ b(4.75,4.56,.13,.12,9.12,.13,metal)
+ row(4.62,15,red)
+ b(9.81,3.01,.15,10.38,.48,.28,navy)
+ run(4.62,15,1.75,x=>{
+  for(let j=0;j<4;j++)b(x,2.72+j*.13,.34,.22+j*.17,.12,.26,j%2?jade:gold)
+  part('lantern',x,2.43,.46,.61)
+  if(Math.abs(x-10.67)>1){
+   for(let j=-4;j<=4;j++){
+    const w=.78-Math.max(0,Math.abs(j)-2)*.19
+    b(x,1.58+j*.11,.07,w,.115,.09,black)
+    b(x,1.58+j*.11,.13,w-.11,.11,.04,j===-2?blue:ivory)
+   }
+  }
+ })
+ b(10.67,1.36,.15,1.52,2.72,.24,wine)
+ frame(10.67,1.36,.31,1.46,2.68,gold,.062)
+ b(10.67,.09,.51,1.85,.18,1,slate)
+
+ // South runs in reverse. Keep the existing cross street at world X=561.
+ create('dongdan-south',582.5,1)
+ row(24.13,30,slate)
+ for(const x of [25,26.5,28,29.4])grille(x,2.1,1.19,1.45)
+ row(12,18.87)
+ for(const x of [13,16,18])grille(x,2.08,1.14,1.22)
+ gate(10.18,true)
+ row(-2,8.36)
+ for(const x of [-1.07,2.47,5.62,7.4])lattice(x)
+ grille(.32,2.07,1.09,1.06)
+ b(4.16,1.68,.18,.71,.56,.35,slate)
+ frame(4.16,1.68,.37,.67,.52,metal)
+ for(const x of [4.64,4.77,4.9])b(x,1.55,.11,.085,3.1,.11,metal)
+ gate(-3.82,false)
+ masonry(-15,-5.64,3.32,wall)
+ roof(-15,-5.64,3.36)
+ part('locust',-11.7,1.73,1.44,1.08)
+ b(-11.7,1.55,1.44,.52,3.1,.52,wood)
 }
