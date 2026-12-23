@@ -462,7 +462,7 @@
           <tr><td>必做</td><td>导航与异常处理</td><td>全部页面</td><td>五页面往返与安卓返回键、初始化重试、权限拒绝提示、空状态兜底</td><td><span class="tag tag-coded">单测通过·待复测</span></td></tr>
           <tr><td>特色</td><td>相册与电子打卡</td><td>图鉴 / 漫游</td><td>多图相册（首图封面、<code>contain</code> 无裁切、双指 1×–4× 缩放/拖拽/双击），删空撤章；普通图鉴首图打卡，体素打卡须命中目标建筑</td><td><span class="tag tag-coded">核心已验·待复测</span></td></tr>
           <tr><td>特色</td><td>漫游手记与导出</td><td>全屏编辑 / 导出</td><td>极简自由流（标题正文非必填、日期可勾选、自由 <code>#</code> 标签）；2 套 <code>3:4</code> 模板导出 <code>1080×1440</code> PNG 与复制配文</td><td><span class="tag tag-coded">单测/导出已验</span></td></tr>
-          <tr><td>特色</td><td>离线体素 3D 沙盘</td><td>漫游中</td><td>按当前角色位置直入 3D，西↔东双向自由移动、实时方向罗盘、<code>pointerdown</code> 多指加速、仅面向建筑提示、横屏体验切换、东段街景精细建模；失败降级 2.5D</td><td><span class="tag tag-pending">待重打包与实测</span></td></tr>
+          <tr><td>特色</td><td>离线体素 3D 沙盘</td><td>漫游中</td><td>按当前角色位置直入 3D，西↔东双向自由移动、实时方向罗盘、<code>pointerdown</code> 多指加速、仅面向建筑提示、横屏体验切换、东段街景精细建模；失败降级 2.5D</td><td><span class="tag tag-coded">已打包·待模拟器</span></td></tr>
           <tr><td>不做</td><td>录音讲解播放</td><td>—</td><td>无授权录音素材，本期不播音频与 TTS；面向建筑时预留「播放讲解」按钮提示「录音待提供」</td><td><span class="tag tag-off">本期不做</span></td></tr>
           <tr><td>后续</td><td>云端同步与分享 SDK</td><td>—</td><td>只读云端内容同步、微信等直连分享、商店上架等留在后续版本</td><td><span class="tag tag-off">后续规划</span></td></tr>
         </tbody>
@@ -603,7 +603,7 @@
           <tr><td><code>src/data/hutongPreviewData.ts</code></td><td>数据参照层</td><td>保留 18 条 <code>HUTONG_SPOTS</code> 候选数据；导出 <code>DISPLAY_SPOTS</code> 与 <code>isDisplaySpot</code> 严格过滤展示 13 处</td></tr>
           <tr><td><code>src/db/</code></td><td>数据层</td><td><code>schema.sql</code>（8 表）、<code>seed.sql</code> 与 <code>sqlAssets.ts</code>（逐字一致、幂等更新）、<code>DataRepository</code> 封装</td></tr>
           <tr><td><code>src/integration/</code></td><td>集成层</td><td><code>AppDataProvider</code> 统一连接界面、本地数据库、媒体与白名单映射</td></tr>
-          <tr><td><code>src/native/</code> 与 <code>android/.../</code></td><td>原生桥接层</td><td>4 个 Kotlin 原生模块及 Web 回退实现；随包内置离线体素网页资源（待按最新 13 点重打）</td></tr>
+          <tr><td><code>src/native/</code> 与 <code>android/.../</code></td><td>原生桥接层</td><td>4 个 Kotlin 原生模块及 Web 回退实现；随包内置 13 点离线体素网页（<code>1,397,405</code> B）</td></tr>
           <tr><td><code>__tests__/</code></td><td>测试层</td><td>共 15 份 Jest 测试文件，覆盖数据层、13 点过滤、全屏故事、相册、手记、横屏、体素拍照校验与地图对齐</td></tr>
         </tbody>
       </table>
@@ -629,7 +629,7 @@
       </div>
 
       <div class="box warn">
-        <strong>实现与验收区分：</strong><code>npx tsc --noEmit</code> 0 报错、<code>npm run build:web</code> 构建成功、核心 Jest 套件通过及无头 Chrome <code>390×844</code> 2× 截图预览已核验；但离线 <code>assets/web3d/index.html</code> 与新版 APK 尚未按最新 13 点与全屏白底 UI 重打包，课程正式安卓模拟器全量回归仍待完成。
+        <strong>实现与验收区分：</strong><code>npx tsc --noEmit</code> 0 报错、全量 Jest <strong><code>15/15</code> 套件 / <code>112/112</code> 用例</strong>全部通过（含 <code>VoxelView.test.tsx</code>）；已恢复嵌入式 <code>assets/web3d/index.html</code>（<code>1,397,405</code> B）并离线构建 <code>arm64-v8a</code> Release APK（<code>18,796,022</code> B）。课程正式 <code>x86_64</code> 安卓模拟器全量回归仍待执行。
       </div>
 
       <div class="page-footer">
@@ -904,7 +904,7 @@
           <text x="604" y="60" font-size="7.6" text-anchor="middle" fill="#65594e">体素打卡须命中目标建筑</text>
         </svg>
       </div>
-      <p class="mini-note" style="font-size:7.3pt;">说明：两种视图常驻「示意沙盘 · 非测绘复原」。已移除右上角手动 2.5D 按钮，仅加载失败自动降级。面向建筑时预留「播放讲解」提示「录音待提供」。最新 13 点离线体素包 <code>assets/web3d/index.html</code> 仍待重打包与模拟器实测。</p>
+      <p class="mini-note" style="font-size:7.3pt;">说明：两种视图常驻「示意沙盘 · 非测绘复原」。已移除右上角手动 2.5D 按钮，仅加载失败自动降级。面向建筑时预留「播放讲解」提示「录音待提供」。13 点离线体素包 <code>assets/web3d/index.html</code>（<code>1,397,405</code> B）已恢复并打入 <code>arm64-v8a</code> Release APK，待模拟器实测。</p>
 
       <div class="page-footer">
         <span>史家胡同 · 漫游志｜正式课程文档</span>
@@ -931,11 +931,11 @@
           </ul>
         </div>
         <div class="box">
-          <h3>安装步骤（待新版重打包后补校验值）</h3>
+          <h3>安装步骤（最新 <code>arm64-v8a</code> 离线包）</h3>
           <ol>
-            <li>启动 <code>Pixel 9a</code> 模拟器并确认已连接 <code>adb</code>；</li>
-            <li>执行 <code>adb install &lt;安装包路径&gt;</code> 完成安装；</li>
-            <li>首次使用拍照或保存图片时按提示授权；拒绝授权不影响浏览导览。</li>
+            <li>产物体积 <code>18,796,022</code> B（SHA-256 <code>DB4FEF…056CB</code>，不入 Git）；</li>
+            <li><code>Pixel 9a</code> 验收前另编 <code>x86_64</code> 包并执行 <code>adb install -r</code>；</li>
+            <li>首次拍照或存图时按提示授权；拒绝不影响浏览导览。</li>
           </ol>
         </div>
       </div>
@@ -1060,7 +1060,7 @@
       </table>
 
       <div class="box warn" style="margin-top:8px;">
-        <strong>当前版本限制提示：</strong>最新 13 点离线体素包与新版 APK 尚待重打包，安装包大小、SHA-256 校验值与 <code>Pixel 9a</code> 模拟器回归截图将在完成重打包与系统测试后补录。
+        <strong>当前版本限制提示：</strong>已重打 <code>arm64-v8a</code> Release APK（<code>18,796,022</code> B，SHA-256 前缀 <code>DB4FEFABB3</code>，完整值见 <code>user-manual.md</code>）；<code>Pixel 9a</code>（<code>x86_64</code>）全量回归截图将在完成模拟验收后补录。
       </div>
 
       <div class="page-footer">
@@ -1077,7 +1077,7 @@
       </div>
 
       <h2>4.1 阶段完成情况汇总（截至 2026 年 12 月 23 日 · Day 4）</h2>
-      <p>下表严格区分<strong>已完成验证</strong>与<strong>仍待重打包 / 模拟器回归</strong>的内容。所有尚未在新版安卓模拟器跑通的功能均如实标为待验，不提前填报为已通过。</p>
+      <p>下表严格区分<strong>已完成验证</strong>与<strong>仍待模拟器回归</strong>的内容。所有尚未在新版安卓模拟器跑通的功能均如实标为待验，不提前填报为已通过。</p>
       <table>
         <thead>
           <tr><th style="width:20%;">项目模块</th><th style="width:22%;">计划目标</th><th style="width:18%;">当前状态</th><th>真实完成说明与待办</th></tr>
@@ -1088,9 +1088,9 @@
           <tr><td>推荐走法与漫游</td><td>西向东六站推荐 + 西↔东自由漫游</td><td><span class="tag tag-pending">待新版模拟器验</span></td><td>已合入 <code>ADR-009</code> 双向自由移动、横屏切换、多指加速与东段精细建模；待重打体素包后复测</td></tr>
           <tr><td>本地 8 表数据库</td><td>离线存储与原地升级</td><td><span class="tag tag-coded">单测与升级已验</span></td><td><code>seed.sql</code> 与 <code>sqlAssets.ts</code> 逐字一致；10 处 <code>range_pending</code> 强制 <code>NULL</code>；<code>ST-03/04c/07a</code> 旧库原地升级已验</td></tr>
           <tr><td>相册、看图器与导出</td><td>多图相册、<code>contain</code> 缩放、海报导出</td><td><span class="tag tag-coded">核心已验·待复测</span></td><td><code>ST-06</code> 两套 <code>3:4</code> 模板输出 <code>1080×1440</code> PNG 与分享已验；无裁切双指 1×–4× 缩放已编码待模拟器实测</td></tr>
-          <tr><td>原生模块与体素 3D</td><td>4 个 Kotlin 模块与 2.5D 降级</td><td><span class="tag tag-pending">待重打包</span></td><td>已接入 <code>ShijiaOrientationModule</code>；最新 13 点离线 <code>assets/web3d/index.html</code> 与新版 APK 尚待重建</td></tr>
+          <tr><td>原生模块与体素 3D</td><td>4 个 Kotlin 模块与 2.5D 降级</td><td><span class="tag tag-coded">已打包·待实测</span></td><td>已恢复嵌入式 <code>assets/web3d/index.html</code>（<code>1,397,405</code> B）并构建 <code>arm64-v8a</code> Release APK（<code>18,796,022</code> B）</td></tr>
           <tr><td>录音讲解播放</td><td>原规划音频播报</td><td><span class="tag tag-off">本期不做</span></td><td>无授权录音素材，绝不播音频/TTS；仅预留按钮提示「录音待提供」，保留文字讲解稿</td></tr>
-          <tr><td>测试与安装包构建</td><td>类型检查、单测、模拟器、APK</td><td><span class="tag tag-pending">部分已验·待回归</span></td><td><code>tsc --noEmit</code> 0 报错、<code>build:web</code> 成功、核心 Jest 套件通过、无头 Chrome <code>390×844</code> 2× 复核；课程正式模拟器全量回归待做</td></tr>
+          <tr><td>测试与安装包构建</td><td>类型检查、单测、模拟器、APK</td><td><span class="tag tag-coded">单测全过·待回归</span></td><td><code>tsc --noEmit</code> 0 报错、全量 Jest <strong><code>15/15</code>（<code>112/112</code>）</strong>通过、WebGL 烟测 0 错；<code>x86_64</code> 模拟器回归待做</td></tr>
           <tr><td>课程文档与答辩材料</td><td>≤10 页文档包 + 答辩幻灯片</td><td><span class="tag tag-coded">已同步·待复核</span></td><td>本 HTML 已同步至 13 点/全屏/白底最新口径，最终导出 PDF 时须实测确认 <strong>≤10 页 A4</strong></td></tr>
         </tbody>
       </table>
@@ -1122,8 +1122,7 @@
       <h2>4.3 已知问题与代码审查记录</h2>
       <ul>
         <li><strong><code>BUG-005</code>（短笔记无 UI）</strong>：数据库支持短笔记字段，但当前界面尚未暴露独立编辑入口，待后续版本排期补齐。</li>
-        <li><strong>体素 CSS 单测既有差异</strong>：<code>VoxelView.test.tsx</code> 存在 1 条既有 <code>body.embedded header,...</code> CSS 字符串断言失败，待重新打包 <code>assets/web3d/index.html</code> 时同步核对。</li>
-        <li><strong>首页摇杆轻度遮挡与文本细节</strong>：首页初始视角左下摇杆仍略微遮挡「59 史家小学」部分文字；53 号 <code>audioScript</code> 结尾含一句准入提醒待顺手精修。</li>
+        <li><strong>已关闭体验与单测项</strong>：首页摇杆微遮「59 史家小学」文字（仅上移初始相机坐标，摇杆不动）、53 号 <code>audioScript</code> 尾句重复提醒、<code>VoxelView.test.tsx</code> 断言（随体素包恢复通过）均已闭环。</li>
         <li><strong>实机 HyperOS 观察</strong>：<code>Xiaomi 23117RK66C</code> 实机试用（不替代模拟器基线）曾见故事弹层首次打开偶发第 1 次快速横滑未接管；当前已改纵向全屏直读消除隐藏翻页。</li>
       </ul>
 
@@ -1149,9 +1148,9 @@
           <tr><td><strong>坐标与步行测量</strong></td><td>10 处 <code>range_pending</code> 点位缺少公开 OSM 节点；单街分段步行距离与耗时未经实地测量</td><td>SQLite 严格保持 <code>NULL</code>，界面以体素位置为相对街序基准，不编造经纬度或分钟数</td></tr>
           <tr><td><strong>线下档案核查</strong></td><td>32 号与 47 号归属争议缺《东城区地名志》原件；33/13 号个别网络说法缺权威交叉印证；22 号营业时间待查</td><td>争议点位 32 号不入图鉴；33/13 号严守红线，未证实说法仅留备注说明</td></tr>
           <tr><td><strong>实拍图与音频</strong></td><td>大部分院落缺少已登记授权实拍照片；本期未录制讲解音频</td><td>空相册用纯色矩形占位，实拍图 <code>contain</code> 无裁切；不做录音与 TTS，仅预留按钮提示</td></tr>
-          <tr><td><strong>重打包与模拟器回归</strong></td><td><strong>待按最新 13 点与新 UI 重新打包</strong>离线体素包 <code>assets/web3d/index.html</code> 与新版 Android APK</td><td>待重建后在课程正式 <strong><code>Pixel 9a</code> 模拟器</strong>完成全量回归与截图（含 <code>ST-02/04a/07</code>、性能与 <code>360×800</code> 窄屏）</td></tr>
-          <tr><td><strong>手册与 PDF 页数核验</strong></td><td>用户手册尚需定稿对齐 13 点口径；本正式文档导出 PDF 时需实测分页</td><td>完成用户手册与答辩材料定稿，浏览器打印导出 PDF 时实测确认 <strong>≤10 页 A4</strong></td></tr>
-          <tr><td><strong>已验自动化基础</strong></td><td>已完成 <code>tsc --noEmit</code> 0 报错、<code>build:web</code> 成功、核心 Jest 套件通过及无头 Chrome <code>390×844</code> 2× 截图预览</td><td>待体素 HTML 重打包时同步核对 <code>VoxelView.test.tsx</code> 的 1 条既有 CSS 断言</td></tr>
+          <tr><td><strong>模拟器全量回归</strong></td><td>已完成 <code>arm64-v8a</code> 离线打包（<code>18,796,022</code> B）；需另编 <code>x86_64</code> 模拟器包</td><td>在课程正式 <strong><code>Pixel 9a</code> 模拟器</strong>完成全量回归与截图（含 <code>ST-02/04a/07</code>、性能与 <code>360×800</code> 窄屏）</td></tr>
+          <tr><td><strong>手册与 PDF 页数核验</strong></td><td>用户手册与采集表已同步至 13 点口径；本正式文档需实测分页确认</td><td>浏览器打印导出 PDF 实测确认 <strong>≤10 页 A4</strong>，准备 Day 5 演示彩排与备份录屏</td></tr>
+          <tr><td><strong>已验自动化基础</strong></td><td><code>tsc --noEmit</code> 0 报错、全量 Jest <code>15/15</code>（<code>112/112</code>）全过、无头 Chrome 预览与 WebGL 烟测 0 错</td><td><code>VoxelView.test.tsx</code> 既有 CSS 断言已随恢复嵌入式体素包通过</td></tr>
         </tbody>
       </table>
 
@@ -1183,8 +1182,8 @@
       </div>
 
       <div class="box warn" style="margin-top:8px;">
-        <strong>答辩后回填区（待重打包与第 5 天答辩后补充）：</strong><br>
-        • 新版 APK 体积、SHA-256 校验值与 <code>Pixel 9a</code> 模拟器实测结果：<em>待第 4–5 天填写</em><br>
+        <strong>打包记录与答辩回填区：</strong><br>
+        • 新版 <code>arm64-v8a</code> Release APK：<code>18,796,022</code> B（<code>2026-12-23 19:55:46</code>），SHA-256 <code>DB4FEFABB3C8735285F0F5C0A7EC4CABDBBEE36CB21A5595A76122A72AA056CB</code>（<code>Pixel 9a</code> 回归结果待第 5 天补填）<br>
         • 教师点评与改进建议：<em>待第 5 天 14:30–15:30 答辩后填写</em>
       </div>
 

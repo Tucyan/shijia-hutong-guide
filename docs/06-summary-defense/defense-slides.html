@@ -685,9 +685,9 @@
       </section>
 
       <!-- Slide 7: 演示导览与当前状态 -->
-      <section class="slide" data-title="演示流程与状态" data-note="约 4 分钟配合演示：诚实区分「已完成编码与 Web/Jest 验证」与「待重打新版离线体素包/APK 及课程正式安卓模拟器全量回归」，不虚构未完成的实测。">
+      <section class="slide" data-title="演示流程与状态" data-note="约 4 分钟配合演示：诚实区分「已完成编码、全量单测与 arm64-v8a 离线重打包」与「待 x86_64 安卓模拟器全量回归」，不虚构未完成的实测。">
         <div class="slide-kicker">06 · 功能演示与状态说明</div>
-        <h2>演示路径与诚实状态（区分已验证与待重打包）</h2>
+        <h2>演示路径与诚实状态（已重打离线包，待模拟器回归）</h2>
         <div class="content">
           <table>
             <thead>
@@ -696,13 +696,13 @@
             <tbody>
               <tr><td><strong>①</strong></td><td>主页（地图）</td><td>13 处清爽地图（无占位门牌/单点示意角标）→ 全屏概览（含六站推荐）与全屏搜索 → 移动角色</td><td><span class="pill pill-ok">编码与 Web/Jest 已验</span></td></tr>
               <tr><td><strong>②</strong></td><td>图鉴（13 点）</td><td>去图清爽收集网格（含 33/27/13，不含 42）→ 真全屏详情页（介绍+故事同屏 263–320 字）→ <code>contain</code> 捏合缩放 1x–4x → 参观贴士弹窗</td><td><span class="pill pill-ok">编码与 Web/Jest 已验</span></td></tr>
-              <tr><td><strong>③</strong></td><td>漫游中（体素 3D）</td><td>同步东西位置直入体素 → 西↔东自由前后漫游、罗盘、<code>pointerdown</code> 多指加速、横屏切换、面向建筑提示与「录音待提供」、拍照校验打卡</td><td><span class="pill pill-wait">新版体素包/APK 待重打</span></td></tr>
+              <tr><td><strong>③</strong></td><td>漫游中（体素 3D）</td><td>同步东西位置直入体素 → 西↔东自由前后漫游、罗盘、<code>pointerdown</code> 多指加速、横屏切换、面向建筑提示与「录音待提供」、拍照校验打卡</td><td><span class="pill pill-ok">离线包与 APK 已重打</span></td></tr>
               <tr><td><strong>④</strong></td><td>手记 &amp; 导出页</td><td>全屏极简编辑（非必填、日期开关、自由 <code>#</code> 标签）→ 双模板 <code>1080×1440</code> 导出预览、复制文案与分享</td><td><span class="pill pill-ok">编码与 Web/Jest 已验</span></td></tr>
-              <tr><td><strong>⑤</strong></td><td>模拟器全量回归</td><td>重打 <code>assets/web3d/index.html</code> 与 APK 后，在安卓模拟器复核离线飞行模式、旧库升级与重启持久化</td><td><span class="pill pill-wait">待模拟器全量回归</span></td></tr>
+              <tr><td><strong>⑤</strong></td><td>模拟器全量回归</td><td>基于最新代码构建 <code>x86_64</code> 模拟器包，在 <code>Pixel_9a</code> 复核离线飞行模式、旧库升级与重启持久化</td><td><span class="pill pill-wait">待模拟器全量回归</span></td></tr>
             </tbody>
           </table>
           <div class="card accent" style="padding:9px 13px;font-size:clamp(10px,0.92vw,12.5px);">
-            <strong>透明演示说明：</strong>早期基线已在 4GB <code>Pixel_9a</code> 模拟器验证飞行模式四项核心与旧库升级，<code>c6467dd</code> 旧包已在实机安装试用；本轮 13 处扩点与全屏白底 UI 升级已完成 <code>tsc</code>、<code>build:web</code>、Jest 及无头 Chrome 截图复核，<strong>新版体素包与 APK 尚待重建并回归模拟器</strong>。
+            <strong>透明演示说明：</strong>已恢复嵌入式 <code>assets/web3d/index.html</code>（<code>1,397,405</code> B，13 点白名单 + 最新东段街景）并重打 <code>arm64-v8a</code> Release APK（<code>18,796,022</code> B）；全量 Jest <strong><code>15/15</code> 套件 / <code>112/112</code> 用例</strong>全部通过。<strong>课程正式 <code>x86_64</code> 安卓模拟器全量回归仍待执行</strong>。
           </div>
         </div>
         <div class="slide-foot"><span>史家胡同 · 漫游志 · 演示与状态</span><span>7 / 9</span></div>
@@ -717,18 +717,18 @@
             <div class="card accent">
               <h3>已完成验证</h3>
               <ul>
-                <li><strong>类型与构建：</strong><code>npx tsc --noEmit</code> 0 报错；<code>npm run build:web</code> 成功（<code>1.81s</code>）。</li>
-                <li><strong>Jest 串行回归：</strong><code>FreeRoamMap</code>、<code>SpotStoryModal</code>、<code>Journal</code>、<code>GuideDisplayAndUI</code>、<code>AppIntegration</code>、<code>DataLayer</code>、<code>VoxelPhoto</code> 等对应轮次全部通过。</li>
-                <li><strong>界面复核：</strong>无头 Chrome（<code>390×844</code> <code>2x</code>）截取 8 组通透白底全屏前后对比图。</li>
+                <li><strong>类型与全量单测：</strong><code>npx tsc --noEmit</code> 0 报错；全量 Jest <strong><code>15/15</code> 套件 / <code>112/112</code> 用例</strong>全部通过（含 <code>VoxelView.test.tsx</code>）。</li>
+                <li><strong>离线包与 APK：</strong>恢复嵌入式 <code>web3d/index.html</code>（<code>1,397,405</code> B）并构建 <code>arm64-v8a</code> Release APK（<code>18,796,022</code> B）。</li>
+                <li><strong>界面与烟测复核：</strong>无头 Chrome 截取白底全屏对比图（已修相机避让摇杆与 53 号讲稿）；体素 WebGL 烟测 <code>errors: 0</code>。</li>
                 <li><strong>既有端到端基线：</strong>旧基线已过 <code>Pixel_9a</code> 离线四项核心及删空撤章/旧库原地升级。</li>
               </ul>
             </div>
             <div class="card red">
               <h3>已知遗留待办（答辩前收口）</h3>
               <ul>
-                <li><strong>新版重打包与模拟器回归：</strong><code>assets/web3d/index.html</code> 与 APK 尚未按 13 点白名单及新 UI 重建，待正式安卓模拟器全量回归。</li>
-                <li><strong>既有断言待核：</strong><code>VoxelView.test.tsx</code> 一条旧 CSS 字符串断言（改动前即失败），重打体素包时同步核对。</li>
-                <li><strong>体验细节：</strong>首页左下摇杆略遮「59 史家小学」部分文字；53 号 <code>audioScript</code> 结尾准入提醒；短笔记无 UI（<code>BUG-005</code>）。</li>
+                <li><strong>模拟器全量回归：</strong>待另编 <code>x86_64</code> 模拟器包并在 <code>Pixel_9a</code> 完成全量回归验收与备份演示录屏。</li>
+                <li><strong>本轮已关闭项：</strong>摇杆遮「59 史家小学」文字（仅移初始相机，不动摇杆）、53 号讲稿尾句、<code>VoxelView.test.tsx</code> 断言与采集表同步。</li>
+                <li><strong>低优/后续项：</strong>短笔记无 UI（<code>BUG-005</code>）、<code>BUG-007</code> 与 2 GB 低内存稳定性待查。</li>
               </ul>
             </div>
           </div>
@@ -750,8 +750,8 @@
             <p class="subtitle">克制、离线、真实可信的轻治愈胡同漫游应用</p>
             <div class="cover-meta">
               下一步计划（答辩前收口 &amp; 上线期展望）：<br>
-              1. 重打 13 处白名单离线体素包与 APK，完成模拟器全量回归<br>
-              2. 修复摇杆微遮标签、既有 CSS 断言与实测距离/门牌档案补查<br>
+              1. 构建 <code>x86_64</code> 包完成 <code>Pixel_9a</code> 模拟器全量回归与备份录屏<br>
+              2. 补查实地距离、门牌档案争议与 <code>BUG-005</code> 短笔记入口<br>
               3. 上线期再接入授权实拍、讲解录音、云端同步与官方分享 SDK
             </div>
           </div>
@@ -760,7 +760,7 @@
             • 为何扩至 13 处展示、保留 18 条候选（不含 42）？<br>
             • 无实际底图时如何以体素位置为准又不伪造经纬度？<br>
             • 为何恢复西↔东自由漫游、升级全屏与无裁切缩放？<br>
-            • 哪些已完成 Web/Jest 验证、哪些待重打包模拟器回归？
+            • 哪些已完成单测与 <code>arm64-v8a</code> 打包、哪些待模拟器回归？
           </div>
         </div>
         <div class="slide-foot"><span>史家胡同 · 漫游志 · 机器人学院 软件2401B</span><span>9 / 9</span></div>
