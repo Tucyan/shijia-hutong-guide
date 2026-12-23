@@ -95,3 +95,38 @@ test('EXT-05 exports only the selected photo with the matching emblem and record
   expect(button('制作纪念照')).toBeDefined();
   act(() => ui.unmount());
 });
+
+test('单图只显示可用的纪念照入口和右上角关闭', () => {
+  let ui!: ReactTestRenderer.ReactTestRenderer;
+  act(() => {
+    ui = ReactTestRenderer.create(
+      <SpotPhotoManager
+        mode="browse"
+        setMode={jest.fn()}
+        spotId={spot.id}
+        spotTitle={spot.name}
+        placeholderColor="#fff"
+        photos={[photo]}
+        isStamped
+        latestStamp={stamp}
+        onAddPhoto={jest.fn()}
+        onDeletePhoto={jest.fn()}
+        onMovePhoto={jest.fn()}
+      />,
+    );
+  });
+  const button = (label: string) =>
+    ui.root.findAllByType(GameButton).find(b => b.props.label === label);
+  expect(button('制作纪念照')).toBeUndefined();
+  act(() =>
+    ui.root.findByProps({ testID: 'atlas-photo-card-0' }).props.onPress(),
+  );
+  expect(button('制作纪念照')).toBeDefined();
+  expect(button('上一张')).toBeUndefined();
+  expect(button('下一张')).toBeUndefined();
+  expect(button('关闭')).toBeUndefined();
+  expect(
+    ui.root.findByProps({ accessibilityLabel: '关闭大图预览' }),
+  ).toBeDefined();
+  act(() => ui.unmount());
+});

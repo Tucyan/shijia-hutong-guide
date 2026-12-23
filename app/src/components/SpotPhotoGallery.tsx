@@ -435,16 +435,20 @@ export function SpotPhotoManager({
                     <Text style={styles.viewerTitle} numberOfLines={1}>
                       {spotTitle}
                     </Text>
-                    <View style={styles.viewerMetaRow}>
-                      <Text style={styles.viewerCounter}>
-                        {(viewerIndex ?? 0) + 1} / {photos.length}
-                      </Text>
-                      {viewerIndex === 0 ? (
-                        <View style={styles.viewerCoverBadge}>
-                          <Text style={styles.viewerCoverBadgeText}>封面</Text>
-                        </View>
-                      ) : null}
-                    </View>
+                    {photos.length > 1 && (
+                      <View style={styles.viewerMetaRow}>
+                        <Text style={styles.viewerCounter}>
+                          {(viewerIndex ?? 0) + 1} / {photos.length}
+                        </Text>
+                        {viewerIndex === 0 ? (
+                          <View style={styles.viewerCoverBadge}>
+                            <Text style={styles.viewerCoverBadgeText}>
+                              封面
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    )}
                   </View>
                   <Pressable
                     accessibilityRole="button"
@@ -479,39 +483,34 @@ export function SpotPhotoManager({
                   ) : null}
                 </View>
 
-                <View style={styles.viewerControls}>
-                  <GameButton
-                    label="上一张"
-                    variant="paper"
-                    compact
-                    disabled={viewerIndex === null || viewerIndex <= 0}
-                    onPress={() =>
-                      setViewerIndex(i => (i !== null && i > 0 ? i - 1 : i))
-                    }
-                    style={styles.flexBtn}
-                  />
-                  <GameButton
-                    label="下一张"
-                    variant="paper"
-                    compact
-                    disabled={
-                      viewerIndex === null || viewerIndex >= photos.length - 1
-                    }
-                    onPress={() =>
-                      setViewerIndex(i =>
-                        i !== null && i < photos.length - 1 ? i + 1 : i,
-                      )
-                    }
-                    style={styles.flexBtn}
-                  />
-                  <GameButton
-                    label="关闭"
-                    variant="vermilion"
-                    compact
-                    onPress={() => setViewerIndex(null)}
-                    style={styles.flexBtn}
-                  />
-                </View>
+                {photos.length > 1 && (
+                  <View style={styles.viewerControls}>
+                    <GameButton
+                      label="上一张"
+                      variant="paper"
+                      compact
+                      disabled={viewerIndex === null || viewerIndex <= 0}
+                      onPress={() =>
+                        setViewerIndex(i => (i !== null && i > 0 ? i - 1 : i))
+                      }
+                      style={styles.flexBtn}
+                    />
+                    <GameButton
+                      label="下一张"
+                      variant="paper"
+                      compact
+                      disabled={
+                        viewerIndex === null || viewerIndex >= photos.length - 1
+                      }
+                      onPress={() =>
+                        setViewerIndex(i =>
+                          i !== null && i < photos.length - 1 ? i + 1 : i,
+                        )
+                      }
+                      style={styles.flexBtn}
+                    />
+                  </View>
+                )}
                 {souvenir && (
                   <GameButton
                     label="制作纪念照"
