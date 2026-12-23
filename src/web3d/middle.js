@@ -514,6 +514,83 @@ export function middleStreet({scene,plate,axis,b,part,paint,brickTone,sign,run,m
  for(const v of pending[0]){v[2]*=.48;v[5]*=.48}
  for(const c of pending[1])c.position[2]*=.48
  oppositeHotel()
+ opposite20()
+ // FUNC-VOXEL-01. North frontage across from No.20, +x east.
+ // Replace the two stock nine-metre houses only. No inferred address.
+ function opposite20(){
+  scene.instances=scene.instances.filter(i=>!(i.position&&i.position[2]<0&&
+   i.position[2]>-12&&[440,449].includes(i.position[0])&&/^lane-/.test(i.assetId)))
+  create('opposite-20',444.5)
+  const paintBlue=paint('628ba1'),grey=paint('757677'),rail=paint('414850'),timber=paint('812e24')
+  const gate=6.82
+  masonry(-9,5,3.12,grey,0,3.98)
+  roof(-9,5,3.16)
+  // Small tiled hoods and projecting iron window grilles.
+  function hood(a,c){
+   b((a+c)/2,2.65,.32,c-a,.092,.75,iron)
+   run(a,c,.16,u=>b(u,2.71,.33,.094,.067,.79,4))
+  }
+  function grille(x,w,z){
+   windowBay(x,1.69,.13,w,1.43,wood,3)
+   run(x-w/2,x+w/2,.14,u=>b(u,1.7,z,.021,1.45,.028,rail))
+   for(const y of [.99,1.68,2.41]){
+    b(x,y,z,w,.047,.05,rail)
+    for(const t of sides)b(x+t*w/2,y,z/2,.046,.05,z,rail)
+   }
+   for(const t of sides)b(x+t*w/2,1.7,z,.046,1.47,.05,rail)
+  }
+  grille(-7.83,1.35,.63)
+  grille(-5.32,1.42,.4)
+  grille(-2.84,1.85,.49)
+  grille(1.25,1.12,.27)
+  grille(3.68,1.31,.42)
+  for(const [a,c] of [[-8.7,-7],[-6.24,-4.25],[-3.98,-.31],[.46,2.04],[2.85,4.66]])hood(a,c)
+  run(-6.01,-4.62,.19,u=>b(u,1.23,.33,.16,.45,.06,paintBlue))
+  cage(-4.68,2.03,.52)
+  for(const y of [.58,2.02]){
+   b(4.43,y,.37,.81,.88,.51,rail)
+   for(const t of sides)b(4.43,y+t*.49,.44,.99,.064,.76,iron)
+   run(3.96,4.9,.11,u=>b(u,y,.81,.026,.96,.03,grey))
+   for(let j=-3;j<=3;j++)b(4.43,y+j*.12,.81,.96,.021,.03,grey)
+  }
+  b(-2.74,3.53,-.53,1.07,.12,.81,iron)
+  part('cooler',-2.74,3.88,-.53,.94)
+  // Single door under the shared hood, meter boxes and low step.
+  const doorX=-1.19
+  b(doorX,1.32,.12,1.24,2.59,.14,wine)
+  b(doorX,1.22,.21,1.04,2.17,.08,timber)
+  b(doorX,1.51,.26,.71,.78,.043,dark)
+  lattice(doorX,1.51,.291,.71,.78,wood)
+  b(doorX-.41,1.08,.31,.068,.24,.08,gold)
+  b(doorX,.086,.36,1.52,.172,.81,ash)
+  for(const x of [-.27,.09,8.78])b(x,1.45+x*.08,.17,.28,.46,.24,rail)
+  // Recess the double leaves behind the brick piers and painted eaves.
+  b(gate,1.72,-2.52,3.64,3.44,2.98,dark)
+  for(const t of sides){
+   const x=gate+t*.615
+   masonry(gate+t*1.53-.29,gate+t*1.53+.29,3.46,grey,.23,4.23)
+   b(x,1.47,-.91,1.216,2.84,.17,wine)
+   b(x,1.48,-.81,1.09,2.62,.056,timber,.86)
+   b(gate+t*.21,1.31,-.74,.146,.146,.091,gold)
+   b(gate+t*1.19,1.52,-.76,.13,3.04,.25,wood)
+   lantern(gate+t*.93,3.16,.38,.84)
+  }
+  b(gate,.09,-.32,2.54,.18,1.46,ash)
+  b(gate,3.16,-.46,3.01,.51,1.18,wine)
+  eaves(4.93,8.71,3.53,wine,jade)
+  b(8.82,1.56,-2,.38,3.12,4,ash)
+  roof(8.64,9,3.16)
+  // Keep the existing street tree at x=449. Twin five-lantern strings.
+  const pole=2.94
+  b(pole,1.83,2.13,.112,3.66,.112,rail)
+  b(pole,3.51,2.13,.78,.08,.11,rail)
+  b(pole,3.73,2.13,.39,.22,.28,iron)
+  b(pole,3.73,2.28,.32,.156,.036,cream)
+  for(const t of sides)for(let j=0;j<5;j++)part('lantern',pole+t*.224,3.44-j*.321,2.13,.49)
+  part('locust',.39,0,1.69,.86)
+  b(3.81,.45,1.55,.53,.9,.47,rail)
+  b(3.81,.915,1.55,.56,.05,.5,ash)
+ }
  // Match the actual outside edges at the pavement after both yaw transforms.
  const [mx]=scene.frontages['yard-24'],angle=axis(mx)[1]*Math.PI/180
  const line=mx-(door+stepHalf)*Math.cos(angle)+1.09*Math.sin(-angle)
