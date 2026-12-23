@@ -21,6 +21,7 @@ export type VoxelHostCommand =
 export type VoxelBridgeMessage =
   | { type: 'ready'; progress?: number }
   | { type: 'progress'; progress: number }
+  | { type: 'heading'; headingDeg: number }
   | { type: 'selectPoi'; poiId: string }
   | { type: 'nearby'; poiId: string | null }
   | {
@@ -125,6 +126,17 @@ export function parseVoxelBridgeMessage(raw: unknown): VoxelBridgeMessage | null
       return {
         type: 'progress',
         progress: clampVoxelProgress(parsed.progress),
+      };
+    }
+    if (
+      type === 'heading' &&
+      typeof parsed.headingDeg === 'number' &&
+      Number.isFinite(parsed.headingDeg)
+    ) {
+      const norm = ((((parsed.headingDeg + 180) % 360) + 360) % 360) - 180;
+      return {
+        type: 'heading',
+        headingDeg: norm,
       };
     }
     if (type === 'selectPoi' && typeof parsed.poiId === 'string') {

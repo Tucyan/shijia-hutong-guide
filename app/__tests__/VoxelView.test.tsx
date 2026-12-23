@@ -679,7 +679,6 @@ describe('VoxelFloatingControls 悬浮视觉与交互契约', () => {
 
     const onClose = jest.fn();
     const onAlignEast = jest.fn();
-    const onToggleMode = jest.fn();
 
     let tree!: renderer.ReactTestRenderer;
     act(() => {
@@ -692,10 +691,9 @@ describe('VoxelFloatingControls 悬浮视觉与交互契约', () => {
           <VoxelFloatingControls
             disclaimerText="示意沙盘 · 非测绘复原"
             useFallback={false}
-            showModeToggle
+            headingDeg={0}
             onClose={onClose}
             onAlignEast={onAlignEast}
-            onToggleMode={onToggleMode}
           />
         </SafeAreaProvider>,
       );
@@ -712,24 +710,49 @@ describe('VoxelFloatingControls 悬浮视觉与交互契约', () => {
     expect(rootStyleFlat.paddingTop).toBe(38);
     expect(rootStyleFlat.backgroundColor).toBeUndefined();
 
-    // 免责声明低干扰小字存在
+    // 免责声明低干扰小字存在，且右上角已移除手动 2.5D 切换按钮
     const texts = tree.root
       .findAllByType(Text)
       .map(t => String(t.props.children));
     expect(texts).toContain('示意沙盘 · 非测绘复原');
-    expect(texts).toContain('2.5D');
+    expect(texts).not.toContain('2.5D');
+    expect(
+      tree.root.findAllByProps({ accessibilityLabel: '切换 3D 与 2.5D 视图' }),
+    ).toHaveLength(0);
 
-    // 三个悬浮控件均可点击
+    // 返回与实时罗盘（朝东）均可点击
     act(() => {
       tree.root.findByProps({ accessibilityLabel: '关闭体素沙盘' }).props.onPress();
-      tree.root.findByProps({ accessibilityLabel: '朝向正东' }).props.onPress();
-      tree.root.findByProps({ accessibilityLabel: '切换 3D 与 2.5D 视图' }).props.onPress();
+      tree.root
+        .findByProps({ accessibilityLabel: '当前朝向东，点击朝向正东' })
+        .props.onPress();
     });
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onAlignEast).toHaveBeenCalledTimes(1);
-    expect(onToggleMode).toHaveBeenCalledTimes(1);
 
-    // 切到 2.5D 降级态时隐藏罗盘，切换按钮显示 3D
+    // 旋转镜头至南向（headingDeg = -90）时，罗盘标签实时变为「南」并旋转指针
+    act(() => {
+      tree.update(
+        <SafeAreaProvider
+          initialMetrics={{
+            frame: { x: 0, y: 0, width: 390, height: 844 },
+            insets: { top: 32, left: 0, right: 0, bottom: 20 },
+          }}>
+          <VoxelFloatingControls
+            disclaimerText="示意沙盘 · 非测绘复原"
+            useFallback={false}
+            headingDeg={-90}
+            onClose={onClose}
+            onAlignEast={onAlignEast}
+          />
+        </SafeAreaProvider>,
+      );
+    });
+    expect(
+      tree.root.findByProps({ accessibilityLabel: '当前朝向南，点击朝向正东' }),
+    ).toBeDefined();
+
+    // 切到自动降级态时隐藏罗盘，且不显示 3D 手动切回按钮
     act(() => {
       tree.update(
         <SafeAreaProvider
@@ -740,21 +763,20 @@ describe('VoxelFloatingControls 悬浮视觉与交互契约', () => {
           <VoxelFloatingControls
             disclaimerText="示意沙盘 · 非测绘复原"
             useFallback
-            showModeToggle
+            headingDeg={-90}
             onClose={onClose}
             onAlignEast={onAlignEast}
-            onToggleMode={onToggleMode}
           />
         </SafeAreaProvider>,
       );
     });
     expect(
-      tree.root.findAllByProps({ accessibilityLabel: '朝向正东' }),
+      tree.root.findAllByProps({ accessibilityLabel: '当前朝向南，点击朝向正东' }),
     ).toHaveLength(0);
     const fallbackTexts = tree.root
       .findAllByType(Text)
       .map(t => String(t.props.children));
-    expect(fallbackTexts).toContain('3D');
+    expect(fallbackTexts).not.toContain('3D');
 
     act(() => {
       tree.unmount();

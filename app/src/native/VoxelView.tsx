@@ -158,6 +158,7 @@ export function VoxelView({
     NativeWebView ? null : '当前环境无离线 WebView，已切换降级视图',
   );
   const [ready, setReady] = useState<boolean>(false);
+  const [headingDeg, setHeadingDeg] = useState<number>(0);
 
   const clearCaptureTimer = useCallback(() => {
     if (captureTimerRef.current) {
@@ -399,6 +400,12 @@ export function VoxelView({
         reportProgress(msg.progress);
         return;
       }
+      if (msg.type === 'heading') {
+        setHeadingDeg(prev =>
+          Math.abs(msg.headingDeg - prev) < 0.8 ? prev : msg.headingDeg,
+        );
+        return;
+      }
       if (msg.type === 'nearby') {
         emitNearby(msg.poiId);
         return;
@@ -422,6 +429,7 @@ export function VoxelView({
   );
 
   const handleAlignEast = useCallback(() => {
+    setHeadingDeg(0);
     if (!useFallback && ready) {
       sendCommand({ type: 'resetCamera' });
     }
@@ -445,22 +453,6 @@ export function VoxelView({
     },
     [onSelectSpot],
   );
-
-  const handleToggleMode = useCallback(() => {
-    setUseFallback(prev => {
-      const next = !prev;
-      if (!next) {
-        hasInitializedProgressRef.current = false;
-        setReady(false);
-        initialUriRef.current = buildVoxelSourceUri(
-          OFFLINE_VOXEL_URI,
-          currentProgressRef.current,
-        );
-      }
-      return next;
-    });
-    setFallbackReason(null);
-  }, []);
 
   return (
     <View style={styles.root}>
@@ -487,10 +479,9 @@ export function VoxelView({
       <VoxelFloatingControls
         disclaimerText={VOXEL_DISCLAIMER}
         useFallback={useFallback}
-        showModeToggle={Boolean(NativeWebView)}
+        headingDeg={headingDeg}
         onClose={handleClose}
         onAlignEast={handleAlignEast}
-        onToggleMode={handleToggleMode}
       />
     </View>
   );

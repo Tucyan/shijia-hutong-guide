@@ -779,7 +779,7 @@ export function RoamScreen({
               left: Math.max(insets.left, 6),
               right: Math.max(insets.right, 6),
               paddingTop: Math.max(insets.top, 8) + 56,
-              paddingBottom: Math.max(insets.bottom, 12) + 124,
+              paddingBottom: Math.max(insets.bottom, 12) + 270,
             },
           ]}>
           <View
