@@ -1,7 +1,15 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Image,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -11,7 +19,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  SafeAreaInsetsContext,
+  type EdgeInsets,
+} from 'react-native-safe-area-context';
 import {
   PaperTextureOverlay,
   TactileIconBtn,
@@ -57,6 +68,9 @@ const SERIF_FONT =
     ? 'Songti SC, STSong, Noto Serif CJK SC, SimSun, serif'
     : 'serif';
 
+const ZERO_INSETS: EdgeInsets = { top: 0, bottom: 0, left: 0, right: 0 };
+const FALLBACK_INSETS_CONTEXT = createContext<EdgeInsets | null>(ZERO_INSETS);
+
 export interface JournalDraftSeed {
   key: number;
   photoUri: string;
@@ -91,7 +105,8 @@ export function JournalScreen({
   onDeleteEntry,
   onExportEntry,
 }: JournalScreenProps) {
-  const insets = useSafeAreaInsets();
+  const insets =
+    useContext(SafeAreaInsetsContext ?? FALLBACK_INSETS_CONTEXT) ?? ZERO_INSETS;
   const [searchQuery, setSearchQuery] = useState('');
   const [draft, setDraft] = useState<JournalEntryExtended | null>(null);
   const [tagInput, setTagInput] = useState('');
@@ -575,32 +590,49 @@ export function JournalScreen({
         )}
       </ScrollView>
 
-      {/* 新建 / 编辑手记模态层 */}
+      {/* 新建 / 编辑手记全屏编辑页 */}
       <Modal
         visible={draft !== null}
-        transparent
+        transparent={false}
         animationType="slide"
+        presentationStyle="fullScreen"
         onRequestClose={closeEditor}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.editorSheet}>
+        <View
+          style={[
+            styles.editorScreen,
+            {
+              paddingTop: Math.max(insets.top, 8),
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+            },
+          ]}>
+          <PaperTextureOverlay opacity={0.18} />
+          <KeyboardAvoidingView
+            style={styles.editorFlex}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View style={styles.editorHead}>
-              <Text style={styles.editorTitle}>
+              <View style={styles.editorHeadSide}>
+                <TactileIconBtn
+                  accessibilityLabel="关闭编辑器"
+                  onPress={closeEditor}>
+                  <BackArrowIcon size={20} />
+                </TactileIconBtn>
+              </View>
+              <Text
+                style={styles.editorTitle}
+                numberOfLines={1}
+                accessibilityRole="header">
                 {isEditingExisting ? '编辑手记' : '新建手记'}
               </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="关闭编辑器"
-                hitSlop={10}
-                onPress={closeEditor}>
-                <Text style={styles.close}>×</Text>
-              </Pressable>
+              <View style={styles.editorHeadSideRight} />
             </View>
 
             {draft ? (
               <ScrollView
                 style={styles.editorScroll}
                 contentContainerStyle={styles.editorBody}
-                keyboardShouldPersistTaps="handled">
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator>
                 <View style={styles.labelRow}>
                   <Text style={styles.fieldLabel}>标题（选填）</Text>
                   <Text style={styles.counterText}>
@@ -863,7 +895,7 @@ export function JournalScreen({
                 <Text style={styles.primaryBtnText}>保存并去导出 →</Text>
               </Pressable>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </View>
       </Modal>
 
@@ -1203,31 +1235,35 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.cream,
   },
-  modalBackdrop: {
+  editorScreen: {
     flex: 1,
-    backgroundColor: 'rgba(36, 30, 24, 0.45)',
-    justifyContent: 'flex-end',
-  },
-  editorSheet: {
-    maxHeight: '90%',
     backgroundColor: COLORS.cream,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    borderTopWidth: 1.5,
-    borderColor: COLORS.line,
-    overflow: 'hidden',
+  },
+  editorFlex: {
+    flex: 1,
   },
   editorHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: COLORS.cream,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.line,
   },
+  editorHeadSide: {
+    width: 44,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  editorHeadSideRight: {
+    width: 44,
+  },
   editorTitle: {
-    fontSize: 17,
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 17.5,
     fontWeight: '700',
     color: COLORS.brick,
     fontFamily: SERIF_FONT,
@@ -1238,11 +1274,13 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   editorScroll: {
-    flexGrow: 0,
+    flex: 1,
   },
   editorBody: {
-    padding: 16,
-    gap: 10,
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 28,
+    gap: 12,
   },
   labelRow: {
     flexDirection: 'row',
@@ -1275,7 +1313,7 @@ const styles = StyleSheet.create({
     color: COLORS.walnut,
   },
   textArea: {
-    minHeight: 84,
+    minHeight: 128,
     textAlignVertical: 'top',
   },
   dateOptionCard: {

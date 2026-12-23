@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,12 +10,20 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import {
   GameButton,
+  PaperTextureOverlay,
+  TactileIconBtn,
   WashiTapeStrip,
   useOptionalAppData,
 } from './GamePrimitives';
-import { CameraIcon, SearchIcon, SpotEmblemIcon } from './icons/HutongIcons';
+import {
+  BackArrowIcon,
+  CameraIcon,
+  SearchIcon,
+  SpotEmblemIcon,
+} from './icons/HutongIcons';
 import { PaperHintGlyph, getMapPlacementForSpot } from './icons/MapArtwork';
 import {
   DISPLAY_SPOTS,
@@ -32,7 +42,9 @@ import {
   STAMP_COLOR_MAP,
 } from '../theme/tokens';
 
-/** 胡同概览弹窗（优先消费 AppDataProvider SQLite 数据，覆盖 FUNC-CORE-01） */
+const EMPTY_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
+
+/** 胡同概览全屏页（优先消费 AppDataProvider SQLite 数据，覆盖 FUNC-CORE-01） */
 export function HutongOverviewModal({
   onOpenStory,
   visible,
@@ -42,6 +54,7 @@ export function HutongOverviewModal({
   onClose: () => void;
   onOpenStory: (spot: HutongSpot) => void;
 }) {
+  const insets = useContext(SafeAreaInsetsContext) ?? EMPTY_INSETS;
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     if (!visible) setExpanded(false);
@@ -95,47 +108,66 @@ export function HutongOverviewModal({
   return (
     <Modal
       visible={visible}
-      transparent
-      animationType="fade"
+      transparent={false}
+      animationType="slide"
+      presentationStyle="fullScreen"
       onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.card} onPress={() => {}}>
-          <WashiTapeStrip
-            color={COLORS.washiGold}
-            width={54}
-            rotate="-5deg"
-            style={styles.cardTape}
-          />
-          <View style={styles.headRow}>
-            <Text style={styles.title}>{name} · 概览</Text>
-            <Pressable
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="关闭概览"
-              onPress={onClose}>
-              <Text style={styles.close}>×</Text>
-            </Pressable>
-          </View>
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={styles.scrollInner}>
+      <View
+        style={[
+          styles.fullScreen,
+          {
+            paddingTop: Math.max(insets.top, 8),
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}>
+        <PaperTextureOverlay opacity={0.28} />
+
+        <View style={styles.fullHeader}>
+          <TactileIconBtn accessibilityLabel="关闭概览" onPress={onClose}>
+            <BackArrowIcon size={20} />
+          </TactileIconBtn>
+          <Text style={styles.fullHeaderTitle} numberOfLines={1}>
+            胡同概览
+          </Text>
+          <View style={styles.fullHeaderSpacer} />
+        </View>
+
+        <ScrollView
+          style={styles.fullScroll}
+          contentContainerStyle={[
+            styles.overviewScrollContent,
+            { paddingBottom: Math.max(insets.bottom, 16) + 12 },
+          ]}
+          showsVerticalScrollIndicator={false}>
+          <View style={styles.overviewHeroCard}>
+            <WashiTapeStrip
+              color={COLORS.washiGold}
+              width={56}
+              rotate="-4deg"
+              style={styles.heroTape}
+            />
+            <Text style={styles.overviewHeroTitle}>{name}</Text>
             <Text style={styles.meta}>{district}</Text>
             <Text style={styles.para}>{span}</Text>
-            {route && (
-              <View style={styles.walk}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="推荐走法"
-                  accessibilityState={{expanded}}
-                  onPress={() => setExpanded(prev => !prev)}
-                  style={styles.walkHead}>
-                  <Text style={styles.walkTitle}>推荐走法</Text>
-                  <Text style={styles.walkDirection}>
-                    西 → 东 · {route.stops.length} 站　{expanded ? '收起' : '展开'}
-                  </Text>
-                </Pressable>
-                <Text style={styles.walkSummary}>{route.title}</Text>
-                {expanded && route.stops.map(stop => {
+          </View>
+
+          {route && (
+            <View style={styles.walk}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="推荐走法"
+                accessibilityState={{ expanded }}
+                onPress={() => setExpanded(prev => !prev)}
+                style={styles.walkHead}>
+                <Text style={styles.walkTitle}>推荐走法</Text>
+                <Text style={styles.walkDirection}>
+                  西 → 东 · {route.stops.length} 站　{expanded ? '收起' : '展开'}
+                </Text>
+              </Pressable>
+              <Text style={styles.walkSummary}>{route.title}</Text>
+              {expanded &&
+                route.stops.map(stop => {
                   const spot = displaySpots.find(item => item.id === stop.poiId);
                   if (!spot) return null;
                   const label = spot.shortLabel.startsWith(spot.houseNumber)
@@ -147,7 +179,10 @@ export function HutongOverviewModal({
                       accessibilityRole="button"
                       accessibilityLabel={`第${stop.stopOrder}站，${label}，查看介绍`}
                       onPress={() => onOpenStory(spot)}
-                      style={({pressed}) => [styles.walkStop, pressed && styles.walkPressed]}>
+                      style={({ pressed }) => [
+                        styles.walkStop,
+                        pressed && styles.walkPressed,
+                      ]}>
                       <Text style={styles.walkNumber}>{stop.stopOrder}</Text>
                       <View style={styles.walkInfo}>
                         <Text style={styles.walkTitle}>{label}</Text>
@@ -157,18 +192,25 @@ export function HutongOverviewModal({
                     </Pressable>
                   );
                 })}
-              </View>
-            )}
-            <Text style={styles.para}>{origin}</Text>
+            </View>
+          )}
 
-            <Text style={styles.subHead}>交通接驳</Text>
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionHead}>胡同起源</Text>
+            <Text style={styles.para}>{origin}</Text>
+          </View>
+
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionHead}>交通接驳</Text>
             {transit.map(line => (
               <Text key={line} style={styles.bullet}>
                 · {line}
               </Text>
             ))}
+          </View>
 
-            <Text style={styles.subHead}>
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionHead}>
               漫游说明（共 {displaySpots.length} 处已核验院落）
             </Text>
             <View style={styles.noteBox}>
@@ -184,8 +226,10 @@ export function HutongOverviewModal({
                 处已核验院落。{EAST_PENDING_NOTE}。进入漫游时从地图当前位置出发。
               </Text>
             </View>
+          </View>
 
-            <Text style={styles.subHead}>24 号博物馆开放提示</Text>
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionHead}>24 号博物馆开放提示</Text>
             <View style={styles.noteBox}>
               <View style={styles.noteIconWrap}>
                 <PaperHintGlyph
@@ -196,22 +240,32 @@ export function HutongOverviewModal({
               </View>
               <Text style={styles.noteText}>{HUTONG_OVERVIEW.museumRule}</Text>
             </View>
+          </View>
 
-            <Text style={styles.subHead}>活态社区礼仪</Text>
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionHead}>活态社区礼仪</Text>
             {etiquette.map(line => (
               <Text key={line} style={styles.bullet}>
                 · {line}
               </Text>
             ))}
-          </ScrollView>
-          <GameButton label="知道了" variant="vermilion" compact onPress={onClose} />
-        </Pressable>
-      </Pressable>
+          </View>
+
+          <View style={styles.overviewFooter}>
+            <GameButton
+              label="知道了"
+              variant="vermilion"
+              compact
+              onPress={onClose}
+            />
+          </View>
+        </ScrollView>
+      </View>
     </Modal>
   );
 }
 
-/** 名称/门牌/简介/参观提示搜索弹窗（接入 SQLite searchSpots，独立单测自动回退 DISPLAY_SPOTS） */
+/** 名称/门牌/简介/参观提示全屏搜索页（接入 SQLite searchSpots，独立单测自动回退 DISPLAY_SPOTS） */
 export function SpotSearchModal({
   visible,
   stampedIds,
@@ -223,6 +277,7 @@ export function SpotSearchModal({
   onClose: () => void;
   onSelectSpot: (spot: HutongSpot) => void;
 }) {
+  const insets = useContext(SafeAreaInsetsContext) ?? EMPTY_INSETS;
   const appData = useOptionalAppData();
   const [query, setQuery] = useState('');
   const [remoteResults, setRemoteResults] = useState<HutongSpot[] | null>(null);
@@ -289,28 +344,33 @@ export function SpotSearchModal({
   return (
     <Modal
       visible={visible}
-      transparent
-      animationType="fade"
+      transparent={false}
+      animationType="slide"
+      presentationStyle="fullScreen"
       onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.card} onPress={() => {}}>
-          <WashiTapeStrip
-            color={COLORS.washiSage}
-            width={52}
-            rotate="4deg"
-            style={styles.cardTape}
-          />
-          <View style={styles.headRow}>
-            <Text style={styles.title}>搜索院落</Text>
-            <Pressable
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="关闭搜索"
-              onPress={onClose}>
-              <Text style={styles.close}>×</Text>
-            </Pressable>
-          </View>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={[
+          styles.fullScreen,
+          {
+            paddingTop: Math.max(insets.top, 8),
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}>
+        <PaperTextureOverlay opacity={0.28} />
 
+        <View style={styles.fullHeader}>
+          <TactileIconBtn accessibilityLabel="关闭搜索" onPress={onClose}>
+            <BackArrowIcon size={20} />
+          </TactileIconBtn>
+          <Text style={styles.fullHeaderTitle} numberOfLines={1}>
+            搜索院落
+          </Text>
+          <View style={styles.fullHeaderSpacer} />
+        </View>
+
+        <View style={styles.searchControls}>
           <View style={styles.searchBar}>
             <SearchIcon size={15} color={COLORS.muted} />
             <TextInput
@@ -318,6 +378,7 @@ export function SpotSearchModal({
               onChangeText={setQuery}
               placeholder="搜门牌、院名、人物或提示"
               placeholderTextColor="#9C9182"
+              returnKeyType="search"
               style={styles.searchInput}
             />
             {query ? (
@@ -344,67 +405,71 @@ export function SpotSearchModal({
           <Text style={styles.resultCountText}>
             共找到 {results.length} 处展示院落
           </Text>
+        </View>
 
-          <ScrollView
-            style={styles.searchList}
-            contentContainerStyle={[styles.scrollInner, styles.searchListInner]}>
-            {results.length === 0 ? (
-              <Text style={styles.emptyText}>
-                未找到匹配“{query}”的院落，试试门牌号、“博物馆”或“人艺”。
-              </Text>
-            ) : (
-              results.map(spot => {
-                const done = displayStampedIds.includes(spot.id);
-                const placement = getMapPlacementForSpot(spot);
-                return (
-                  <Pressable
-                    key={spot.id}
-                    onPress={() => {
-                      onSelectSpot(spot);
-                      onClose();
-                    }}
-                    style={({ pressed }) => [
-                      styles.resultRow,
-                      pressed && styles.resultRowPressed,
-                    ]}>
-                    <SpotEmblemIcon
-                      spotId={spot.id}
-                      motif={spot.motif}
-                      color={spot.stampColor}
-                      size={36}
-                      lit={done}
-                    />
-                    <View style={styles.resultMain}>
-                      <Text style={styles.resultTitle}>
-                        {spot.houseNumber} · {spot.name}
-                      </Text>
-                      <Text style={styles.resultSub} numberOfLines={1}>
-                        {spot.tagline}
-                      </Text>
-                    </View>
-                    <View style={styles.resultRight}>
-                      <Text
-                        style={[
-                          styles.resultBadge,
-                          done && { color: COLORS.pine },
-                        ]}>
-                        {done ? '已打卡' : '查看 ›'}
-                      </Text>
-                      <Text style={styles.resultMeta}>
-                        {placement
-                          ? placement.isSchematic
-                            ? '相对示意'
-                            : '地图定位'
-                          : '详情卡'}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })
-            )}
-          </ScrollView>
-        </Pressable>
-      </Pressable>
+        <ScrollView
+          style={styles.fullScroll}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[
+            styles.searchScrollContent,
+            { paddingBottom: Math.max(insets.bottom, 16) + 12 },
+          ]}>
+          {results.length === 0 ? (
+            <Text style={styles.emptyText}>
+              未找到匹配“{query}”的院落，试试门牌号、“博物馆”或“人艺”。
+            </Text>
+          ) : (
+            results.map(spot => {
+              const done = displayStampedIds.includes(spot.id);
+              const placement = getMapPlacementForSpot(spot);
+              return (
+                <Pressable
+                  key={spot.id}
+                  onPress={() => {
+                    onSelectSpot(spot);
+                    onClose();
+                  }}
+                  style={({ pressed }) => [
+                    styles.resultRow,
+                    pressed && styles.resultRowPressed,
+                  ]}>
+                  <SpotEmblemIcon
+                    spotId={spot.id}
+                    motif={spot.motif}
+                    color={spot.stampColor}
+                    size={38}
+                    lit={done}
+                  />
+                  <View style={styles.resultMain}>
+                    <Text style={styles.resultTitle}>
+                      {spot.houseNumber} · {spot.name}
+                    </Text>
+                    <Text style={styles.resultSub} numberOfLines={1}>
+                      {spot.tagline}
+                    </Text>
+                  </View>
+                  <View style={styles.resultRight}>
+                    <Text
+                      style={[
+                        styles.resultBadge,
+                        done && { color: COLORS.pine },
+                      ]}>
+                      {done ? '已打卡' : '查看 ›'}
+                    </Text>
+                    <Text style={styles.resultMeta}>
+                      {placement
+                        ? placement.isSchematic
+                          ? '相对示意'
+                          : '地图定位'
+                        : '详情卡'}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -508,11 +573,106 @@ export function CheckinPrivacyModal({
 }
 
 const styles = StyleSheet.create({
+  fullScreen: {
+    flex: 1,
+    backgroundColor: COLORS.cream,
+  },
+  fullHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.paperEdge,
+    backgroundColor: COLORS.cream,
+  },
+  fullHeaderTitle: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 17.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+    letterSpacing: 0.6,
+  },
+  fullHeaderSpacer: {
+    width: 40,
+    height: 40,
+  },
+  fullScroll: {
+    flex: 1,
+  },
+  overviewScrollContent: {
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    gap: 12,
+  },
+  overviewHeroCard: {
+    backgroundColor: '#FFFDF7',
+    borderRadius: RADII.card,
+    borderWidth: 1.5,
+    borderColor: COLORS.paperEdge,
+    borderBottomWidth: 3,
+    borderBottomColor: '#D6C8B0',
+    padding: 14,
+    gap: 6,
+    position: 'relative',
+    ...SHADOWS.card,
+  },
+  heroTape: {
+    position: 'absolute',
+    top: -7,
+    left: 20,
+    zIndex: 2,
+  },
+  overviewHeroTitle: {
+    fontSize: 19,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+    lineHeight: 26,
+  },
+  sectionCard: {
+    backgroundColor: COLORS.paper,
+    borderRadius: RADII.card,
+    borderWidth: 1.2,
+    borderColor: COLORS.paperEdge,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 7,
+  },
+  sectionHead: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+  },
+  overviewFooter: {
+    paddingTop: 4,
+  },
+  searchControls: {
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 10,
+    gap: 10,
+    backgroundColor: COLORS.cream,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.paperEdge,
+  },
+  searchScrollContent: {
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    gap: 9,
+  },
   walk: {
     backgroundColor: COLORS.parchment,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingBottom: 8,
+    borderRadius: RADII.card,
+    borderWidth: 1.2,
+    borderColor: COLORS.paperEdge,
+    paddingHorizontal: 13,
+    paddingBottom: 10,
   },
   walkHead: {
     flexDirection: 'row',
@@ -637,12 +797,12 @@ const styles = StyleSheet.create({
     borderWidth: 1.4,
     borderColor: COLORS.woodLight,
     borderRadius: 13,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   searchInput: {
     flex: 1,
-    fontSize: 13.5,
+    fontSize: 14,
     color: COLORS.walnut,
     padding: 0,
   },
@@ -756,9 +916,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 9,
-    paddingVertical: 9,
-    paddingHorizontal: 8,
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
     borderRadius: 12,
     backgroundColor: COLORS.paper,
     borderWidth: 1,
