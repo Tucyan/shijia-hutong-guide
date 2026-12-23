@@ -1,3 +1,4 @@
+import {courtyard20} from './courtyard20.js'
 import {shopRow} from './shops.js'
 import {eastOfHaoyuan} from './haoyuan.js'
 import {kindergarten} from './kindergarten.js'
@@ -272,6 +273,7 @@ export function west(data,plate,kit,rand){
    bike:(m,x,z)=>kit.tools(m[0]).bike(x,z),select:n=>model=yard(n),create:(id,x,side=-1)=>{group(id,x,side,6.09);return model}}
   middleStreet(helpers)
   if(!plate)kindergarten(helpers)
+  if(!plate||plate===20)courtyard20(helpers)
  }
  if(plate){middle();return}
  scene.instances=scene.instances.filter(i=>{

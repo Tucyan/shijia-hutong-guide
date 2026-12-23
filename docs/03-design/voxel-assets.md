@@ -85,3 +85,9 @@ WebView → RN 使用 `selectPoi(poiId)`、`fallback2D(reason)`，RN → WebView
 ## 交接顺序
 
 R3 交付独立模型、配色和来源说明，R2 汇总场景清单与桥接，按[三人分工](../02-plan/task-allocation.md)复核 POI。先以一处示例跑通离线加载、选取和降级，再扩展廊道。按[阶段检查](../04-process/quality-gates.md)和 [IT-09](../04-process/tests/integration-test-day3.md)留证。
+
+### 20 号院北门（FUNC-VOXEL-01）
+
+按用户提供的地图及自西向东街景校正[20 号院运行时模型](../../src/web3d/courtyard20.js)。朝南看，右为西侧灰梁红楼，左为东侧棕楼，中间留通道。沿街保留瓦房、平房与红门。原始截图仅作观察参考。红楼四层、棕楼五层为示意，遮挡部分、开间、进深及后院布局未经测绘，不由院号推定楼号。
+
+离线 Chrome 运行 node scripts/preview-test.cjs 通过（209012 个方块，页面错误 0），复核[西段](../../qa-renders/red20.jpg)、[北门](../../qa-renders/entry20.jpg)和[飞行视角](../../qa-renders/gate-20.jpg)。安卓内置 HTML 与网页预览 SHA-256 一致，本次未做模拟器验收。
