@@ -32,6 +32,7 @@ import {
   type AppDataRepository,
   type MediaAdapter,
 } from './src/integration';
+import { setScreenOrientation } from './src/native/orientation';
 import { AtlasScreen } from './src/screens/AtlasScreen';
 import {
   FormalHomeScreen,
@@ -453,6 +454,12 @@ function AppShell() {
     },
     [resolveDisplaySpot, screen, notify],
   );
+
+  useEffect(() => {
+    if (screen !== 'roam') {
+      void setScreenOrientation('portrait');
+    }
+  }, [screen]);
 
   const handleFocusHandled = useCallback(() => {
     setFocusedHomeSpotId(null);

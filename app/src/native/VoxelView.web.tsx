@@ -32,6 +32,8 @@ export interface VoxelViewProps {
   onNearbyChange?: (id: string | null) => void;
   captureRequest?: number;
   onCapture?: (result: VoxelCaptureResult) => void;
+  isLandscape?: boolean;
+  onToggleOrientation?: () => void;
 }
 
 interface MinimalFrameWindow {
@@ -68,6 +70,8 @@ export function VoxelView({
   onNearbyChange,
   captureRequest,
   onCapture,
+  isLandscape = false,
+  onToggleOrientation,
 }: VoxelViewProps) {
   const iframeRef = useRef<MinimalIFrameElement | null>(null);
   const initialProgressRef = useRef<number>(clampVoxelProgress(startProgress));
@@ -410,6 +414,8 @@ export function VoxelView({
         disclaimerText={VOXEL_DISCLAIMER}
         useFallback={useFallback}
         headingDeg={headingDeg}
+        isLandscape={isLandscape}
+        onToggleOrientation={onToggleOrientation}
         onClose={handleClose}
         onAlignEast={handleAlignEast}
       />

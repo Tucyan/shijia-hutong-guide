@@ -16,6 +16,14 @@ export {
   type LocalMediaAsset,
 } from './media';
 export {
+  LANDSCAPE_PROMPT_SUPPRESSED_KEY,
+  getLandscapePromptSuppressed,
+  isOrientationNativeAvailable,
+  setLandscapePromptSuppressed,
+  setScreenOrientation,
+  type ScreenOrientationMode,
+} from './orientation';
+export {
   VoxelView,
   type VoxelCaptureResult,
   type VoxelViewProps,

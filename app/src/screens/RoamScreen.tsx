@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -46,6 +47,11 @@ import {
   isDisplaySpot,
 } from '../data/hutongPreviewData';
 import { sortSpotsWestToEast } from '../integration/freeRoam';
+import {
+  getLandscapePromptSuppressed,
+  setLandscapePromptSuppressed,
+  setScreenOrientation,
+} from '../native/orientation';
 import { VoxelView } from '../native/VoxelView';
 import type { HutongSpot } from '../types/models';
 import {
@@ -332,8 +338,10 @@ export function RoamScreen({
   onCaptureTriggerConsumed,
 }: RoamScreenProps) {
   const insets = useSafeAreaInsets();
-  const { width: winWidth } = useWindowDimensions();
+  const { width: winWidth, height: winHeight } = useWindowDimensions();
   const narrow = winWidth < 370;
+  const isLandscape = winWidth > winHeight;
+  const isShortLandscape = winHeight < 520;
   const appData = useOptionalAppData();
 
   const orderedSpots = useMemo(() => {
@@ -408,6 +416,9 @@ export function RoamScreen({
   const [zone, setZone] = useState<CameraZone>('all');
   const [voxelFailed, setVoxelFailed] = useState(false);
   const [voxelFallbackMsg, setVoxelFallbackMsg] = useState<string | null>(null);
+  const [showLandscapePrompt, setShowLandscapePrompt] = useState(false);
+  const [dontAskLandscape, setDontAskLandscape] = useState(false);
+  const landscapePromptCheckedRef = useRef(false);
   const [currentProgress, setCurrentProgress] = useState<number>(entryProgress);
   const currentProgressRef = useRef<number>(entryProgress);
   const [nearbySpotId, setNearbySpotId] = useState<string | null>(null);
@@ -434,8 +445,45 @@ export function RoamScreen({
         clearTimeout(inlineToastTimerRef.current);
         inlineToastTimerRef.current = null;
       }
+      void setScreenOrientation('portrait');
     };
   }, []);
+
+  // 首次进入体素 3D 竖屏时读取偏好，未勾选「不再提示」则弹出横屏体验提示
+  useEffect(() => {
+    if (landscapePromptCheckedRef.current || voxelFailed || isLandscape) {
+      return;
+    }
+    landscapePromptCheckedRef.current = true;
+    let alive = true;
+    void getLandscapePromptSuppressed().then(suppressed => {
+      if (alive && !suppressed) {
+        setShowLandscapePrompt(true);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [isLandscape, voxelFailed]);
+
+  const handleToggleOrientation = useCallback(() => {
+    void setScreenOrientation(isLandscape ? 'portrait' : 'landscape');
+  }, [isLandscape]);
+
+  const handleConfirmLandscape = useCallback(() => {
+    if (dontAskLandscape) {
+      void setLandscapePromptSuppressed(true);
+    }
+    setShowLandscapePrompt(false);
+    void setScreenOrientation('landscape');
+  }, [dontAskLandscape]);
+
+  const handleKeepPortrait = useCallback(() => {
+    if (dontAskLandscape) {
+      void setLandscapePromptSuppressed(true);
+    }
+    setShowLandscapePrompt(false);
+  }, [dontAskLandscape]);
 
   const showNotice = useCallback(
     (msg: string) => {
@@ -749,6 +797,8 @@ export function RoamScreen({
             onNearbyChange={handleVoxelNearbyChange}
             captureRequest={captureRequest}
             onCapture={handleVoxelCapture}
+            isLandscape={isLandscape}
+            onToggleOrientation={handleToggleOrientation}
             onClose={handleCloseVoxel}
           />
         </VoxelErrorBoundary>
@@ -776,10 +826,11 @@ export function RoamScreen({
           style={[
             styles.voxelMidHudWrap,
             {
-              left: Math.max(insets.left, 6),
-              right: Math.max(insets.right, 6),
-              paddingTop: Math.max(insets.top, 8) + 56,
-              paddingBottom: Math.max(insets.bottom, 12) + 270,
+              left: Math.max(insets.left, isShortLandscape ? 10 : 6),
+              right: Math.max(insets.right, isShortLandscape ? 10 : 6),
+              paddingTop: Math.max(insets.top, 8) + (isShortLandscape ? 46 : 56),
+              paddingBottom:
+                Math.max(insets.bottom, 12) + (isShortLandscape ? 128 : 270),
             },
           ]}>
           <View
@@ -910,6 +961,55 @@ export function RoamScreen({
           onConfirmCheckin={handleConfirmCaptureCheckin}
           onWriteJournal={handleWriteCaptureJournal}
         />
+
+        {/* 进入体素世界默认横屏体验提示弹窗（可勾选不再弹出） */}
+        <Modal
+          visible={showLandscapePrompt && !isLandscape}
+          transparent
+          animationType="fade"
+          onRequestClose={handleKeepPortrait}>
+          <View style={styles.landscapeBackdrop}>
+            <View style={styles.landscapeCard}>
+              <Text style={styles.landscapeTitle}>横屏体验更佳</Text>
+              <Text style={styles.landscapeBody}>
+                史家胡同体素沙盘支持横屏浏览，视野更开阔，左右拖动环顾与取景拍照更顺手。
+              </Text>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityLabel="不再提示"
+                accessibilityState={{ checked: dontAskLandscape }}
+                onPress={() => setDontAskLandscape(prev => !prev)}
+                style={styles.landscapeCheckRow}>
+                <View
+                  style={[
+                    styles.landscapeCheckBox,
+                    dontAskLandscape && styles.landscapeCheckBoxActive,
+                  ]}>
+                  {dontAskLandscape ? (
+                    <Text style={styles.landscapeCheckTick}>✓</Text>
+                  ) : null}
+                </View>
+                <Text style={styles.landscapeCheckText}>不再弹出此提示</Text>
+              </Pressable>
+              <View style={styles.landscapeActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="继续竖屏"
+                  onPress={handleKeepPortrait}
+                  style={styles.landscapeGhostBtn}>
+                  <Text style={styles.landscapeGhostText}>继续竖屏</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="切换横屏"
+                  onPress={handleConfirmLandscape}
+                  style={styles.landscapePrimaryBtn}>
+                  <Text style={styles.landscapePrimaryText}>切换横屏</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
       </View>
     );
   }
@@ -1844,5 +1944,104 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: COLORS.muted,
     textAlign: 'center',
+  },
+  landscapeBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(36, 30, 24, 0.48)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+  },
+  landscapeCard: {
+    width: '100%',
+    maxWidth: 332,
+    borderRadius: 20,
+    backgroundColor: COLORS.cream,
+    borderWidth: 1.6,
+    borderColor: COLORS.woodLight,
+    borderBottomWidth: 3.5,
+    borderBottomColor: COLORS.wood,
+    padding: 20,
+    gap: 12,
+    ...SHADOWS.card,
+  },
+  landscapeTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+    textAlign: 'center',
+  },
+  landscapeBody: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: COLORS.walnut,
+    textAlign: 'center',
+  },
+  landscapeCheckRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    gap: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  landscapeCheckBox: {
+    width: 19,
+    height: 19,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: '#B8AA93',
+    backgroundColor: COLORS.paper,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  landscapeCheckBoxActive: {
+    borderColor: COLORS.vermilion,
+    backgroundColor: COLORS.vermilion,
+  },
+  landscapeCheckTick: {
+    color: COLORS.cream,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 13,
+  },
+  landscapeCheckText: {
+    fontSize: 12.5,
+    color: COLORS.muted,
+    fontWeight: '600',
+  },
+  landscapeActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 2,
+  },
+  landscapeGhostBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 16,
+    borderWidth: 1.2,
+    borderColor: COLORS.line,
+    backgroundColor: COLORS.paper,
+    alignItems: 'center',
+  },
+  landscapeGhostText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.brick,
+  },
+  landscapePrimaryBtn: {
+    flex: 1.2,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: COLORS.vermilion,
+    borderBottomWidth: 3,
+    borderBottomColor: COLORS.vermilionDeep,
+    alignItems: 'center',
+  },
+  landscapePrimaryText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.cream,
   },
 });

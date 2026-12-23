@@ -41,7 +41,7 @@ export interface VoxelViewProps {
   onSelectSpot?: (spotId: string) => void;
   /** 可选：进入体素世界时的初始纵向里程（0=西口，1=东口），按世界坐标比例换算，非最近点吸附 */
   startProgress?: number;
-  /** 可选：首次加载、移动与返回时回传最新纵向里程（0=西口，1=东口，西→东单调不倒退） */
+  /** 可选：首次加载、移动与返回时回传最新纵向里程（0=西口，1=东口，支持前后自由移动） */
   onProgress?: (progress: number) => void;
   /** 可选：基于角色真实位置且具备对应体素模型的附近白名单点位（无附近点位时回传 null） */
   onNearbyChange?: (id: string | null) => void;
@@ -49,6 +49,9 @@ export interface VoxelViewProps {
   captureRequest?: number;
   /** 可选：虚拟拍照结果（Android 为 App 私有目录持久 file:// URI，不含 42 号等未核验点位） */
   onCapture?: (result: VoxelCaptureResult) => void;
+  /** 可选：当前是否为横屏及切换方向回调 */
+  isLandscape?: boolean;
+  onToggleOrientation?: () => void;
 }
 
 interface NativeWebMessageEvent {
@@ -105,6 +108,8 @@ export function VoxelView({
   onNearbyChange,
   captureRequest,
   onCapture,
+  isLandscape = false,
+  onToggleOrientation,
 }: VoxelViewProps) {
   const NativeWebView = getNativeVoxelWebView();
   const webViewRef = useRef<React.ComponentRef<typeof View> | null>(null);
@@ -480,6 +485,8 @@ export function VoxelView({
         disclaimerText={VOXEL_DISCLAIMER}
         useFallback={useFallback}
         headingDeg={headingDeg}
+        isLandscape={isLandscape}
+        onToggleOrientation={onToggleOrientation}
         onClose={handleClose}
         onAlignEast={handleAlignEast}
       />

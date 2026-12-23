@@ -12,7 +12,8 @@ class ShijiaNativePackage : ReactPackage {
   override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> =
     listOf(
       ShijiaSqliteModule(reactContext),
-      ShijiaMediaModule(reactContext)
+      ShijiaMediaModule(reactContext),
+      ShijiaOrientationModule(reactContext)
     )
 
   override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =
