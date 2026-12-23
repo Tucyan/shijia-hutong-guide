@@ -79,7 +79,7 @@ function buildState(
   };
 }
 
-/** 构建西→东单向自由漫游初始状态（西口起点 59 号，不含旧路线/选线/成就） */
+/** 构建沿街自由前后漫游初始状态（按西→东排布，西口起点 59 号，不含旧路线/选线/成就） */
 export function createFreeRoamState(
   spots: readonly HutongSpot[],
   options: {
@@ -98,7 +98,7 @@ export function createFreeRoamState(
 }
 
 /**
- * 方向锁定为西→东：拒绝换向或倒排，原样返回单向状态。
+ * 保留西→东展示顺序（当前仅支持单向基准排布，运行期前后移动见 stepFreeRoamState）。
  */
 export function setFreeRoamDirection(
   state: FreeRoamState,

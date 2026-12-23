@@ -94,7 +94,7 @@ function getNativeVoxelWebView(): HostComponent<NativeVoxelWebViewProps> | null 
  * - 严格加载包内 file:///android_asset/web3d/index.html，禁止联网回源
  * - 支持 startProgress / onProgress（0=西口，1=东口），严禁用 focusPoi 重置位置
  * - 支持 onNearbyChange / captureRequest / onCapture（同帧无 HUD 拍照 + 多点射线遮挡校验 + 私有文件持久化）
- * - 仅西向东单向漫游，禁止倒退或循环；仅接受 verified 十点白名单（不含 42 号）
+ * - 支持西↔东沿街自由前后移动（两端停住不越界、不循环；ADR-009）；仅接受 verified 十点白名单（不含 42 号）
  */
 export function VoxelView({
   spotId,

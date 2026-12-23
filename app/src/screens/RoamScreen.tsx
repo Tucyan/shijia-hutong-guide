@@ -309,11 +309,11 @@ function VoxelDioramaSvg({
 }
 
 /**
- * 4. 漫游中页（按首页角色当前纵向位置直接进入离线体素 3D 世界 · 仅西向东单向）
+ * 4. 漫游中页（按首页角色当前纵向位置直接进入离线体素 3D 世界 · 西↔东自由前后漫游）
  * - 直接渲染全屏 VoxelView 并传入未吸附的 startProgress（0 西口 ~ 1 东口），不经过 2.5D 选站页
  * - 只有加载/渲染失败时才降级为 2.5D 等距示意视图（保留 PaperHintGlyph 样式）
  * - 浮层保留当前附近/选中院落的「介绍」与「打卡」入口，退出恢复首页角色与地图视野
- * - 不提供推荐路线、路线章、换向、倒退或循环；无音频播放按钮；东段资料不全待后续补充
+ * - 不提供推荐路线与路线章；支持西↔东沿街自由前后移动，到达两端停住不越界、不循环；无音频播放按钮；东段资料不全待后续补充
  */
 export function RoamScreen({
   initialSpotId,
@@ -507,14 +507,12 @@ export function RoamScreen({
         return;
       }
       const next = clampProgress(nextRaw);
-      setCurrentProgress(prev => {
-        if (Math.abs(next - prev) >= 1e-6) {
-          currentProgressRef.current = next;
-          onProgress?.(next);
-          return next;
-        }
-        return prev;
-      });
+      if (Math.abs(next - currentProgressRef.current) < 1e-6) {
+        return;
+      }
+      currentProgressRef.current = next;
+      setCurrentProgress(next);
+      onProgress?.(next);
     },
     [onProgress],
   );
@@ -939,7 +937,7 @@ export function RoamScreen({
           styles.scrollContent,
           { paddingBottom: Math.max(insets.bottom, 16) + 18 },
         ]}>
-        {/* 西→东单向漫游进度面板（无推荐路线/换向/倒退/循环） */}
+        {/* 西↔东自由漫游进度面板（无推荐路线/路线章，到达两端停住不循环） */}
         <View style={styles.questPanel}>
           <WashiTapeStrip
             color={COLORS.washiSage}
@@ -1137,55 +1135,113 @@ export function RoamScreen({
               <Text style={styles.privacyText}>{PHOTO_PRIVACY_TIP}</Text>
             </View>
 
-            <View style={[styles.actionRow, narrow && styles.actionRowNarrow]}>
-              <GameButton
-                label="查看介绍"
-                variant="paper"
-                compact
-                onPress={() => onOpenStory(selectedSpot)}
-                style={styles.dockMainBtn}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={isStamped ? '已打卡' : '打卡'}
-                onPress={() => onRequestCheckin(selectedSpot)}
-                style={({ pressed }) => [
-                  styles.stepBtn,
-                  isStamped && styles.stepBtnDone,
-                  pressed && styles.cardPressed,
-                ]}>
-                <Text
-                  style={[
-                    styles.stepBtnText,
-                    isStamped && { color: COLORS.pine },
+            {narrow ? (
+              <View style={styles.actionStackNarrow}>
+                <View style={styles.actionRow}>
+                  <GameButton
+                    label="查看介绍"
+                    variant="paper"
+                    compact
+                    onPress={() => onOpenStory(selectedSpot)}
+                    style={styles.dockMainBtn}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={isStamped ? '已打卡' : '打卡'}
+                    onPress={() => onRequestCheckin(selectedSpot)}
+                    style={({ pressed }) => [
+                      styles.stepBtn,
+                      styles.stepBtnNarrow,
+                      isStamped && styles.stepBtnDone,
+                      pressed && styles.cardPressed,
+                    ]}>
+                    <Text
+                      style={[
+                        styles.stepBtnText,
+                        isStamped && { color: COLORS.pine },
+                      ]}>
+                      {isStamped ? '已打卡' : '打卡'}
+                    </Text>
+                  </Pressable>
+                </View>
+                <View style={styles.actionRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="向西上一站"
+                    disabled={currentIdx <= 0}
+                    onPress={stepWest}
+                    style={({ pressed }) => [
+                      styles.stepBtn,
+                      styles.stepBtnNarrow,
+                      currentIdx <= 0 && { opacity: 0.45 },
+                      pressed && currentIdx > 0 && styles.cardPressed,
+                    ]}>
+                    <Text style={styles.stepBtnText}>← 上一站</Text>
+                  </Pressable>
+                  <GameButton
+                    label={isAtEastEnd ? '已至核验东端' : '向东下一站 →'}
+                    variant={isAtEastEnd ? 'pine' : 'vermilion'}
+                    compact
+                    disabled={isAtEastEnd}
+                    accessibilityLabel={
+                      isAtEastEnd ? '已至核验东端' : '向东下一站'
+                    }
+                    onPress={stepEast}
+                    style={styles.dockNextBtn}
+                  />
+                </View>
+              </View>
+            ) : (
+              <View style={styles.actionRow}>
+                <GameButton
+                  label="查看介绍"
+                  variant="paper"
+                  compact
+                  onPress={() => onOpenStory(selectedSpot)}
+                  style={styles.dockMainBtn}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={isStamped ? '已打卡' : '打卡'}
+                  onPress={() => onRequestCheckin(selectedSpot)}
+                  style={({ pressed }) => [
+                    styles.stepBtn,
+                    isStamped && styles.stepBtnDone,
+                    pressed && styles.cardPressed,
                   ]}>
-                  {isStamped ? '已打卡' : '打卡'}
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="向西上一站"
-                disabled={currentIdx <= 0}
-                onPress={stepWest}
-                style={({ pressed }) => [
-                  styles.stepBtn,
-                  currentIdx <= 0 && { opacity: 0.45 },
-                  pressed && currentIdx > 0 && styles.cardPressed,
-                ]}>
-                <Text style={styles.stepBtnText}>← 上一站</Text>
-              </Pressable>
-              <GameButton
-                label={isAtEastEnd ? '已至核验东端' : '向东下一站 →'}
-                variant={isAtEastEnd ? 'pine' : 'vermilion'}
-                compact
-                disabled={isAtEastEnd}
-                accessibilityLabel={
-                  isAtEastEnd ? '已至核验东端' : '向东下一站'
-                }
-                onPress={stepEast}
-                style={styles.dockNextBtn}
-              />
-            </View>
+                  <Text
+                    style={[
+                      styles.stepBtnText,
+                      isStamped && { color: COLORS.pine },
+                    ]}>
+                    {isStamped ? '已打卡' : '打卡'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="向西上一站"
+                  disabled={currentIdx <= 0}
+                  onPress={stepWest}
+                  style={({ pressed }) => [
+                    styles.stepBtn,
+                    currentIdx <= 0 && { opacity: 0.45 },
+                    pressed && currentIdx > 0 && styles.cardPressed,
+                  ]}>
+                  <Text style={styles.stepBtnText}>← 上一站</Text>
+                </Pressable>
+                <GameButton
+                  label={isAtEastEnd ? '已至核验东端' : '向东下一站 →'}
+                  variant={isAtEastEnd ? 'pine' : 'vermilion'}
+                  compact
+                  disabled={isAtEastEnd}
+                  accessibilityLabel={
+                    isAtEastEnd ? '已至核验东端' : '向东下一站'
+                  }
+                  onPress={stepEast}
+                  style={styles.dockNextBtn}
+                />
+              </View>
+            )}
           </View>
         ) : null}
       </ScrollView>
@@ -1558,6 +1614,7 @@ const styles = StyleSheet.create({
   },
   dockNextBtn: {
     flex: 1.35,
+    minWidth: 108,
   },
   fallbackNotice: {
     flexDirection: 'row',
@@ -1726,18 +1783,23 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: COLORS.muted,
   },
-  actionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  actionStackNarrow: {
     gap: 6,
   },
-  actionRowNarrow: {
-    gap: 5,
+  actionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    rowGap: 6,
   },
   dockMainBtn: {
     flex: 1.15,
+    minWidth: 80,
   },
   stepBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 9,
     paddingVertical: 8,
     borderRadius: 14,
@@ -1746,6 +1808,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 3,
     borderBottomColor: '#C8B89A',
     backgroundColor: COLORS.paper,
+  },
+  stepBtnNarrow: {
+    flex: 1,
   },
   stepBtnDone: {
     borderColor: '#98BDA3',

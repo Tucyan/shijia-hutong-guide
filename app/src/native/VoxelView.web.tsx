@@ -56,7 +56,7 @@ interface MinimalWindowLike {
  * Web 预览端体素视图：
  * - 通过 Vite 本地 `?url` 资源引用直接加载同一份 `android/app/src/main/assets/web3d/index.html`，不复制巨型文件
  * - 仅在 WebGL/加载失败或超时时自动降级到 2.5D 等距 SVG
- * - 支持 startProgress / onProgress（0=西口，1=东口），禁止 focusPoi 重置位置，仅西→东单向漫游
+ * - 支持 startProgress / onProgress（0=西口，1=东口），禁止 focusPoi 重置位置，支持西↔东沿街自由前后移动（ADR-009）
  * - 支持 onNearbyChange / captureRequest / onCapture（Web 兼容持久 Data URL，严格校验来源与大小）
  */
 export function VoxelView({

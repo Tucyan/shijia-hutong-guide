@@ -2,10 +2,10 @@ export type AppScreen = 'home' | 'atlas' | 'journal' | 'roam' | 'export';
 
 export type StampColor = 'vermilion' | 'indigo' | 'ochre' | 'pine';
 
-/** 沿街自由漫游方向：仅支持西→东单向漫游（东段资料不全待后续，禁止换向/倒退/循环） */
+/** 沿街自由漫游基准排布方向（西→东序，运行期允许西↔东自由前后移动） */
 export type RoamDirection = 'west_to_east';
 
-/** 当前漫游模式：取消推荐路线，统一西→东单向沿街自由漫游 */
+/** 当前漫游模式：无选线切换，沿街西↔东自由前后漫游（ADR-009） */
 export type RoamMode = 'free_street';
 
 /**
@@ -14,7 +14,7 @@ export type RoamMode = 'free_street';
  */
 export type RouteId = 'R01' | 'R02';
 
-/** 西→东单向自由漫游运行状态（仅包含 verified 十点，禁止换向/倒退/循环） */
+/** 沿街自由前后漫游运行状态（仅包含 verified 十点，到达两端停住不越界、不循环） */
 export interface FreeRoamState {
   mode: RoamMode;
   direction: RoamDirection;
@@ -22,7 +22,7 @@ export interface FreeRoamState {
   orderedSpotIds: string[];
   currentSpotId: string | null;
   currentIndex: number;
-  /** 单向漫游禁止倒退，恒为 false */
+  /** 当前是否可向西退回上一站（非西端起点时为 true） */
   canStepPrev: boolean;
   canStepNext: boolean;
 }
