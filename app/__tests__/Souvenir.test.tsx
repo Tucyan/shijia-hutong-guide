@@ -306,14 +306,14 @@ test('ST-04c：选图取消不误点亮且可返回，坏图在封面与预览�
 
   // 封面图读取失败回退提示
   const coverImg = ui.root.find(
-    n => n.type === 'Image' && n.props.accessibilityLabel === `${spot.name}封面图`,
+    n => String(n.type) === 'Image' && n.props.accessibilityLabel === `${spot.name}封面图`,
   );
   act(() => coverImg.props.onError());
   expect(JSON.stringify(ui.toJSON())).toContain('照片读取失败');
 
   // 缩略图与大图预览读取失败回退提示并隐藏纪念照入口
   const stripImg = ui.root.find(
-    n => n.type === 'Image' && n.props.source?.uri === broken,
+    n => String(n.type) === 'Image' && n.props.source?.uri === broken,
   );
   act(() => stripImg.props.onError());
   expect(JSON.stringify(ui.toJSON())).toContain('图片无法加载');
