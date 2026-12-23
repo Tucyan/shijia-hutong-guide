@@ -63,7 +63,7 @@ export function HutongOverviewModal({
     ? `${dbOverview.district} · ${dbOverview.subdistrict}`
     : HUTONG_OVERVIEW.district;
   const span = dbOverview
-    ? `全长官方记载约 ${Math.round(dbOverview.lengthOfficialM)} 米`
+    ? `西起东四南大街，东至朝阳门南小街，全长约 ${Math.round(dbOverview.lengthOfficialM)} 米`
     : HUTONG_OVERVIEW.span;
   const origin = dbOverview?.originNote || HUTONG_OVERVIEW.origin;
   const transit: string[] =
