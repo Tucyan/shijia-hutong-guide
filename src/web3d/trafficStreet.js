@@ -1,0 +1,183 @@
+// FUNC-VOXEL-01. Both origins line up across the street in the westward view.
+export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,windowBay,sign,frame,hood,grille,bay,lamps}){
+ scene.instances=scene.instances.filter(i=>{
+  if(!i.position)return true
+  const [x,,z]=i.position
+  if(x<=516.5||z< -13||z>3)return true
+  return !(x<(z< -4?538.5:543.5)&&/^(lane-|prop-|boundary$)/.test(i.assetId))
+ })
+ const [wall,slate,black,ivory,cream,blue,navy,red,wine,gold,green,metal,wood]=
+ '868481 485260 262d35 ece8d9 e7c9af 7299b2 203e67 b73629 792326 d4a24a 32675f a7a9aa b48a59'.split(' ').map(paint)
+ const sides=[-1,1]
+ function bench(x,z){
+  b(x,.23,z,1.19,.46,.52,wood)
+  run(x-.55,x+.55,.14,u=>b(u,.23,z+.27,.018,.42,.025,gold))
+  b(x,.49,z,1.24,.09,.56,green)
+ }
+ function plaque(x,y,text,m,c){
+  b(x,y,.33,.32,1.95,.1,m)
+  Array.from(text).forEach((ch,j)=>sign(ch,x,y+((text.length-1)/2-j)*.21,.397,.21,.21,c))
+ }
+ function shutter(x,w,h,z,m){
+  b(x,h/2,z,w,h,.12,black)
+  run(.04,h,.102,(y,j,d)=>b(x,y,z+.08,w-.12,d-.012,.065,m,j%2?.95:1))
+  for(const t of sides)b(x+t*w/2,h/2,z+.14,.13,h,.27,slate)
+ }
+ const frontage=create('traffic-north',532)
+ // Exhibition cases below the high windows west of the community entrance.
+ masonry(-19.5,-13.6,3.54,metal)
+ roof(-19.5,-13.6,3.59)
+ for(const x of [-18.83,-16.62,-14.54]){
+  bay(x)
+  hood(x,1.25,2.83)
+ }
+ for(const x of [-17.76,-15.56,-13.91])grille(x,2.22,.86,.97)
+ for(let j=0;j<5;j++){
+  const x=-18.91+j*1.14
+  b(x,1.14,.18,1.13,.85,.16,ivory)
+  frame(x,1.14,.29,1.11,.84,wood,.052)
+  b(x,1.39,.305,.84,.046,.03,red)
+  for(const t of sides){
+   b(x+t*.23,1.16,.31,.32,.21,.03,(j+t)%3?blue:cream)
+   b(x+t*.23,.94,.31,.37,.03,.03,slate)
+  }
+ }
+ for(const x of [-19.2,-16.45,-14.26])b(x,.39,.61,.46,.78,.37,metal)
+ bench(-18,1.12)
+ bench(-15.36,1.12)
+ lamps(-13.99)
+ // Deep porch. The paired lanterns hang in front of the recessed leaves.
+ masonry(-13.6,-13.13,3.89,wall)
+ masonry(-10.87,-10.4,3.89,wall)
+ b(-12,1.95,-2.27,2.26,3.9,2.36,black)
+ b(-12,.075,-.36,3.24,.15,1.96,wall)
+ for(const t of sides){
+  b(-12+t*.54,1.47,-1,1.064,2.68,.15,wine)
+  frame(-12+t*.13,1.52,-.89,.12,.13,gold,.04)
+  b(-12+t*1.08,1.58,-.38,.14,3.16,1.07,red)
+  part('lantern',-12+t*.69,2.81,-.32,.91)
+  for(let j=0;j<5;j++)b(-12+t*1.36,3.11+j*.15,.13,.46,.125,.41+j*.105,slate)
+ }
+ b(-12,3.51,-.36,2.34,.73,1.45,wine)
+ roof(-13.66,-10.34,3.94,true)
+ plaque(-13.36,1.64,'史家社区警务工作室',navy,ivory)
+ plaque(-10.64,1.64,'朝阳门街道',gold,wine)
+ masonry(-10.4,-9,3.38,metal)
+ roof(-10.4,-9,3.43)
+ grille(-9.62,2.29)
+ b(-9.68,1.05,.14,.7,1.07,.15,navy)
+ // Fit the older low row between the fixed 23 frontage and the office block.
+ for(const box of frontage[0]){
+  box[0]=-15.5+(box[0]+19.5)*8/10.5
+  box[3]*=8/10.5
+ }
+ for(const item of frontage[1])item.position[0]=-15.5+(item.position[0]+19.5)*8/10.5
+ // The hall is the origin. Two ground-floor windows separate it from the east gate.
+ b(-1.5,5.99,-3.25,12,11.98,6.5,cream)
+ b(-1.5,11.96,-3.25,12.18,.23,6.74,ivory)
+ b(-1.5,.36,.03,12,.72,.09,slate)
+ for(let floor=0;floor<4;floor++){
+  const y=1.92+floor*2.88
+  for(const x of floor?[-6.45,-4.48,-2.51,-.54,1.43,3.4]:[-6.52,-4.79,-3.06,2.45,3.96]){
+   const w=x>0&&!floor?1.02:1.33
+   windowBay(x,y,.11,w,1.51,ivory,2)
+   b(x,y-.26,.23,w,.065,.065,ivory)
+   if(floor)grille(x+.38,y-.93,.86,.64)
+   else{
+    b(x,1.12,.18,w+.09,.08,.32,ivory)
+    run(x-w/2,x+w/2,.13,u=>b(u,y,.26,.022,1.47,.03,metal))
+    run(1.21,2.63,.19,v=>b(x,v,.26,w,.017,.03,metal))
+   }
+  }
+  for(const z of [-1.28,-3.3,-5.32]){
+   b(-7.52,y,z,.09,1.53,1.29,ivory)
+   for(const t of sides)b(-7.58,y,z+t*.3,.055,1.38,.55,blue)
+  }
+ }
+ for(const x of [-7.39,-3.92,3.06])b(x,5.83,.15,.092,11.66,.12,metal)
+ for(const y of [1.72,2.24])b(3.28,y,.18,.27,.43,.23,ivory)
+ bench(-6.51,.76)
+ bench(-4.69,.76)
+ lamps(-2.78)
+ shutter(0,2.68,2.81,.17,metal)
+ for(let i=0;i<3;i++)b(0,.055+i*.105,.58,3.27,.11,1.47-i*.36,slate)
+ b(0,3.05,.62,3.48,.18,1.46,metal)
+ b(0,2.93,1.28,3.38,.11,.12,black)
+ plaque(1.7,1.76,'办公大厅',slate,ivory)
+ b(-1.89,1.58,.14,.73,1.04,.13,navy)
+ sign('接待区',-1.89,1.46,.23,.66,.22,ivory)
+ // Recessed blue-grey gate at the eastern end, facing the low red wicket.
+ const entrance=5.56
+ lamps(4.54)
+ for(const t of sides){
+  b(entrance+t*.46,1.36,-.31,.9,2.72,.17,blue)
+  frame(entrance+t*.46,2.17,-.19,.72,.65,slate)
+  b(entrance+t*.982,1.56,-.43,.15,3.12,1.33,wall)
+  b(entrance+t*.09,1.31,-.19,.055,.18,.07,gold)
+ }
+ b(entrance,2.96,-.03,2.21,.45,.49,navy)
+ sign('交通警察',entrance,2.96,.24,1.68,.32,ivory)
+ b(entrance,3.24,-.23,2.26,.13,1.43,slate)
+ plaque(6.49,1.23,'东单大队',navy,ivory)
+ b(4.53,2.35,1.36,.51,.66,.1,navy)
+ b(4.53,2.78,1.36,.49,.22,.1,ivory)
+ // South local +x faces west. Leave a 2.5-unit lane after the small red wicket.
+ create('traffic-south',532,1)
+ b(11.24,.081,-3,2.5,.024,10,slate)
+ bench(13.35,2.16)
+ masonry(5.9,10,3.27,wall)
+ roof(5.9,10,3.32)
+ for(let j=0;j<10;j++)b(9.99,3.32+j*.097,-1.83,.18,.13,4.55-j*.433,wall)
+ b(10.1,1.75,-1.87,.04,1.76,2.92,metal)
+ b(10.14,2.5,-.82,.06,.2,.72,wine)
+ b(9.33,1.22,.15,1.03,2.44,.2,black)
+ b(9.33,.085,.37,1.32,.17,.72,wall)
+ b(8.42,1.49,.13,.66,.94,.09,wine)
+ for(const x of [7.54]){
+  windowBay(x,2.19,.12,.91,.91,wine,3)
+  hood(x,1.13,2.78)
+ }
+
+ part('cooler',6.53,2.14,.27,.76)
+ // One brown garage west of the painted gate (views 7, 8 and 9).
+ masonry(1.88,5.9,3.39,slate,-.36)
+ roof(1.88,5.9,3.44)
+ shutter(3.89,3.37,2.52,-.22,wood)
+ b(3.89,2.96,-.13,4.02,.86,.46,wall)
+ for(const x of [2.04,5.74])b(x,1.27,-.13,.31,2.54,.46,wall)
+ masonry(-1.88,1.88,3.77,wall,-.58)
+ roof(-1.88,1.88,3.82,true)
+ for(const t of sides){
+  b(t*1.61,1.73,-.14,.54,3.46,1,slate)
+  b(t*.663,1.47,-.41,1.31,2.94,.21,wine)
+  frame(t*.663,1.46,-.28,1.17,2.72,gold,.031)
+  b(t*1.22,3.13,.23,.35,.6,.61,red)
+  for(let j=0;j<4;j++)b(t*1.22,2.74+j*.079,.37,.16+j*.05,.08,.33,j%2?navy:gold)
+ }
+ b(0,3.29,.04,3.72,.53,1.21,navy)
+ run(-1.76,1.76,.26,(x,j)=>frame(x,3.28,.67,.18,.19,j%2?gold:green,.036))
+ for(let j=0;j<5;j++)b(0,3.12+j*.077,.72,.74-Math.abs(j-2)*.17,.08,.09,j%2?green:gold)
+ masonry(-4.35,-1.88,3.34,slate)
+ roof(-4.35,-1.88,3.39)
+ grille(-2.4,2.17,.89,.97)
+
+ const door=-entrance
+ masonry(door-1.21,door+1.21,3.47,wall,-.69)
+ roof(door-1.21,door+1.21,3.52,true)
+ for(const t of sides){
+  b(door+t*.43,1.37,-.53,.84,2.74,.16,wine)
+  b(door+t*1.03,1.69,-.27,.35,3.38,.88,slate)
+ }
+ b(door,3.04,-.1,1.76,.65,.85,wine)
+ b(door,.07,-.03,2.45,.14,1.25,wall)
+ masonry(-11.5,door-1.21,3.34,slate)
+ roof(-11.5,door-1.21,3.39)
+ grille(-7.57,2.09,1.32,1.23)
+ grille(-9.05,2.09,1.22,1.23)
+ grille(-10.57,2.14,1.48,1.34)
+ for(const x of [-3.14,-3.61,-4.08]){
+  b(x,2.12,.23,.45,.79,.31,x===-3.14?red:ivory)
+  b(x,1.99,.41,.37,.13,.06,black)
+  b(x,1.12,.16,.044,1.25,.07,black)
+ }
+}

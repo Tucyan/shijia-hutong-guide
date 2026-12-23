@@ -1,5 +1,7 @@
+import {trafficStreet} from './trafficStreet.js'
 // FUNC-VOXEL-01. The two views of 23 show one entrance at different dates.
-export function eastTo23({scene,create,b,paint,part,run,masonry,roof,windowBay,sign,bike,frame,hood,grille,bay}){
+export function eastTo23(helpers){
+ const {scene,create,b,paint,part,run,masonry,roof,windowBay,sign,bike,frame,hood,grille,bay}=helpers
  scene.instances=scene.instances.filter(i=>{
   if(!i.position)return true
   const [x,,z]=i.position
@@ -136,8 +138,8 @@ export function eastTo23({scene,create,b,paint,part,run,masonry,roof,windowBay,s
    hood(x,1.4,2.72)
   }else grille(x,2.24,1.16,.95)
  }
- for(const x of [-5.43,17.66,26.61]){
-  b(x,1.22,.14,1.04,2.44,.16,x<0?wine:dark)
+ for(const x of [17.66,26.61]){
+  b(x,1.22,.14,1.04,2.44,.16,dark)
   windowBay(x,1.78,.26,.58,.53,ink,4)
   hood(x,1.38,2.53)
  }
@@ -145,4 +147,12 @@ export function eastTo23({scene,create,b,paint,part,run,masonry,roof,windowBay,s
  for(const x of [-4.93,8.13,16.19,23.12,28.16])tree(x,1.68)
  bike(south,-3.95,.93)
  bike(south,18.68,.92)
+ masonry(-9.02,-6,3.04,brick)
+ roof(-9.02,-6,3.09)
+ b(-7.54,1.66,.09,2.57,2.16,.06,stone)
+ b(-7.96,1.09,.16,1.01,2.18,.13,ink)
+ b(-7.74,1.09,.26,.54,2.18,.12,wine)
+ b(-7.96,2.24,.26,1.46,.11,.39,red)
+ b(-6.92,1.58,.17,.58,.72,.04,blue)
+ trafficStreet({...helpers,lamps})
 }

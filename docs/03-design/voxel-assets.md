@@ -109,3 +109,11 @@ R3 交付独立模型、配色和来源说明，R2 汇总场景清单与桥接�
 [两侧立面](../../src/web3d/eastTo23.js)按用户提供的十张图衔接。[从 27 号向东](../../qa-renders/eastTo23.jpg)经过绿格窗、[小门与旧铁门](../../qa-renders/oldDoor.jpg)、[社区橱窗](../../qa-renders/boards23.jpg)和灯笼杆。图 8、9 是不同年份的[同一座 23 号门楼](../../qa-renders/gate23.jpg)，门漆和墙面按图 8，砖雕、门钹和石墩参考图 9。图 10 为[对街南侧](../../qa-renders/south23.jpg)。街宽、间距与构件均为示意，省略临停车辆，不新增 POI 或人物史实。
 
 离线 Chrome 运行 [preview-test.cjs](../../scripts/preview-test.cjs) 通过，替换区检查未发现重复通用房屋及道具，214477 个方块，页面错误 0。安卓内置页面和预览 HTML 的 SHA-256 一致，未做安卓模拟器验收。
+
+### 23 号向东至东单大队（FUNC-VOXEL-01）
+
+[街段模型](../../src/web3d/trafficStreet.js)依用户街景相对顺序布置。[由 23 号向东](../../qa-renders/trafficEast.jpg)经过宣传栏与[社区警务工作室](../../qa-renders/communityGate.jpg)，南侧小红门东边保留[巷口](../../qa-renders/trafficLane.jpg)。为保留 11 号位置，缩短了宣传栏一段的示意长度。楼层、间距和牌面为示意，不新增 POI，省略临停车辆。
+
+[办公大厅](../../qa-renders/trafficHall.jpg)银色卷帘门对面是彩绘院门，[南侧车库](../../qa-renders/trafficGarage.jpg)紧邻彩绘院门西侧，图 7、8 为同一车库。按图 9 [向西回看](../../qa-renders/trafficWest.jpg)。按补图在北侧卷帘门与东单大队灰蓝门之间保留[两扇独立网窗](../../qa-renders/trafficWindows.jpg)、落水管及表箱，灰蓝门正对[南侧平房红门](../../qa-renders/trafficWicket.jpg)。
+
+离线 Chrome 运行 [preview-test.cjs](../../scripts/preview-test.cjs) 通过，检查两窗数量、两组门相对位置、车库方向、巷口宽度和通用模型重叠。215529 个方块，页面错误 0。安卓内置 HTML 与预览 SHA-256 一致，未进行模拟器验收。
