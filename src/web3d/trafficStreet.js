@@ -76,10 +76,13 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
  b(-1.5,5.99,-3.25,12,11.98,6.5,cream)
  b(-1.5,11.96,-3.25,12.18,.23,6.74,ivory)
  b(-1.5,.36,.03,12,.72,.09,slate)
+ const hallX=-.48
+ const columns=[-6.69,-5.18,-3.67,hallX,2.18,3.84]
  for(let floor=0;floor<4;floor++){
   const y=1.92+floor*2.88
-  for(const x of floor?[-6.45,-4.48,-2.51,-.54,1.43,3.4]:[-6.52,-4.79,-3.06,2.45,3.96]){
-   const w=x>0&&!floor?1.02:1.33
+  for(const x of columns){
+   if(!floor&&x===hallX)continue
+   const w=1.12
    windowBay(x,y,.11,w,1.51,ivory,2)
    b(x,y-.26,.23,w,.065,.065,ivory)
    if(floor)grille(x+.38,y-.93,.86,.64)
@@ -94,18 +97,18 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
    for(const t of sides)b(-7.58,y,z+t*.3,.055,1.38,.55,blue)
   }
  }
- for(const x of [-7.39,-3.92,3.06])b(x,5.83,.15,.092,11.66,.12,metal)
- for(const y of [1.72,2.24])b(3.28,y,.18,.27,.43,.23,ivory)
+ for(const x of [-7.39,-4.43,2.86])b(x,5.83,.15,.092,11.66,.12,metal)
+ for(const y of [1.72,2.24])b(3.11,y,.18,.27,.43,.23,ivory)
  bench(-6.51,.76)
  bench(-4.69,.76)
- lamps(-2.78)
- shutter(0,2.68,2.81,.17,metal)
- for(let i=0;i<3;i++)b(0,.055+i*.105,.58,3.27,.11,1.47-i*.36,slate)
- b(0,3.05,.62,3.48,.18,1.46,metal)
- b(0,2.93,1.28,3.38,.11,.12,black)
- plaque(1.7,1.76,'办公大厅',slate,ivory)
- b(-1.89,1.58,.14,.73,1.04,.13,navy)
- sign('接待区',-1.89,1.46,.23,.66,.22,ivory)
+ lamps(hallX-2.78)
+ shutter(hallX,2.68,2.81,.17,metal)
+ for(let i=0;i<3;i++)b(hallX,.055+i*.105,.58,3.27,.11,1.47-i*.36,slate)
+ b(hallX,3.05,.62,3.48,.18,1.46,metal)
+ b(hallX,2.93,1.28,3.38,.11,.12,black)
+ plaque(hallX+1.7,1.76,'办公大厅',slate,ivory)
+ b(hallX-1.89,1.58,.14,.73,1.04,.13,navy)
+ sign('接待区',hallX-1.89,1.46,.23,.66,.22,ivory)
  // Recessed blue-grey gate at the eastern end, facing the low red wicket.
  const entrance=5.56
  lamps(4.54)

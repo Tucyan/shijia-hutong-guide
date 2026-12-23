@@ -37,7 +37,8 @@ try{
   const alley=532-edge(row('south'),1)-510.5-edge(models['lane23-south'][0],-1)
   const windows=row('north').filter(v=>v[0]>1.8&&v[1]===1.12&&v[5]===.32).map(v=>v[0])
   const center=(side,w,h)=>row(side).filter(v=>v[3]===w&&v[4]===h).reduce((a,v)=>a+v[0]/2,0)
-  return {alley,windows,east:center('north',.9,2.72),opposite:center('south',.84,2.74),hall:shutter('north').map(v=>v[0]),garage:shutter('south').map(v=>v[0]),
+  const floors=[0,1,2,3].map(f=>row('north').filter(v=>v[1]===1.92+f*2.88&&v[2]===.11&&v[4]===1.51).map(v=>v[0]))
+  return {floors,alley,windows,east:center('north',.9,2.72),opposite:center('south',.84,2.74),hall:shutter('north').map(v=>v[0]),garage:shutter('south').map(v=>v[0]),
    gate:row('south').filter(v=>v[3]===1.31&&v[4]===2.94).map(v=>v[0]),
    origins:scene.instances.filter(i=>i.assetId?.startsWith('traffic-')).map(i=>i.position[0]),
    overlap:scene.instances.some(i=>i.position&&i.position[0]>516.5&&i.position[0]<538.5&&
@@ -45,9 +46,13 @@ try{
  })
  assert.deepEqual(traffic.origins,[532,532])
  assert.deepEqual(traffic.gate,[-.663,.663])
- assert(traffic.hall.length>20&&traffic.hall.every(x=>x===0))
+ assert(traffic.hall.length>20&&traffic.hall.every(x=>x===-.48))
  assert(traffic.garage.length>20&&traffic.garage.every(x=>x===3.89))
- assert.deepEqual(traffic.windows,[2.45,3.96])
+ assert.deepEqual(traffic.windows,[2.18,3.84])
+ assert.equal(traffic.floors[0].length,5)
+ for(const upper of traffic.floors.slice(1)){
+  assert.deepEqual(upper.filter(x=>x!==traffic.hall[0]),traffic.floors[0])
+ }
  assert(traffic.east>traffic.windows[1]&&Math.abs(traffic.east+traffic.opposite)<.01)
  assert(!traffic.overlap)
  assert(traffic.alley>2.4&&traffic.alley<2.6)
