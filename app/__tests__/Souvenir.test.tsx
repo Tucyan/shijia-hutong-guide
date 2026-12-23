@@ -130,3 +130,118 @@ test('单图只显示可用的纪念照入口和右上角关闭', () => {
   ).toBeDefined();
   act(() => ui.unmount());
 });
+
+test('多图管理支持选定非首图设为封面，移除末张弹出取消打卡确认且可取消', async () => {
+  const first = base + 'camera_first.jpg';
+  const onDeletePhoto = jest.fn();
+  const onMovePhoto = jest.fn();
+
+  function Harness() {
+    const [mode, setMode] = React.useState<
+      'browse' | 'manage' | 'add' | 'delete'
+    >('browse');
+    const [photos, setPhotos] = React.useState<string[]>([first, photo]);
+
+    const handleMove = async (
+      index: number,
+      direction: 'left' | 'right' | 'cover',
+    ) => {
+      onMovePhoto(index, direction);
+      if (direction === 'cover') {
+        setPhotos(prev => [prev[index], ...prev.filter((_, i) => i !== index)]);
+      }
+    };
+
+    const handleDelete = async (uri: string) => {
+      onDeletePhoto(uri);
+      setPhotos(prev => prev.filter(item => item !== uri));
+    };
+
+    return (
+      <SpotPhotoManager
+        mode={mode}
+        setMode={setMode}
+        spotId={spot.id}
+        spotTitle={spot.name}
+        placeholderColor="#fff"
+        photos={photos}
+        isStamped
+        latestStamp={stamp}
+        onAddPhoto={jest.fn()}
+        onDeletePhoto={handleDelete}
+        onMovePhoto={handleMove}
+      />
+    );
+  }
+
+  let ui!: ReactTestRenderer.ReactTestRenderer;
+  act(() => {
+    ui = ReactTestRenderer.create(<Harness />);
+  });
+
+  const action = (label: string) =>
+    ui.root.findAll(
+      node =>
+        node.props.accessibilityRole === 'button' &&
+        typeof node.props.onPress === 'function' &&
+        node.findAll(child => child.props.children === label).length > 0,
+    )[0];
+  const button = (label: string) =>
+    ui.root.findAllByType(GameButton).find(b => b.props.label === label);
+  const card = (i: number) =>
+    ui.root.findByProps({ testID: `atlas-photo-card-${i}` });
+
+  act(() => action('管理')!.props.onPress());
+  expect(card(0).props.accessibilityState).toEqual({ selected: true });
+  expect(card(1).props.accessibilityState).toEqual({ selected: false });
+  expect(action('左移')).toBeUndefined();
+  expect(action('设为封面')).toBeUndefined();
+  expect(action('右移')).toBeDefined();
+
+  act(() => card(1).props.onPress());
+  expect(card(1).props.accessibilityState).toEqual({ selected: true });
+  expect(action('左移')).toBeDefined();
+  expect(action('设为封面')).toBeDefined();
+  expect(action('右移')).toBeUndefined();
+
+  await act(async () => {
+    await action('设为封面')!.props.onPress();
+  });
+  expect(onMovePhoto).toHaveBeenCalledWith(1, 'cover');
+  expect(card(0).props.accessibilityState).toEqual({ selected: true });
+  expect(action('设为封面')).toBeUndefined();
+  expect(action('右移')).toBeDefined();
+
+  act(() => action('移除')!.props.onPress());
+  expect(JSON.stringify(ui.toJSON())).toContain(
+    '下一张照片将成为封面，原照片仍会保留。',
+  );
+  await act(async () => {
+    await button('确认移除')!.props.onPress();
+  });
+  expect(onDeletePhoto).toHaveBeenCalledTimes(1);
+  expect(onDeletePhoto).toHaveBeenCalledWith(photo);
+
+  act(() => action('移除')!.props.onPress());
+  const lastDialog = JSON.stringify(ui.toJSON());
+  expect(lastDialog).toContain('移除最后一张照片？');
+  expect(lastDialog).toContain('移除后将取消此处打卡，原照片和手记仍会保留。');
+
+  act(() => button('取消')!.props.onPress());
+  expect(
+    ui.root.findAllByProps({ testID: 'atlas-photo-delete-confirm' }),
+  ).toHaveLength(0);
+  expect(onDeletePhoto).toHaveBeenCalledTimes(1);
+
+  act(() => action('移除')!.props.onPress());
+  await act(async () => {
+    await button('确认移除')!.props.onPress();
+  });
+  expect(onDeletePhoto).toHaveBeenCalledTimes(2);
+  expect(onDeletePhoto).toHaveBeenLastCalledWith(first);
+  expect(
+    ui.root.findByProps({ testID: 'atlas-modal-placeholder' }),
+  ).toBeDefined();
+
+  act(() => ui.unmount());
+});
