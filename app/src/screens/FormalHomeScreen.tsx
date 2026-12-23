@@ -572,11 +572,11 @@ export function FormalHomeScreen({
           nextMin,
           MAX_ZOOM,
         );
-        // Frame the hall below the floating title and keep the school above the joystick.
+        // Frame the hall below the floating title and keep 59 school well above the left joystick (do not move joystick).
         const currentPlayerY = playerRef.current.y;
         const playerScreenY = Math.min(
-          Math.max(height * 0.65, topPad + 98 + (currentPlayerY - HALL_Y) * s),
-          height - bottomPad - 144,
+          Math.max(height * 0.54, topPad + 98 + (currentPlayerY - HALL_Y) * s),
+          height - bottomPad - 228,
         );
         const clamped = clampCamera(
           shouldUseDefaultFraming ? MAP_WORLD.laneX - width / (2 * s) : prev.x,
