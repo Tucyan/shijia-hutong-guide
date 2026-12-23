@@ -87,21 +87,17 @@ const MapWorldSvg = React.memo(function MapWorldSvg({
   selectedSpotId,
   stampedIds = [],
   onSelectSpot,
-  renderW,
-  renderH,
 }: {
   selectedSpotId: string | null;
   stampedIds?: string[];
   onSelectSpot: (spotId: string) => void;
-  renderW: number;
-  renderH: number;
 }) {
   const stampedSet = useMemo(() => new Set(stampedIds), [stampedIds]);
 
   return (
     <Svg
-      width={renderW}
-      height={renderH}
+      width={MAP_WORLD.width}
+      height={MAP_WORLD.height}
       viewBox={`0 0 ${MAP_WORLD.width} ${MAP_WORLD.height}`}
     >
       {/* 宣纸米白底色 */}
@@ -547,13 +543,32 @@ function getTouchDistance(evt: GestureResponderEvent): number {
   return Math.hypot(dx, dy);
 }
 
-function getTouchMidpoint(evt: GestureResponderEvent): {
+function getTouchMidpoint(
+  evt: GestureResponderEvent,
+  origin: { x: number; y: number; valid: boolean },
+): {
   x: number;
   y: number;
 } {
   const touches = evt.nativeEvent.touches;
   if (!touches || touches.length < 2) {
     return { x: 0, y: 0 };
+  }
+  const p0x = touches[0].pageX;
+  const p1x = touches[1].pageX;
+  const p0y = touches[0].pageY;
+  const p1y = touches[1].pageY;
+  if (
+    origin.valid &&
+    Number.isFinite(p0x) &&
+    Number.isFinite(p1x) &&
+    Number.isFinite(p0y) &&
+    Number.isFinite(p1y)
+  ) {
+    return {
+      x: (p0x + p1x) / 2 - origin.x,
+      y: (p0y + p1y) / 2 - origin.y,
+    };
   }
   return {
     x: (touches[0].locationX + touches[1].locationX) / 2,
@@ -576,16 +591,73 @@ export function HutongVectorMap({
   const nearby = ALL_INTERACTIVE_MAP_SPOTS.find(
     item => Math.abs(item.node.y - playerY) < 18,
   )?.spot;
-  const renderW = Math.round(MAP_WORLD.width * scale);
-  const renderH = Math.round(MAP_WORLD.height * scale);
+  // 固定 SVG 逻辑尺寸并用 GPU transform 缩放平移，避免双指捏合每帧重绘整张地图 SVG
+  const worldTranslateX = (MAP_WORLD.width * (scale - 1)) / 2 - camX * scale;
+  const worldTranslateY = (MAP_WORLD.height * (scale - 1)) / 2 - camY * scale;
 
   const viewportDomRef = useRef<View | null>(null);
+  const viewportOriginRef = useRef({ x: 0, y: 0, valid: false });
   const scaleRef = useRef(scale);
   scaleRef.current = scale;
   const onPanByRef = useRef(onPanBy);
   onPanByRef.current = onPanBy;
   const onZoomAtRef = useRef(onZoomAt);
   onZoomAtRef.current = onZoomAt;
+  const rafIdRef = useRef<number | null>(null);
+  const pendingZoomRef = useRef<{
+    targetScale: number;
+    anchorX: number;
+    anchorY: number;
+  } | null>(null);
+  const pendingPanRef = useRef<{ dx: number; dy: number } | null>(null);
+
+  const measureOrigin = () => {
+    const el = viewportDomRef.current;
+    if (el && typeof el.measureInWindow === 'function') {
+      el.measureInWindow((x, y) => {
+        if (Number.isFinite(x) && Number.isFinite(y)) {
+          viewportOriginRef.current = { x, y, valid: true };
+        }
+      });
+    }
+  };
+
+  const flushPendingGesture = () => {
+    rafIdRef.current = null;
+    const zoom = pendingZoomRef.current;
+    if (zoom) {
+      pendingZoomRef.current = null;
+      pendingPanRef.current = null;
+      onZoomAtRef.current(zoom.targetScale, zoom.anchorX, zoom.anchorY);
+      return;
+    }
+    const pan = pendingPanRef.current;
+    if (pan && (pan.dx !== 0 || pan.dy !== 0)) {
+      pendingPanRef.current = null;
+      onPanByRef.current(pan.dx, pan.dy);
+    }
+  };
+
+  const scheduleFlush = () => {
+    if (rafIdRef.current !== null) {
+      return;
+    }
+    if (typeof requestAnimationFrame === 'function') {
+      rafIdRef.current = requestAnimationFrame(flushPendingGesture);
+    } else {
+      flushPendingGesture();
+    }
+  };
+
+  useEffect(
+    () => () => {
+      if (rafIdRef.current !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    },
+    [],
+  );
 
   // 记录单指拖动上一帧位移与双指初始间距/倍率，避免切手势瞬跳
   const gestureRef = useRef({
@@ -605,6 +677,7 @@ export function HutongVectorMap({
           (evt.nativeEvent.touches?.length ?? 0) >= 2 ||
           Math.hypot(gesture.dx, gesture.dy) > 5,
         onPanResponderGrant: (evt, gesture) => {
+          measureOrigin();
           const touchCount = evt.nativeEvent.touches?.length ?? 1;
           gestureRef.current.lastDx = gesture.dx;
           gestureRef.current.lastDy = gesture.dy;
@@ -629,11 +702,16 @@ export function HutongVectorMap({
               gestureRef.current.pinchStartScale = scaleRef.current;
               return;
             }
-            const mid = getTouchMidpoint(evt);
+            const mid = getTouchMidpoint(evt, viewportOriginRef.current);
             const targetScale =
               gestureRef.current.pinchStartScale *
               (dist / gestureRef.current.pinchStartDist);
-            onZoomAtRef.current(targetScale, mid.x, mid.y);
+            pendingZoomRef.current = {
+              targetScale,
+              anchorX: mid.x,
+              anchorY: mid.y,
+            };
+            scheduleFlush();
             gestureRef.current.lastDx = gesture.dx;
             gestureRef.current.lastDy = gesture.dy;
             return;
@@ -653,14 +731,27 @@ export function HutongVectorMap({
           gestureRef.current.lastDy = gesture.dy;
           if (stepX !== 0 || stepY !== 0) {
             const s = scaleRef.current || 1;
-            onPanByRef.current(-stepX / s, -stepY / s);
+            const prev = pendingPanRef.current;
+            pendingPanRef.current = {
+              dx: (prev?.dx ?? 0) - stepX / s,
+              dy: (prev?.dy ?? 0) - stepY / s,
+            };
+            scheduleFlush();
           }
         },
         onPanResponderRelease: () => {
+          if (rafIdRef.current !== null && typeof cancelAnimationFrame === 'function') {
+            cancelAnimationFrame(rafIdRef.current);
+          }
+          flushPendingGesture();
           gestureRef.current.wasPinching = false;
           gestureRef.current.pinchStartDist = 0;
         },
         onPanResponderTerminate: () => {
+          if (rafIdRef.current !== null && typeof cancelAnimationFrame === 'function') {
+            cancelAnimationFrame(rafIdRef.current);
+          }
+          flushPendingGesture();
           gestureRef.current.wasPinching = false;
           gestureRef.current.pinchStartDist = 0;
         },
@@ -707,6 +798,7 @@ export function HutongVectorMap({
   return (
     <View
       ref={viewportDomRef}
+      onLayout={measureOrigin}
       {...panResponder.panHandlers}
       style={styles.viewport}
     >
@@ -714,11 +806,12 @@ export function HutongVectorMap({
         style={[
           styles.world,
           {
-            width: renderW,
-            height: renderH,
+            width: MAP_WORLD.width,
+            height: MAP_WORLD.height,
             transform: [
-              { translateX: -Math.round(camX * scale) },
-              { translateY: -Math.round(camY * scale) },
+              { translateX: worldTranslateX },
+              { translateY: worldTranslateY },
+              { scale },
             ],
           },
         ]}
@@ -727,15 +820,18 @@ export function HutongVectorMap({
           selectedSpotId={selectedSpotId}
           stampedIds={stampedIds}
           onSelectSpot={onSelectSpot}
-          renderW={renderW}
-          renderH={renderH}
         />
+      </View>
+      <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
         <View
           pointerEvents="none"
           accessibilityLabel="我的旅行者"
           style={[
             styles.traveler,
-            { left: playerX * scale - 24, top: playerY * scale - 45 },
+            {
+              left: (playerX - camX) * scale - 24,
+              top: (playerY - camY) * scale - 45,
+            },
           ]}
         >
           <Traveler step={Math.sin(playerY / 4) * 2} />
@@ -749,8 +845,8 @@ export function HutongVectorMap({
             style={[
               styles.hint,
               {
-                left: playerX * scale - 14,
-                top: playerY * scale - 78,
+                left: (playerX - camX) * scale - 14,
+                top: (playerY - camY) * scale - 78,
               },
             ]}
           >

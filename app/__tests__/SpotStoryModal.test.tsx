@@ -411,4 +411,68 @@ describe('SpotStoryModal swipe paging', () => {
       renderer.unmount();
     });
   });
+
+  test('provides a direct atlas entry on stamped, unstamped, and voxel story cards', () => {
+    const onOpenAtlas = jest.fn();
+    const { renderer, props } = renderModal({
+      spot: SPOT_24,
+      isStamped: true,
+      onOpenAtlas,
+    });
+
+    // 已打卡非体素态：原「已打卡」按钮改为「查看图鉴」并跳转该地点
+    const stampedAtlasBtn = renderer.root.findByProps({
+      accessibilityLabel: `查看${SPOT_24.houseNumber}图鉴`,
+    });
+    expect(
+      renderer.root.findAllByProps({ accessibilityLabel: '已打卡' }),
+    ).toHaveLength(0);
+    act(() => {
+      stampedAtlasBtn.props.onPress();
+    });
+    expect(onOpenAtlas).toHaveBeenCalledTimes(1);
+    expect(onOpenAtlas).toHaveBeenLastCalledWith(SPOT_24);
+
+    // 未打卡非体素态：保留「去打卡」并提供「查看图鉴」
+    act(() => {
+      renderer.update(
+        <SpotStoryModal {...props} spot={SPOT_24} isStamped={false} onOpenAtlas={onOpenAtlas} />,
+      );
+    });
+    expect(
+      renderer.root.findByProps({ accessibilityLabel: '去打卡' }),
+    ).toBeDefined();
+    act(() => {
+      renderer.root
+        .findByProps({ accessibilityLabel: `查看${SPOT_24.houseNumber}图鉴` })
+        .props.onPress();
+    });
+    expect(onOpenAtlas).toHaveBeenCalledTimes(2);
+
+    // 体素态：保留「拍照打卡」校验入口，同时提供「查看图鉴」
+    act(() => {
+      renderer.update(
+        <SpotStoryModal
+          {...props}
+          spot={SPOT_24}
+          isStamped
+          requireVoxelPhoto
+          onOpenAtlas={onOpenAtlas}
+        />,
+      );
+    });
+    expect(
+      renderer.root.findByProps({ accessibilityLabel: '去拍照打卡' }),
+    ).toBeDefined();
+    act(() => {
+      renderer.root
+        .findByProps({ accessibilityLabel: `查看${SPOT_24.houseNumber}图鉴` })
+        .props.onPress();
+    });
+    expect(onOpenAtlas).toHaveBeenCalledTimes(3);
+
+    act(() => {
+      renderer.unmount();
+    });
+  });
 });

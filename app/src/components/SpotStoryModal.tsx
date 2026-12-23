@@ -54,6 +54,8 @@ interface SpotStoryModalProps {
   onPlayGuidePlaceholder?: () => void;
   /** 体素内打开时打卡不可绕过拍照验证 */
   requireVoxelPhoto?: boolean;
+  /** 可选：从故事弹层便捷直达对应图鉴详情 */
+  onOpenAtlas?: (spot: HutongSpot) => void;
   onClose: () => void;
   onToggleFavorite: (spot: HutongSpot) => void;
   onRequestCheckin: (spot: HutongSpot) => void;
@@ -72,6 +74,7 @@ export function SpotStoryModal({
   showAudioPlaceholder = false,
   onPlayGuidePlaceholder,
   requireVoxelPhoto = false,
+  onOpenAtlas,
   onClose,
   onToggleFavorite,
   onRequestCheckin,
@@ -291,28 +294,50 @@ export function SpotStoryModal({
                 style={styles.heroCircleBtn}>
                 <StarIcon size={18} filled={isFavorite} />
               </Pressable>
-              <Pressable
-                onPress={() => onRequestCheckin(spot)}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  requireVoxelPhoto
-                    ? '去拍照打卡'
-                    : isStamped
-                    ? '已打卡'
-                    : '去打卡'
-                }
-                style={[
-                  styles.heroStampChip,
-                  isStamped && !requireVoxelPhoto && { backgroundColor: COLORS.pine },
-                ]}>
-                <Text style={styles.heroStampText}>
-                  {requireVoxelPhoto
-                    ? '拍照打卡'
-                    : isStamped
-                    ? '已打卡'
-                    : '打卡'}
-                </Text>
-              </Pressable>
+              {onOpenAtlas && (!isStamped || requireVoxelPhoto) ? (
+                <Pressable
+                  onPress={() => onOpenAtlas(spot)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`查看${spot.houseNumber}图鉴`}
+                  style={styles.heroAtlasChip}>
+                  <Text style={styles.heroAtlasText}>查看图鉴</Text>
+                </Pressable>
+              ) : null}
+              {onOpenAtlas && isStamped && !requireVoxelPhoto ? (
+                <Pressable
+                  onPress={() => onOpenAtlas(spot)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`查看${spot.houseNumber}图鉴`}
+                  style={[
+                    styles.heroStampChip,
+                    { backgroundColor: COLORS.pine },
+                  ]}>
+                  <Text style={styles.heroStampText}>查看图鉴</Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={() => onRequestCheckin(spot)}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    requireVoxelPhoto
+                      ? '去拍照打卡'
+                      : isStamped
+                      ? '已打卡'
+                      : '去打卡'
+                  }
+                  style={[
+                    styles.heroStampChip,
+                    isStamped && !requireVoxelPhoto && { backgroundColor: COLORS.pine },
+                  ]}>
+                  <Text style={styles.heroStampText}>
+                    {requireVoxelPhoto
+                      ? '拍照打卡'
+                      : isStamped
+                      ? '已打卡'
+                      : '打卡'}
+                  </Text>
+                </Pressable>
+              )}
             </View>
             <View style={styles.illusNote}>
               <Text style={styles.illusNoteText}>原创门楼插画 · 非实拍</Text>
@@ -518,6 +543,21 @@ const styles = StyleSheet.create({
     borderColor: COLORS.line,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  heroAtlasChip: {
+    paddingHorizontal: 10,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 249, 238, 0.94)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.line,
+  },
+  heroAtlasText: {
+    color: COLORS.brick,
+    fontSize: 12,
+    fontWeight: '700',
   },
   heroStampChip: {
     paddingHorizontal: 11,

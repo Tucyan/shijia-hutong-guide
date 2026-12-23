@@ -70,6 +70,9 @@ interface AtlasScreenProps {
   ) => Promise<void>;
   /** 从体素世界内打开时为 true：所有打卡入口须回到街景拍照验证，不可绕过 */
   requireVoxelPhoto?: boolean;
+  /** 可选：打开图鉴时直接展开的核验地点 ID（例如从首页卡片点「查看图鉴」） */
+  initialSpotId?: string | null;
+  onInitialSpotConsumed?: () => void;
   onBack: () => void;
   onOpenSearch: () => void;
   onOpenStory: (spot: HutongSpot) => void;
@@ -96,6 +99,8 @@ export function AtlasScreen({
   onDeletePhoto,
   onMovePhoto,
   requireVoxelPhoto = false,
+  initialSpotId = null,
+  onInitialSpotConsumed,
   onBack,
   onOpenSearch,
   onRequestCheckin,
@@ -127,6 +132,20 @@ export function AtlasScreen({
         : DISPLAY_SPOTS;
     return source.filter(s => isDisplaySpot(s.id));
   }, [appData?.spots]);
+
+  useEffect(() => {
+    if (!initialSpotId) {
+      return;
+    }
+    const target = isDisplaySpot(initialSpotId)
+      ? displaySpots.find(s => s.id === initialSpotId)
+      : undefined;
+    if (target) {
+      setActiveSpot(target);
+      setPhotoMode('browse');
+    }
+    onInitialSpotConsumed?.();
+  }, [displaySpots, initialSpotId, onInitialSpotConsumed]);
 
   const displayIdSet = useMemo(
     () => new Set(displaySpots.map(s => s.id)),

@@ -551,4 +551,97 @@ describe('HomeSnapshotPersistence：图鉴/手记往返保留首页状态与漫�
       renderer.unmount();
     });
   });
+
+  test('首页已打卡卡片显示「查看图鉴」并携带 snapshot 与 spotId 打开图鉴，未打卡仍触发打卡', () => {
+    const onOpenAtlas = jest.fn();
+    const onRequestCheckin = jest.fn();
+    let renderer!: ReactTestRenderer.ReactTestRenderer;
+
+    act(() => {
+      renderer = ReactTestRenderer.create(
+        <FormalHomeScreen
+          stampedIds={['H01-P007']}
+          initialPlayerY={1200}
+          initialCamera={{ x: 50, y: 700, scale: 1.0 }}
+          initialSelectedSpotId="H01-P007"
+          onOpenAtlas={onOpenAtlas}
+          onOpenJournal={jest.fn()}
+          onOpenRoam={jest.fn()}
+          onOpenOverview={jest.fn()}
+          onOpenSearch={jest.fn()}
+          onOpenStory={jest.fn()}
+          onRequestCheckin={onRequestCheckin}
+        />,
+      );
+    });
+    triggerHomeLayout(renderer, 390, 844);
+
+    act(() => {
+      findPressableByLabel(renderer, '查看45号图鉴').props.onPress();
+    });
+    expect(onRequestCheckin).not.toHaveBeenCalled();
+    expect(onOpenAtlas).toHaveBeenCalledWith(
+      {
+        playerY: 1200,
+        camera: { x: 50, y: 700, scale: 1.0 },
+        selectedSpotId: 'H01-P007',
+      },
+      'H01-P007',
+    );
+
+    act(() => {
+      renderer.update(
+        <FormalHomeScreen
+          stampedIds={[]}
+          initialPlayerY={1200}
+          initialCamera={{ x: 50, y: 700, scale: 1.0 }}
+          initialSelectedSpotId="H01-P007"
+          onOpenAtlas={onOpenAtlas}
+          onOpenJournal={jest.fn()}
+          onOpenRoam={jest.fn()}
+          onOpenOverview={jest.fn()}
+          onOpenSearch={jest.fn()}
+          onOpenStory={jest.fn()}
+          onRequestCheckin={onRequestCheckin}
+        />,
+      );
+    });
+    act(() => {
+      findPressableByLabel(renderer, '打卡45号').props.onPress();
+    });
+    expect(onRequestCheckin).toHaveBeenCalledTimes(1);
+    expect(onRequestCheckin.mock.calls[0][0].id).toBe('H01-P007');
+
+    act(() => {
+      renderer.unmount();
+    });
+  });
+
+  test('AtlasScreen 收到 initialSpotId 自动展开对应地点并调用 onInitialSpotConsumed', () => {
+    const { AtlasScreen } = require('../src/screens/AtlasScreen') as typeof import('../src/screens/AtlasScreen');
+    const onConsumed = jest.fn();
+    let renderer!: ReactTestRenderer.ReactTestRenderer;
+    act(() => {
+      renderer = ReactTestRenderer.create(
+        <AtlasScreen
+          stampedIds={['H01-P007']}
+          favoriteIds={[]}
+          initialSpotId="H01-P007"
+          onInitialSpotConsumed={onConsumed}
+          onBack={jest.fn()}
+          onOpenSearch={jest.fn()}
+          onOpenStory={jest.fn()}
+          onRequestCheckin={jest.fn()}
+          onNotify={jest.fn()}
+        />,
+      );
+    });
+    expect(onConsumed).toHaveBeenCalledTimes(1);
+    const renderedText = JSON.stringify(renderer.toJSON());
+    expect(renderedText).toContain('45号');
+    expect(renderedText).toContain('展开故事');
+    act(() => {
+      renderer.unmount();
+    });
+  });
 });

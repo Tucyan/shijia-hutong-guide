@@ -133,6 +133,7 @@ function AppShell() {
   const [roamStartProgress, setRoamStartProgress] = useState<number>(0);
   const roamStartProgressRef = useRef<number>(0);
   const latestRoamProgressRef = useRef<number>(0);
+  const homeSnapshotGetterRef = useRef<(() => HomeRoamSnapshot) | null>(null);
   const [homeSnapshot, setHomeSnapshot] = useState<HomeRoamSnapshot | null>(
     null,
   );
@@ -147,6 +148,9 @@ function AppShell() {
   const captureTriggerSeqRef = useRef(0);
   const journalSeedSeqRef = useRef(0);
   const [focusedHomeSpotId, setFocusedHomeSpotId] = useState<string | null>(
+    null,
+  );
+  const [focusedAtlasSpotId, setFocusedAtlasSpotId] = useState<string | null>(
     null,
   );
   const [exportEntryId, setExportEntryId] = useState<string | null>(null);
@@ -454,12 +458,44 @@ function AppShell() {
     setFocusedHomeSpotId(null);
   }, []);
 
-  const handleOpenAtlas = useCallback((snapshot?: HomeRoamSnapshot) => {
-    if (snapshot) {
-      setHomeSnapshot(snapshot);
-    }
-    setScreen('atlas');
+  const handleOpenAtlas = useCallback(
+    (snapshot?: HomeRoamSnapshot, initialSpotId?: string | null) => {
+      if (snapshot) {
+        setHomeSnapshot(snapshot);
+      }
+      setFocusedAtlasSpotId(
+        initialSpotId && isDisplaySpotId(initialSpotId) ? initialSpotId : null,
+      );
+      setScreen('atlas');
+    },
+    [],
+  );
+
+  const handleAtlasInitialSpotConsumed = useCallback(() => {
+    setFocusedAtlasSpotId(null);
   }, []);
+
+  const handleStoryOpenAtlas = useCallback(
+    (spot: HutongSpot) => {
+      const fromVoxel = storyFromVoxel;
+      setStorySpot(null);
+      setStoryFromVoxel(false);
+      setStoryShowAudioPlaceholder(false);
+      setFocusedAtlasSpotId(isDisplaySpotId(spot.id) ? spot.id : null);
+      if (fromVoxel || screen === 'roam') {
+        setVoxelOverlay('atlas');
+        return;
+      }
+      if (screen === 'home') {
+        const snap = homeSnapshotGetterRef.current?.();
+        if (snap) {
+          setHomeSnapshot(snap);
+        }
+      }
+      setScreen('atlas');
+    },
+    [screen, storyFromVoxel],
+  );
 
   const handleOpenJournal = useCallback((snapshot?: HomeRoamSnapshot) => {
     if (snapshot) {
@@ -746,6 +782,7 @@ function AppShell() {
           initialPlayerY={homeSnapshot?.playerY}
           initialCamera={homeSnapshot?.camera ?? null}
           initialSelectedSpotId={homeSnapshot?.selectedSpotId ?? null}
+          snapshotGetterRef={homeSnapshotGetterRef}
           onFocusHandled={handleFocusHandled}
           onOpenAtlas={handleOpenAtlas}
           onOpenJournal={handleOpenJournal}
@@ -761,7 +798,12 @@ function AppShell() {
         <AtlasScreen
           stampedIds={stampedIds}
           favoriteIds={favoriteIds}
-          onBack={() => setScreen('home')}
+          initialSpotId={focusedAtlasSpotId}
+          onInitialSpotConsumed={handleAtlasInitialSpotConsumed}
+          onBack={() => {
+            setFocusedAtlasSpotId(null);
+            setScreen('home');
+          }}
           onOpenSearch={() => setSearchOpen(true)}
           onOpenStory={handleOpenStory}
           onRequestCheckin={handleRequestCheckin}
@@ -805,7 +847,12 @@ function AppShell() {
                 stampedIds={stampedIds}
                 favoriteIds={favoriteIds}
                 requireVoxelPhoto
-                onBack={() => setVoxelOverlay('none')}
+                initialSpotId={focusedAtlasSpotId}
+                onInitialSpotConsumed={handleAtlasInitialSpotConsumed}
+                onBack={() => {
+                  setFocusedAtlasSpotId(null);
+                  setVoxelOverlay('none');
+                }}
                 onOpenSearch={() => setSearchOpen(true)}
                 onOpenStory={spot =>
                   handleOpenStory(spot, { fromVoxel: true })
@@ -895,6 +942,7 @@ function AppShell() {
           setStoryShowAudioPlaceholder(false);
         }}
         onToggleFavorite={handleToggleFavorite}
+        onOpenAtlas={handleStoryOpenAtlas}
         onRequestCheckin={spot => {
           const fromVoxel = storyFromVoxel;
           setStorySpot(null);

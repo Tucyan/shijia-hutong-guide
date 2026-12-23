@@ -150,13 +150,14 @@ function computeSmartPopupPlacement(
   const safeB = viewH - bottomPad - 84;
   const gap = 16;
 
-  // 实际 HUD 避让矩形（左上 图鉴/手记 · 右上 北京记忆/小地图）
-  const leftHudBottom = topPad + 160;
+  // 实际 HUD 避让矩形（左上 图鉴/手记 + 独立罗盘 · 右上 北京记忆/小地图）
+  const leftHudBottom = topPad + 216;
   const rightMiniLeft = viewW - 58;
   const rightMiniBottom = topPad + 266;
 
   const obstacles: RectBox[] = [
     { l: 0, t: 0, r: 92, b: leftHudBottom },
+    { l: 0, t: viewH - bottomPad - 232, r: 140, b: viewH },
     { l: rightMiniLeft, t: 0, r: viewW, b: rightMiniBottom },
     { l: viewW - 56, t: viewH - bottomPad - 100, r: viewW, b: viewH },
     {
@@ -219,8 +220,10 @@ export interface FormalHomeScreenProps {
   initialPlayerY?: number;
   initialCamera?: HomeCameraState | null;
   initialSelectedSpotId?: string | null;
+  /** 可选：供父层（如从故事弹层跳图鉴）实时抓取首页当前地图快照 */
+  snapshotGetterRef?: React.MutableRefObject<(() => HomeRoamSnapshot) | null>;
   onFocusHandled?: () => void;
-  onOpenAtlas: (snapshot?: HomeRoamSnapshot) => void;
+  onOpenAtlas: (snapshot?: HomeRoamSnapshot, initialSpotId?: string | null) => void;
   onOpenJournal: (snapshot?: HomeRoamSnapshot) => void;
   onOpenRoam: (
     spotId: string | null,
@@ -239,6 +242,7 @@ export function FormalHomeScreen({
   initialPlayerY,
   initialCamera,
   initialSelectedSpotId,
+  snapshotGetterRef,
   onFocusHandled,
   onOpenAtlas,
   onOpenJournal,
@@ -317,6 +321,18 @@ export function FormalHomeScreen({
       selectedSpotId: selectedSpotIdRef.current,
     };
   }, []);
+
+  useEffect(() => {
+    if (!snapshotGetterRef) {
+      return;
+    }
+    snapshotGetterRef.current = captureSnapshot;
+    return () => {
+      if (snapshotGetterRef.current === captureSnapshot) {
+        snapshotGetterRef.current = null;
+      }
+    };
+  }, [captureSnapshot, snapshotGetterRef]);
 
   const minZoom = useMemo(
     () => Math.max(MIN_ZOOM_FLOOR, viewport.width / MAP_WORLD.width),
@@ -680,43 +696,48 @@ export function FormalHomeScreen({
       <View
         pointerEvents="box-none"
         style={[styles.topHud, { paddingTop: topPad + 8, paddingHorizontal: compact ? 7 : 12 }]}>
-        <View style={[styles.floating, styles.leftStack, compact && styles.narrowStack]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`打开胡同图鉴，当前进度 ${displayStampedIds.length}/${totalDisplayCount}`}
-            hitSlop={6}
-            onPress={() => onOpenAtlas(captureSnapshot())}
-            style={({ pressed }) => [
-              styles.hudPlainBtn,
-              pressed && styles.hudPlainBtnPressed,
-            ]}>
-            <TujianColorIcon size={compact ? 30 : 38} />
-            <View style={styles.progressTrack}>
-              <View
-                style={[
-                  styles.progressFill,
-                  { width: `${Math.round(progressRatio * 100)}%` },
-                ]}
-              />
-            </View>
-            <Text style={styles.hudProgressNum}>
-              {displayStampedIds.length}/{totalDisplayCount}
-            </Text>
-            <Text style={styles.hudPlainLabel}>图鉴</Text>
-          </Pressable>
+        <View pointerEvents="box-none" style={styles.leftColumn}>
+          <View style={[styles.floating, styles.leftStack, compact && styles.narrowStack]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`打开胡同图鉴，当前进度 ${displayStampedIds.length}/${totalDisplayCount}`}
+              hitSlop={6}
+              onPress={() => onOpenAtlas(captureSnapshot())}
+              style={({ pressed }) => [
+                styles.hudPlainBtn,
+                pressed && styles.hudPlainBtnPressed,
+              ]}>
+              <TujianColorIcon size={compact ? 30 : 38} />
+              <View style={styles.progressTrack}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    { width: `${Math.round(progressRatio * 100)}%` },
+                  ]}
+                />
+              </View>
+              <Text style={styles.hudProgressNum}>
+                {displayStampedIds.length}/{totalDisplayCount}
+              </Text>
+              <Text style={styles.hudPlainLabel}>图鉴</Text>
+            </Pressable>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="打开漫游手记"
-            hitSlop={6}
-            onPress={() => onOpenJournal(captureSnapshot())}
-            style={({ pressed }) => [
-              styles.hudPlainBtn,
-              pressed && styles.hudPlainBtnPressed,
-            ]}>
-            <ShoujiColorIcon size={compact ? 30 : 36} />
-            <Text style={styles.hudPlainLabel}>手记</Text>
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="打开漫游手记"
+              hitSlop={6}
+              onPress={() => onOpenJournal(captureSnapshot())}
+              style={({ pressed }) => [
+                styles.hudPlainBtn,
+                pressed && styles.hudPlainBtnPressed,
+              ]}>
+              <ShoujiColorIcon size={compact ? 30 : 36} />
+              <Text style={styles.hudPlainLabel}>手记</Text>
+            </Pressable>
+          </View>
+          <View pointerEvents="none" style={[styles.floating, styles.compass]}>
+            <HutongCompass size={compact ? 38 : 40} />
+          </View>
         </View>
 
         <View style={[styles.floating, styles.titleWrap]}>
@@ -761,18 +782,13 @@ export function FormalHomeScreen({
       {/* 底部左右两组控制栏整体上移（与居中「进入漫游 >」错落舒展，远离圆角边缘） */}
       <View
         pointerEvents="box-none"
-        style={[styles.leftControlGroup, { bottom: bottomPad }]}>
-        <MapJoystick onMove={handleJoystickMove} size={compact ? 56 : 64} />
+        style={[styles.leftControlGroup, { bottom: bottomPad + 112 }]}>
+        <MapJoystick onMove={handleJoystickMove} size={compact ? 96 : 112} />
       </View>
 
       <View
         pointerEvents="box-none"
         style={[styles.rightControlGroup, { bottom: bottomPad + 8 }]}>
-        {!selectedSpot && (
-          <View pointerEvents="none" style={[styles.floating, styles.compass]}>
-            <HutongCompass size={40} />
-          </View>
-        )}
         {!selectedSpot ? (
           <Pressable
             accessibilityRole="button"
@@ -871,7 +887,19 @@ export function FormalHomeScreen({
             </Pressable>
 
             <Pressable
-              onPress={() => onRequestCheckin(selectedSpot)}
+              accessibilityRole="button"
+              accessibilityLabel={
+                displayStampedIds.includes(selectedSpot.id)
+                  ? `查看${selectedSpot.houseNumber}图鉴`
+                  : `打卡${selectedSpot.houseNumber}`
+              }
+              onPress={() => {
+                if (displayStampedIds.includes(selectedSpot.id)) {
+                  onOpenAtlas(captureSnapshot(), selectedSpot.id);
+                  return;
+                }
+                onRequestCheckin(selectedSpot);
+              }}
               style={({ pressed }) => [
                 styles.stampActionBtn,
                 displayStampedIds.includes(selectedSpot.id) &&
@@ -879,7 +907,9 @@ export function FormalHomeScreen({
                 pressed && styles.stampActionPressed,
               ]}>
               <Text style={styles.stampActionText}>
-                {displayStampedIds.includes(selectedSpot.id) ? '已打卡' : '打卡'}
+                {displayStampedIds.includes(selectedSpot.id)
+                  ? '查看图鉴'
+                  : '打卡'}
               </Text>
             </Pressable>
           </View>
@@ -918,6 +948,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.16,
     elevation: 6,
   },
+  leftColumn: {
+    alignItems: 'center',
+    gap: 10,
+  },
   leftStack: {
     width: 52,
     paddingVertical: 8,
@@ -927,7 +961,7 @@ const styles = StyleSheet.create({
   narrowStack: { width: 44 },
   leftControlGroup: {
     position: 'absolute',
-    left: 14,
+    left: 20,
     zIndex: 10,
   },
   compass: { borderRadius: 22, padding: 2 },

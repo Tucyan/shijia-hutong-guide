@@ -26,7 +26,7 @@ interface JoystickProps {
  * 限位虚拟摇杆（PanResponder，兼容 Android 触控与浏览器鼠标拖拽）
  */
 export function MapJoystick({ onMove, size = 78 }: JoystickProps) {
-  const knobSize = 34;
+  const knobSize = Math.round(size * 0.43);
   const maxRadius = (size - knobSize) / 2;
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const onMoveRef = useRef(onMove);
