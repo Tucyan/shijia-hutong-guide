@@ -400,7 +400,7 @@ def street_scene():
     finish()
     place('hedges',0,0)
     zones={-1:[],1:[]}
-    pending={50:156,47:214,45:251,41:285,32:354,11:548,8:626}
+    pending={50:156,47:214,45:251,41:285,32:354,11:557,8:626}
     for p in pois:
         n=int(p['house_number'][:-1])
         key=p['recommended_voxel_asset_id']
@@ -444,6 +444,7 @@ def street_scene():
 def outskirts(zones):
     # Reserve modelled yards and street, rasterize remaining OSM polygons in their dominant direction.
     reserved=[LineString(line).buffer(12.5),box(-10,-125,10,125),box(740,-125,760,125)]
+    reserved.append(box(526,-23,546,-10))  # traffic office block, schematic footprint
     for t in zones:
         for x,w in zones[t]:
             z=street(x)[0]

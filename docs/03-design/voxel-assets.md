@@ -112,8 +112,10 @@ R3 交付独立模型、配色和来源说明，R2 汇总场景清单与桥接�
 
 ### 23 号向东至东单大队（FUNC-VOXEL-01）
 
-[街段模型](../../src/web3d/trafficStreet.js)依用户街景相对顺序布置。[由 23 号向东](../../qa-renders/trafficEast.jpg)经过宣传栏与[社区警务工作室](../../qa-renders/communityGate.jpg)，南侧小红门东边保留[巷口](../../qa-renders/trafficLane.jpg)。为保留 11 号位置，缩短了宣传栏一段的示意长度。楼层、间距和牌面为示意，不新增 POI，省略临停车辆。
+[街段模型](../../src/web3d/trafficStreet.js)依用户街景相对顺序布置。[由 23 号向东](../../qa-renders/trafficEast.jpg)经过宣传栏与[社区警务工作室](../../qa-renders/communityGate.jpg)，南侧小红门东边保留[巷口](../../qa-renders/trafficLane.jpg)。恢复宣传栏段原宽。楼层、间距和牌面为示意，不新增 POI，省略临停车辆。
 
-[办公大厅](../../qa-renders/trafficHall.jpg)银色卷帘门中心比对街彩绘院门偏西 0.48 个场景米，雨棚、台阶与标牌随门西移。四层沿街窗户按六列上下对齐，列中心距 2 个场景米，首层第四列卷帘门帘面与单窗同宽（1.12 个场景米），[南侧车库](../../qa-renders/trafficGarage.jpg)紧邻彩绘院门西侧，图 7、8 为同一车库。按图 9 [向西回看](../../qa-renders/trafficWest.jpg)。按补图在北侧卷帘门与东单大队灰蓝门之间保留[两扇独立网窗](../../qa-renders/trafficWindows.jpg)、落水管及表箱，灰蓝门正对[南侧平房红门](../../qa-renders/trafficWicket.jpg)。
+[俯视关系](../../qa-renders/trafficPlan.jpg)参考用户两张地图的相对比例。项目 OSM 快照无该楼轮廓。取楼体 18 × 10 场景米，楼西墙在南侧巷口中心以东约 6.24 场景米。列数、尺寸和位置均为视觉估算。为留出东门空间，11 号示意位置由 X=548 调至 557，未写入实测坐标或改变 POI 身份。
 
-离线 Chrome 运行 [preview-test.cjs](../../scripts/preview-test.cjs) 通过，检查两窗数量、两组门相对位置、车库方向、巷口宽度和通用模型重叠。补图调整后复核四层窗轴，215528 个方块，页面错误 0。安卓内置 HTML 与预览 SHA-256 一致，未进行模拟器验收。
+[办公大厅](../../qa-renders/trafficHall.jpg)银色卷帘门中心比对街彩绘院门偏西 0.48 个场景米，雨棚、台阶与标牌随门西移。四层沿街窗户按九列上下对齐，列中心距 2 个场景米，首层第七列卷帘门帘面与单窗同宽（1.12 个场景米），[南侧车库](../../qa-renders/trafficGarage.jpg)紧邻彩绘院门西侧，图 7、8 为同一车库。按图 9 [向西回看](../../qa-renders/trafficWest.jpg)。按补图在北侧卷帘门与东单大队灰蓝门之间保留[两扇独立网窗](../../qa-renders/trafficWindows.jpg)、落水管及表箱，灰蓝门正对[南侧平房红门](../../qa-renders/trafficWicket.jpg)。
+
+离线 Chrome 运行 [preview-test.cjs](../../scripts/preview-test.cjs) 通过，检查两窗数量、两组门相对位置、车库方向、巷口宽度和通用模型重叠。补图调整后复核四层窗轴，214881 个方块，页面错误 0。安卓内置 HTML 与预览 SHA-256 一致，未进行模拟器验收。

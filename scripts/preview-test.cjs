@@ -34,26 +34,32 @@ try{
   const row=side=>models['traffic-'+side][0]
   const shutter=side=>row(side).filter(v=>Math.abs(v[2]-(side==='north'?.25:-.14))<1e-6&&v[4]<.11&&v[5]===.065)
   const edge=(boxes,dir)=>Math.max(...boxes.filter(v=>v[4]>3&&v[5]>=3.5).map(v=>dir*v[0]+v[3]/2))
-  const alley=532-edge(row('south'),1)-510.5-edge(models['lane23-south'][0],-1)
+  const alley=540.5-edge(row('south'),1)-510.5-edge(models['lane23-south'][0],-1)
   const windows=row('north').filter(v=>v[0]>0&&v[1]===1.12&&v[5]===.32).map(v=>v[0])
   const center=(side,w,h)=>row(side).filter(v=>v[3]===w&&v[4]===h).reduce((a,v)=>a+v[0]/2,0)
   const floors=[0,1,2,3].map(f=>row('north').filter(v=>v[1]===1.92+f*2.88&&v[2]===.11&&v[4]===1.51).map(v=>v[0]))
   const widths=row('north').filter(v=>v[2]===.11&&v[4]===1.51).map(v=>v[3])
-  return {widths,slats:shutter('north').map(v=>v[3]),floors,alley,windows,east:center('north',.9,2.72),opposite:center('south',.84,2.74),hall:shutter('north').map(v=>v[0]),garage:shutter('south').map(v=>v[0]),
+  const block=row('north').find(v=>v[4]===11.98)
+  const lane=row('south').find(v=>v[4]===.024&&v[5]===10)
+  return {aspect:block[3]/block[5],offset:(block[0]-block[3]/2+lane[0])/block[3],
+   next:scene.frontages['yard-11'][0],widths,slats:shutter('north').map(v=>v[3]),floors,alley,windows,east:center('north',.9,2.72),opposite:center('south',.84,2.74),hall:shutter('north').map(v=>v[0]),garage:shutter('south').map(v=>v[0]),
    gate:row('south').filter(v=>v[3]===1.31&&v[4]===2.94).map(v=>v[0]),
    origins:scene.instances.filter(i=>i.assetId?.startsWith('traffic-')).map(i=>i.position[0]),
-   overlap:scene.instances.some(i=>i.position&&i.position[0]>516.5&&i.position[0]<538.5&&
+   overlap:scene.instances.some(i=>i.position&&i.position[0]>516.5&&i.position[0]<547.5&&
     i.position[2]>-13&&i.position[2]<3&&/^(lane-|prop-|boundary$)/.test(i.assetId))}
  })
- assert.deepEqual(traffic.origins,[532,532])
+ assert(Math.abs(traffic.aspect-1.8)<.01)
+ assert(Math.abs(traffic.offset-1/3)<.03)
+ assert(traffic.origins[0]+traffic.east+1.06<traffic.next-9.345)
+ assert.deepEqual(traffic.origins,[540.5,540.5])
  assert.deepEqual(traffic.gate,[-.663,.663])
  assert(traffic.hall.length>20&&traffic.hall.every(x=>x===-.48))
  assert(traffic.garage.length>20&&traffic.garage.every(x=>x===3.89))
  assert.deepEqual(traffic.windows,[1.52,3.52])
  assert([...traffic.widths,...traffic.slats].every(w=>Math.abs(w-1.12)<1e-6))
- assert.equal(traffic.floors[0].length,5)
+ assert.equal(traffic.floors[0].length,8)
  for(const upper of traffic.floors.slice(1)){
-  assert.equal(upper.length,6)
+  assert.equal(upper.length,9)
   assert(upper.every((x,i)=>!i||Math.abs(x-upper[i-1]-2)<1e-6))
   assert.deepEqual(upper.filter(x=>x!==traffic.hall[0]),traffic.floors[0])
  }
@@ -165,7 +171,7 @@ try{
  if(n===24)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P011')
  if(n===47)assert.equal(await p.evaluate(()=>out.at(-1)?.poiId),'H01-P006')
  }
- for(const key of ['trafficWindows','trafficDoors','trafficWicket','trafficWest','trafficEast','trafficLane','communityGate','trafficHall','trafficGarage','eastTo23','oldDoor','boards23','gate23','south23','eastTo27','garage27','gate27','north27','south27','corner27','north20','westRow20','row20','red20','entry20','inn','east35','brick42','cafe928','northGate','haoyuanWest','arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
+ for(const key of ['trafficPlan','trafficWindows','trafficDoors','trafficWicket','trafficWest','trafficEast','trafficLane','communityGate','trafficHall','trafficGarage','eastTo23','oldDoor','boards23','gate23','south23','eastTo27','garage27','gate27','north27','south27','corner27','north20','westRow20','row20','red20','entry20','inn','east35','brick42','cafe928','northGate','haoyuanWest','arbour42','east42','stone42','canopy42','dormplan','dormeast','dormwest','grilles','lowgate','to47','dormface','redgate','seniors','museum','studio','crossing','mural','hotel','plan','turn','eastplan','arbour','courts','junction','schoolwest','palace','link','shops','lights','notices']){
   await p.selectOption('#jump',key)
   await p.waitForFunction(()=>document.getElementById('info').textContent.includes('街景示意'))
   assert.equal(await p.inputValue('#jump'),key)

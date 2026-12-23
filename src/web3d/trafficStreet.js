@@ -4,7 +4,7 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
   if(!i.position)return true
   const [x,,z]=i.position
   if(x<=516.5||z< -13||z>3)return true
-  return !(x<(z< -4?538.5:543.5)&&/^(lane-|prop-|boundary$)/.test(i.assetId))
+  return !(x<(z< -4?547.5:552.5)&&/^(lane-|prop-|boundary$)/.test(i.assetId))
  })
  const [wall,slate,black,ivory,cream,blue,navy,red,wine,gold,green,metal,wood]=
  '868481 485260 262d35 ece8d9 e7c9af 7299b2 203e67 b73629 792326 d4a24a 32675f a7a9aa b48a59'.split(' ').map(paint)
@@ -23,7 +23,7 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
   run(.04,h,.102,(y,j,d)=>b(x,y,z+.08,w-.12,d-.012,.065,m,j%2?.95:1))
   for(const t of sides)b(x+t*w/2,h/2,z+.14,.13,h,.27,slate)
  }
- const frontage=create('traffic-north',532)
+ const frontage=create('traffic-north',540.5)
  // Exhibition cases below the high windows west of the community entrance.
  masonry(-19.5,-13.6,3.54,metal)
  roof(-19.5,-13.6,3.59)
@@ -66,19 +66,17 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
  roof(-10.4,-9,3.43)
  grille(-9.62,2.29)
  b(-9.68,1.05,.14,.7,1.07,.15,navy)
- // Fit the older low row between the fixed 23 frontage and the office block.
- for(const box of frontage[0]){
-  box[0]=-15.5+(box[0]+19.5)*8/10.5
-  box[3]*=8/10.5
- }
- for(const item of frontage[1])item.position[0]=-15.5+(item.position[0]+19.5)*8/10.5
- // The hall is the origin. Two ground-floor windows separate it from the east gate.
- b(-1.5,5.99,-3.25,12,11.98,6.5,cream)
- b(-1.5,11.96,-3.25,12.18,.23,6.74,ivory)
- b(-1.5,.36,.03,12,.72,.09,slate)
+ // Keep the community frontage at its full width, from 516.5 to 527.
+ for(const box of frontage[0])box[0]-=4.5
+ for(const item of frontage[1])item.position[0]-=4.5
+ // User map: footprint about 1.8:1, west wall about one third of a
+ // frontage east of the side lane. Illustrative metres, not OSM geometry.
+ b(-4.5,5.99,-5,18,11.98,10,cream)
+ b(-4.5,11.96,-5,18.18,.23,10.24,ivory)
+ b(-4.5,.36,.03,18,.72,.09,slate)
  const hallX=-.48
  const w=1.12, pitch=2
- const columns=Array.from({length:6},(_,i)=>hallX+(i-3)*pitch)
+ const columns=Array.from({length:9},(_,i)=>hallX+(i-6)*pitch)
  for(let floor=0;floor<4;floor++){
   const y=1.92+floor*2.88
   for(const x of columns){
@@ -92,13 +90,15 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
     run(1.21,2.63,.19,v=>b(x,v,.26,w,.017,.03,metal))
    }
   }
-  for(const z of [-1.28,-3.3,-5.32]){
-   b(-7.52,y,z,.09,1.53,1.29,ivory)
-   for(const t of sides)b(-7.58,y,z+t*.3,.055,1.38,.55,blue)
+  for(const z of [-1,-3,-5,-7,-9]){
+   b(-13.52,y,z,.09,1.53,1.29,ivory)
+   for(const t of sides)b(-13.58,y,z+t*.3,.055,1.38,.55,blue)
   }
  }
- for(const x of [-7.39,-3.48,2.38])b(x,5.83,.15,.092,11.66,.12,metal)
+ for(const x of [-13.39,-7.48,-3.48,2.38])b(x,5.83,.15,.092,11.66,.12,metal)
  for(const y of [1.72,2.24])b(2.66,y,.18,.27,.43,.23,ivory)
+ bench(-11.12,.76)
+ lamps(-9.48)
  bench(-6.51,.76)
  bench(-4.69,.76)
  lamps(hallX-3)
@@ -125,22 +125,24 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
  b(4.53,2.35,1.36,.51,.66,.1,navy)
  b(4.53,2.78,1.36,.49,.22,.1,ivory)
  // South local +x faces west. Leave a 2.5-unit lane after the small red wicket.
- create('traffic-south',532,1)
- b(11.24,.081,-3,2.5,.024,10,slate)
- bench(13.35,2.16)
- masonry(5.9,10,3.27,wall)
- roof(5.9,10,3.32)
- for(let j=0;j<10;j++)b(9.99,3.32+j*.097,-1.83,.18,.13,4.55-j*.433,wall)
- b(10.1,1.75,-1.87,.04,1.76,2.92,metal)
- b(10.14,2.5,-.82,.06,.2,.72,wine)
- b(9.33,1.22,.15,1.03,2.44,.2,black)
- b(9.33,.085,.37,1.32,.17,.72,wall)
- b(8.42,1.49,.13,.66,.94,.09,wine)
- for(const x of [7.54]){
+ create('traffic-south',540.5,1)
+ b(19.74,.081,-3,2.5,.024,10,slate)
+ bench(21.85,2.16)
+ masonry(5.9,18.5,3.27,wall)
+ roof(5.9,18.5,3.32)
+ for(let j=0;j<10;j++)b(18.49,3.32+j*.097,-1.83,.18,.13,4.55-j*.433,wall)
+ b(18.6,1.75,-1.87,.04,1.76,2.92,metal)
+ b(18.64,2.5,-.82,.06,.2,.72,wine)
+ b(17.83,1.22,.15,1.03,2.44,.2,black)
+ b(17.83,.085,.37,1.32,.17,.72,wall)
+ b(16.92,1.49,.13,.66,.94,.09,wine)
+ for(const x of [7.54,9.65,12.93,15.63]){
   windowBay(x,2.19,.12,.91,.91,wine,3)
   hood(x,1.13,2.78)
  }
 
+ grille(11.23,2.19,1.1,.96)
+ part('cooler',14.36,2.14,.27,.76)
  part('cooler',6.53,2.14,.27,.76)
  // One brown garage west of the painted gate (views 7, 8 and 9).
  masonry(1.88,5.9,3.39,slate,-.36)
@@ -173,8 +175,8 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
  }
  b(door,3.04,-.1,1.76,.65,.85,wine)
  b(door,.07,-.03,2.45,.14,1.25,wall)
- masonry(-11.5,door-1.21,3.34,slate)
- roof(-11.5,door-1.21,3.39)
+ masonry(-12,door-1.21,3.34,slate)
+ roof(-12,door-1.21,3.39)
  grille(-7.57,2.09,1.32,1.23)
  grille(-9.05,2.09,1.22,1.23)
  grille(-10.57,2.14,1.48,1.34)
