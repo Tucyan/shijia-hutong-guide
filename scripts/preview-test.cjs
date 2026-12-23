@@ -32,13 +32,14 @@ try{
  const traffic=await p.evaluate(()=>{
   const {models,scene}=DATA
   const row=side=>models['traffic-'+side][0]
-  const shutter=side=>row(side).filter(v=>v[3]>2.5&&v[4]<.11&&v[5]===.065)
+  const shutter=side=>row(side).filter(v=>Math.abs(v[2]-(side==='north'?.25:-.14))<1e-6&&v[4]<.11&&v[5]===.065)
   const edge=(boxes,dir)=>Math.max(...boxes.filter(v=>v[4]>3&&v[5]>=3.5).map(v=>dir*v[0]+v[3]/2))
   const alley=532-edge(row('south'),1)-510.5-edge(models['lane23-south'][0],-1)
-  const windows=row('north').filter(v=>v[0]>1.8&&v[1]===1.12&&v[5]===.32).map(v=>v[0])
+  const windows=row('north').filter(v=>v[0]>0&&v[1]===1.12&&v[5]===.32).map(v=>v[0])
   const center=(side,w,h)=>row(side).filter(v=>v[3]===w&&v[4]===h).reduce((a,v)=>a+v[0]/2,0)
   const floors=[0,1,2,3].map(f=>row('north').filter(v=>v[1]===1.92+f*2.88&&v[2]===.11&&v[4]===1.51).map(v=>v[0]))
-  return {floors,alley,windows,east:center('north',.9,2.72),opposite:center('south',.84,2.74),hall:shutter('north').map(v=>v[0]),garage:shutter('south').map(v=>v[0]),
+  const widths=row('north').filter(v=>v[2]===.11&&v[4]===1.51).map(v=>v[3])
+  return {widths,slats:shutter('north').map(v=>v[3]),floors,alley,windows,east:center('north',.9,2.72),opposite:center('south',.84,2.74),hall:shutter('north').map(v=>v[0]),garage:shutter('south').map(v=>v[0]),
    gate:row('south').filter(v=>v[3]===1.31&&v[4]===2.94).map(v=>v[0]),
    origins:scene.instances.filter(i=>i.assetId?.startsWith('traffic-')).map(i=>i.position[0]),
    overlap:scene.instances.some(i=>i.position&&i.position[0]>516.5&&i.position[0]<538.5&&
@@ -48,9 +49,12 @@ try{
  assert.deepEqual(traffic.gate,[-.663,.663])
  assert(traffic.hall.length>20&&traffic.hall.every(x=>x===-.48))
  assert(traffic.garage.length>20&&traffic.garage.every(x=>x===3.89))
- assert.deepEqual(traffic.windows,[2.18,3.84])
+ assert.deepEqual(traffic.windows,[1.52,3.52])
+ assert([...traffic.widths,...traffic.slats].every(w=>Math.abs(w-1.12)<1e-6))
  assert.equal(traffic.floors[0].length,5)
  for(const upper of traffic.floors.slice(1)){
+  assert.equal(upper.length,6)
+  assert(upper.every((x,i)=>!i||Math.abs(x-upper[i-1]-2)<1e-6))
   assert.deepEqual(upper.filter(x=>x!==traffic.hall[0]),traffic.floors[0])
  }
  assert(traffic.east>traffic.windows[1]&&Math.abs(traffic.east+traffic.opposite)<.01)
