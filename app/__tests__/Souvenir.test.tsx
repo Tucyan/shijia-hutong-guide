@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { GameButton } from '../src/components/GamePrimitives';
-import { SpotPhotoManager } from '../src/components/SpotPhotoGallery';
+import { SpotCoverThumbnail, SpotPhotoManager } from '../src/components/SpotPhotoGallery';
 import { getSouvenir } from '../src/components/SouvenirCard';
 import { SpotEmblemIcon } from '../src/components/icons/HutongIcons';
 import { DISPLAY_SPOTS } from '../src/data/hutongPreviewData';
@@ -242,6 +242,86 @@ test('多图管理支持选定非首图设为封面，移除末张弹出取消�
   expect(
     ui.root.findByProps({ testID: 'atlas-modal-placeholder' }),
   ).toBeDefined();
+
+  act(() => ui.unmount());
+});
+
+test('ST-04c：选图取消不误点亮且可返回，坏图在封面与预览优雅降级并可换图', async () => {
+  const broken = base + 'missing.jpg';
+  const onAddPhoto = jest.fn().mockResolvedValue({
+    status: 'cancelled',
+    reason: 'user_cancelled',
+  });
+
+  function Harness() {
+    const [mode, setMode] = React.useState<'browse' | 'manage' | 'add' | 'delete'>('add');
+    return (
+      <>
+        <SpotCoverThumbnail
+          coverUri={broken}
+          photoCount={1}
+          placeholderColor="#ddd"
+          spotTitle={spot.name}
+          testID="broken-cover"
+        />
+        <SpotPhotoManager
+          mode={mode}
+          setMode={setMode}
+          spotId={spot.id}
+          spotTitle={spot.name}
+          placeholderColor="#ddd"
+          photos={[broken]}
+          isStamped
+          latestStamp={{ ...stamp, photoUri: broken }}
+          onAddPhoto={onAddPhoto}
+          onDeletePhoto={jest.fn()}
+          onMovePhoto={jest.fn()}
+        />
+      </>
+    );
+  }
+
+  let ui!: ReactTestRenderer.ReactTestRenderer;
+  act(() => {
+    ui = ReactTestRenderer.create(<Harness />);
+  });
+  const button = (label: string) =>
+    ui.root.findAllByType(GameButton).find(b => b.props.label === label);
+  const action = (label: string) =>
+    ui.root.findAll(
+      node =>
+        node.props.accessibilityRole === 'button' &&
+        typeof node.props.onPress === 'function' &&
+        node.findAll(child => child.props.children === label).length > 0,
+    )[0];
+
+  // 取消选图留在 add 模式，不误触发点亮，点取消可返回 browse
+  await act(async () => {
+    await button('从相册选择')!.props.onPress();
+  });
+  expect(onAddPhoto).toHaveBeenCalledWith('album');
+  expect(button('从相册选择')).toBeDefined();
+  act(() => action('取消')!.props.onPress());
+  expect(button('从相册选择')).toBeUndefined();
+
+  // 封面图读取失败回退提示
+  const coverImg = ui.root.find(
+    n => String(n.type) === 'Image' && n.props.accessibilityLabel === `${spot.name}封面图`,
+  );
+  act(() => coverImg.props.onError());
+  expect(JSON.stringify(ui.toJSON())).toContain('照片读取失败');
+
+  // 缩略图与大图预览读取失败回退提示并隐藏纪念照入口
+  const stripImg = ui.root.find(
+    n => String(n.type) === 'Image' && n.props.source?.uri === broken,
+  );
+  act(() => stripImg.props.onError());
+  expect(JSON.stringify(ui.toJSON())).toContain('图片无法加载');
+  act(() => ui.root.findByProps({ testID: 'atlas-photo-card-0' }).props.onPress());
+  expect(JSON.stringify(ui.toJSON())).toContain(
+    '图片暂无法加载，可在相册中移除后重新添加',
+  );
+  expect(button('制作纪念照')).toBeUndefined();
 
   act(() => ui.unmount());
 });

@@ -262,14 +262,13 @@ describe('VoxelView Android 桥接行为', () => {
       });
       expect(onProgress).toHaveBeenLastCalledWith(0.62);
 
-      // 企图倒退回传 -> 被拦截
-      const callsBeforeReverse = onProgress.mock.calls.length;
+      // 向西移动回传 -> 正常同步
       isoRenderer.act(() => {
         webView.props.onWebMessage({
           nativeEvent: { data: JSON.stringify({ type: 'progress', progress: 0.12 }) },
         });
       });
-      expect(onProgress.mock.calls.length).toBe(callsBeforeReverse);
+      expect(onProgress).toHaveBeenLastCalledWith(0.12);
 
       // 过滤 42 号（H01-P009），放行 47 号（H01-P006）
       isoRenderer.act(() => {
@@ -289,7 +288,7 @@ describe('VoxelView Android 桥接行为', () => {
         closeBtn.props.onPress();
       });
       expect(sentPayloads().some(p => p.type === 'flushProgress')).toBe(true);
-      expect(onProgress).toHaveBeenLastCalledWith(0.62);
+      expect(onProgress).toHaveBeenLastCalledWith(0.12);
       expect(onClose).toHaveBeenCalledTimes(1);
 
       // 收到 fallback2D -> 切换 2.5D 降级并保留 progress
@@ -299,7 +298,7 @@ describe('VoxelView Android 桥接行为', () => {
         });
       });
       const fallback = tree.root.findByType(FallbackComp);
-      expect(fallback.props.progress).toBe(0.62);
+      expect(fallback.props.progress).toBe(0.12);
       expect(fallback.props.reason).toContain('webgl-unavailable');
 
       isoRenderer.act(() => {

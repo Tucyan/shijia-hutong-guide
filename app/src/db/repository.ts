@@ -159,6 +159,7 @@ export class DataRepository {
           INSERT INTO user_marks (poi_id, is_favorite, is_visited, note, photo_uris_json, updated_at)
           VALUES (?, 0, 1, '', ?, ?)
           ON CONFLICT(poi_id) DO UPDATE SET
+            is_visited = 1,
             photo_uris_json = excluded.photo_uris_json
           `,
           [poiId, JSON.stringify(uris), migratedAt],

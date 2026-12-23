@@ -42,11 +42,11 @@
 | `FUNC-UX-01` | MUST 界面间导航 | **5 个核心页面**（**主页 / 图鉴 / 手记 / 漫游中 / 手记导出页**）+ 页内弹层/模态往返及 Android 返回键处理（替代原底部 5-Tab，见 [ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md)） | `IT-06` | 已编码（待模拟器验） |
 | `FUNC-UX-02` | MUST 图片查看 | 图鉴实拍图位采用**纯色矩形占位**（点击可 `1×/1.5×/2×` 放大预览），10 点独立矢量图标；手记/打卡支持本地照片预览（拍照/相册沙盒副本） | `IT-05a`、`IT-05b` | 已编码（待模拟器验；实拍待补） |
 | `FUNC-UX-03` | MUST 文字内容展示 | 全局轻治愈小游戏风、京味宣纸高对比度排版、开放与礼仪/隐私提醒；对外展示隐藏内部待核标签，争议条目底注免责声明 | `IT-02` | 已编码（待模拟器验） |
-| `FUNC-UX-04` | MUST 基本错误处理 | `AppDataProvider` 初始化失败重试、权限拒绝降级、SQLite 异常恢复、3D WebView 异常/8s 超时自动降级 2.5D、空搜索/空手记态、`VoxelErrorBoundary` | `IT-04`、`IT-05b`、`ST-04a/b/c` | 已编码（待模拟器验） |
+| `FUNC-UX-04` | MUST 基本错误处理 | `AppDataProvider` 初始化失败重试、权限拒绝降级、SQLite 异常恢复、3D WebView 异常/8s 超时自动降级 2.5D、空搜索/空手记态、`VoxelErrorBoundary` | `IT-04`、`IT-05b`、`ST-04a/b/c` | `IT-04`、`IT-07`、`ST-04c`（单测）与 `ST-04b`（Android 17 相机拒绝）已通过；3D 降级与旧版权限待验 |
 | `FUNC-AUDIO-01` | COULD/额外功能（P1/P2） | 语音播报（原计划录音文件实现）：**本期不做录音与 TTS**（无录音素材、无真机测试条件）。普通页面无音频按钮；体素内附近有模型建筑详情中按用户最终指令**仅预留「播放讲解」按钮，点击提示「录音待提供」，绝不播放音频或调用 TTS**；`seed.sql` 保留 `audio_kind='recorded_audio'`、`audio_path=NULL` 与可读 `audio_script` 文字讲解稿 | `IT-08`（预留提示验证/不播放） | **已裁剪（不做录音/TTS，体素仅预留提示）** |
 | `FUNC-VOXEL-01` | P1 体素胡同 3D 游览 | **漫游中**页：点击「进入漫游」从首页角色当前世界纵向位置按实际活动范围换算 `startProgress`（`0` 西口、`1` 东口）**直接进入**离线 `ShijiaVoxelWebView`（`assets/web3d/index.html`）向东游览（**两边只同步东西位置，来回切换保存，不吸附建筑、不固定西口、不经过 2.5D 选站页**）；仅加载/渲染失败或 8s 超时时降级 `VoxelFallback2D` 等距 SVG；**体素内必须可直达手记、图鉴、打卡（返回保留位置，同一份 SQLite 进度）；附近有模型建筑可点查看介绍与「播放讲解」（只预留提示「录音待提供」，不播放或 TTS）；体素中点拍照预览真实成片、可写入手记、仅命中目标方可确认打卡，且体素内图鉴/详情等所有打卡入口不可绕过拍照验证（普通地图保留原功能）**；HUD 游戏化简洁、不挡手势、无左右彩条提示；支持 `onProgress`/`onNearbyChange`/`captureRequest`/`onCapture`，拦截外网请求（`403`），标「示意沙盘 · 非测绘复原」，白名单校验 `verified` 10 点 | [资产契约](03-design/voxel-assets.md)、`IT-09` | 底层 `34142c7` 已支持单向与 `startProgress`/`onProgress`；待补充 `onNearbyChange`/`captureRequest`/`onCapture` 及上层接线与模拟器验 |
 | `FUNC-JOURNAL-01` | P1 漫游手记与模板一键导出 | **手记**页图文记录 CRUD（SQLite 持久化 + 拍照/相册选图 + 贴纸，不强制关联路线）+ **手记导出页** 2 套社交模板（报刊特刊/拍立得 `3:4`）+ 复制文案 + `ShijiaMedia.captureAndExportView` 保存相册/系统分享 | `ST-06` | 已编码（待模拟器验） |
-| `FUNC-STAMP-01` | P1 电子拍照打卡图鉴（可选纪念） | **图鉴**页仅展示核验 10 点（含 47/45/11，不含 42）各独立图标与原创矢量印章（**取消路线章与筛选条，支持原地展开/收起故事无需打卡**；标「App 原创 · 非官方实体章」）+ 可选拍照/相册打卡（`ShijiaMedia`）+ 隐私提示 + 长图导出；地点多图增删、排序与首图封面；打卡至少保留一张照片，删空撤章，体素另须命中目标 | `ST-07`、`ST-07a` | 待模拟器验 |
+| `FUNC-STAMP-01` | P1 电子拍照打卡图鉴（可选纪念） | **图鉴**页仅展示核验 10 点（含 47/45/11，不含 42）各独立图标与原创矢量印章（**取消路线章与筛选条，支持原地展开/收起故事无需打卡**；标「App 原创 · 非官方实体章」）+ 可选拍照/相册打卡（`ShijiaMedia`）+ 隐私提示 + 长图导出；地点多图增删、排序与首图封面；打卡至少保留一张照片，删空撤章，体素另须命中目标 | `ST-07`、`ST-07a` | 普通相册、迁移单测及 `91b950b`→`1a8e6f6` 安卓覆盖升级已通过；长图与体素待验 |
 
 ### 2.3 扩展功能（指导书 `4.3` 对应处置）
 
@@ -67,8 +67,8 @@
 |---|---|---|---|
 | **Day 1** | 调研摘要、初版 4 类用户画像（已归档）、ADR-003/004、优先级、8 表架构、5 屏低保真线框及 PNG 导出、任务分配 | [调研](01-research/README.md)、[计划](02-plan/project-plan.md)、[设计](03-design/design-spec.md)、[五屏线框 HTML（归档）](03-design/archive/day1-prototype.html)、[线框 PNG（归档）](03-design/archive/day1-prototype-wireframe.png)、[Day 1 日报](04-process/daily-reports/day1.md) | 已收口 |
 | **Day 2** | `app/` RN `0.81.6` 工程、8 表 `schema.sql`/`seed.sql`/`DataRepository`、原生 SQLite/媒体/离线体素 WebView 模块、`AppDataProvider`、五页面小游戏风 UI（10 点图鉴+独立图标+纯色矩形实拍占位）、离线 HTML 幻灯片与 ≤10 页可打印文档包、Jest 测试文件；重启前已在模拟器验证 **Release 飞行模式首页（但为旧 UI）**，最新版待测 | `app/`（已编码）、[正式资产清单](03-design/formal-home-assets.md)、[离线幻灯片](06-summary-defense/defense-slides.html)、[正式文档包](06-summary-defense/formal-doc-pack.html) | 实施中（旧版首页已验，最新版待测） |
-| **Day 3** | 安卓模拟器跑通 `IT-01~IT-09`（`IT-03` 逐站核对 R03 的六个详情并返回，`IT-08` 录音不做标不适用）、核验 10 个 `verified` 点位（含 47/45/11，不含 42）原地展开故事与 2.5D/3D 切换、修复问题并填集成测试报告 | [集成测试报告](04-process/tests/integration-test-day3.md) | IT-01 至 IT-04 已通过，其余按报告分项跟进 |
-| **Day 4** | 安卓模拟器完成 `ST-01~ST-07` 系统测试（飞行模式、权限拒绝、持久化、导出与分享）、APK 打包记录、用户手册定稿 | APK（不入 Git）、`DOC-03`、[系统测试报告模板](04-process/tests/system-test-day4.md) | 部分通过，详见系统测试报告 |
+| **Day 3** | 安卓模拟器跑通 `IT-01~IT-09`（`IT-03` 逐站核对 R03 的六个详情并返回，`IT-08` 录音不做标不适用）、核验 10 个 `verified` 点位（含 47/45/11，不含 42）原地展开故事与 2.5D/3D 切换、修复问题并填集成测试报告 | [集成测试报告](04-process/tests/integration-test-day3.md) | `IT-01~04` 及 `IT-07`（数据层）已通过，体素暂停 |
+| **Day 4** | 安卓模拟器完成 `ST-01~ST-07` 系统测试（飞行模式、权限拒绝、持久化、导出与分享）、APK 打包记录、用户手册定稿 | APK（不入 Git）、`DOC-03`、[系统测试报告](04-process/tests/system-test-day4.md) | `ST-03/04c/06/07a`（非体素）与 `ST-01`（除短笔记 UI 缺口）已测，详见系统测试报告 |
 | **Day 5** | 最终源码、≤10 页 A4 正式文档包导出核页、9 页离线答辩幻灯片彩排、项目总结回填与正式答辩（`14:30–15:30`） | 全仓、`docs/06-summary-defense/` | 模板/离线 HTML 已备，待实测回填 |
 
 ## 4. 正式文档与页数预算（指导书第 5 节）

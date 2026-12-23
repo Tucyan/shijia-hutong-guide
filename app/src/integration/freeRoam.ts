@@ -6,8 +6,8 @@ import type {
 } from '../types/models';
 import { isDisplaySpotId } from './mappers';
 
-/** 单向沿街步进指令（仅允许向东前进；禁止倒退/换向/循环） */
-export type FreeRoamStep = 'east' | 'forward';
+/** 沿街自由漫游步进指令（允许西↔东前后移动，到达两端停住不循环） */
+export type FreeRoamStep = 'west' | 'backward' | 'east' | 'forward';
 
 /** 西→东严格顺序的 verified 10 点 ID（含 47/45/11 号，不含 42 号） */
 export const FREE_ROAM_WEST_TO_EAST_IDS: readonly string[] = [
@@ -74,12 +74,12 @@ function buildState(
     orderedSpotIds: orderedIds,
     currentSpotId: resolvedId,
     currentIndex,
-    canStepPrev: false,
+    canStepPrev: currentIndex > 0,
     canStepNext: currentIndex >= 0 && currentIndex < orderedIds.length - 1,
   };
 }
 
-/** 构建西→东单向自由漫游初始状态（西口起点 59 号，不含旧路线/选线/成就） */
+/** 构建沿街自由前后漫游初始状态（按西→东排布，西口起点 59 号，不含旧路线/选线/成就） */
 export function createFreeRoamState(
   spots: readonly HutongSpot[],
   options: {
@@ -98,7 +98,7 @@ export function createFreeRoamState(
 }
 
 /**
- * 方向锁定为西→东：拒绝换向或倒排，原样返回单向状态。
+ * 保留西→东展示顺序（当前仅支持单向基准排布，运行期前后移动见 stepFreeRoamState）。
  */
 export function setFreeRoamDirection(
   state: FreeRoamState,
@@ -108,9 +108,8 @@ export function setFreeRoamDirection(
 }
 
 /**
- * 单向推进选中 verified 点位：
+ * 自由选中 verified 点位（支持前后移动）：
  * - 忽略非展示点位
- * - 禁止向西倒退至 currentIndex 之前的点位
  */
 export function selectFreeRoamSpot(
   state: FreeRoamState,
@@ -123,9 +122,6 @@ export function selectFreeRoamSpot(
   if (targetIndex < 0) {
     return state;
   }
-  if (state.currentIndex >= 0 && targetIndex < state.currentIndex) {
-    return state;
-  }
   if (state.currentSpotId === spotId) {
     return state;
   }
@@ -133,9 +129,9 @@ export function selectFreeRoamSpot(
 }
 
 /**
- * 单向西→东单步前进：
- * - 仅响应 'forward' / 'east'
- * - 到达当前核验东端（11号）后停住，不倒退、不换向、不循环
+ * 沿街自由前后单步移动：
+ * - 支持 'forward' / 'east' 向东，'backward' / 'west' 向西
+ * - 到达两端（59号 / 11号）后停住，不越界、不循环
  */
 export function stepFreeRoamState(
   state: FreeRoamState,
@@ -145,10 +141,18 @@ export function stepFreeRoamState(
   if (orderedSpotIds.length === 0 || currentIndex < 0) {
     return state;
   }
-  if (step !== 'forward' && step !== 'east') {
+  let delta = 0;
+  if (step === 'forward' || step === 'east') {
+    delta = 1;
+  } else if (step === 'backward' || step === 'west') {
+    delta = -1;
+  } else {
     return state;
   }
-  const nextIndex = Math.min(orderedSpotIds.length - 1, currentIndex + 1);
+  const nextIndex = Math.max(
+    0,
+    Math.min(orderedSpotIds.length - 1, currentIndex + delta),
+  );
   if (nextIndex === currentIndex) {
     return state;
   }

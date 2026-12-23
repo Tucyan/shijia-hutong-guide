@@ -541,15 +541,16 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     expect(mockLastVoxelProps!.captureRequest).toBe(1);
     expect(onRequestCheckin).toHaveBeenCalledTimes(0);
 
-    // 进度回调仅单向向东推进，忽略向西倒退与异常值
+    // 进度回调允许自由前后移动，仅忽略异常值
     act(() => {
-      mockLastVoxelProps!.onProgress?.(0.2); // 倒退被忽略
+      mockLastVoxelProps!.onProgress?.(0.2);
       mockLastVoxelProps!.onProgress?.(Number.NaN);
       mockLastVoxelProps!.onProgress?.(0.68);
     });
-    expect(onProgress).toHaveBeenCalledTimes(1);
-    expect(onProgress).toHaveBeenCalledWith(0.68);
-    // startProgress 不因进度推进或吸附改变
+    expect(onProgress).toHaveBeenCalledTimes(2);
+    expect(onProgress).toHaveBeenNthCalledWith(1, 0.2);
+    expect(onProgress).toHaveBeenNthCalledWith(2, 0.68);
+    // startProgress 不因进度变化或吸附改变
     expect(mockLastVoxelProps!.startProgress).toBeCloseTo(0.42, 6);
 
     // 点击体素地标回调更新浮层对象（拒绝非展示 42 号）
@@ -599,11 +600,10 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     const fallbackText = collectText(renderer);
     expect(fallbackText).toContain('离线 3D 沙盘暂不可用');
     expect(fallbackText).toContain('2.5D 等距降级视图');
-    expect(fallbackText).toContain('西→东单向漫游');
+    expect(fallbackText).toContain('西↔东自由漫游');
     expect(fallbackText).toContain('东段资料不全');
-    expect(fallbackText).not.toContain('上一站');
 
-    // 降级视图内仍保持西→东单向推进、不可倒退、到东端停住
+    // 降级视图内允许自由前后移动、到两端停住
     act(() => {
       renderer.root
         .findByProps({ accessibilityLabel: '向东下一站' })
@@ -612,9 +612,15 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     expect(collectText(renderer)).toContain('已选中：55号');
     expect(
       renderer.root.findByProps({
-        accessibilityLabel: '1.59号（已走过，不可倒退）',
+        accessibilityLabel: '1.59号，已打卡',
       }).props.disabled,
-    ).toBe(true);
+    ).toBeFalsy();
+    act(() => {
+      renderer.root
+        .findByProps({ accessibilityLabel: '向西上一站' })
+        .props.onPress();
+    });
+    expect(collectText(renderer)).toContain('已选中：59号');
     act(() => {
       renderer.root
         .findByProps({ accessibilityLabel: '10.11号' })

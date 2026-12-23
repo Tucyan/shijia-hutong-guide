@@ -487,20 +487,14 @@ function AppShell() {
       return;
     }
     const clamped = Math.max(0, Math.min(1, nextProgress));
-    latestRoamProgressRef.current = Math.max(
-      latestRoamProgressRef.current,
-      clamped,
-    );
+    latestRoamProgressRef.current = clamped;
   }, []);
 
   const handleExitRoam = useCallback(
     (finalProgress?: number) => {
       const resolved =
         typeof finalProgress === 'number' && Number.isFinite(finalProgress)
-          ? Math.max(
-              latestRoamProgressRef.current,
-              Math.max(0, Math.min(1, finalProgress)),
-            )
+          ? Math.max(0, Math.min(1, finalProgress))
           : latestRoamProgressRef.current;
       latestRoamProgressRef.current = resolved;
       // 退出时只同步东西位置回首页地图（若未移动则原样保留视野）

@@ -78,7 +78,7 @@ export interface AppDataContextValue {
   /** 对外不再注入任何旧路线，恒为空数组（保留字段兼容） */
   routes: HutongRoute[];
   overviewRoute: RouteRecord | null;
-  /** 西→东单向自由漫游模式与状态（禁止换向/倒退/循环） */
+  /** 西↔东沿街自由前后漫游模式与状态（两端停住不越界、不循环；ADR-009） */
   roamMode: RoamMode;
   roamDirection: RoamDirection;
   /** 严格按西→东排列的 verified 全十点 */
