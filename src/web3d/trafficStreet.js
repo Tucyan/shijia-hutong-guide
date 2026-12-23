@@ -248,7 +248,8 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
  frame(shop,1.42,.09,1.29,2.84,slate,.1)
  b(shop,2.48,.06,1.23,.62,.1,black)
  for(const y of [2.19,2.31,2.44])b(shop,y,.14,1.23,.026,.04,metal)
- run(shop-.6,shop+.6,.12,(x,i)=>{
+ frame(shop,2.48,.16,1.22,.61,metal,.028)
+ run(shop-.6,shop+.6,.12,x=>{
   b(x,2.32,.14,.025,.27,.03,metal)
   for(let j=0;j<9;j++)for(const t of sides)
    b(x+t*.014*(j-4),2.47+j*.034,.14,.025,.04,.035,metal)
@@ -256,13 +257,16 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
  for(const [i,char] of [...'细活里'].entries()){
   const y=1.67-i*.27
   b(shop,y,-.95,.23,.24,.05,wine)
-  sign(char,shop,y,-.91,.19,.2,black)
+  sign(char,shop,y,-.91,.19,.2,ivory)
  }
  b(leaf,1.09,.32,1.12,2.14,.11,green)
  frame(leaf,1.33,.39,.62,.86,jade,.042)
+ frame(leaf,.48,.39,.85,.54,jade,.032)
+ frame(leaf,1.09,.39,1.01,2.02,jade,.027)
  b(leaf+.43,.93,.41,.08,.28,.06,metal)
  b(leaf+.36,.98,.46,.21,.04,.06,black)
  b(leaf+.16,1.21,.43,.54,.17,.05,wood)
+ frame(leaf+.16,1.21,.458,.53,.16,gold,.012)
  sign('史家13號',leaf+.16,1.21,.47,.49,.14,black)
  for(const y of [.34,1.12,1.9])b(leaf-.56,y,.24,.058,.14,.31,metal)
 
@@ -275,23 +279,52 @@ export function trafficStreet({scene,create,b,paint,part,run,masonry,roof,window
  b(portal,2.52,.13,2.68,.2,.29,wine)
  b(portal,.045,-1.36,2.8,.09,3.12,slate)
  b(portal,1.36,-2.92,2.8,2.72,.18,black)
+ const brass=paint('a57339'),silk=paint('c03a27')
+ // Stepped shoulders, gilt ribs and short tassels under the tiled eave.
+ function pendant(x){
+  b(x,3.72,.46,.038,.44,.038,brass)
+  for(const t of sides){
+   b(x,3.25+t*.233,.46,.24,.055,.24,gold)
+   b(x,3.25+t*.184,.46,.42,.06,.38,silk)
+   b(x,3.25+t*.127,.46,.56,.06,.48,silk)
+  }
+  b(x,3.25,.46,.65,.2,.54,silk)
+  for(const u of [-.23,-.085,.085,.23]){
+   b(x+u,3.25,.735,.013,.2,.014,gold)
+   for(const t of sides)b(x+u*.83,3.25+t*.127,.705,.014,.06,.014,gold)
+  }
+  for(let j=-2;j<=2;j++)b(x+j*.023,2.9,.46,.017,.22-.021*Math.abs(j),.043,gold)
+ }
  for(const t of sides){
   b(portal+t*1.16,1.22,-.11,.45,2.44,.4,wine)
   b(portal+t*.94,1.22,-1.51,.12,2.44,2.81,wine)
-  part('lantern',portal+t*1.04,3.45,.5,.82)
+  pendant(portal+t*1.04)
+  const pier=portal+t*1.59
+  for(let j=0;j<3;j++)b(pier,3.29+j*.13,.13,.44+j*.044,.102,.18+j*.062,slate)
+  b(pier,.16,.12,.48,.32,.32,slate)
+  b(pier,.35,.12,.51,.07,.36,wall)
   b(portal+t*1.06,1.25,.15,.15,.39,.12,blue)
  }
  // West leaf shut, east leaf turned into the passage.
  b(portal-.47,1.22,-.02,.94,2.44,.14,wine)
  b(portal+.86,1.22,-.48,.14,2.44,.96,wine)
+ for(const y of [.54,1.74])frame(portal-.47,y,.068,.79,y<1?.79:1.14,wine,.045)
  for(const x of [-.18,.86]){
-  b(portal+x,1.29,.095,.09,.1,.11,gold)
-  frame(portal+x,1.23,.16,.077,.095,gold,.018)
+  b(portal+x,1.29,.095,.135,.135,.09,brass)
+  b(portal+x,1.29,.154,.072,.072,.07,gold)
+  for(let j=0;j<16;j++){
+   const a=j*Math.PI/8
+   b(portal+x+.063*Math.cos(a),1.216+.069*Math.sin(a),.189,.029,.029,.026,j<8?gold:brass)
+  }
  }
- for(const x of [-.6,-.32])b(portal+x,1.68,.07,.22,.32,.028,ivory)
+ for(const x of [-.6,-.32]){
+  b(portal+x,1.68,.093,.22,.32,.028,ivory)
+  for(let j=0;j<6;j++)b(portal+x,1.78-j*.037,.11,j===0?.1:.16,.012,.008,metal)
+ }
  for(const x of [-.72,-.24,.24,.72]){
   b(portal+x,2.56,.37,.14,.14,.32,wine)
   b(portal+x,2.56,.54,.15,.15,.04,jade)
+  frame(portal+x,2.56,.565,.11,.11,brass,.012)
  }
  b(-7.59,1.24,.16,.33,.46,.22,metal)
  b(-7.59,1.85,.09,.33,.24,.04,green)
