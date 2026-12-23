@@ -1,6 +1,6 @@
 # 课程要求与全流程追溯矩阵
 
-**当前阶段：Day 2 进行中（最新需求口径见 [ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md) + [ADR-006](01-research/adr-006-free-roam-cancel-routes-filters.md)：全局小游戏风 UI、**概览提供一条推荐走法，不设路线章与筛选**并改为**仅西向东单向沿街漫游（东段资料不全待后续，不允许换向倒退或循环）**、**点「进入漫游」从首页角色当前世界纵向位置直接进入体素 3D 世界向东游览（不固定西口、不吸附最近点、不经过 2.5D 选站页；仅加载失败降级 2.5D；退出恢复角色与地图视野）**、图鉴与交互仅限 `verified` 10 点（**含 47/45/11 号，不含 42 号**）且各配独立图标、图鉴支持**原地展开/收起故事无需打卡**、地点相册为空时用纯色矩形占位、**本期不做录音**、**安卓仅用模拟器**；推荐走法见 [ADR-008](01-research/adr-008-overview-walk.md)。重启前已在模拟器验证 **Release 飞行模式首页（但为旧 UI）**，最新版处于**待验**状态）。**
+**当前阶段 · Day 3（2026-12-23）**　[四项核心集成自测](04-process/tests/integration-test-day3.md)已在 4 GB Pixel_9a 飞行模式通过，覆盖概览、十处图鉴与详情、一条六站推荐走法和双入口搜索。体素验收和性能专项暂停。详见[系统测试记录](04-process/tests/system-test-day4.md)。
 
 - 选题：**史家胡同（`H01`）** 已确认（[ADR-001](01-research/adr-001-topic-and-stack.md)）；
 - 产品定位与技术栈：**面向部署上线的安卓移动 App · `React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步 API 预留，本期不扩张）** 已确认（[ADR-003](01-research/adr-003-react-native-android.md)，替代 [ADR-002](01-research/adr-002-react-ts-node-sqlite.md)）；
@@ -30,10 +30,10 @@
 
 | 编号 | MUST 课程要求 | 五页面对应位置与目标 | 规划验证 | 状态 |
 |---|---|---|---|---|
-| `FUNC-CORE-01` | 展示胡同基本信息 | **主页**内轻 HUD「胡同概览」弹窗（区位、726m、起源、交通、24 号馆规则与礼仪） | Day 2 基础，`IT-01` | 已编码（待模拟器验） |
-| `FUNC-CORE-02` | POI 列表与详情（≥8 个完整 POI；Day 4 ≥10 个） | **图鉴**承载 `verified` 10 点（`P001/002/003/004/006/007/011/012/013/014`，**含 47/45/11 号，不含 42 号**）及每点独立设计图标；**图鉴原地展开/收起故事，无需打卡**；**主页 / 图鉴 / 漫游中**均可查看详情（保留 15 条 `HUTONG_SPOTS` 供地图参照）；地点相册为空时显示纯色矩形 | `IT-02`、`ST-03` | 已编码（待模拟器验；实拍缺） |
-| `FUNC-CORE-03` | **1–2 条完整游览路线，路线点关联 POI** | [ADR-008](01-research/adr-008-overview-walk.md) · 主页 → 概览 → 推荐走法。R03 西向东六站，逐站打开介绍，未实测距离和耗时留空 | `IT-03` | Web 与安卓模拟器六站已逐一打开并返回，稳定性见 ST-05 |
-| `FUNC-CORE-04` | 按名称搜索 POI | **主页 / 图鉴**轻量搜索入口与面板，参数化 SQLite `LIKE` 查询（转义通配符），仅检索 `verified` 10 点（不含分类/状态/路线筛选条）、支持空态与清空 | `IT-04`、`ST-01` | 已编码（并行清筛选中；待模拟器验） |
+| `FUNC-CORE-01` | 展示胡同基本信息 | **主页**内轻 HUD「胡同概览」弹窗（区位、726m、起源、交通、24 号馆规则与礼仪） | Day 2 基础，`IT-01` | 通过 IT-01 |
+| `FUNC-CORE-02` | POI 列表与详情（≥8 个完整 POI；Day 4 ≥10 个） | **图鉴**承载 `verified` 10 点（`P001/002/003/004/006/007/011/012/013/014`，**含 47/45/11 号，不含 42 号**）及每点独立设计图标；**图鉴原地展开/收起故事，无需打卡**；**主页 / 图鉴 / 漫游中**均可查看详情（保留 15 条 `HUTONG_SPOTS` 供地图参照）；地点相册为空时显示纯色矩形 | `IT-02`、`ST-03` | 通过 IT-02，实拍素材仍用占位 |
+| `FUNC-CORE-03` | **1–2 条完整游览路线，路线点关联 POI** | [ADR-008](01-research/adr-008-overview-walk.md) · 主页 → 概览 → 推荐走法。R03 西向东六站，逐站打开介绍，未实测距离和耗时留空 | `IT-03` | 通过 IT-03，六站均能返回 |
+| `FUNC-CORE-04` | 按名称搜索 POI | **主页 / 图鉴**轻量搜索入口与面板，参数化 SQLite `LIKE` 查询（转义通配符），仅检索 `verified` 10 点（不含分类/状态/路线筛选条）、支持空态与清空 | `IT-04`、`ST-01` | 通过 IT-04，两入口各 13 组及清空 |
 
 ### 2.2 基础交互与新增移动端特色模块
 
@@ -67,8 +67,8 @@
 |---|---|---|---|
 | **Day 1** | 调研摘要、初版 4 类用户画像（已归档）、ADR-003/004、优先级、8 表架构、5 屏低保真线框及 PNG 导出、任务分配 | [调研](01-research/README.md)、[计划](02-plan/project-plan.md)、[设计](03-design/design-spec.md)、[五屏线框 HTML（归档）](03-design/archive/day1-prototype.html)、[线框 PNG（归档）](03-design/archive/day1-prototype-wireframe.png)、[Day 1 日报](04-process/daily-reports/day1.md) | 已收口 |
 | **Day 2** | `app/` RN `0.81.6` 工程、8 表 `schema.sql`/`seed.sql`/`DataRepository`、原生 SQLite/媒体/离线体素 WebView 模块、`AppDataProvider`、五页面小游戏风 UI（10 点图鉴+独立图标+纯色矩形实拍占位）、离线 HTML 幻灯片与 ≤10 页可打印文档包、Jest 测试文件；重启前已在模拟器验证 **Release 飞行模式首页（但为旧 UI）**，最新版待测 | `app/`（已编码）、[正式资产清单](03-design/formal-home-assets.md)、[离线幻灯片](06-summary-defense/defense-slides.html)、[正式文档包](06-summary-defense/formal-doc-pack.html) | 实施中（旧版首页已验，最新版待测） |
-| **Day 3** | 安卓模拟器跑通 `IT-01~IT-09`（`IT-03` 逐站核对 R03 的六个详情并返回，`IT-08` 录音不做标不适用）、核验 10 个 `verified` 点位（含 47/45/11，不含 42）原地展开故事与 2.5D/3D 切换、修复问题并填集成测试报告 | [集成测试报告模板](04-process/tests/integration-test-day3.md) | 待执行 |
-| **Day 4** | 安卓模拟器完成 `ST-01~ST-07` 系统测试（飞行模式、权限拒绝、持久化、导出与分享）、APK 打包记录、用户手册定稿 | APK（不入 Git）、`DOC-03`、[系统测试报告模板](04-process/tests/system-test-day4.md) | 待执行 |
+| **Day 3** | 安卓模拟器跑通 `IT-01~IT-09`（`IT-03` 逐站核对 R03 的六个详情并返回，`IT-08` 录音不做标不适用）、核验 10 个 `verified` 点位（含 47/45/11，不含 42）原地展开故事与 2.5D/3D 切换、修复问题并填集成测试报告 | [集成测试报告](04-process/tests/integration-test-day3.md) | IT-01 至 IT-04 已通过，其余按报告分项跟进 |
+| **Day 4** | 安卓模拟器完成 `ST-01~ST-07` 系统测试（飞行模式、权限拒绝、持久化、导出与分享）、APK 打包记录、用户手册定稿 | APK（不入 Git）、`DOC-03`、[系统测试报告模板](04-process/tests/system-test-day4.md) | 部分通过，详见系统测试报告 |
 | **Day 5** | 最终源码、≤10 页 A4 正式文档包导出核页、9 页离线答辩幻灯片彩排、项目总结回填与正式答辩（`14:30–15:30`） | 全仓、`docs/06-summary-defense/` | 模板/离线 HTML 已备，待实测回填 |
 
 ## 4. 正式文档与页数预算（指导书第 5 节）

@@ -1,18 +1,18 @@
-# Day 3 集成测试计划与报告模板（RN Android · 仅模拟器）
+# Day 3 集成测试报告 · Android 模拟器
 
-- **测试日期**：待 Day 3 执行（严禁预填实测结果）
-- **测试版本 / Commit**：待填写
-- **测试设备**：**仅安卓模拟器 AVD `Pixel_9a`**（无真机；Android 版本与系统镜像待填）
-- **说明**：重启前已在安卓模拟器（`Pixel_9a`）验证 **Release 飞行模式首页（但为旧 UI）**，最新版待测；`app/` 已编写 `App.test.tsx`、`AppIntegration.test.tsx`、`DataLayer.test.ts`、`FreeRoamMap.test.tsx`、`GuideDisplayAndUI.test.tsx`、`Journal.test.tsx`、`MapFrontages.test.ts` 等 Jest 测试文件（运行请用 `--runInBand` 串行执行，避免并行耗内存）。以下用例均标记为「待执行」，待最新版在 `Pixel_9a` 模拟器实测后回填。
+- 2026-12-23，应用提交 `725452f`，Release x86_64，Pixel_9a，Android 17（API 37），4096 MB，1080×2424。全程飞行模式，使用测试数据，不含个人照片。
+- APK SHA-256 为 `FCDC3C1F0E46C22EA5D7976D1A08FBA69F862E9C5E63FFE2392B5BB2C6E8AA13`。APK 不入库。
+- 按[课程指南第 4.1 节](../../00-source/course-guide-5day-pm.md)独立检查四项核心功能。使用临时 Android Instrumentation 操作真实界面，核对可访问性节点、界面截图与 SQLite 种子。截图为等比缩略图。
+- 四项核心自测通过。未执行的扩展功能保留原状态。体素世界和性能专项暂停，未以 Web 结果替代安卓验收。
 
 ## 核心功能集成用例
 
 | 用例 ID | 关联需求 | 操作步骤 | 预期结果 | 实际结果 | 状态 |
 |---|---|---|---|---|---|
-| `IT-01` | `FUNC-CORE-01` | 打开 App **主页** 点击「胡同概览」 | 展示区位、726m/745.5m、起源、交通、24 号馆公开规则与礼仪 | 待测 | 待执行 |
-| `IT-02` | `FUNC-CORE-02` | 经 **图鉴** 与主页/漫游中弹窗，逐条打开全部 **10 个 `verified` 点位**（`P001/002/003/004/006/007/011/012/013/014`，**含 47/45/11 号，不含 42 号**），测试未打卡状态下点击「展开故事 / 收起故事」 | 仅显示此 10 点（不含 `P005/008/009/010/015`）；无路线章、无筛选条；每点独立矢量图标正常；**无需打卡即可原地展开/收起完整故事**；用户界面隐藏内部待核标签，争议点位底注灰色免责声明 | 待测 | 待执行 |
-| `IT-03` | `FUNC-CORE-03` | 飞行模式打开概览，展开推荐走法，依次点击六站并返回，收起后进入漫游 | 59 → 55 → 53 → 51 → 24 → 20 号，介绍逐站匹配，返回仍展开，进入漫游保留地图东西位置 | 安卓飞行模式下连续打开 59、55、53、51、24、20 号，标题匹配并逐站返回。此前一次中断见 ST-05 | 路线通过，漫游暂停 |
-| `IT-04` | `FUNC-CORE-04` | 搜索框输入存在词 / 非展示 5 点名称（如 42 号、32 号） / 不存在词 / 特殊字符（`'`、`%`）/ 清空 | 参数化 SQLite `LIKE` 查询无报错；仅检索 `verified` 10 点；无分类/状态筛选条；空态友好、清空恢复 | 待测 | 待执行 |
+| `IT-01` | `FUNC-CORE-01` | 飞行模式从首页打开概览，滚动阅读并关闭 | 区位、官方长度、沿革、交通、入馆提示及礼仪可读 | 东城区朝阳门街道，东四南大街至朝阳门南小街约 726 米。看到了地名沿革、两处地铁接驳、馆方公告提醒和社区礼仪 | 通过 |
+| `IT-02` | `FUNC-CORE-02` | 依次点开图鉴十处未打卡地点，展开和收起故事。首页按门牌搜索定位，点介绍并返回 | 仅十处，独立图标、纯色照片占位、地点信息及故事。无状态筛选和路线章 | 两入口各 10/10，门牌匹配，未打卡也能读故事，进度保持 0/10 | 通过 |
+| `IT-03` | `FUNC-CORE-03` | 概览展开推荐走法，按顺序打开每站并返回 | 一条完整西向东路线，六站均关联图鉴地点 | 59 → 55 → 53 → 51 → 24 → 20 号，6/6 对应正确，返回可继续浏览 | 通过 |
+| `IT-04` | `FUNC-CORE-04` | 首页与图鉴分别搜索名称、门牌、人物、非展示点、无匹配词和特殊字符，再清空 | 结果限于十点，零结果有提示，清空恢复十处 | 13 组 × 2 入口均符合预期，清空均恢复十处 | 通过 |
 | `IT-05a` | `FUNC-UX-02` | 点击图鉴与详情中的 **纯色矩形实拍占位**，测试放大弹窗 `1× / 1.5× / 2×` 切换与关闭 | 矩形内部无文字/图标/徽章，放大缩放与关闭正常 | 待测 | 待执行 |
 | `IT-05b` | `FUNC-UX-02` / `UX-04` | 检查 `SpotStoryModal` 与 `AtlasScreen` 无音频按钮、无破图或异常白屏 | 不渲染音频播放按钮，文字讲解稿完整可读 | 待测 | 待执行 |
 | `IT-06` | `FUNC-UX-01` | 在 **主页 / 图鉴 / 手记 / 漫游中 / 手记导出页** 5 页面与弹层间往返切换并按 Android 返回键 | 优先关闭弹层，再返回主页，主页交还系统退出；无效 ID 友好提示不崩溃 | 待测 | 待执行 |
@@ -23,6 +23,46 @@
 | `IT-09b` | `FUNC-VOXEL-01` / `FUNC-UX-04` | 模拟 WebView 加载失败 / WebGL 错误 / 8s 超时 | **仅在失败/超时时**自动降级 `VoxelFallback2D` 等距 SVG 视图，仍可点击查看文字讲解稿与打卡，无白屏 | 待测 | 待执行 |
 
 ## Bug 汇总与结论
+- 概览移除内部来源编号并补齐起止街名。726 米为官方记载，745.5 米为地图估算值，不把两者并列作为界面必显条件。博物馆不承诺未经确认的午间开放和预约政策。
+- 首次启动截屏遇到 Android System UI 无响应，等待并重启应用后正常。验收版测试期间应用自身无 LOW_MEMORY、ANR 或崩溃退出记录。本轮不判断性能。
+- 三套相关 Jest 共 21 项通过，安卓和 Web 的 TypeScript 检查均通过。位置切换与三维交互归入 IT-09 系列，未在四项核心中计为通过。
 
-- 关联 [bugs.md](../bugs.md)：`BUG-001`（历史路线数据差异，UI 已取消路线）、`BUG-003`（受限终端无法跑 Jest）、`BUG-004`（前序代码尚待清理旧筛选/路线/双向控件）。
-- 模拟器测试结论待新版执行后填写。此前仅验证旧版 Release 飞行模式首页。
+## 核心验收证据
+
+[启动加载](core-android/loading.png) · [概览上部](core-android/overview.png) · [参观提示与礼仪](core-android/scroll2.png) · [图鉴上部](core-android/grid59.png) · [图鉴下部](core-android/grid20.png) · [路线起点](core-android/route.png) · [路线终点](core-android/more.png)
+
+### 地点逐项记录
+
+| 地点 | 首页介绍 | 图鉴故事 | 推荐站次 |
+|---|---|---|---|
+| 59号 · 史家胡同小学二年级部 | [打开并返回](core-android/homePOI59.png) | [展开并收起](core-android/story59.png) | [第1站](core-android/stop1.png) |
+| 55号 · 史家胡同 55 号院 | [打开并返回](core-android/homePOI55.png) | [展开并收起](core-android/story55.png) | [第2站](core-android/stop2.png) |
+| 53号 · 好园宾馆 / 53 号宅院 | [打开并返回](core-android/homePOI53.png) | [展开并收起](core-android/story53.png) | [第3站](core-android/stop3.png) |
+| 51号 · 史家胡同 51 号院 | [打开并返回](core-android/homePOI51.png) | [展开并收起](core-android/story51.png) | [第4站](core-android/stop4.png) |
+| 47号 · 史家胡同 47 号（荣毅仁故居） | [打开并返回](core-android/homePOI47.png) | [展开并收起](core-android/story47.png) | — |
+| 45号 · 史家胡同 45 号 | [打开并返回](core-android/homePOI45.png) | [展开并收起](core-android/story45.png) | — |
+| 24号 · 史家胡同博物馆 | [打开并返回](core-android/homePOI24.png) | [展开并收起](core-android/story24.png) | [第5站](core-android/stop5.png) |
+| 22号 · 史家胡同文创社 / 文创馆 | [打开并返回](core-android/homePOI22.png) | [展开并收起](core-android/story22.png) | — |
+| 20号 · 北京人艺发祥地大院 | [打开并返回](core-android/homePOI20.png) | [展开并收起](core-android/story20.png) | [第6站](core-android/stop6.png) |
+| 11号 · 史家胡同 11 号住宅 | [打开并返回](core-android/homePOI11.png) | [展开并收起](core-android/story11.png) | — |
+
+### 双入口搜索
+
+| 输入 | 两入口实际结果 | 示例 |
+|---|---|---|
+| `史家胡同博物馆` | 24 号 | [首页](core-android/home_01.png) · [图鉴](core-android/atlas_01.png) |
+| `博物馆` | 24、22 号 | [首页](core-android/home_02.png) · [图鉴](core-android/atlas_02.png) |
+| `荣毅仁` | 47 号 | [首页](core-android/home_03.png) · [图鉴](core-android/atlas_03.png) |
+| `47号` | 47 号 | [首页](core-android/home_04.png) · [图鉴](core-android/atlas_04.png) |
+| `42号` | 0 处，有空态提示 | [首页](core-android/home_05.png) · [图鉴](core-android/atlas_05.png) |
+| `32号` | 0 处，有空态提示 | [首页](core-android/home_06.png) · [图鉴](core-android/atlas_06.png) |
+| `不存在的点位` | 0 处，有空态提示 | [首页](core-android/home_07.png) · [图鉴](core-android/atlas_07.png) |
+| `'` | 0 处，有空态提示 | [首页](core-android/home_08.png) · [图鉴](core-android/atlas_08.png) |
+| `%` | 0 处，有空态提示 | [首页](core-android/home_09.png) · [图鉴](core-android/atlas_09.png) |
+| `_` | 0 处，有空态提示 | [首页](core-android/home_10.png) · [图鉴](core-android/atlas_10.png) |
+| 50号 | 0 处，有空态提示 | [首页](core-android/exclude0_50.png) · [图鉴](core-android/exclude1_50.png) |
+| 41号 | 0 处，有空态提示 | [首页](core-android/exclude0_41.png) · [图鉴](core-android/exclude1_41.png) |
+| 8号 | 0 处，有空态提示 | [首页](core-android/exclude0_8.png) · [图鉴](core-android/exclude1_8.png) |
+| 清空 | 恢复 10 处 | [首页](core-android/home_clear.png) · [图鉴](core-android/atlas_clear.png) |
+
+完整名称仅命中 24 号。模糊词“博物馆”也匹配 22 号文创社介绍中的文字，已对照离线数据库核实。地图上的非展示参照点未作为图鉴地点或搜索结果返回。

@@ -2,7 +2,7 @@
 
 [ADR-007 · 地点相册与分享分工](01-research/adr-007-atlas-photos-sharing.md) 记录了候选入口和已否决方案；[照片分享模板调研（小红书胡同风格）](01-research/share-template-xhs-research.md) 保存了 2026-12-23 视觉版式参考与待确认优化建议。
 
-**当前阶段：Day 2 进行中（五页面与单向直入体素漫游口径已定型 [ADR-005](01-research/adr-005-five-pages-persona-recorded-audio.md) + [ADR-006](01-research/adr-006-free-roam-cancel-routes-filters.md)：全局小游戏风 UI、**概览提供一条推荐走法，不设路线章与筛选**并改为**仅西向东单向沿街漫游（东段资料不全待后续，不允许换向倒退或循环）**、**首页与体素两边只同步东西位置（来回切换保存、不吸附建筑、不固定西口、不经过 2.5D 选站页，仅加载失败降级 2.5D）；体素内直达手记/图鉴/打卡（返回保留位置、同一份 SQLite 进度），附近建筑可查看介绍与预留「播放讲解」（提示「录音待提供」，不播放/TTS）；体素拍照预览真实成片、可写手记、仅命中目标方可打卡且不可绕过拍照验证（普通地图保留原功能）；HUD 简洁不挡手势、无左右彩条提示**、图鉴仅限已核验 10 点（**含 47/45/11，不含 42**）且各配独立图标、图鉴支持**原地展开/收起故事无需打卡**、实拍图位仅用纯色矩形、安卓仅用模拟器。[ADR-008](01-research/adr-008-overview-walk.md) 更新推荐路线与验收范围；重启前已验证模拟器 **Release 飞行模式首页（但为旧 UI）**，最新版待验）。**
+**当前阶段 · Day 3（2026-12-23）**　[四项核心集成自测](04-process/tests/integration-test-day3.md)已在 4 GB Pixel_9a 飞行模式通过，覆盖概览、十处图鉴与详情、一条六站推荐走法和双入口搜索。体素验收和性能专项暂停。详见[系统测试记录](04-process/tests/system-test-day4.md)。
 
 - **已确认选题**：北京市东城区 · **史家胡同（`H01`）**（[ADR-001](01-research/adr-001-topic-and-stack.md)）
 - **已确认定位与技术栈**：面向部署上线的安卓移动 App · **`React Native + TypeScript`（Android 优先，Offline-First 本地 SQLite + 上线期云端同步预留，本期不扩张）**（[ADR-003](01-research/adr-003-react-native-android.md)，替代 [ADR-002](01-research/adr-002-react-ts-node-sqlite.md)）
