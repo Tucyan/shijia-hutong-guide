@@ -48,7 +48,6 @@ import {
   COLORS,
   RADII,
   SERIF_FONT,
-  SHADOWS,
   STAMP_COLOR_MAP,
 } from '../theme/tokens';
 
@@ -335,7 +334,7 @@ export function AtlasScreen({
 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
-      <PaperTextureOverlay opacity={0.34} />
+      <PaperTextureOverlay opacity={0.08} />
 
       {/* 纸木牌匾顶栏 */}
       <WoodPlaqueHeader
@@ -371,7 +370,7 @@ export function AtlasScreen({
               current={litCount}
               total={totalCount}
               fillColor={COLORS.ginkgoGold}
-              trackColor="rgba(255, 249, 238, 0.22)"
+              trackColor="rgba(255, 255, 255, 0.24)"
               height={10}
               showNodes
               accessibilityLabel={`地点收集进度 ${litCount}/${totalCount}`}
@@ -496,7 +495,7 @@ export function AtlasScreen({
           label={requireVoxelPhoto ? '回街景拍照打卡' : '拍照点亮印章'}
           variant="vermilion"
           disabled={!nextPendingSpot}
-          icon={<CameraIcon size={16} color={COLORS.cream} />}
+          icon={<CameraIcon size={16} color="#FFFFFF" />}
           onPress={() => {
             if (nextPendingSpot) {
               onRequestCheckin(nextPendingSpot);
@@ -529,7 +528,7 @@ export function AtlasScreen({
               styles.blurred,
           ]}
         >
-          <PaperTextureOverlay opacity={0.28} />
+          <PaperTextureOverlay opacity={0.08} />
 
           {/* 顶部导航栏：返回 + 地点标题 + 收藏 */}
           <View style={styles.detailHeader}>
@@ -657,7 +656,7 @@ export function AtlasScreen({
                         label="回街景拍照打卡"
                         variant="vermilion"
                         compact
-                        icon={<CameraIcon size={15} color={COLORS.cream} />}
+                        icon={<CameraIcon size={15} color="#FFFFFF" />}
                         onPress={() => {
                           handleCloseSpot();
                           onRequestCheckin(activeSpot);
@@ -845,7 +844,7 @@ export function AtlasScreen({
                 current={litCount}
                 total={totalCount}
                 fillColor={COLORS.vermilion}
-                trackColor="#E5DCC8"
+                trackColor="#EFE9DD"
                 height={7}
               />
 
@@ -913,10 +912,18 @@ export function AtlasScreen({
   );
 }
 
+const LIGHT_SHADOW = {
+  shadowColor: '#2B2118',
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.05,
+  shadowRadius: 6,
+  elevation: 2,
+} as const;
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FCFBF7',
   },
   scroll: {
     flex: 1,
@@ -942,7 +949,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 4,
     borderBottomColor: COLORS.brickDeep,
     position: 'relative',
-    ...SHADOWS.plaque,
+    shadowColor: '#182A2A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 3,
   },
   bannerTape: {
     position: 'absolute',
@@ -957,7 +968,7 @@ const styles = StyleSheet.create({
   bannerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.cream,
+    color: '#FFFFFF',
     fontFamily: SERIF_FONT,
     letterSpacing: 0.6,
   },
@@ -968,15 +979,15 @@ const styles = StyleSheet.create({
   },
   bannerSub: {
     fontSize: 12,
-    color: '#EDE4D3',
+    color: 'rgba(255, 255, 255, 0.88)',
     fontWeight: '600',
   },
   tallyPlaque: {
     minWidth: 66,
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: COLORS.woodLight,
+    borderColor: '#E6DECF',
     borderBottomWidth: 3,
     borderBottomColor: COLORS.goldDeep,
     paddingHorizontal: 10,
@@ -997,21 +1008,21 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   woodFrame: {
-    backgroundColor: COLORS.woodTray,
+    backgroundColor: '#FFFFFF',
     borderRadius: RADII.panel,
-    borderWidth: 2,
-    borderColor: COLORS.wood,
-    borderBottomWidth: 5,
-    borderBottomColor: COLORS.woodDeep,
+    borderWidth: 1.5,
+    borderColor: '#E6DECF',
+    borderBottomWidth: 3,
+    borderBottomColor: '#DCD2C0',
     padding: 10,
     gap: 8,
-    ...SHADOWS.card,
+    ...LIGHT_SHADOW,
   },
   woodStripTop: {
-    opacity: 0.72,
+    opacity: 0.42,
   },
   woodStripBottom: {
-    opacity: 0.65,
+    opacity: 0.36,
   },
   grid: {
     flexDirection: 'row',
@@ -1036,15 +1047,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
   },
   cellLit: {
-    backgroundColor: '#FFFDF5',
+    backgroundColor: '#FFFFFF',
     borderBottomColor: COLORS.goldDeep,
-    ...SHADOWS.card,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
   },
   cellLocked: {
     borderStyle: 'dashed',
-    borderColor: '#C2B49C',
-    borderBottomColor: '#AFA088',
-    backgroundColor: '#F5EFE3',
+    borderColor: '#E6DECF',
+    borderBottomColor: '#DDD4C3',
+    backgroundColor: '#FAF9F6',
   },
   cellCornerPin: {
     position: 'absolute',
@@ -1067,9 +1082,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 1.5,
     borderRadius: 6,
-    backgroundColor: 'rgba(59, 91, 91, 0.14)',
+    backgroundColor: 'rgba(59, 91, 91, 0.08)',
     borderWidth: 0.8,
-    borderColor: 'rgba(59, 91, 91, 0.24)',
+    borderColor: 'rgba(59, 91, 91, 0.16)',
   },
   cellPhotoCountText: {
     fontSize: 9.5,
@@ -1097,12 +1112,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   statusChipLit: {
-    backgroundColor: '#EBF4EE',
-    borderColor: '#B5CEBD',
+    backgroundColor: '#ECF6F0',
+    borderColor: '#C2DCCB',
   },
   statusChipPending: {
-    backgroundColor: '#EFE8D8',
-    borderColor: '#D6CAB2',
+    backgroundColor: '#FAF9F6',
+    borderColor: '#E6DECF',
   },
   statusChipText: {
     fontSize: 10,
@@ -1120,6 +1135,9 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     flexDirection: 'row',
     gap: 10,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#ECE5D8',
   },
   bottomPrimary: {
     flex: 1.3,
@@ -1130,7 +1148,7 @@ const styles = StyleSheet.create({
   blurred: { filter: [{ blur: 6 }] },
   detailScreen: {
     flex: 1,
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FCFBF7',
   },
   detailHeader: {
     flexDirection: 'row',
@@ -1140,8 +1158,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.paperEdge,
-    backgroundColor: COLORS.cream,
+    borderBottomColor: '#ECE5D8',
+    backgroundColor: '#FFFFFF',
   },
   detailHeaderCenter: {
     flex: 1,
@@ -1173,12 +1191,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#FFFDF7',
+    backgroundColor: '#FFFFFF',
     borderRadius: RADII.card,
     borderWidth: 1.5,
-    borderColor: COLORS.paperEdge,
+    borderColor: '#E6DECF',
     padding: 13,
-    ...SHADOWS.card,
+    ...LIGHT_SHADOW,
   },
   heroTextWrap: {
     flex: 1,
@@ -1212,9 +1230,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 8,
-    backgroundColor: COLORS.paperWarm,
+    backgroundColor: '#FAF9F6',
     borderWidth: 1,
-    borderColor: COLORS.paperEdge,
+    borderColor: '#E6DECF',
   },
   metaChipText: {
     fontSize: 10.5,
@@ -1233,13 +1251,13 @@ const styles = StyleSheet.create({
     flex: 1.35,
   },
   sectionCard: {
-    backgroundColor: '#FFFDF7',
+    backgroundColor: '#FFFFFF',
     borderRadius: RADII.card,
     borderWidth: 1.4,
-    borderColor: COLORS.paperEdge,
+    borderColor: '#E6DECF',
     padding: 14,
     gap: 10,
-    ...SHADOWS.card,
+    ...LIGHT_SHADOW,
   },
   sectionHead: {
     flexDirection: 'row',
@@ -1247,7 +1265,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingBottom: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.line,
+    borderBottomColor: '#ECE5D8',
   },
   sectionDot: {
     width: 8,
@@ -1274,12 +1292,12 @@ const styles = StyleSheet.create({
   },
   introBlock: {
     gap: 4,
-    backgroundColor: COLORS.paperWarm,
+    backgroundColor: '#FAF9F6',
     borderRadius: 10,
     paddingHorizontal: 11,
     paddingVertical: 9,
     borderWidth: 1,
-    borderColor: COLORS.paperEdge,
+    borderColor: '#E6DECF',
   },
   introSubLabel: {
     fontSize: 11.5,
@@ -1294,7 +1312,7 @@ const styles = StyleSheet.create({
   infoGrid: {
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: '#E6DECF',
     overflow: 'hidden',
   },
   infoRow: {
@@ -1304,12 +1322,12 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 11,
     paddingVertical: 8,
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.line,
+    borderBottomColor: '#ECE5D8',
   },
   infoRowInteractive: {
-    backgroundColor: '#F6EFE0',
+    backgroundColor: '#FAF9F6',
   },
   infoKey: {
     fontSize: 12.5,
@@ -1342,7 +1360,7 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     paddingTop: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: COLORS.line,
+    borderTopColor: '#ECE5D8',
   },
   detailDisclaimer: {
     fontSize: 11,
@@ -1370,15 +1388,19 @@ const styles = StyleSheet.create({
   posterCard: {
     width: '100%',
     maxWidth: 348,
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderRadius: RADII.panel,
     padding: 14,
-    borderWidth: 2,
-    borderColor: COLORS.woodLight,
-    borderBottomWidth: 5,
-    borderBottomColor: COLORS.wood,
+    borderWidth: 1.5,
+    borderColor: '#E6DECF',
+    borderBottomWidth: 3,
+    borderBottomColor: '#DCD2C0',
     gap: 12,
-    ...SHADOWS.floating,
+    shadowColor: '#173B30',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 4,
   },
   posterTopRow: {
     flexDirection: 'row',
@@ -1392,10 +1414,10 @@ const styles = StyleSheet.create({
     fontFamily: SERIF_FONT,
   },
   posterCanvas: {
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FCFBF7',
     borderRadius: 14,
-    borderWidth: 1.6,
-    borderColor: COLORS.wood,
+    borderWidth: 1.4,
+    borderColor: '#E6DECF',
     padding: 13,
     gap: 10,
   },
@@ -1416,20 +1438,20 @@ const styles = StyleSheet.create({
   posterBrand: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.cream,
+    color: '#FFFFFF',
     fontFamily: SERIF_FONT,
   },
   posterSub: {
     fontSize: 10.5,
-    color: '#E7DEC9',
+    color: 'rgba(255, 255, 255, 0.88)',
   },
   posterTally: {
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderRadius: 10,
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: COLORS.woodLight,
+    borderColor: '#E6DECF',
   },
   posterTallyNum: {
     fontSize: 13,
@@ -1450,13 +1472,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#E0D6C1',
-    backgroundColor: '#F3ECE0',
+    borderColor: '#E6DECF',
+    backgroundColor: '#FAF9F6',
     gap: 2,
   },
   posterItemDone: {
     borderColor: COLORS.gold,
-    backgroundColor: '#FFFDF5',
+    backgroundColor: '#FFFFFF',
   },
   posterItemLabel: {
     fontSize: 9.5,
@@ -1467,7 +1489,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: COLORS.line,
+    borderTopColor: '#ECE5D8',
     paddingTop: 6,
   },
   posterFoot: {

@@ -121,7 +121,7 @@ export function HutongOverviewModal({
             paddingRight: insets.right,
           },
         ]}>
-        <PaperTextureOverlay opacity={0.28} />
+        <PaperTextureOverlay opacity={0.08} />
 
         <View style={styles.fullHeader}>
           <TactileIconBtn accessibilityLabel="关闭概览" onPress={onClose}>
@@ -358,7 +358,7 @@ export function SpotSearchModal({
             paddingRight: insets.right,
           },
         ]}>
-        <PaperTextureOverlay opacity={0.28} />
+        <PaperTextureOverlay opacity={0.08} />
 
         <View style={styles.fullHeader}>
           <TactileIconBtn accessibilityLabel="关闭搜索" onPress={onClose}>
@@ -547,7 +547,7 @@ export function CheckinPrivacyModal({
           <GameButton
             label="拍照并落章"
             variant="vermilion"
-            icon={<CameraIcon size={16} color={COLORS.cream} />}
+            icon={<CameraIcon size={16} color="#FFFFFF" />}
             onPress={() => onConfirmStamp(spot, 'camera')}
           />
 
@@ -571,7 +571,7 @@ export function CheckinPrivacyModal({
 const styles = StyleSheet.create({
   fullScreen: {
     flex: 1,
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FCFBF7',
   },
   fullHeader: {
     flexDirection: 'row',
@@ -581,8 +581,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.paperEdge,
-    backgroundColor: COLORS.cream,
+    borderBottomColor: '#ECE5D8',
+    backgroundColor: '#FFFFFF',
   },
   fullHeaderTitle: {
     flex: 1,
@@ -606,16 +606,20 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   overviewHeroCard: {
-    backgroundColor: '#FFFDF7',
+    backgroundColor: '#FFFFFF',
     borderRadius: RADII.card,
-    borderWidth: 1.5,
-    borderColor: COLORS.paperEdge,
+    borderWidth: 1.2,
+    borderColor: '#E6DECF',
     borderBottomWidth: 3,
-    borderBottomColor: '#D6C8B0',
+    borderBottomColor: '#DCD2C1',
     padding: 14,
     gap: 6,
     position: 'relative',
-    ...SHADOWS.card,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   heroTape: {
     position: 'absolute',
@@ -631,13 +635,18 @@ const styles = StyleSheet.create({
     lineHeight: 26,
   },
   sectionCard: {
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FFFFFF',
     borderRadius: RADII.card,
     borderWidth: 1.2,
-    borderColor: COLORS.paperEdge,
+    borderColor: '#E6DECF',
     paddingHorizontal: 14,
     paddingVertical: 12,
     gap: 7,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 1,
   },
   sectionHead: {
     fontSize: 14,
@@ -653,9 +662,9 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 10,
     gap: 10,
-    backgroundColor: COLORS.cream,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.paperEdge,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#ECE5D8',
   },
   searchScrollContent: {
     paddingHorizontal: 14,
@@ -663,10 +672,10 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   walk: {
-    backgroundColor: COLORS.parchment,
+    backgroundColor: '#FAF9F6',
     borderRadius: RADII.card,
     borderWidth: 1.2,
-    borderColor: COLORS.paperEdge,
+    borderColor: '#E6DECF',
     paddingHorizontal: 13,
     paddingBottom: 10,
   },
@@ -685,13 +694,13 @@ const styles = StyleSheet.create({
     gap: 9,
     paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: COLORS.woodLight,
+    borderTopColor: '#ECE5D8',
   },
   walkPressed: {opacity: 0.6},
   walkNumber: {
     width: 23, lineHeight: 23, borderRadius: 12, overflow: 'hidden',
     textAlign: 'center', fontWeight: '700', backgroundColor: COLORS.slateRoof,
-    color: COLORS.cream, fontSize: 12,
+    color: '#FFFFFF', fontSize: 12,
   },
   walkInfo: {flex: 1, gap: 3},
   walkTip: {color: COLORS.brick, fontSize: 12, lineHeight: 18},
@@ -707,7 +716,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 364,
     maxHeight: '86%',
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderRadius: RADII.panel,
     borderWidth: 2,
     borderColor: COLORS.woodLight,
@@ -789,12 +798,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: COLORS.paper,
-    borderWidth: 1.4,
-    borderColor: COLORS.woodLight,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#E6DECF',
     borderRadius: 13,
     paddingHorizontal: 12,
     paddingVertical: 10,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
   },
   searchInput: {
     flex: 1,
@@ -813,14 +827,19 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   routeCard: {
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FFFFFF',
     borderRadius: 11,
-    borderWidth: 1.3,
-    borderColor: COLORS.paperEdge,
+    borderWidth: 1.2,
+    borderColor: '#E6DECF',
     borderBottomWidth: 2.5,
-    borderBottomColor: '#D2C4AC',
+    borderBottomColor: '#DCD2C1',
     padding: 9,
     gap: 2,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 1,
   },
   routeCardHead: {
     flexDirection: 'row',
@@ -854,11 +873,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.2,
-    borderColor: COLORS.line,
+    borderColor: '#E6DECF',
     borderBottomWidth: 2.5,
-    borderBottomColor: '#CFC2AA',
+    borderBottomColor: '#DCD2C1',
   },
   routeTabActive: {
     backgroundColor: COLORS.slateRoof,
@@ -874,7 +893,7 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
   },
   routeTabTextActive: {
-    color: COLORS.cream,
+    color: '#FFFFFF',
   },
   resultCountText: {
     fontSize: 11,
@@ -893,9 +912,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
-    backgroundColor: COLORS.parchment,
+    backgroundColor: '#FAF9F6',
     borderWidth: 1,
-    borderColor: COLORS.paperEdge,
+    borderColor: '#E6DECF',
   },
   hotChipText: {
     fontSize: 11.5,
@@ -916,15 +935,20 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 10,
     borderRadius: 12,
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: COLORS.paperEdge,
+    borderColor: '#E6DECF',
     borderBottomWidth: 2.5,
-    borderBottomColor: '#D6C8B0',
+    borderBottomColor: '#DCD2C1',
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 1,
   },
   resultRowPressed: {
     transform: [{ scale: 0.98 }],
-    backgroundColor: COLORS.parchment,
+    backgroundColor: '#FAF9F6',
   },
   resultMain: {
     flex: 1,
@@ -954,7 +978,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.6,
     borderBottomWidth: 3.5,
     borderRadius: 14,
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FAF9F6',
     paddingVertical: 12,
     paddingHorizontal: 14,
     alignItems: 'center',

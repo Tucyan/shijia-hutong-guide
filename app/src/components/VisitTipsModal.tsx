@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { PHOTO_PRIVACY_TIP } from '../data/hutongPreviewData';
-import { COLORS, RADII, SHADOWS } from '../theme/tokens';
+import { COLORS, RADII } from '../theme/tokens';
 import { GameButton } from './GamePrimitives';
 import { PaperHintGlyph } from './icons/MapArtwork';
 
@@ -110,7 +110,7 @@ export function VisitTipsModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(34, 28, 22, 0.48)',
+    backgroundColor: 'rgba(34, 28, 22, 0.42)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
@@ -119,14 +119,18 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 420,
     maxHeight: '78%',
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderRadius: RADII.card,
-    borderWidth: 2,
-    borderColor: COLORS.line,
+    borderWidth: 1.5,
+    borderColor: '#E6DECF',
     paddingHorizontal: 18,
     paddingTop: 16,
     paddingBottom: 16,
-    ...SHADOWS.card,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 4,
   },
   header: {
     flexDirection: 'row',
@@ -148,7 +152,9 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: '#EFE6D3',
+    backgroundColor: '#FAF9F6',
+    borderWidth: 1,
+    borderColor: '#E6DECF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -173,15 +179,15 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   sectionBox: {
-    backgroundColor: '#F6EFE0',
+    backgroundColor: '#FAF9F6',
     borderRadius: RADII.panel,
     borderWidth: 1,
-    borderColor: '#E3D7BE',
+    borderColor: '#E6DECF',
     padding: 12,
     gap: 6,
   },
   privacyBox: {
-    backgroundColor: '#F9F3E6',
+    backgroundColor: '#FAF9F6',
   },
   sectionTitleRow: {
     flexDirection: 'row',

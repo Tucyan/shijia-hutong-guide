@@ -203,17 +203,26 @@ export function JournalExportScreen({
   const routeDots = linkedSpots.slice(0, 5);
 
   return (
-    <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
-      <PaperTextureOverlay opacity={0.32} />
-      <WoodPlaqueHeader
-        title="手记导出"
-        subtitle={`${JOURNAL_EXPORT_ASPECT_RATIO} · ${JOURNAL_EXPORT_PX}`}
-        left={
-          <TactileIconBtn accessibilityLabel="返回手记" onPress={onBack}>
-            <BackArrowIcon size={20} />
-          </TactileIconBtn>
-        }
-      />
+    <View style={styles.root}>
+      <PaperTextureOverlay opacity={0.08} />
+      <View
+        style={[
+          styles.headerBar,
+          { paddingTop: Math.max(insets.top, 8) },
+        ]}>
+        <WoodPlaqueHeader
+          title="手记导出"
+          subtitle={`${JOURNAL_EXPORT_ASPECT_RATIO} · ${JOURNAL_EXPORT_PX}`}
+          left={
+            <TactileIconBtn
+              accessibilityLabel="返回手记"
+              onPress={onBack}
+              style={styles.headerIconBtn}>
+              <BackArrowIcon size={20} />
+            </TactileIconBtn>
+          }
+        />
+      </View>
 
       <ScrollView
         style={styles.scroll}
@@ -462,7 +471,7 @@ export function JournalExportScreen({
                                   cy={9}
                                   r={3.8}
                                   fill={
-                                    isLast ? COLORS.vermilion : COLORS.cream
+                                    isLast ? COLORS.vermilion : '#FFFFFF'
                                   }
                                   stroke={COLORS.slateRoof}
                                   strokeWidth={1.5}
@@ -589,7 +598,7 @@ export function JournalExportScreen({
           ]}
           onPress={() => handleExport('save')}>
           {busyAction === 'save' ? (
-            <ActivityIndicator size="small" color={COLORS.cream} />
+            <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <Text style={styles.saveBtnText}>保存相册</Text>
           )}
@@ -604,7 +613,7 @@ export function JournalExportScreen({
           ]}
           onPress={() => handleExport('share')}>
           {busyAction === 'share' ? (
-            <ActivityIndicator size="small" color={COLORS.cream} />
+            <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <Text style={styles.primaryBtnText}>分享卡片</Text>
           )}
@@ -617,7 +626,27 @@ export function JournalExportScreen({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FCFBF7',
+  },
+  headerBar: {
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E6DECF',
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  headerIconBtn: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E6DECF',
+    borderWidth: 1,
+    borderBottomWidth: 2,
+    borderBottomColor: '#DDD3C2',
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
+    elevation: 1,
   },
   topBar: {
     flexDirection: 'row',
@@ -625,14 +654,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 10,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E6DECF',
   },
   iconBtn: {
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: '#E6DECF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -647,17 +679,23 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 14,
+    paddingTop: 12,
     paddingBottom: 16,
     gap: 12,
   },
   segmented: {
     flexDirection: 'row',
-    backgroundColor: COLORS.parchment,
+    backgroundColor: '#FFFFFF',
     borderRadius: 17,
-    borderWidth: 1.4,
-    borderColor: COLORS.woodLight,
+    borderWidth: 1,
+    borderColor: '#E6DECF',
     padding: 4,
     gap: 5,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
   },
   segBtn: {
     flex: 1,
@@ -679,7 +717,7 @@ const styles = StyleSheet.create({
     color: COLORS.brick,
   },
   segTextActive: {
-    color: COLORS.cream,
+    color: '#FFFFFF',
   },
   canvasStage: {
     alignItems: 'center',
@@ -688,23 +726,23 @@ const styles = StyleSheet.create({
   poster: {
     flexShrink: 0,
     borderRadius: 14,
-    borderWidth: 1.5,
+    borderWidth: 1,
     position: 'relative',
     shadowColor: '#241E18',
-    shadowOpacity: 0.14,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
   posterEditorial: {
-    backgroundColor: '#FFFDF7',
-    borderColor: '#CBBBA0',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E6DECF',
     padding: 9,
   },
   editorialInnerBorder: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#E5D9C2',
+    borderColor: '#ECE5D8',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -730,7 +768,7 @@ const styles = StyleSheet.create({
   mastheadRule: {
     flex: 1,
     height: 1,
-    backgroundColor: '#CFC2A8',
+    backgroundColor: '#E2D9C9',
   },
   mastheadIssue: {
     fontSize: 9,
@@ -745,8 +783,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
     borderWidth: 1,
-    borderColor: '#D6C9B0',
-    backgroundColor: '#EFE8D8',
+    borderColor: '#E6DECF',
+    backgroundColor: '#FAF9F6',
   },
   cardPhoto: {
     width: '100%',
@@ -763,7 +801,7 @@ const styles = StyleSheet.create({
   },
   artBadgeText: {
     fontSize: 9,
-    color: COLORS.cream,
+    color: '#FFFFFF',
     fontWeight: '600',
   },
   editorialSpotTag: {
@@ -776,9 +814,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
-    backgroundColor: 'rgba(255, 253, 247, 0.92)',
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderWidth: 1,
-    borderColor: '#D9CDB6',
+    borderColor: '#E6DECF',
   },
   editorialSpotDot: {
     width: 6,
@@ -798,7 +836,7 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 19,
     borderWidth: 1.4,
-    backgroundColor: 'rgba(255, 249, 238, 0.92)',
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -860,13 +898,13 @@ const styles = StyleSheet.create({
   stickerBadge: {
     padding: 3,
     borderRadius: 14,
-    backgroundColor: 'rgba(255, 249, 238, 0.96)',
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: '#E6DECF',
   },
   posterFooterEditorial: {
     borderTopWidth: 1,
-    borderTopColor: '#DDD1BA',
+    borderTopColor: '#EAE3D6',
     paddingTop: 5,
     gap: 1,
   },
@@ -891,8 +929,8 @@ const styles = StyleSheet.create({
 
   /* 拍立得手账模板 */
   posterPolaroid: {
-    backgroundColor: '#F3ECE0',
-    borderColor: '#D6C8AF',
+    backgroundColor: '#FAF9F6',
+    borderColor: '#E6DECF',
     paddingHorizontal: 14,
     paddingTop: 14,
     paddingBottom: 10,
@@ -945,12 +983,12 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     transform: [{ rotate: '-1.1deg' }],
     shadowColor: '#241E18',
-    shadowOpacity: 0.14,
+    shadowOpacity: 0.06,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
+    elevation: 2,
     borderWidth: 1,
-    borderColor: '#EAE2D2',
+    borderColor: '#E6DECF',
     gap: 6,
   },
   polaroidMedia: {
@@ -959,7 +997,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#EFE8D8',
+    backgroundColor: '#FAF9F6',
   },
   polaroidChin: {
     flexDirection: 'row',
@@ -1009,10 +1047,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2.5,
     borderRadius: 6,
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#CBBBA0',
+    borderColor: '#D8CEBD',
   },
   ticketText: {
     fontSize: 9.5,
@@ -1026,21 +1064,26 @@ const styles = StyleSheet.create({
   },
   posterFooterPolaroid: {
     borderTopWidth: 1,
-    borderTopColor: '#DBD0BC',
+    borderTopColor: '#EAE3D6',
     paddingTop: 5,
     gap: 1,
   },
 
   /* 控件区域 */
   stickerTray: {
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderRadius: 16,
-    borderWidth: 1.6,
-    borderColor: COLORS.woodLight,
-    borderBottomWidth: 3.5,
-    borderBottomColor: COLORS.wood,
+    borderWidth: 1,
+    borderColor: '#E6DECF',
+    borderBottomWidth: 2,
+    borderBottomColor: '#DDD3C2',
     padding: 12,
     gap: 8,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
   },
   trayHead: {
     flexDirection: 'row',
@@ -1068,11 +1111,11 @@ const styles = StyleSheet.create({
     gap: 2,
     paddingVertical: 7,
     borderRadius: 13,
-    borderWidth: 1.4,
-    borderColor: COLORS.paperEdge,
-    borderBottomWidth: 3,
-    borderBottomColor: '#CEC1A8',
-    backgroundColor: COLORS.paper,
+    borderWidth: 1,
+    borderColor: '#E6DECF',
+    borderBottomWidth: 2,
+    borderBottomColor: '#DDD3C2',
+    backgroundColor: '#FAF9F6',
   },
   stickerBtnActive: {
     borderColor: COLORS.vermilion,
@@ -1090,14 +1133,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   copyCard: {
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: COLORS.woodLight,
-    borderBottomWidth: 3.5,
-    borderBottomColor: COLORS.wood,
+    borderWidth: 1,
+    borderColor: '#E6DECF',
+    borderBottomWidth: 2,
+    borderBottomColor: '#DDD3C2',
     padding: 12,
     gap: 6,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
   },
   copyBody: {
     fontSize: 12,
@@ -1106,19 +1154,27 @@ const styles = StyleSheet.create({
   },
   bottomBar: {
     paddingHorizontal: 14,
-    paddingTop: 8,
+    paddingTop: 10,
     flexDirection: 'row',
     gap: 8,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E6DECF',
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 3,
   },
   secondaryBtn: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     paddingVertical: 11,
-    borderWidth: 1.2,
-    borderColor: '#CBBFA6',
+    borderWidth: 1,
+    borderColor: '#E6DECF',
   },
   secondaryBtnText: {
     fontSize: 12.5,
@@ -1138,7 +1194,7 @@ const styles = StyleSheet.create({
   saveBtnText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: COLORS.cream,
+    color: '#FFFFFF',
   },
   primaryBtn: {
     flex: 1.05,
@@ -1153,7 +1209,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: COLORS.cream,
+    color: '#FFFFFF',
   },
   btnDisabled: {
     opacity: 0.65,

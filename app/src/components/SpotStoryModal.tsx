@@ -27,7 +27,6 @@ import {
   COLORS,
   RADII,
   SERIF_FONT,
-  SHADOWS,
   STAMP_COLOR_MAP,
 } from '../theme/tokens';
 
@@ -141,7 +140,7 @@ export function SpotStoryModal({
             paddingRight: insets.right,
           },
         ]}>
-        <PaperTextureOverlay opacity={0.28} />
+        <PaperTextureOverlay opacity={0.08} />
 
         {/* 顶部固定导航栏：返回 + 门牌院名 + 收藏 */}
         <View style={styles.header}>
@@ -394,7 +393,7 @@ export function SpotStoryModal({
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FCFBF7',
   },
   header: {
     flexDirection: 'row',
@@ -404,8 +403,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.paperEdge,
-    backgroundColor: COLORS.cream,
+    borderBottomColor: '#ECE5D8',
+    backgroundColor: '#FFFFFF',
   },
   headerCenter: {
     flex: 1,
@@ -437,9 +436,9 @@ const styles = StyleSheet.create({
   heroWrap: {
     position: 'relative',
     width: '100%',
-    backgroundColor: '#EFE6D2',
+    backgroundColor: '#F7F3EA',
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.paperEdge,
+    borderBottomColor: '#ECE5D8',
   },
   illusNote: {
     position: 'absolute',
@@ -451,7 +450,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(36, 44, 44, 0.58)',
   },
   illusNoteText: {
-    color: COLORS.cream,
+    color: '#FFFFFF',
     fontSize: 10.5,
     fontWeight: '600',
   },
@@ -461,14 +460,18 @@ const styles = StyleSheet.create({
     gap: 13,
   },
   titleCard: {
-    backgroundColor: '#FFFDF7',
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1.2,
-    borderColor: COLORS.paperEdge,
+    borderColor: '#E6DECF',
     borderLeftWidth: 4,
     paddingHorizontal: 14,
     paddingVertical: 11,
-    ...SHADOWS.card,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   titleText: {
     fontSize: 18,
@@ -493,9 +496,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 3,
   },
   actionChipPaper: {
-    backgroundColor: COLORS.paper,
-    borderColor: COLORS.paperEdge,
-    borderBottomColor: COLORS.woodLight,
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E6DECF',
+    borderBottomColor: '#DCD2C1',
   },
   actionChipVermilion: {
     backgroundColor: COLORS.vermilion,
@@ -515,7 +518,7 @@ const styles = StyleSheet.create({
     color: COLORS.brick,
   },
   actionChipTextLight: {
-    color: COLORS.cream,
+    color: '#FFFFFF',
   },
   audioPlaceholderBtn: {
     paddingHorizontal: 14,
@@ -523,11 +526,11 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.parchment,
+    backgroundColor: '#FAF9F6',
     borderWidth: 1.2,
-    borderColor: COLORS.paperEdge,
+    borderColor: '#E6DECF',
     borderBottomWidth: 3,
-    borderBottomColor: COLORS.woodLight,
+    borderBottomColor: '#DCD2C1',
   },
   audioPlaceholderText: {
     fontSize: 13,
@@ -545,13 +548,17 @@ const styles = StyleSheet.create({
     marginTop: -4,
   },
   sectionCard: {
-    backgroundColor: '#FFFDF7',
+    backgroundColor: '#FFFFFF',
     borderRadius: RADII.card,
-    borderWidth: 1.4,
-    borderColor: COLORS.paperEdge,
+    borderWidth: 1.2,
+    borderColor: '#E6DECF',
     padding: 15,
     gap: 11,
-    ...SHADOWS.card,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   sectionHead: {
     flexDirection: 'row',
@@ -559,7 +566,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingBottom: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.line,
+    borderBottomColor: '#ECE5D8',
   },
   sectionDot: {
     width: 8,
@@ -587,9 +594,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 10,
-    backgroundColor: COLORS.paperWarm,
+    backgroundColor: '#FAF9F6',
     borderWidth: 1,
-    borderColor: COLORS.paperEdge,
+    borderColor: '#E6DECF',
   },
   metaChipText: {
     fontSize: 11.5,
@@ -605,12 +612,12 @@ const styles = StyleSheet.create({
   },
   introBlock: {
     gap: 4,
-    backgroundColor: COLORS.paperWarm,
+    backgroundColor: '#FAF9F6',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: COLORS.paperEdge,
+    borderColor: '#E6DECF',
   },
   introSubLabel: {
     fontSize: 11.5,
@@ -646,8 +653,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: COLORS.paperEdge,
-    backgroundColor: COLORS.cream,
+    borderTopColor: '#ECE5D8',
+    backgroundColor: '#FFFFFF',
   },
   footerTipsBtn: {
     flex: 1,

@@ -361,31 +361,39 @@ export function JournalScreen({
     <View
       style={[
         styles.root,
-        { paddingTop: Math.max(insets.top, 8) },
         deleteTarget && Platform.OS === 'android' && styles.blurred,
       ]}>
-      <PaperTextureOverlay opacity={0.3} />
-      <WoodPlaqueHeader
-        title="漫游手记"
-        subtitle={entries.length ? `已记录 ${entries.length} 篇` : undefined}
-        left={
-          <TactileIconBtn accessibilityLabel="返回主页" onPress={onBack}>
-            <BackArrowIcon size={20} />
-          </TactileIconBtn>
-        }
-        right={entries.length > 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="新建手记"
-            onPress={openNew}
-            style={({ pressed }) => [
-              styles.addBtn,
-              pressed && styles.addBtnPressed,
-            ]}>
-            <Text style={styles.addBtnText}>+ 新建</Text>
-          </Pressable>
-        ) : null}
-      />
+      <PaperTextureOverlay opacity={0.08} />
+      <View
+        style={[
+          styles.headerBar,
+          { paddingTop: Math.max(insets.top, 8) },
+        ]}>
+        <WoodPlaqueHeader
+          title="漫游手记"
+          subtitle={entries.length ? `已记录 ${entries.length} 篇` : undefined}
+          left={
+            <TactileIconBtn
+              accessibilityLabel="返回主页"
+              onPress={onBack}
+              style={styles.headerIconBtn}>
+              <BackArrowIcon size={20} />
+            </TactileIconBtn>
+          }
+          right={entries.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="新建手记"
+              onPress={openNew}
+              style={({ pressed }) => [
+                styles.addBtn,
+                pressed && styles.addBtnPressed,
+              ]}>
+              <Text style={styles.addBtnText}>+ 新建</Text>
+            </Pressable>
+          ) : null}
+        />
+      </View>
 
       <ScrollView
         style={styles.scroll}
@@ -606,7 +614,7 @@ export function JournalScreen({
               paddingRight: insets.right,
             },
           ]}>
-          <PaperTextureOverlay opacity={0.18} />
+          <PaperTextureOverlay opacity={0.08} />
           <KeyboardAvoidingView
             style={styles.editorFlex}
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -614,7 +622,8 @@ export function JournalScreen({
               <View style={styles.editorHeadSide}>
                 <TactileIconBtn
                   accessibilityLabel="关闭编辑器"
-                  onPress={closeEditor}>
+                  onPress={closeEditor}
+                  style={styles.headerIconBtn}>
                   <BackArrowIcon size={20} />
                 </TactileIconBtn>
               </View>
@@ -714,7 +723,7 @@ export function JournalScreen({
                         pickingSource !== null && styles.btnDisabled,
                       ]}>
                       {pickingSource === 'camera' ? (
-                        <ActivityIndicator size="small" color={COLORS.cream} />
+                        <ActivityIndicator size="small" color="#FFFFFF" />
                       ) : (
                         <Text style={styles.photoBtnText}>
                           {draftPhotoUri ? '重新拍照' : '拍照'}
@@ -948,7 +957,27 @@ const styles = StyleSheet.create({
   blurred: { filter: [{ blur: 6 }] },
   root: {
     flex: 1,
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FCFBF7',
+  },
+  headerBar: {
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E6DECF',
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  headerIconBtn: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E6DECF',
+    borderWidth: 1,
+    borderBottomWidth: 2,
+    borderBottomColor: '#DDD3C2',
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
+    elevation: 1,
   },
   topBar: {
     flexDirection: 'row',
@@ -956,14 +985,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 10,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E6DECF',
   },
   iconBtn: {
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: '#E6DECF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -988,7 +1020,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1.5,
   },
   addBtnText: {
-    color: COLORS.cream,
+    color: '#FFFFFF',
     fontSize: 12.5,
     fontWeight: '700',
   },
@@ -997,6 +1029,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 14,
+    paddingTop: 12,
     gap: 12,
   },
   emptyContent: {
@@ -1013,12 +1046,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: '#E6DECF',
     paddingHorizontal: 12,
     paddingVertical: 8,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
   },
   searchInput: {
     flex: 1,
@@ -1033,14 +1071,19 @@ const styles = StyleSheet.create({
   },
   emptyBox: {
     marginVertical: 20,
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderRadius: 18,
-    borderWidth: 1.6,
-    borderColor: COLORS.woodLight,
+    borderWidth: 1.4,
+    borderColor: '#DDD3C2',
     borderStyle: 'dashed',
     padding: 24,
     alignItems: 'center',
     gap: 10,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
   },
   emptyStickerRow: {
     flexDirection: 'row',
@@ -1073,21 +1116,21 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   entryCard: {
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderRadius: 18,
-    borderWidth: 1.6,
-    borderColor: COLORS.woodLight,
-    borderBottomWidth: 4,
-    borderBottomColor: COLORS.wood,
+    borderWidth: 1,
+    borderColor: '#E6DECF',
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#DDD3C2',
     padding: 14,
     gap: 9,
     position: 'relative',
     marginTop: 4,
     shadowColor: '#2B2118',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
     shadowRadius: 6,
-    elevation: 3,
+    elevation: 2,
   },
   entryTape: {
     position: 'absolute',
@@ -1126,8 +1169,8 @@ const styles = StyleSheet.create({
     height: 104,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: '#EFE8D8',
+    borderColor: '#E6DECF',
+    backgroundColor: '#FAF9F6',
   },
   sampleNote: {
     fontSize: 11,
@@ -1157,7 +1200,9 @@ const styles = StyleSheet.create({
   moodTag: {
     fontSize: 11.5,
     color: COLORS.muted,
-    backgroundColor: '#F3ECE0',
+    backgroundColor: '#FAF9F6',
+    borderWidth: 1,
+    borderColor: '#EBE4D8',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
@@ -1178,11 +1223,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: '#E6DECF',
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FAF9F6',
   },
   spotDot: {
     width: 6,
@@ -1204,16 +1249,16 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.paper,
+    borderColor: '#E6DECF',
+    backgroundColor: '#FFFFFF',
   },
   ghostBtnWide: {
     flex: 1,
     paddingVertical: 10,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.paper,
+    borderColor: '#E6DECF',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
   },
   ghostBtnText: {
@@ -1233,11 +1278,11 @@ const styles = StyleSheet.create({
   exportBtnText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: COLORS.cream,
+    color: '#FFFFFF',
   },
   editorScreen: {
     flex: 1,
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FCFBF7',
   },
   editorFlex: {
     flex: 1,
@@ -1248,9 +1293,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.line,
+    borderBottomColor: '#ECE5D8',
   },
   editorHeadSide: {
     width: 44,
@@ -1303,9 +1348,9 @@ const styles = StyleSheet.create({
     color: COLORS.vermilion,
   },
   input: {
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: '#E4DCCD',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -1317,13 +1362,18 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   dateOptionCard: {
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: '#E6DECF',
     borderRadius: 12,
-    padding: 10,
+    padding: 12,
     gap: 8,
     marginTop: 2,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
   },
   checkboxRow: {
     flexDirection: 'row',
@@ -1335,8 +1385,8 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: '#B8AA93',
-    backgroundColor: COLORS.cream,
+    borderColor: '#CFC5B4',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1345,7 +1395,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.vermilion,
   },
   checkboxTick: {
-    color: COLORS.cream,
+    color: '#FFFFFF',
     fontSize: 12.5,
     fontWeight: '700',
     lineHeight: 14,
@@ -1373,7 +1423,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tagAddBtnText: {
-    color: COLORS.cream,
+    color: '#FFFFFF',
     fontSize: 19,
     fontWeight: '700',
     lineHeight: 20,
@@ -1389,19 +1439,24 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   photoCard: {
-    backgroundColor: COLORS.paper,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: '#E6DECF',
     borderRadius: 14,
-    padding: 10,
+    padding: 12,
     gap: 9,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
   },
   photoPreviewWrap: {
     borderRadius: 10,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: '#EFE8D8',
+    borderColor: '#E6DECF',
+    backgroundColor: '#FAF9F6',
   },
   photoPreview: {
     width: '100%',
@@ -1411,12 +1466,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#CBBFA6',
-    paddingVertical: 14,
+    borderColor: '#D6CCBB',
+    paddingVertical: 16,
     paddingHorizontal: 12,
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#F6F1E5',
+    backgroundColor: '#FAF9F6',
   },
   photoEmptyText: {
     fontSize: 11.5,
@@ -1452,15 +1507,15 @@ const styles = StyleSheet.create({
   photoBtnText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: COLORS.cream,
+    color: '#FFFFFF',
   },
   photoBtnSecondary: {
     flex: 1,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: '#E2D9C9',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1508,8 +1563,8 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.paper,
+    borderColor: '#E4DCCD',
+    backgroundColor: '#FFFFFF',
   },
   spotPickPill: {
     flexDirection: 'row',
@@ -1519,8 +1574,8 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.paper,
+    borderColor: '#E6DECF',
+    backgroundColor: '#FFFFFF',
   },
   pillActive: {
     backgroundColor: COLORS.slateRoof,
@@ -1532,7 +1587,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   pillTextActive: {
-    color: COLORS.cream,
+    color: '#FFFFFF',
   },
   stickerGrid: {
     flexDirection: 'row',
@@ -1545,11 +1600,11 @@ const styles = StyleSheet.create({
     gap: 2,
     paddingVertical: 7,
     borderRadius: 13,
-    borderWidth: 1.4,
-    borderColor: COLORS.paperEdge,
-    borderBottomWidth: 3,
-    borderBottomColor: '#CEC1A8',
-    backgroundColor: COLORS.paper,
+    borderWidth: 1,
+    borderColor: '#E6DECF',
+    borderBottomWidth: 2,
+    borderBottomColor: '#DDD3C2',
+    backgroundColor: '#FAF9F6',
   },
   stickerBtnActive: {
     borderColor: COLORS.vermilion,
@@ -1569,11 +1624,11 @@ const styles = StyleSheet.create({
   templatePill: {
     flex: 1,
     borderRadius: 15,
-    borderWidth: 1.5,
-    borderColor: COLORS.paperEdge,
-    borderBottomWidth: 3.5,
-    borderBottomColor: '#CEC1A8',
-    backgroundColor: COLORS.paper,
+    borderWidth: 1,
+    borderColor: '#E6DECF',
+    borderBottomWidth: 2,
+    borderBottomColor: '#DDD3C2',
+    backgroundColor: '#FAF9F6',
     paddingVertical: 10,
     paddingHorizontal: 12,
     alignItems: 'center',
@@ -1604,8 +1659,8 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 14,
     borderTopWidth: 1,
-    borderTopColor: COLORS.line,
-    backgroundColor: COLORS.cream,
+    borderTopColor: '#ECE5D8',
+    backgroundColor: '#FFFFFF',
   },
   primaryBtn: {
     flex: 1.4,
@@ -1617,7 +1672,7 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.vermilionDeep,
   },
   primaryBtnText: {
-    color: COLORS.cream,
+    color: '#FFFFFF',
     fontSize: 13.5,
     fontWeight: '700',
   },
@@ -1628,12 +1683,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
   },
   confirmCard: {
-    backgroundColor: COLORS.cream,
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: COLORS.line,
+    borderWidth: 1,
+    borderColor: '#E6DECF',
     padding: 20,
     gap: 12,
+    shadowColor: '#2B2118',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 4,
   },
   confirmTitle: {
     fontSize: 17,
