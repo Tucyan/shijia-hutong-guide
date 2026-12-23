@@ -141,7 +141,7 @@ class ShijiaMediaModule(reactContext: ReactApplicationContext) :
 
   @ReactMethod
   fun capturePhoto(promise: Promise) {
-    if (pendingCameraPromise != null) {
+    if (pendingCameraPromise != null || pendingPermissionPromise != null) {
       promise.reject("CAMERA_BUSY", "相机操作正在进行中")
       return
     }
@@ -158,7 +158,12 @@ class ShijiaMediaModule(reactContext: ReactApplicationContext) :
     if (!granted) {
       if (activity is PermissionAwareActivity) {
         pendingPermissionPromise = promise
-        activity.requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAMERA_PERMISSION, this)
+        try {
+          activity.requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAMERA_PERMISSION, this)
+        } catch (e: Exception) {
+          pendingPermissionPromise = null
+          promise.reject("CAMERA_PERMISSION_ERROR", e.message, e)
+        }
       } else {
         promise.reject("CAMERA_PERMISSION_DENIED", "未获得相机权限")
       }
@@ -366,6 +371,11 @@ class ShijiaMediaModule(reactContext: ReactApplicationContext) :
 
   private fun handleSaveBitmap(bitmap: Bitmap, pngName: String, promise: Promise) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+      if (pendingSavePromise != null || pendingSaveBitmap != null) {
+        bitmap.recycle()
+        promise.reject("SAVE_BUSY", "保存操作正在进行中")
+        return
+      }
       val granted = ContextCompat.checkSelfPermission(
         reactApplicationContext,
         Manifest.permission.WRITE_EXTERNAL_STORAGE
@@ -375,13 +385,23 @@ class ShijiaMediaModule(reactContext: ReactApplicationContext) :
         if (activity is PermissionAwareActivity) {
           pendingSaveBitmap = Pair(bitmap, pngName)
           pendingSavePromise = promise
-          activity.requestPermissions(
-            arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
-            REQ_STORAGE_PERMISSION,
-            this
-          )
+          try {
+            activity.requestPermissions(
+              arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+              REQ_STORAGE_PERMISSION,
+              this
+            )
+          } catch (e: Exception) {
+            pendingSaveBitmap = null
+            pendingSavePromise = null
+            bitmap.recycle()
+            promise.reject("STORAGE_PERMISSION_ERROR", e.message, e)
+          }
           return
         }
+        bitmap.recycle()
+        promise.reject("STORAGE_PERMISSION_DENIED", "未获得存储权限，无法保存至相册")
+        return
       }
     }
     writeBitmapToGallery(bitmap, pngName, promise)
@@ -431,18 +451,38 @@ class ShijiaMediaModule(reactContext: ReactApplicationContext) :
           }
           promise.resolve(res)
         } else {
+          @Suppress("DEPRECATION")
           val picturesDir = File(
-            reactApplicationContext.getExternalFilesDir(Environment.DIRECTORY_PICTURES),
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
             "ShijiaHutong"
           )
-          picturesDir.mkdirs()
-          val dest = File(picturesDir, pngName)
-          FileOutputStream(dest).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+          if (!picturesDir.exists() && !picturesDir.mkdirs()) {
+            throw IllegalStateException("无法创建相册目录")
+          }
+          val baseName = pngName.removeSuffix(".png")
+          var dest = File(picturesDir, pngName)
+          var suffix = 1
+          while (!dest.createNewFile()) {
+            dest = File(picturesDir, "${baseName}_$suffix.png")
+            suffix++
+          }
+          try {
+            FileOutputStream(dest).use { out ->
+              if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                throw IllegalStateException("PNG 编码失败")
+              }
+            }
+          } catch (inner: Exception) {
+            dest.delete()
+            throw inner
           }
           bitmap.recycle()
+          val fileUri = Uri.fromFile(dest)
+          android.media.MediaScannerConnection.scanFile(
+            reactApplicationContext, arrayOf(dest.absolutePath), arrayOf("image/png"), null
+          )
           val res = Arguments.createMap().apply {
-            putString("uri", Uri.fromFile(dest).toString())
+            putString("uri", fileUri.toString())
             putString("filePath", dest.absolutePath)
             putString("action", "save")
             putInt("width", width)
