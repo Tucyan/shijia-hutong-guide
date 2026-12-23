@@ -159,7 +159,7 @@ function computeSmartPopupPlacement(
     { l: 0, t: 0, r: 92, b: leftHudBottom },
     { l: 0, t: viewH - bottomPad - 232, r: 140, b: viewH },
     { l: rightMiniLeft, t: 0, r: viewW, b: rightMiniBottom },
-    { l: viewW - 56, t: viewH - bottomPad - 100, r: viewW, b: viewH },
+    { l: viewW - 56, t: viewH - bottomPad - 242, r: viewW, b: viewH - bottomPad - 94 },
     {
       l: anchorX - targetHalfW,
       t: anchorY - targetHalfH,
@@ -779,7 +779,7 @@ export function FormalHomeScreen({
         </View>
       </View>
 
-      {/* 底部左右两组控制栏整体上移（与居中「进入漫游 >」错落舒展，远离圆角边缘） */}
+      {/* 底部左右两组控制栏整体上移（与居中「进入漫游 >」错落舒展，右侧定位/缩放与左侧摇杆同一水平中线） */}
       <View
         pointerEvents="box-none"
         style={[styles.leftControlGroup, { bottom: bottomPad + 112 }]}>
@@ -788,7 +788,13 @@ export function FormalHomeScreen({
 
       <View
         pointerEvents="box-none"
-        style={[styles.rightControlGroup, { bottom: bottomPad + 8 }]}>
+        style={[
+          styles.rightControlGroup,
+          {
+            bottom: bottomPad + 112 + ((compact ? 96 : 112) - 152) / 2,
+            height: 152,
+          },
+        ]}>
         {!selectedSpot ? (
           <Pressable
             accessibilityRole="button"
@@ -969,6 +975,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 10,
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 9,
     zIndex: 10,
   },

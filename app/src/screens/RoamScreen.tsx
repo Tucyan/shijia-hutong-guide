@@ -878,12 +878,7 @@ export function RoamScreen({
               testID="voxel-tool-dock"
               pointerEvents="box-none"
               style={styles.voxelToolDock}>
-              {isLandscape ? (
-                <>
-                  <View pointerEvents="none" style={styles.voxelToolSpacer} />
-                  <View pointerEvents="none" style={styles.voxelToolSpacer} />
-                </>
-              ) : (
+              {isLandscape ? null : (
                 <>
                   <Pressable
                     accessibilityRole="button"
@@ -1539,10 +1534,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.brick,
     lineHeight: 16,
-  },
-  voxelToolSpacer: {
-    width: 52,
-    height: 52,
   },
   voxelToolDock: {
     width: 52,
