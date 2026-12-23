@@ -132,6 +132,12 @@ describe('离线体素 HTML 契约校验（单向西→东 + 隐藏实验控件�
 
     expect(html).toContain('body.embedded header,body.embedded nav,body.embedded #info,body.embedded #guide,body.embedded #lift,body.embedded footer{display:none!important}');
     expect(html).toContain('id="east-pad"');
+    expect(html).toContain('sp.onpointerdown=');
+    expect(html).toContain('_stickPid');
+    expect(html).toContain('_lookPid');
+    expect(html.lastIndexOf('@media(max-height:520px){body.embedded #stick')).toBeGreaterThan(
+      html.indexOf('body.embedded #east-pad{position:fixed'),
+    );
     expect(html).toContain('window.parent.postMessage');
     expect(html).toContain('t.type==="setProgress"');
     expect(html).toContain('t.type==="flushProgress"');

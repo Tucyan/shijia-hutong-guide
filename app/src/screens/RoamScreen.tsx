@@ -803,6 +803,43 @@ export function RoamScreen({
           />
         </VoxelErrorBoundary>
 
+        {/* 横屏顶部左侧：与返回键同行展示「图鉴 / 手记」，保持「拍照」留在原位 */}
+        {isLandscape ? (
+          <View
+            testID="voxel-top-left-tools"
+            pointerEvents="box-none"
+            style={[
+              styles.voxelTopLeftTools,
+              {
+                top: Math.max(insets.top, 8) + 6,
+                left: Math.max(insets.left, 12) + 50,
+              },
+            ]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="打开图鉴"
+              onPress={() => onOpenAtlas?.()}
+              style={({ pressed }) => [
+                styles.voxelTopToolPill,
+                pressed && styles.cardPressed,
+              ]}>
+              <TujianColorIcon size={18} />
+              <Text style={styles.voxelTopToolText}>图鉴</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="打开手记"
+              onPress={() => onOpenJournal?.()}
+              style={({ pressed }) => [
+                styles.voxelTopToolPill,
+                pressed && styles.cardPressed,
+              ]}>
+              <ShoujiColorIcon size={18} />
+              <Text style={styles.voxelTopToolText}>手记</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         {/* 顶部居中东端状态提示：仅在到达核验东端时出现，已撤销顶部横向附近卡片 */}
         <View
           testID="voxel-top-hud"
@@ -841,28 +878,37 @@ export function RoamScreen({
               testID="voxel-tool-dock"
               pointerEvents="box-none"
               style={styles.voxelToolDock}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="打开图鉴"
-                onPress={() => onOpenAtlas?.()}
-                style={({ pressed }) => [
-                  styles.voxelToolBtn,
-                  pressed && styles.cardPressed,
-                ]}>
-                <TujianColorIcon size={22} />
-                <Text style={styles.voxelToolBtnText}>图鉴</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="打开手记"
-                onPress={() => onOpenJournal?.()}
-                style={({ pressed }) => [
-                  styles.voxelToolBtn,
-                  pressed && styles.cardPressed,
-                ]}>
-                <ShoujiColorIcon size={22} />
-                <Text style={styles.voxelToolBtnText}>手记</Text>
-              </Pressable>
+              {isLandscape ? (
+                <>
+                  <View pointerEvents="none" style={styles.voxelToolSpacer} />
+                  <View pointerEvents="none" style={styles.voxelToolSpacer} />
+                </>
+              ) : (
+                <>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="打开图鉴"
+                    onPress={() => onOpenAtlas?.()}
+                    style={({ pressed }) => [
+                      styles.voxelToolBtn,
+                      pressed && styles.cardPressed,
+                    ]}>
+                    <TujianColorIcon size={22} />
+                    <Text style={styles.voxelToolBtnText}>图鉴</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="打开手记"
+                    onPress={() => onOpenJournal?.()}
+                    style={({ pressed }) => [
+                      styles.voxelToolBtn,
+                      pressed && styles.cardPressed,
+                    ]}>
+                    <ShoujiColorIcon size={22} />
+                    <Text style={styles.voxelToolBtnText}>手记</Text>
+                  </Pressable>
+                </>
+              )}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="拍照打卡"
@@ -1461,6 +1507,42 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.slateRoof,
+  },
+  voxelTopLeftTools: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    zIndex: 25,
+  },
+  voxelTopToolPill: {
+    height: 42,
+    paddingHorizontal: 11,
+    borderRadius: 21,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(255, 249, 238, 0.94)',
+    borderWidth: 1.25,
+    borderColor: '#C9A86C',
+    borderBottomWidth: 2.6,
+    borderBottomColor: '#AF894D',
+    shadowColor: '#382716',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.16,
+    shadowRadius: 7,
+    elevation: 4,
+  },
+  voxelTopToolText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+    lineHeight: 16,
+  },
+  voxelToolSpacer: {
+    width: 52,
+    height: 52,
   },
   voxelToolDock: {
     width: 52,

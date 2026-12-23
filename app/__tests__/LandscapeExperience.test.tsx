@@ -176,4 +176,51 @@ describe('体素横屏体验与默认提示弹窗', () => {
       renderer.unmount();
     });
   });
+
+  test('横屏下将图鉴和手记移至与返回键同行，并保留拍照打卡在原位', () => {
+    const rn = require('react-native') as typeof import('react-native');
+    const dimSpy = jest
+      .spyOn(rn, 'useWindowDimensions')
+      .mockReturnValue({ width: 914, height: 411, scale: 3.5, fontScale: 1 });
+    const onOpenAtlas = jest.fn();
+    const onOpenJournal = jest.fn();
+    let renderer!: ReactTestRenderer.ReactTestRenderer;
+    try {
+      act(() => {
+        renderer = ReactTestRenderer.create(
+          <RoamScreen
+            initialSpotId="H01-P001"
+            startProgress={0.1}
+            stampedIds={[]}
+            onBack={jest.fn()}
+            onOpenStory={jest.fn()}
+            onRequestCheckin={jest.fn()}
+            onOpenAtlas={onOpenAtlas}
+            onOpenJournal={onOpenJournal}
+          />,
+        );
+      });
+
+      const topTools = renderer.root.findByProps({ testID: 'voxel-top-left-tools' });
+      expect(topTools.findByProps({ accessibilityLabel: '打开图鉴' })).toBeDefined();
+      expect(topTools.findByProps({ accessibilityLabel: '打开手记' })).toBeDefined();
+      act(() => {
+        topTools.findByProps({ accessibilityLabel: '打开图鉴' }).props.onPress();
+        topTools.findByProps({ accessibilityLabel: '打开手记' }).props.onPress();
+      });
+      expect(onOpenAtlas).toHaveBeenCalledTimes(1);
+      expect(onOpenJournal).toHaveBeenCalledTimes(1);
+
+      const dock = renderer.root.findByProps({ testID: 'voxel-tool-dock' });
+      expect(dock.findAllByProps({ accessibilityLabel: '打开图鉴' })).toHaveLength(0);
+      expect(dock.findAllByProps({ accessibilityLabel: '打开手记' })).toHaveLength(0);
+      expect(dock.findByProps({ accessibilityLabel: '拍照打卡' })).toBeDefined();
+
+      act(() => {
+        renderer.unmount();
+      });
+    } finally {
+      dimSpy.mockRestore();
+    }
+  });
 });
