@@ -113,6 +113,9 @@ describe('voxelPhoto 10 点真实模型白名单', () => {
       'H01-P012',
       'H01-P013',
       'H01-P014',
+      'H01-P016',
+      'H01-P017',
+      'H01-P018',
     ]);
     expect(voxelPhoto.isVerifiedModelPoiId('H01-P006')).toBe(true);
     expect(voxelPhoto.isVerifiedModelPoiId('H01-P007')).toBe(true);

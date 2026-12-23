@@ -29,7 +29,7 @@ interface IsometricPin {
 }
 
 /**
- * 10 个 verified 点位在 2.5D 等距示意沙盘中的相对排列（严格西 → 东，非测绘坐标）
+ * 13 个 verified 点位在 2.5D 等距示意沙盘中的相对排列（以体素模型西 → 东为准，非测绘坐标）
  * 无汽车、秋景金黄银杏为主、少量绿色
  */
 const ISOMETRIC_PINS: IsometricPin[] = [
@@ -40,9 +40,12 @@ const ISOMETRIC_PINS: IsometricPin[] = [
   { id: 'H01-P006', label: '47 院', x: 184, y: 114, roofColor: '#445C5D', wallColor: '#DED5C6' },
   { id: 'H01-P007', label: '45 垂花', x: 218, y: 98, roofColor: '#3B5B5B', wallColor: '#E0D7C5' },
   { id: 'H01-P011', label: '24 博物馆', x: 244, y: 158, roofColor: '#2E4E52', wallColor: '#EAE0CA', accent: true },
+  { id: 'H01-P016', label: '33 院', x: 256, y: 88, roofColor: '#435862', wallColor: '#D7D4CE' },
   { id: 'H01-P012', label: '22 文创', x: 276, y: 140, roofColor: '#475D5C', wallColor: '#E3D7C2' },
   { id: 'H01-P013', label: '20 人艺', x: 308, y: 122, roofColor: '#3B5B5B', wallColor: '#DED4C2' },
-  { id: 'H01-P014', label: '11 小楼', x: 332, y: 86, roofColor: '#584B43', wallColor: '#D8C7B6' },
+  { id: 'H01-P017', label: '27 寓所', x: 296, y: 82, roofColor: '#56473D', wallColor: '#DCCFC0' },
+  { id: 'H01-P014', label: '11 小楼', x: 326, y: 84, roofColor: '#584B43', wallColor: '#D8C7B6' },
+  { id: 'H01-P018', label: '13 细活里', x: 346, y: 74, roofColor: '#355A52', wallColor: '#DCE4DF' },
 ];
 
 const SERIF_FONT =

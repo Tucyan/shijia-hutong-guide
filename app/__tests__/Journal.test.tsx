@@ -146,7 +146,7 @@ describe('journalHelpers', () => {
   test('仅暴露调研核验的 10 处 DISPLAY_SPOTS 并排除其余 5 处', () => {
     const spots = getDisplaySpots();
     expect(spots.map(s => s.id)).toEqual([...VERIFIED_DISPLAY_SPOT_IDS]);
-    expect(spots).toHaveLength(10);
+    expect(spots).toHaveLength(13);
 
     for (const id of VERIFIED_DISPLAY_SPOT_IDS) {
       expect(isDisplaySpotId(id)).toBe(true);

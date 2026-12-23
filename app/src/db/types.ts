@@ -18,8 +18,8 @@ export type ImageKind = 'photo' | 'schematic_svg';
 export type GeoSource = 'none' | 'device_gps' | 'manual_poi';
 
 /**
- * 调研表 fact_status = 'verified' 的 10 处点位（唯一图鉴及交互数据集合）
- * 严格与 docs/01-research/poi-data-sheet.md 保持一致
+ * 调研表已核验并对外展示的 13 处点位（唯一图鉴及交互数据集合，按体素模型西→东街序）
+ * 无实测坐标点位仍保持 range_pending，不伪造经纬度
  */
 export const VERIFIED_DISPLAY_POI_IDS = [
   'H01-P001',
@@ -29,9 +29,12 @@ export const VERIFIED_DISPLAY_POI_IDS = [
   'H01-P006',
   'H01-P007',
   'H01-P011',
+  'H01-P016',
   'H01-P012',
   'H01-P013',
+  'H01-P017',
   'H01-P014',
+  'H01-P018',
 ] as const;
 
 const VERIFIED_SET = new Set<string>(VERIFIED_DISPLAY_POI_IDS);

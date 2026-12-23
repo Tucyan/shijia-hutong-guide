@@ -27,15 +27,15 @@ function collectSvgText(renderer: ReactTestRenderer.ReactTestRenderer): string {
 }
 
 describe('HutongVectorMap 自由漫游十点与 42 号普通门牌契约', () => {
-  it('地图可交互地标严格覆盖 verified 十点（含 47/45/11 号，不含 42 号）', () => {
+  it('地图可交互地标严格覆盖 verified 十二点（含 47/45/33/27/11 号，不含 42 号）', () => {
     const ids = ALL_INTERACTIVE_MAP_SPOTS.map(item => item.spot.id);
-    expect(ids).toHaveLength(10);
+    expect(ids).toHaveLength(13);
     expect(new Set(ids)).toEqual(new Set(DISPLAY_SPOT_IDS));
     expect(ids).not.toContain('H01-P009');
   });
 
-  it('47/45/11 号仅作相对示意且不写回源数据 mapNode，其余 7 点为 OSM 参考锚点', () => {
-    for (const id of ['H01-P006', 'H01-P007', 'H01-P014']) {
+  it('47/45/33/27/11/13 号仅作相对示意且不写回源数据 mapNode，其余 7 点为 OSM 参考锚点', () => {
+    for (const id of ['H01-P006', 'H01-P007', 'H01-P016', 'H01-P017', 'H01-P014', 'H01-P018']) {
       const spot = DISPLAY_SPOTS.find(s => s.id === id);
       expect(spot).toBeDefined();
       expect(spot?.mapNode).toBeUndefined();
@@ -45,7 +45,7 @@ describe('HutongVectorMap 自由漫游十点与 42 号普通门牌契约', () =>
     }
 
     const osmSpots = DISPLAY_SPOTS.filter(
-      s => !['H01-P006', 'H01-P007', 'H01-P014'].includes(s.id),
+      s => !['H01-P006', 'H01-P007', 'H01-P016', 'H01-P017', 'H01-P014', 'H01-P018'].includes(s.id),
     );
     expect(osmSpots).toHaveLength(7);
     for (const spot of osmSpots) {

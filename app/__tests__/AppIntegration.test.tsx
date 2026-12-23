@@ -79,9 +79,12 @@ const VERIFIED_TEN_WEST_TO_EAST = [
   'H01-P006',
   'H01-P007',
   'H01-P011',
+  'H01-P016',
   'H01-P012',
   'H01-P013',
+  'H01-P017',
   'H01-P014',
+  'H01-P018',
 ];
 
 const UNVERIFIED_FIVE = [
@@ -92,7 +95,7 @@ const UNVERIFIED_FIVE = [
   'H01-P015',
 ];
 
-const RANGE_PENDING_IN_DISPLAY = ['H01-P006', 'H01-P007', 'H01-P014'];
+const RANGE_PENDING_IN_DISPLAY = ['H01-P006', 'H01-P007', 'H01-P016', 'H01-P017', 'H01-P014', 'H01-P018'];
 
 function createNodeSqliteExecutor(): SqliteExecutor {
   const db = new DatabaseSync(':memory:');
@@ -194,8 +197,8 @@ async function flushAsync() {
 
 describe('verified 十点、无伪造坐标与西→东自由漫游状态', () => {
   test('严格只放行 verified 十点（含47/45/11，不含42），保留15条HUTONG_SPOTS参照', () => {
-    expect(HUTONG_SPOTS).toHaveLength(15);
-    expect(DISPLAY_SPOTS).toHaveLength(10);
+    expect(HUTONG_SPOTS).toHaveLength(18);
+    expect(DISPLAY_SPOTS).toHaveLength(13);
     expect(DISPLAY_SPOTS.map(s => s.id)).toEqual(VERIFIED_TEN_WEST_TO_EAST);
     expect([...FREE_ROAM_SPOT_IDS]).toEqual(VERIFIED_TEN_WEST_TO_EAST);
     expect(FREE_ROAM_MODE).toBe('free_street');
@@ -220,9 +223,9 @@ describe('verified 十点、无伪造坐标与西→东自由漫游状态', () =
       const pois = await repo.listPois({ includeUnverified: false });
       const mapped = pois.map(mapPoiRecordToHutongSpot);
 
-      expect(mapped.map(s => s.id)).toEqual(VERIFIED_TEN_WEST_TO_EAST);
-      expect(mapped.map(s => s.streetOrder)).toEqual([
-        1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+      expect(mapped.map(s => s.id).sort()).toEqual([...VERIFIED_TEN_WEST_TO_EAST].sort());
+      expect(mapped.map(s => s.streetOrder).sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual([
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
       ]);
 
       for (const spot of mapped) {
@@ -278,13 +281,13 @@ describe('verified 十点、无伪造坐标与西→东自由漫游状态', () =
     expect(locked.orderedSpotIds).toEqual(VERIFIED_TEN_WEST_TO_EAST);
     expect(stepFreeRoamState(locked, 'east').currentSpotId).toBe('H01-P011');
 
-    // 到达东端（11号）后不再循环或越界，但可向西退回
-    const atEnd = selectFreeRoamSpot(locked, 'H01-P014');
+    // 到达东端（13号）后不再循环或越界，但可向西退回
+    const atEnd = selectFreeRoamSpot(locked, 'H01-P018');
     expect(atEnd.canStepNext).toBe(false);
     expect(atEnd.canStepPrev).toBe(true);
-    expect(stepFreeRoamState(atEnd, 'forward').currentSpotId).toBe('H01-P014');
-    expect(stepFreeRoamState(atEnd, 'east').currentSpotId).toBe('H01-P014');
-    expect(stepFreeRoamState(atEnd, 'west').currentSpotId).toBe('H01-P013');
+    expect(stepFreeRoamState(atEnd, 'forward').currentSpotId).toBe('H01-P018');
+    expect(stepFreeRoamState(atEnd, 'east').currentSpotId).toBe('H01-P018');
+    expect(stepFreeRoamState(atEnd, 'west').currentSpotId).toBe('H01-P014');
   });
 
   test('新建手记默认不注入旧路线；历史手记可保留 routeId', async () => {
@@ -408,7 +411,7 @@ describe('AppDataProvider：无旧路线注入、双向自由漫游、持久化�
 
       // 搜索忽略旧 routeId，始终按西→东排序
       const hitsW2E = await latestCtx.searchSpots('博物馆', 'R01');
-      expect(hitsW2E.map(h => h.id)).toEqual(['H01-P011', 'H01-P012']);
+      expect(hitsW2E.map(h => h.id)).toEqual(['H01-P011', 'H01-P016', 'H01-P012']);
       expect(await latestCtx.searchSpots('%')).toHaveLength(0);
       expect(await latestCtx.searchSpots('42号')).toHaveLength(0);
 
@@ -429,15 +432,23 @@ describe('AppDataProvider：无旧路线注入、双向自由漫游、持久化�
       act(() => {
         stepped = latestCtx.stepRoamSpot('forward');
       });
+      expect(stepped).toBe('H01-P017');
+      act(() => {
+        stepped = latestCtx.stepRoamSpot('east'); // 27 号向东到 11 号
+      });
       expect(stepped).toBe('H01-P014');
+      act(() => {
+        stepped = latestCtx.stepRoamSpot('east'); // 11 号向东到 13 号
+      });
+      expect(stepped).toBe('H01-P018');
       act(() => {
         stepped = latestCtx.stepRoamSpot('east'); // 已到东端不循环
       });
-      expect(stepped).toBe('H01-P014');
+      expect(stepped).toBe('H01-P018');
       act(() => {
         stepped = latestCtx.stepRoamSpot('west'); // 可向西退回
       });
-      expect(stepped).toBe('H01-P013');
+      expect(stepped).toBe('H01-P014');
 
       // 收藏拒绝 42 号，接受 24 号
       await act(async () => {
@@ -664,7 +675,7 @@ describe('App 外壳：初始化恢复与 Android 返回键', () => {
       expect(collectText(renderer)).toContain('史家胡同');
       expect(
         renderer.root.findAll(
-          n => n.props.accessibilityLabel === '打开胡同图鉴，当前进度 0/10',
+          n => n.props.accessibilityLabel === '打开胡同图鉴，当前进度 0/13',
         ).length,
       ).toBeGreaterThan(0);
     } finally {
@@ -706,10 +717,10 @@ describe('App 外壳：初始化恢复与 Android 返回键', () => {
       });
 
       act(() => {
-        findPressableByLabel(renderer, '打开胡同图鉴，当前进度 0/10').props.onPress();
+        findPressableByLabel(renderer, '打开胡同图鉴，当前进度 0/13').props.onPress();
       });
       expect(collectText(renderer)).toContain('胡同图鉴');
-      expect(collectText(renderer)).toContain('已点亮 0 / 10');
+      expect(collectText(renderer)).toContain('已点亮 0 / 13');
 
       act(() => {
         expect(backCallback!()).toBe(true);

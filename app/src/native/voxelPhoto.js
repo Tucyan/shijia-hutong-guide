@@ -18,7 +18,7 @@
   'use strict';
 
   /**
-   * 10 个已核验且在 assets/web3d/index.html 中具备独立 InstancedMesh 模型的点位映射
+   * 13 个已核验且在 assets/web3d/index.html 中具备独立 InstancedMesh 模型的点位映射
    * 严格排除 H01-P005(50号)、H01-P008(41号)、H01-P009(42号)、H01-P010(32号)、H01-P015(8号)
    */
   var VERIFIED_MODEL_POI_MAP = Object.freeze({
@@ -29,9 +29,12 @@
     'yard-47': 'H01-P006',
     'yard-45': 'H01-P007',
     'yard-24': 'H01-P011',
+    'north-mural': 'H01-P016',
     'yard-22': 'H01-P012',
     'yard-20': 'H01-P013',
+    'lane27-north': 'H01-P017',
     'yard-11': 'H01-P014',
+    'dongdan-north': 'H01-P018',
   });
 
   var VERIFIED_POI_TO_INSTANCE = Object.freeze({
@@ -42,9 +45,12 @@
     'H01-P006': 'yard-47',
     'H01-P007': 'yard-45',
     'H01-P011': 'yard-24',
+    'H01-P016': 'north-mural',
     'H01-P012': 'yard-22',
     'H01-P013': 'yard-20',
+    'H01-P017': 'lane27-north',
     'H01-P014': 'yard-11',
+    'H01-P018': 'dongdan-north',
   });
 
   var PHOTO_CONFIG = Object.freeze({

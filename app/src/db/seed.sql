@@ -1,12 +1,12 @@
 -- 《史家胡同 · 漫游志》SQLite 种子数据（幂等、非破坏式 upsert）
 -- 权威来源：
---   docs/01-research/poi-data-sheet.md（15 条候选 POI，其中 10 条 fact_status='verified'）
+--   docs/01-research/poi-data-sheet.md（18 条候选 POI，其中 13 条 fact_status='verified'）
 --   docs/01-research/candidates/H01-shijia.md（胡同概览与两条西→东路线）
 --   scripts/data/pois-voxel-contract.json（WGS-84 坐标与体素资产 ID）
 -- 安全约定：
 --   1. 禁止 DROP / TRUNCATE / DELETE / INSERT OR REPLACE 被用户表引用的 pois。
 --   2. 重复执行或版本升级仅更新字典字段，绝不影响 user_marks / stamp_records / journal_entries / journal_media。
---   3. 7 个 range_pending 点位的 lat/lng/x_from_west_m/y_from_west_m 严格为 NULL。
+--   3. 10 个 range_pending 点位的 lat/lng/x_from_west_m/y_from_west_m 严格为 NULL（相对位置以体素模型为准）。
 --   4. 独立命令行导入请显式包事务：BEGIN; .read seed.sql; COMMIT;
 --   5. 录音文件尚未录制（无真实音频授权资产），audio_kind 显式写入 'recorded_audio' 且 audio_path 为 NULL。
 
@@ -48,7 +48,7 @@ ON CONFLICT(id) DO UPDATE SET
   sound_themes_json = excluded.sound_themes_json,
   last_verified_date = excluded.last_verified_date;
 
--- 2. 景点 POI（15 条候选：10 条 verified 供图鉴与交互，4 条 partial 与 1 条 conflict 仅供地图参照/考据留痕）
+-- 2. 景点 POI（18 条候选：13 条 verified 供图鉴与交互，4 条 partial 与 1 条 conflict 仅供地图参照/考据留痕）
 INSERT INTO pois (
   id, hutong_id, name, aliases_json, house_number, old_house_number, side, category,
   lat, lng, x_from_west_m, y_from_west_m, coord_status, protection_tier,
@@ -251,6 +251,45 @@ INSERT INTO pois (
   '原创 SVG 示意图', 'original_svg_cc0',
   '走到胡同东段路南，8 号院曾留下老城商界与学界人物的居住记忆，现请于门外安静参观。',
   NULL, 'recorded_audio', NULL, NULL, 'shijia-08-courtyard', 'stamp-p015', '东八', '2026-12-21'
+),
+(
+  'H01-P016', 'H01', '史家胡同 33 号院', '["33号院","王炳南旧居"]', '33号', NULL, 'north', '名人旧居',
+  NULL, NULL, NULL, NULL, 'range_pending', NULL,
+  'exterior_only', 'unknown', '院落不开放。请在街边轻声经过，勿叩门或拍摄院内。',
+  '外交官王炳南曾居此院',
+  '史家胡同 33 号位于胡同中段路北，24 号博物馆对面偏东。公开资料与胡同走访记录显示，原外交部副部长王炳南（1908—1988）在 1964 年后曾居住于此。院落门外保留青灰砖墙与邻墙彩绘，现仅在街外静览。',
+  '青灰砖墙与双灯笼门楼，东侧紧邻彩绘墙。', NULL,
+  '多源交叉记王炳南 1964 年后曾居 33 号（无档案原件）；“兰畹敬庐”旧匾仅自媒体孤证，不作定论；民国张君度及 1972 年后仲曦东说待进一步核验。',
+  'verified', '["S048","S049","S050","S051","S052"]', NULL, 'schematic_svg', 'residence',
+  '原创 SVG 示意图', 'original_svg_cc0',
+  '史家胡同 33 号位于中段路北，公开资料与胡同走访记录显示，原外交部副部长王炳南在 1964 年后曾居住于此。',
+  NULL, 'recorded_audio', NULL, NULL, 'north-mural', 'stamp-p016', '外交', '2026-12-23'
+),
+(
+  'H01-P017', 'H01', '史家胡同 27 号', '["27号院","艾青寓所"]', '27号', NULL, 'north', '名人寓所',
+  NULL, NULL, NULL, NULL, 'range_pending', NULL,
+  'exterior_only', 'unknown', '院落不开放。请在街边轻声经过，勿叩门或拍摄住户。',
+  '诗人艾青曾在此暂居写作',
+  '诗人艾青（1910—1996）从新疆返京后，曾在此处过渡暂居。据中国作家网转载文章记载，1978 年 7 月一家人迁入史家胡同 27 号五间房，直至 1979 年 12 月搬往北纬饭店；其间写下《在浪尖上》《光的赞歌》《古罗马的大斗技场》等诗作。',
+  '灰砖门楼与彩绘门廊。', NULL,
+  '属约一年半的临时过渡寓所，宜称“曾居/寓所”而非长期“故居”。徐刚《光明日报》回忆 1976 年冬已暂住史家胡同大杂院，与 1978 年 7 月入住说存在时间差，暂并列待复核。',
+  'verified', '["S014","S050","S054","S055","S056"]', NULL, 'schematic_svg', 'redgate',
+  '原创 SVG 示意图', 'original_svg_cc0',
+  '诗人艾青从新疆返京后，曾在此处过渡暂居。据记载，1978 年 7 月迁入史家胡同 27 号，其间写下《光的赞歌》等诗作。',
+  NULL, 'recorded_audio', NULL, NULL, 'lane27-north', 'stamp-p017', '诗韵', '2026-12-23'
+),
+(
+  'H01-P018', 'H01', '史家胡同 13 号', '["13号院","史家13號","细活里"]', '13号', NULL, 'north', '街景空间 / 手作',
+  NULL, NULL, NULL, NULL, 'range_pending', NULL,
+  'open_commercial', 'unknown', '沿街门牌与空间开放情况以现场为准，请勿打扰相邻住户。',
+  '绿门红墙间的手作生活空间',
+  '沿着胡同东段路北经过 11 号再向东，可见一处外翻绿门与红门紧邻的门面，绿门上挂着“史家 13 號”木牌，旁侧窗内立着“细活里”字样。这里以手作与可持续生活小物为特色，为安静的老街增添了一处慢节奏的停留点。',
+  '外翻绿门、菱格亮窗与红门并置的沿街立面。', NULL,
+  '待核说明：自媒体视频字幕曾称“著名版画家、山水画家、出版家邹雅曾居史家胡同 13 号院”，但公开权威资料暂未见交叉印证，不作为定论写入标题或正文。相对位置以体素模型为准。',
+  'verified', '["S001"]', NULL, 'schematic_svg', 'residence',
+  '原创 SVG 示意图', 'original_svg_cc0',
+  '史家胡同 13 号位于东段路北，绿门旁挂着“史家 13 號”木牌，旁侧“细活里”空间充满手作生活气息。',
+  NULL, 'recorded_audio', NULL, NULL, 'dongdan-north', 'stamp-p018', '细活', '2026-12-23'
 )
 ON CONFLICT(id) DO UPDATE SET
   hutong_id = excluded.hutong_id,

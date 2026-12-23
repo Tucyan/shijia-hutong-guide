@@ -118,7 +118,7 @@ beforeEach(() => {
 
 describe('verified 10-spot data contract', () => {
   test('DISPLAY_SPOTS matches verified 10 IDs and preserves 15 HUTONG_SPOTS', () => {
-    expect(HUTONG_SPOTS).toHaveLength(15);
+    expect(HUTONG_SPOTS).toHaveLength(18);
     expect(DISPLAY_SPOTS.map(s => s.id)).toEqual([
       'H01-P001',
       'H01-P002',
@@ -127,9 +127,12 @@ describe('verified 10-spot data contract', () => {
       'H01-P006',
       'H01-P007',
       'H01-P011',
+      'H01-P016',
       'H01-P012',
       'H01-P013',
+      'H01-P017',
       'H01-P014',
+      'H01-P018',
     ]);
     for (const hiddenId of [
       'H01-P005',
@@ -198,8 +201,8 @@ describe('10 distinct emblems & solid-color photo placeholders', () => {
       unlitSerialized.add(u);
       expect(SPOT_PLACEHOLDER_COLORS[spot.id]).toMatch(/^#[0-9A-Fa-f]{6}$/);
     }
-    expect(litSerialized.size).toBe(10);
-    expect(unlitSerialized.size).toBe(10);
+    expect(litSerialized.size).toBe(13);
+    expect(unlitSerialized.size).toBe(13);
   });
 
   test('SpotPhotoPlaceholder renders no text inside rectangle and zooms on tap', () => {
@@ -441,7 +444,7 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
         />,
       );
     });
-    expect(collectText(renderer)).toContain('共找到 10 处展示院落');
+    expect(collectText(renderer)).toContain('共找到 13 处展示院落');
     const input = renderer.root.findByProps({
       placeholder: '搜门牌、院名、人物或提示',
     });
@@ -623,11 +626,11 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     expect(collectText(renderer)).toContain('已选中：59号');
     act(() => {
       renderer.root
-        .findByProps({ accessibilityLabel: '10.11号' })
+        .findByProps({ accessibilityLabel: '13.13号' })
         .props.onPress();
     });
     const endText = collectText(renderer);
-    expect(endText).toContain('已选中：11号');
+    expect(endText).toContain('已选中：13号');
     expect(endText).toContain('已至核验东端');
 
     act(() => {
@@ -670,7 +673,7 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     });
 
     const atlasBtn = renderer.root.findByProps({
-      accessibilityLabel: '打开胡同图鉴，当前进度 5/10',
+      accessibilityLabel: '打开胡同图鉴，当前进度 5/13',
     });
     expect(atlasBtn).toBeDefined();
     expect(

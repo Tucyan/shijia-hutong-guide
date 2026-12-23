@@ -27,9 +27,12 @@ export const DISPLAY_SPOT_IDS = [
   'H01-P006',
   'H01-P007',
   'H01-P011',
+  'H01-P016',
   'H01-P012',
   'H01-P013',
+  'H01-P017',
   'H01-P014',
+  'H01-P018',
 ] as const;
 
 const DISPLAY_SPOT_ID_SET = new Set<string>(DISPLAY_SPOT_IDS);
@@ -385,6 +388,60 @@ export const HUTONG_SPOTS: HutongSpot[] = [
     stampWord: '东八',
     motif: 'residence',
   },
+  {
+    id: 'H01-P016',
+    houseNumber: '33号',
+    shortLabel: '33号',
+    name: '史家胡同 33 号院',
+    tagline: '外交官王炳南曾居此院',
+    visitTip: '院落不开放。请在街边轻声经过，勿叩门或拍摄院内。',
+    storyPages: [
+      '史家胡同 33 号位于胡同中段路北，24 号博物馆对面偏东。公开资料与胡同走访记录显示，原外交部副部长王炳南（1908—1988）在 1964 年后曾居住于此。',
+      '院落门外保留青灰砖墙与邻墙彩绘，现仅在街外静览。',
+    ],
+    audioScript:
+      '史家胡同 33 号位于中段路北，公开资料与胡同走访记录显示，原外交部副部长王炳南在 1964 年后曾居住于此。',
+    hasAudio: false,
+    stampColor: 'indigo',
+    stampWord: '外交',
+    motif: 'residence',
+  },
+  {
+    id: 'H01-P017',
+    houseNumber: '27号',
+    shortLabel: '27号',
+    name: '史家胡同 27 号',
+    tagline: '诗人艾青曾在此暂居写作',
+    visitTip: '院落不开放。请在街边轻声经过，勿叩门或拍摄住户。',
+    storyPages: [
+      '诗人艾青（1910—1996）从新疆返京后，曾在此处过渡暂居。据中国作家网转载文章记载，1978 年 7 月一家人迁入史家胡同 27 号五间房，直至 1979 年 12 月搬往北纬饭店；',
+      '其间写下《在浪尖上》《光的赞歌》《古罗马的大斗技场》等诗作。',
+    ],
+    audioScript:
+      '诗人艾青从新疆返京后，曾在此处过渡暂居。据记载，1978 年 7 月迁入史家胡同 27 号，其间写下《光的赞歌》等诗作。',
+    hasAudio: false,
+    stampColor: 'ochre',
+    stampWord: '诗韵',
+    motif: 'redgate',
+  },
+  {
+    id: 'H01-P018',
+    houseNumber: '13号',
+    shortLabel: '13号',
+    name: '史家胡同 13 号',
+    tagline: '绿门红墙间的手作生活空间',
+    visitTip: '沿街门牌与空间开放情况以现场为准，请勿打扰相邻住户。',
+    storyPages: [
+      '沿着胡同东段路北经过 11 号再向东，可见一处外翻绿门与红门紧邻的门面，绿门上挂着“史家 13 號”木牌，旁侧窗内立着“细活里”字样。',
+      '这里以手作与可持续生活小物为特色，为安静的老街增添了一处慢节奏的停留点。',
+    ],
+    audioScript:
+      '史家胡同 13 号位于东段路北，绿门旁挂着“史家 13 號”木牌，旁侧“细活里”空间充满手作生活气息。',
+    hasAudio: false,
+    stampColor: 'pine',
+    stampWord: '细活',
+    motif: 'craft',
+  },
 ];
 
 /** 仅包含调研表 verified 的 10 处点位（严格西→东顺序，唯一图鉴/搜索/漫游/海报集合） */
@@ -404,7 +461,7 @@ export function getOrderedDisplaySpots(
   return [...DISPLAY_SPOTS];
 }
 
-/** 图鉴 10 点位实拍图纯色占位色板（无字纯色矩形，待替换为核验授权实拍图） */
+/** 图鉴 13 点位实拍图纯色占位色板（无字纯色矩形，待替换为核验授权实拍图） */
 export const SPOT_PLACEHOLDER_COLORS: Record<string, string> = {
   'H01-P001': '#7D95AB',
   'H01-P002': '#B67768',
@@ -413,9 +470,12 @@ export const SPOT_PLACEHOLDER_COLORS: Record<string, string> = {
   'H01-P006': '#6D859B',
   'H01-P007': '#8EA68B',
   'H01-P011': '#C06E5B',
+  'H01-P016': '#6E8294',
   'H01-P012': '#D4A564',
   'H01-P013': '#698D7B',
+  'H01-P017': '#B98C5E',
   'H01-P014': '#7E8FA5',
+  'H01-P018': '#5E8A7F',
 };
 
 // The five approximate frontages are street context, not interactive map pins.

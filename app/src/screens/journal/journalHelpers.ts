@@ -14,9 +14,12 @@ export const VERIFIED_DISPLAY_SPOT_IDS = [
   'H01-P006',
   'H01-P007',
   'H01-P011',
+  'H01-P016',
   'H01-P012',
   'H01-P013',
+  'H01-P017',
   'H01-P014',
+  'H01-P018',
 ] as const;
 
 const VERIFIED_SPOT_ID_SET = new Set<string>(VERIFIED_DISPLAY_SPOT_IDS);

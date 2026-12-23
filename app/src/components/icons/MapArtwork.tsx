@@ -53,9 +53,11 @@ function makeNorthSchematicNode(
 }
 
 /**
- * 缺坐标但属 verified 十点的「相对门牌顺序示意」地图槽位（绝不写回 POI 坐标源）
+ * 缺坐标但属 verified 十二点的「相对门牌顺序示意」地图槽位（绝不写回 POI 坐标源）
  * - 47号（H01-P006）、45号（H01-P007）：复用 FRONTAGE_RANGES 既有示意沿街槽位
- * - 11号（H01-P014）：北侧单号段，位于 20 号以东、东口以西的东段示意位置
+ * - 33号（H01-P016）：北侧单号段，24 号对面偏东、22 号以西附近相对示意
+ * - 27号（H01-P017）：北侧单号段，20 号向东、11 号以西相对示意
+ * - 11号（H01-P014）：北侧单号段，位于 27 号以东、东口以西的东段示意位置
  */
 export const SCHEMATIC_DISPLAY_NODES: Record<string, MapNodePlacement> = {
   'H01-P006': (() => {
@@ -70,7 +72,10 @@ export const SCHEMATIC_DISPLAY_NODES: Record<string, MapNodePlacement> = {
       ? { side: r.side, x: r.x, y: r.y, width: r.width + 6, height: r.height + 2 }
       : makeNorthSchematicNode(1253, 128, 58);
   })(),
+  'H01-P016': makeNorthSchematicNode(896, 128, 56),
+  'H01-P017': makeNorthSchematicNode(672, 128, 56),
   'H01-P014': makeNorthSchematicNode(492, 134, 66),
+  'H01-P018': makeNorthSchematicNode(412, 128, 56),
 };
 
 export function getMapPlacementForSpot(spot: HutongSpot): SpotMapPlacement | null {

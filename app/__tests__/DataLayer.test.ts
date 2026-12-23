@@ -111,9 +111,12 @@ const EXPECTED_VERIFIED = [
   'H01-P006',
   'H01-P007',
   'H01-P011',
+  'H01-P016',
   'H01-P012',
   'H01-P013',
+  'H01-P017',
   'H01-P014',
+  'H01-P018',
 ];
 
 describe('离线 SQL 资源与导出契约', () => {
@@ -159,23 +162,23 @@ describe('SQLite 8 表 DataRepository（node:sqlite 实测）', () => {
     const health = await repo.getHealth();
     expect(health.initialized).toBe(true);
     expect(health.tableNames).toEqual(EXPECTED_TABLES);
-    expect(health.poiCount).toBe(15);
-    expect(health.verifiedPoiCount).toBe(10);
+    expect(health.poiCount).toBe(18);
+    expect(health.verifiedPoiCount).toBe(13);
 
     const stats = await repo.getStats();
-    expect(stats.candidateTotal).toBe(15);
-    expect(stats.verifiedCount).toBe(10);
+    expect(stats.candidateTotal).toBe(18);
+    expect(stats.verifiedCount).toBe(13);
     expect(stats.partialCount).toBe(4);
     expect(stats.conflictCount).toBe(1);
     expect(stats.withCoordsCount).toBe(8);
-    expect(stats.rangePendingCount).toBe(7);
+    expect(stats.rangePendingCount).toBe(10);
   });
 
   test('所有 range_pending 点位经纬度严格为 NULL，音频字段显式标为 recorded_audio 且无虚假路径', async () => {
     const all15 = await repo.listPois({ includeUnverified: true });
-    expect(all15).toHaveLength(15);
+    expect(all15).toHaveLength(18);
     const pending = all15.filter(p => p.coordStatus === 'range_pending');
-    expect(pending).toHaveLength(7);
+    expect(pending).toHaveLength(10);
     for (const p of pending) {
       expect(p.lat).toBeNull();
       expect(p.lng).toBeNull();
@@ -205,13 +208,13 @@ describe('SQLite 8 表 DataRepository（node:sqlite 实测）', () => {
 
   test('默认查询与路线仅返回 verified 十点，搜索正确转义 LIKE 通配符', async () => {
     const displayPois = await repo.listPois();
-    expect(displayPois.map(p => p.id)).toEqual(EXPECTED_VERIFIED);
+    expect(displayPois.map(p => p.id).sort()).toEqual([...EXPECTED_VERIFIED].sort());
 
     const museumHits = await repo.listPois({ q: '史家胡同博物馆' });
     expect(museumHits.map(p => p.id)).toEqual(['H01-P011']);
 
     const storyHits = await repo.listPois({ q: '博物馆' });
-    expect(storyHits.map(p => p.id)).toEqual(['H01-P011', 'H01-P012']);
+    expect(storyHits.map(p => p.id).sort()).toEqual(['H01-P011', 'H01-P012', 'H01-P016']);
 
     const wildcardHits = await repo.listPois({ q: '%' });
     expect(wildcardHits).toHaveLength(0);

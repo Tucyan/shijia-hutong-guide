@@ -343,6 +343,54 @@ export function SpotEmblemIcon({
         </G>
       )}
 
+      {/* H01-P016 · 33号 王炳南旧居：青砖双灯笼门楼与邻墙彩绘画幅 */}
+      {resolvedKey === 'H01-P016' && (
+        <G>
+          <Path d="M12 27L21 19H43L52 27H12Z" fill={roof} stroke={strokeMain} strokeWidth={1.4} strokeLinejoin="round" />
+          <Rect x="15" y="27" width="34" height="20" fill={wall} stroke={strokeMain} strokeWidth={1.3} />
+          <Rect x="19" y="30" width="12" height="17" fill={indigo} stroke={strokeMain} strokeWidth={1.2} />
+          <Line x1="25" y1="30" x2="25" y2="47" stroke={gold} strokeWidth={0.9} />
+          <Ellipse cx="18" cy="29" rx="2.4" ry="3.2" fill={verm} stroke={strokeMain} strokeWidth={0.9} />
+          <Ellipse cx="32" cy="29" rx="2.4" ry="3.2" fill={verm} stroke={strokeMain} strokeWidth={0.9} />
+          <Rect x="35" y="32" width="11" height="12" rx="1" fill={lit ? '#B8CADC' : '#D5D8DC'} stroke={strokeMain} strokeWidth={1.1} />
+          <Path d="M36 42L39.5 37L42.5 40L44.5 38L45.5 42Z" fill={green} stroke={greenDark} strokeWidth={0.8} strokeLinejoin="round" />
+          <Line x1="12" y1="47" x2="52" y2="47" stroke={strokeMain} strokeWidth={1.6} strokeLinecap="round" />
+        </G>
+      )}
+
+      {/* H01-P017 · 27号 艾青寓所：彩绘门楼与诗笺光芒 */}
+      {resolvedKey === 'H01-P017' && (
+        <G>
+          <Path d="M13 28L23 19H41L51 28H13Z" fill={roof} stroke={strokeMain} strokeWidth={1.4} strokeLinejoin="round" />
+          <Rect x="17" y="28" width="30" height="18" fill={wall} stroke={strokeMain} strokeWidth={1.3} />
+          <Rect x="21" y="28" width="22" height="4" fill={green} stroke={strokeMain} strokeWidth={0.9} />
+          <Rect x="26" y="32" width="12" height="14" fill={verm} stroke={strokeMain} strokeWidth={1.2} />
+          <Line x1="32" y1="32" x2="32" y2="46" stroke={gold} strokeWidth={0.9} />
+          <Path d="M40 16L45 11M42 19L49 17M37 14L38 8" stroke={gold} strokeWidth={1.5} strokeLinecap="round" />
+          <Polygon points="14,45 24,41 28,48 18,52" fill={lit ? '#FFF9EE' : '#EFEAE0'} stroke={strokeMain} strokeWidth={1} strokeLinejoin="round" />
+          <Line x1="17" y1="46" x2="23" y2="44" stroke={indigo} strokeWidth={0.9} strokeLinecap="round" />
+        </G>
+      )}
+
+      {/* H01-P018 · 13号 细活里：外翻绿门与红门并置、菱格亮窗 */}
+      {resolvedKey === 'H01-P018' && (
+        <G>
+          <Path d="M10 27L19 19H45L54 27H10Z" fill={roof} stroke={strokeMain} strokeWidth={1.4} strokeLinejoin="round" />
+          <Rect x="14" y="27" width="36" height="20" fill={wall} stroke={strokeMain} strokeWidth={1.3} />
+          {/* 左侧菱格亮窗 */}
+          <Rect x="17" y="30" width="9" height="8" rx="1" fill={lit ? '#D6E4EC' : '#E2E4E6'} stroke={strokeMain} strokeWidth={1} />
+          <Path d="M17 34L21.5 30L26 34L21.5 38Z" fill="none" stroke={indigo} strokeWidth={0.8} />
+          {/* 中部外翻绿门与木牌 */}
+          <Rect x="27" y="29" width="9" height="18" fill={green} stroke={greenDark} strokeWidth={1.2} />
+          <Rect x="29" y="35" width="5" height="2.6" rx="0.6" fill={gold} stroke={strokeMain} strokeWidth={0.6} />
+          {/* 右侧朱漆红门 */}
+          <Rect x="38" y="29" width="9" height="18" fill={verm} stroke={strokeMain} strokeWidth={1.2} />
+          <Circle cx="41" cy="39" r="1.1" fill={gold} />
+          <Circle cx="44" cy="39" r="1.1" fill={gold} />
+          <Line x1="11" y1="47" x2="53" y2="47" stroke={strokeMain} strokeWidth={1.6} strokeLinecap="round" />
+        </G>
+      )}
+
       {/* H01-P013 · 20号 北京人艺发祥地：舞台红幕与海棠花 */}
       {resolvedKey === 'H01-P013' && (
         <G>
