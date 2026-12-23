@@ -103,3 +103,9 @@ R3 交付独立模型、配色和来源说明，R2 汇总场景清单与桥接�
 同站位[朝北](../../qa-renders/north27.jpg)和[朝南](../../qa-renders/south27.jpg)对应图 4、5。图 4 的[东侧衔接](../../qa-renders/corner27.jpg)按邻房向街面凸出 1.27 个场景米建模，侧墙设表箱，墙角设带顶护栏。相对位置、进深、彩画均为示意，未经测绘。
 
 离线 Chrome 运行 [preview-test.cjs](../../scripts/preview-test.cjs) 通过，检查了相邻墙面进深差和通用房屋重复，212062 个方块，页面错误 0。安卓内置 HTML 与网页预览 SHA-256 一致，未进行模拟器验收。
+
+### 27 号向东至 23 号（FUNC-VOXEL-01）
+
+[两侧立面](../../src/web3d/eastTo23.js)按用户提供的十张图衔接。[从 27 号向东](../../qa-renders/eastTo23.jpg)经过绿格窗、[小门与旧铁门](../../qa-renders/oldDoor.jpg)、[社区橱窗](../../qa-renders/boards23.jpg)和灯笼杆。图 8、9 是不同年份的[同一座 23 号门楼](../../qa-renders/gate23.jpg)，门漆和墙面按图 8，砖雕、门钹和石墩参考图 9。图 10 为[对街南侧](../../qa-renders/south23.jpg)。街宽、间距与构件均为示意，省略临停车辆，不新增 POI 或人物史实。
+
+离线 Chrome 运行 [preview-test.cjs](../../scripts/preview-test.cjs) 通过，替换区检查未发现重复通用房屋及道具，214477 个方块，页面错误 0。安卓内置页面和预览 HTML 的 SHA-256 一致，未做安卓模拟器验收。

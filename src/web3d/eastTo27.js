@@ -1,5 +1,7 @@
 // FUNC-VOXEL-01. Street scenery only. Local +z faces the street.
-export function eastTo27({scene,create,b,paint,part,run,masonry,roof,windowBay,sign,bike}){
+import {eastTo23} from './eastTo23.js'
+export function eastTo27(helpers){
+ const {scene,create,b,paint,part,run,masonry,roof,windowBay,sign,bike}=helpers
  scene.instances=scene.instances.filter(i=>{
   if(!i.position)return true
   const [x,,z]=i.position
@@ -176,4 +178,5 @@ export function eastTo27({scene,create,b,paint,part,run,masonry,roof,windowBay,s
  for(const t of sides)b(4.28+t*.84,1.27,.19,.19,2.54,.32,grey)
  b(4.28,1.27,.21,.035,2.54,.04,ink)
  bike(south,-2.92,.85)
+ eastTo23({...helpers,frame,hood,grille,bay})
 }
