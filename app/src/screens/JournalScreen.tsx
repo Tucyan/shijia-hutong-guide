@@ -17,7 +17,6 @@ import {
   TactileIconBtn,
   WashiTapeStrip,
   WoodPlaqueHeader,
-  useOptionalAppData,
 } from '../components/GamePrimitives';
 import {
   BackArrowIcon,
@@ -25,30 +24,29 @@ import {
   SearchIcon,
   StickerSvg,
 } from '../components/icons/HutongIcons';
-import {
-  JOURNAL_MOOD_TAGS,
-  STICKER_OPTIONS,
-} from '../data/hutongPreviewData';
 import { pickPhoto } from '../native/media';
-import type { JournalEntry, StickerId } from '../types/models';
+import type { JournalEntry } from '../types/models';
 import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
 import {
   JOURNAL_MAX_BODY_LENGTH,
-  JOURNAL_MAX_STICKERS,
+  JOURNAL_MAX_TAGS,
   JOURNAL_MAX_TITLE_LENGTH,
   JOURNAL_PRIVACY_TIP,
-  JOURNAL_TEMPLATE_OPTIONS,
-  WEATHER_OPTIONS,
+  JOURNAL_QUICK_TAGS,
+  commitJournalTagInput,
   createEmptyJournalDraft,
   filterDisplayPoiIds,
   filterJournalEntries,
   formatDateDot,
   getDisplaySpotById,
-  getDisplaySpots,
   getEntryPrimaryPhotoUri,
+  getJournalAccessibleTitle,
+  getJournalDisplayTitle,
+  getTodayDateString,
+  getVisibleJournalTags,
   normalizeEntryForEdit,
   normalizeTemplateId,
-  toggleStickerSelection,
+  shouldShowJournalDate,
   validateJournalDraft,
   withEntryPhoto,
   type JournalEntryExtended,
@@ -80,8 +78,8 @@ interface JournalScreenProps {
 }
 
 /**
- * 3. 手记页（完整增删改查 + 配图拍摄/相册 + 贴纸/模板 + 跳转手记导出页）
- * 关联院落严格仅使用 DISPLAY_SPOTS（调研已核验 10 处点位）。
+ * 3. 手记页（极简自由编辑：标题/正文选填 + 配图 + 可勾选记录日期 + 自由 #标签 + 导出）
+ * 贴纸功能暂延后至导出预览自由粘贴；模板选择保留在导出页。
  */
 export function JournalScreen({
   entries,
@@ -94,16 +92,9 @@ export function JournalScreen({
   onExportEntry,
 }: JournalScreenProps) {
   const insets = useSafeAreaInsets();
-  const appData = useOptionalAppData();
-  const displaySpots = useMemo(() => {
-    const source =
-      appData?.spots && appData.spots.length > 0
-        ? appData.spots
-        : getDisplaySpots();
-    return source;
-  }, [appData?.spots]);
   const [searchQuery, setSearchQuery] = useState('');
   const [draft, setDraft] = useState<JournalEntryExtended | null>(null);
+  const [tagInput, setTagInput] = useState('');
   const [isEditingExisting, setIsEditingExisting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [photoError, setPhotoError] = useState('');
@@ -154,6 +145,7 @@ export function JournalScreen({
     setErrorMsg('');
     setPhotoError('');
     setDraftPhotoBroken(false);
+    setTagInput('');
     setIsEditingExisting(false);
     setDraft(nextDraft);
     onInitialDraftConsumed?.();
@@ -168,6 +160,7 @@ export function JournalScreen({
     setErrorMsg('');
     setPhotoError('');
     setDraftPhotoBroken(false);
+    setTagInput('');
     setIsEditingExisting(false);
     setDraft(createEmptyJournalDraft(stampedIds));
   };
@@ -176,6 +169,7 @@ export function JournalScreen({
     setErrorMsg('');
     setPhotoError('');
     setDraftPhotoBroken(false);
+    setTagInput('');
     setIsEditingExisting(true);
     setDraft(normalizeEntryForEdit(entry));
   };
@@ -185,6 +179,7 @@ export function JournalScreen({
       return;
     }
     setDraft(null);
+    setTagInput('');
     setErrorMsg('');
     setPhotoError('');
   };
@@ -193,7 +188,14 @@ export function JournalScreen({
     if (!draft) {
       return;
     }
-    const result = validateJournalDraft(draft);
+    const mergedTags = commitJournalTagInput(tagInput, draft.moodTags, {
+      flushAll: true,
+    });
+    const draftToValidate: JournalEntryExtended = {
+      ...draft,
+      moodTags: mergedTags.tags,
+    };
+    const result = validateJournalDraft(draftToValidate);
     if (!result.ok || !result.entry) {
       setErrorMsg(result.error ?? '请检查手记内容后再保存');
       return;
@@ -209,6 +211,7 @@ export function JournalScreen({
       return next;
     });
     setDraft(null);
+    setTagInput('');
     setErrorMsg('');
     setPhotoError('');
     if (goExport) {
@@ -250,41 +253,83 @@ export function JournalScreen({
     setDraft(withEntryPhoto(draft, null));
   };
 
-  const toggleMood = (tag: string) => {
-    setDraft(prev =>
-      prev
-        ? {
-            ...prev,
-            moodTags: prev.moodTags.includes(tag)
-              ? prev.moodTags.filter(t => t !== tag)
-              : [...prev.moodTags, tag],
-          }
-        : prev,
-    );
+  const handleTagInputChange = (text: string) => {
+    const parsed = commitJournalTagInput(text, [], { flushAll: false });
+    if (parsed.tags.length > 0) {
+      setDraft(prev => {
+        if (!prev) {
+          return prev;
+        }
+        const merged = commitJournalTagInput(text, prev.moodTags, {
+          flushAll: false,
+        });
+        return merged.tags.length === prev.moodTags.length
+          ? prev
+          : { ...prev, moodTags: merged.tags };
+      });
+    }
+    setTagInput(parsed.remainingInput);
   };
 
-  const togglePoi = (poiId: string) => {
+  const handleCommitTagInput = () => {
+    if (!tagInput.trim()) {
+      return;
+    }
+    const pending = tagInput;
     setDraft(prev => {
       if (!prev) {
         return prev;
       }
-      const current = filterDisplayPoiIds(prev.poiIds);
-      const next = current.includes(poiId)
-        ? current.filter(id => id !== poiId)
-        : filterDisplayPoiIds([...current, poiId]);
-      return { ...prev, poiIds: next };
+      const merged = commitJournalTagInput(pending, prev.moodTags, {
+        flushAll: true,
+      });
+      return merged.tags.length === prev.moodTags.length
+        ? prev
+        : { ...prev, moodTags: merged.tags };
+    });
+    setTagInput('');
+  };
+
+  const toggleQuickTag = (tag: string) => {
+    setDraft(prev => {
+      if (!prev) {
+        return prev;
+      }
+      const current = prev.moodTags;
+      if (current.includes(tag)) {
+        return { ...prev, moodTags: current.filter(t => t !== tag) };
+      }
+      if (current.length >= JOURNAL_MAX_TAGS) {
+        return prev;
+      }
+      return { ...prev, moodTags: [...current, tag] };
     });
   };
 
-  const toggleSticker = (id: StickerId) => {
+  const removeTag = (tag: string) => {
     setDraft(prev =>
       prev
-        ? {
-            ...prev,
-            stickers: toggleStickerSelection(prev.stickers, id),
-          }
+        ? { ...prev, moodTags: prev.moodTags.filter(t => t !== tag) }
         : prev,
     );
+  };
+
+  const toggleShowDate = () => {
+    setErrorMsg('');
+    setDraft(prev => {
+      if (!prev) {
+        return prev;
+      }
+      const nextShowDate = !shouldShowJournalDate(prev);
+      return {
+        ...prev,
+        showDate: nextShowDate,
+        visitDate:
+          nextShowDate && !prev.visitDate.trim()
+            ? getTodayDateString()
+            : prev.visitDate,
+      };
+    });
   };
 
   const confirmDelete = () => {
@@ -404,10 +449,17 @@ export function JournalScreen({
               .filter(Boolean);
             const photoUri = getEntryPrimaryPhotoUri(entry);
             const showPhoto = Boolean(photoUri && !brokenPhotoIds[entry.id]);
-            const templateLabel =
-              normalizeTemplateId(entry.templateId) === 'polaroid_collage'
-                ? '拍立得手账'
-                : '特刊报刊';
+            const displayTitle = getJournalDisplayTitle(entry);
+            const accessibleTitle = getJournalAccessibleTitle(entry);
+            const showDate = shouldShowJournalDate(entry);
+            const visibleTags = getVisibleJournalTags(entry);
+            const cleanBody = entry.body.trim();
+            const metaLine = [
+              showDate && entry.visitDate ? formatDateDot(entry.visitDate) : '',
+              entry.weatherTag?.trim() ?? '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
 
             return (
               <View key={entry.id} style={styles.entryCard}>
@@ -423,31 +475,33 @@ export function JournalScreen({
                 />
                 <View style={styles.entryTopRow}>
                   <View style={styles.entryTextCol}>
-                    <View style={styles.entryHead}>
-                      <Text style={styles.entryTitle} numberOfLines={1}>
-                        {entry.title}
-                      </Text>
-                    </View>
-                    <Text style={styles.entryMetaLine}>
-                      {formatDateDot(entry.visitDate)}
-                      {entry.weatherTag ? ` · ${entry.weatherTag}` : ''}
-                      {` · ${templateLabel}`}
-                    </Text>
+                    {displayTitle ? (
+                      <View style={styles.entryHead}>
+                        <Text style={styles.entryTitle} numberOfLines={1}>
+                          {displayTitle}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {metaLine ? (
+                      <Text style={styles.entryMetaLine}>{metaLine}</Text>
+                    ) : null}
                     {entry.isSample ? (
                       <Text style={styles.sampleNote}>
                         内置演示示例 · 非真实走访记录
                       </Text>
                     ) : null}
-                    <Text style={styles.entryBody} numberOfLines={3}>
-                      {entry.body}
-                    </Text>
+                    {cleanBody ? (
+                      <Text style={styles.entryBody} numberOfLines={3}>
+                        {cleanBody}
+                      </Text>
+                    ) : null}
                   </View>
 
                   {showPhoto && photoUri ? (
                     <Image
                       source={{ uri: photoUri }}
                       resizeMode="cover"
-                      accessibilityLabel={`${entry.title}配图`}
+                      accessibilityLabel={`${accessibleTitle}配图`}
                       onError={() =>
                         setBrokenPhotoIds(prev => ({
                           ...prev,
@@ -459,22 +513,15 @@ export function JournalScreen({
                   ) : null}
                 </View>
 
-                <View style={styles.metaRow}>
-                  {entry.moodTags.slice(0, 3).map(tag => (
-                    <Text key={tag} style={styles.moodTag}>
-                      #{tag}
-                    </Text>
-                  ))}
-                  {entry.stickers.length > 0 ? (
-                    <View style={styles.cardStickers}>
-                      {entry.stickers
-                        .slice(0, JOURNAL_MAX_STICKERS)
-                        .map(st => (
-                          <StickerSvg key={st} id={st} size={18} />
-                        ))}
-                    </View>
-                  ) : null}
-                </View>
+                {visibleTags.length > 0 ? (
+                  <View style={styles.metaRow}>
+                    {visibleTags.slice(0, 5).map(tag => (
+                      <Text key={tag} style={styles.moodTag}>
+                        #{tag}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
 
                 {linkedSpots.length > 0 ? (
                   <View style={styles.spotChips}>
@@ -499,14 +546,14 @@ export function JournalScreen({
                 <View style={styles.cardActions}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`编辑${entry.title}`}
+                    accessibilityLabel={`编辑${accessibleTitle}`}
                     style={styles.ghostBtn}
                     onPress={() => openEdit(entry)}>
                     <Text style={styles.ghostBtnText}>编辑</Text>
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`删除${entry.title}`}
+                    accessibilityLabel={`删除${accessibleTitle}`}
                     style={styles.ghostBtn}
                     onPress={() => setDeleteTarget(entry)}>
                     <Text
@@ -516,7 +563,7 @@ export function JournalScreen({
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`导出${entry.title}`}
+                    accessibilityLabel={`导出${accessibleTitle}`}
                     style={styles.exportBtn}
                     onPress={() => onExportEntry(entry.id)}>
                     <Text style={styles.exportBtnText}>去导出 →</Text>
@@ -555,7 +602,7 @@ export function JournalScreen({
                 contentContainerStyle={styles.editorBody}
                 keyboardShouldPersistTaps="handled">
                 <View style={styles.labelRow}>
-                  <Text style={styles.fieldLabel}>标题</Text>
+                  <Text style={styles.fieldLabel}>标题（选填）</Text>
                   <Text style={styles.counterText}>
                     {draft.title.length}/{JOURNAL_MAX_TITLE_LENGTH}
                   </Text>
@@ -567,7 +614,7 @@ export function JournalScreen({
                     setErrorMsg('');
                     setDraft(prev => (prev ? { ...prev, title: text } : prev));
                   }}
-                  placeholder="例如：秋风里的史家胡同"
+                  placeholder="留空也可以，例如：秋风里的史家胡同"
                   placeholderTextColor="#9C9182"
                   accessibilityLabel="手记标题"
                   style={styles.input}
@@ -577,7 +624,7 @@ export function JournalScreen({
                 ) : null}
 
                 <View style={styles.labelRow}>
-                  <Text style={styles.fieldLabel}>正文</Text>
+                  <Text style={styles.fieldLabel}>正文（选填）</Text>
                   <Text style={styles.counterText}>
                     {draft.body.length}/{JOURNAL_MAX_BODY_LENGTH}
                   </Text>
@@ -589,7 +636,7 @@ export function JournalScreen({
                     setErrorMsg('');
                     setDraft(prev => (prev ? { ...prev, body: text } : prev));
                   }}
-                  placeholder="写下今天印象最深的一扇门、一段声响或一刻慢下来……"
+                  placeholder="随手写一句今天看到的门楼、树影或声音……"
                   placeholderTextColor="#9C9182"
                   accessibilityLabel="手记正文"
                   multiline
@@ -680,9 +727,33 @@ export function JournalScreen({
                   <Text style={styles.privacyHint}>{JOURNAL_PRIVACY_TIP}</Text>
                 </View>
 
-                <View style={styles.twoColRow}>
-                  <View style={styles.colHalf}>
-                    <Text style={styles.fieldLabel}>日期</Text>
+                {/* 自动记录日期勾选框（取消则在列表与导出页隐藏日期） */}
+                <View style={styles.dateOptionCard}>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityLabel="记录日期"
+                    accessibilityState={{ checked: shouldShowJournalDate(draft) }}
+                    onPress={toggleShowDate}
+                    style={styles.checkboxRow}>
+                    <View
+                      style={[
+                        styles.checkboxBox,
+                        shouldShowJournalDate(draft) && styles.checkboxBoxChecked,
+                      ]}>
+                      {shouldShowJournalDate(draft) ? (
+                        <Text style={styles.checkboxTick}>✓</Text>
+                      ) : null}
+                    </View>
+                    <View style={styles.checkboxTextWrap}>
+                      <Text style={styles.fieldLabel}>记录日期</Text>
+                      <Text style={styles.counterText}>
+                        {shouldShowJournalDate(draft)
+                          ? `当前 ${draft.visitDate || getTodayDateString()}，可手动修改`
+                          : '取消后列表和导出卡片将不显示日期'}
+                      </Text>
+                    </View>
+                  </Pressable>
+                  {shouldShowJournalDate(draft) ? (
                     <TextInput
                       value={draft.visitDate}
                       onChangeText={text => {
@@ -696,57 +767,67 @@ export function JournalScreen({
                       accessibilityLabel="漫游日期"
                       style={styles.input}
                     />
-                  </View>
-                  <View style={styles.colHalf}>
-                    <Text style={styles.fieldLabel}>天气</Text>
-                    <TextInput
-                      value={draft.weatherTag}
-                      maxLength={16}
-                      onChangeText={text =>
-                        setDraft(prev =>
-                          prev ? { ...prev, weatherTag: text } : prev,
-                        )
-                      }
-                      placeholder="例如：晴 · 微风"
-                      placeholderTextColor="#9C9182"
-                      accessibilityLabel="天气"
-                      style={styles.input}
-                    />
-                  </View>
+                  ) : null}
                 </View>
 
-                <View style={styles.wrapRow}>
-                  {WEATHER_OPTIONS.map(weather => {
-                    const active = draft.weatherTag === weather;
-                    return (
+                {/* 自由标签（合并心情与地点，输入 #标签名 回车/空格/+ 确认） */}
+                <View style={styles.labelRow}>
+                  <Text style={styles.fieldLabel}>标签（选填）</Text>
+                  <Text style={styles.counterText}>
+                    {draft.moodTags.length}/{JOURNAL_MAX_TAGS}
+                  </Text>
+                </View>
+                <View style={styles.tagInputRow}>
+                  <TextInput
+                    value={tagInput}
+                    onChangeText={handleTagInputChange}
+                    onSubmitEditing={handleCommitTagInput}
+                    returnKeyType="done"
+                    blurOnSubmit={false}
+                    placeholder="输入 #标签名，回车/空格或点 + 添加"
+                    placeholderTextColor="#9C9182"
+                    accessibilityLabel="添加自由标签"
+                    style={[styles.input, styles.tagInput]}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="确认添加标签"
+                    onPress={handleCommitTagInput}
+                    style={styles.tagAddBtn}>
+                    <Text style={styles.tagAddBtnText}>+</Text>
+                  </Pressable>
+                </View>
+                <Text style={styles.tagHint}>
+                  支持连打或粘贴 #银杏 #24号，自动按 # 拆分去重
+                </Text>
+
+                {draft.moodTags.length > 0 ? (
+                  <View style={styles.wrapRow}>
+                    {draft.moodTags.map(tag => (
                       <Pressable
-                        key={weather}
-                        onPress={() =>
-                          setDraft(prev =>
-                            prev ? { ...prev, weatherTag: weather } : prev,
-                          )
-                        }
-                        style={[styles.pill, active && styles.pillActive]}>
-                        <Text
-                          style={[
-                            styles.pillText,
-                            active && styles.pillTextActive,
-                          ]}>
-                          {weather}
+                        key={tag}
+                        accessibilityRole="button"
+                        accessibilityLabel={`移除标签${tag}`}
+                        onPress={() => removeTag(tag)}
+                        style={[styles.pill, styles.pillActive]}>
+                        <Text style={[styles.pillText, styles.pillTextActive]}>
+                          #{tag} ×
                         </Text>
                       </Pressable>
-                    );
-                  })}
-                </View>
+                    ))}
+                  </View>
+                ) : null}
 
-                <Text style={styles.fieldLabel}>心情标签</Text>
                 <View style={styles.wrapRow}>
-                  {JOURNAL_MOOD_TAGS.map(tag => {
+                  {JOURNAL_QUICK_TAGS.map(tag => {
                     const active = draft.moodTags.includes(tag);
                     return (
                       <Pressable
                         key={tag}
-                        onPress={() => toggleMood(tag)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`推荐标签${tag}`}
+                        accessibilityState={{ selected: active }}
+                        onPress={() => toggleQuickTag(tag)}
                         style={[styles.pill, active && styles.pillActive]}>
                         <Text
                           style={[
@@ -759,123 +840,14 @@ export function JournalScreen({
                     );
                   })}
                 </View>
-
-                <View style={styles.labelRow}>
-                  <Text style={styles.fieldLabel}>
-                    关联院落（已核验 {displaySpots.length} 处）
-                  </Text>
-                  <Text style={styles.counterText}>
-                    已选 {filterDisplayPoiIds(draft.poiIds).length}
-                  </Text>
-                </View>
-                <View style={styles.wrapRow}>
-                  {displaySpots.map(spot => {
-                    const active = draft.poiIds.includes(spot.id);
-                    return (
-                      <Pressable
-                        key={spot.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`选择院落${spot.houseNumber}${spot.shortLabel}`}
-                        onPress={() => togglePoi(spot.id)}
-                        style={[
-                          styles.spotPickPill,
-                          active && styles.pillActive,
-                        ]}>
-                        <View
-                          style={[
-                            styles.spotDot,
-                            {
-                              backgroundColor: active
-                                ? COLORS.cream
-                                : STAMP_COLOR_MAP[spot.stampColor],
-                            },
-                          ]}
-                        />
-                        <Text
-                          style={[
-                            styles.pillText,
-                            active && styles.pillTextActive,
-                          ]}>
-                          {spot.houseNumber} {spot.shortLabel}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                <View style={styles.labelRow}>
-                  <Text style={styles.fieldLabel}>
-                    点缀贴纸（最多 {JOURNAL_MAX_STICKERS} 枚）
-                  </Text>
-                  <Text style={styles.counterText}>
-                    已选 {draft.stickers.length}/{JOURNAL_MAX_STICKERS}
-                  </Text>
-                </View>
-                <View style={styles.stickerGrid}>
-                  {STICKER_OPTIONS.map(st => {
-                    const active = draft.stickers.includes(st.id);
-                    return (
-                      <Pressable
-                        key={st.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`贴纸${st.label}`}
-                        onPress={() => toggleSticker(st.id)}
-                        style={[
-                          styles.stickerBtn,
-                          active && styles.stickerBtnActive,
-                        ]}>
-                        <StickerSvg id={st.id} size={26} />
-                        <Text style={styles.stickerBtnLabel}>{st.label}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                <Text style={styles.fieldLabel}>默认导出模板（3:4）</Text>
-                <View style={styles.templateRow}>
-                  {JOURNAL_TEMPLATE_OPTIONS.map(tpl => {
-                    const active =
-                      normalizeTemplateId(draft.templateId) === tpl.id;
-                    return (
-                      <Pressable
-                        key={tpl.id}
-                        onPress={() =>
-                          setDraft(prev =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  templateId: tpl.id,
-                                  aspectRatio: '3:4',
-                                }
-                              : prev,
-                          )
-                        }
-                        style={[
-                          styles.templatePill,
-                          active && styles.templatePillActive,
-                        ]}>
-                        <Text
-                          style={[
-                            styles.templatePillTitle,
-                            active && styles.templatePillTitleActive,
-                          ]}>
-                          {tpl.label}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.templatePillSub,
-                            active && styles.templatePillSubActive,
-                          ]}>
-                          {tpl.subtitle}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
               </ScrollView>
             ) : null}
 
-            <View style={styles.editorFooter}>
+            <View
+              style={[
+                styles.editorFooter,
+                { paddingBottom: Math.max(insets.bottom, 12) + 2 },
+              ]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="仅保存手记"
@@ -910,7 +882,7 @@ export function JournalScreen({
             onPress={event => event.stopPropagation()}>
             <Text style={styles.confirmTitle}>确认删除手记？</Text>
             <Text style={styles.confirmBody}>
-              删除《{deleteTarget?.title ?? ''}》后无法恢复，关联的配图记录将一并移除。
+              删除{deleteTarget ? `《${getJournalAccessibleTitle(deleteTarget)}》` : '这篇手记'}后无法恢复，关联的配图记录将一并移除。
             </Text>
             <View style={styles.confirmActions}>
               <Pressable
@@ -1305,6 +1277,73 @@ const styles = StyleSheet.create({
   textArea: {
     minHeight: 84,
     textAlignVertical: 'top',
+  },
+  dateOptionCard: {
+    backgroundColor: COLORS.paper,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    borderRadius: 12,
+    padding: 10,
+    gap: 8,
+    marginTop: 2,
+  },
+  checkboxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  checkboxBox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: '#B8AA93',
+    backgroundColor: COLORS.cream,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxBoxChecked: {
+    borderColor: COLORS.vermilion,
+    backgroundColor: COLORS.vermilion,
+  },
+  checkboxTick: {
+    color: COLORS.cream,
+    fontSize: 12.5,
+    fontWeight: '700',
+    lineHeight: 14,
+  },
+  checkboxTextWrap: {
+    flex: 1,
+    gap: 1,
+  },
+  tagInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  tagInput: {
+    flex: 1,
+  },
+  tagAddBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 1.2,
+    borderColor: COLORS.vermilion,
+    backgroundColor: COLORS.vermilion,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tagAddBtnText: {
+    color: COLORS.cream,
+    fontSize: 19,
+    fontWeight: '700',
+    lineHeight: 20,
+  },
+  tagHint: {
+    fontSize: 11,
+    color: COLORS.muted,
+    marginTop: -4,
   },
   errorText: {
     fontSize: 12,

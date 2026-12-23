@@ -26,15 +26,24 @@ jest.mock('react-native-safe-area-context', () => {
 import { JournalExportScreen } from '../src/screens/JournalExportScreen';
 import { JournalScreen } from '../src/screens/JournalScreen';
 import {
+  JOURNAL_HIDE_DATE_META,
+  JOURNAL_NO_TITLE_META,
+  JOURNAL_QUICK_TAGS,
+  JOURNAL_UNTITLED_FALLBACK,
   VERIFIED_DISPLAY_SPOT_IDS,
   buildJournalShareCopy,
+  commitJournalTagInput,
   createEmptyJournalDraft,
   filterDisplayPoiIds,
   filterJournalEntries,
   getDisplaySpots,
   getEntryPrimaryPhotoUri,
+  getJournalDisplayTitle,
+  getVisibleJournalTags,
   isDisplaySpotId,
+  normalizeEntryForEdit,
   normalizeTemplateId,
+  shouldShowJournalDate,
   toggleStickerSelection,
   validateJournalDraft,
   withEntryPhoto,
@@ -162,18 +171,57 @@ describe('journalHelpers', () => {
     expect(createEmptyJournalDraft(['H01-P011']).routeId).toBeNull();
   });
 
-  test('草稿校验会去除空白、过滤非法点位、限制模板与比例', () => {
-    const emptyRes = validateJournalDraft(
-      createEmptyJournalDraft(['H01-P005']),
-    );
-    expect(emptyRes.ok).toBe(false);
-    expect(emptyRes.error).toBe('请先填写手记标题');
+  test('极简草稿校验：标题正文均可留空、日期可关闭隐藏、自由标签自动拆分去重', () => {
+    const emptyDraft = createEmptyJournalDraft(['H01-P005', 'H01-P011']);
+    expect(emptyDraft.poiIds).toEqual([]);
+    expect(emptyDraft.moodTags).toEqual([]);
+    expect(emptyDraft.weatherTag).toBe('');
+    expect(emptyDraft.stickers).toEqual([]);
+    expect(emptyDraft.showDate).toBe(true);
 
+    // 标题与正文均留空且默认记录日期 -> 允许保存，存库用兜底标题并写入无题标记
+    const emptyRes = validateJournalDraft(emptyDraft);
+    expect(emptyRes.ok).toBe(true);
+    expect(emptyRes.entry?.title).toBe(JOURNAL_UNTITLED_FALLBACK);
+    expect(emptyRes.entry?.body).toBe('');
+    expect(emptyRes.entry?.moodTags).toContain(JOURNAL_NO_TITLE_META);
+    expect(getJournalDisplayTitle(emptyRes.entry!)).toBe('');
+    expect(getVisibleJournalTags(emptyRes.entry!)).toEqual([]);
+    expect(shouldShowJournalDate(emptyRes.entry!)).toBe(true);
+
+    // 编辑无题手记时标题输入框还原为空字符串
+    const editUntitled = normalizeEntryForEdit(emptyRes.entry!);
+    expect(editUntitled.title).toBe('');
+    expect(editUntitled.moodTags).toEqual([]);
+
+    // 勾选记录日期时仍校验 YYYY-MM-DD 格式
     const badDateRes = validateJournalDraft(
-      createSampleEntry({ visitDate: '2026/12/22' }),
+      createSampleEntry({ visitDate: '2026/12/22', showDate: true }),
     );
     expect(badDateRes.ok).toBe(false);
 
+    // 取消记录日期时隐藏日期，且不因日期格式拦住保存
+    const noDateRes = validateJournalDraft(
+      createSampleEntry({
+        title: '',
+        body: '',
+        visitDate: 'invalid',
+        showDate: false,
+        moodTags: ['秋日胡同', '24号博物馆'],
+      }),
+    );
+    expect(noDateRes.ok).toBe(true);
+    expect(shouldShowJournalDate(noDateRes.entry!)).toBe(false);
+    expect(noDateRes.entry?.moodTags).toContain(JOURNAL_HIDE_DATE_META);
+    expect(noDateRes.entry?.moodTags).toContain(JOURNAL_NO_TITLE_META);
+    expect(buildJournalShareCopy(noDateRes.entry!)).not.toContain('日期：');
+    expect(buildJournalShareCopy(noDateRes.entry!)).not.toContain(
+      JOURNAL_UNTITLED_FALLBACK,
+    );
+    expect(buildJournalShareCopy(noDateRes.entry!)).not.toContain('__meta:');
+    expect(buildJournalShareCopy(noDateRes.entry!)).toContain('#秋日胡同');
+
+    // 有标题但正文留空不填充假文案
     const validRes = validateJournalDraft(
       createSampleEntry({
         title: '  红墙光影  ',
@@ -185,11 +233,24 @@ describe('journalHelpers', () => {
     );
     expect(validRes.ok).toBe(true);
     expect(validRes.entry?.title).toBe('红墙光影');
-    expect(validRes.entry?.body).toBe('在史家胡同慢慢走过一程。');
+    expect(validRes.entry?.body).toBe('');
     expect(validRes.entry?.poiIds).toEqual(['H01-P003', 'H01-P011']);
     expect(validRes.entry?.templateId).toBe('editorial_paper');
     expect(validRes.entry?.aspectRatio).toBe('3:4');
     expect(validRes.entry?.isSample).toBe(false);
+
+    // 自由标签：空格提交、# 连打拆分、去重、过滤内部标记
+    const typing = commitJournalTagInput('#银杏 #24号', ['秋日胡同'], {
+      flushAll: false,
+    });
+    expect(typing.tags).toEqual(['秋日胡同', '银杏']);
+    expect(typing.remainingInput).toBe('#24号');
+    const flushed = commitJournalTagInput('#银杏#24号 __meta:fake', typing.tags, {
+      flushAll: true,
+    });
+    expect(flushed.tags).toEqual(['秋日胡同', '银杏', '24号']);
+    expect(flushed.remainingInput).toBe('');
+    expect(JOURNAL_QUICK_TAGS.length).toBeLessThanOrEqual(6);
   });
 
   test('贴纸开关支持添加、移除且上限 3 枚', () => {
@@ -266,7 +327,7 @@ describe('JournalScreen', () => {
     expect(text).not.toContain('安卓端将');
   });
 
-  test('新建流程：仅展示 10 个核验院落，支持校验、拍照/相册选图、预览和保存', async () => {
+  test('极简新建流程：标题正文选填、日期可勾选隐藏、自由 #标签与推荐标签、无冗余选项、配图预览和保存', async () => {
     mockPickPhoto
       .mockResolvedValueOnce('file:///app/photos/cam-1.jpg')
       .mockResolvedValueOnce(null)
@@ -293,40 +354,16 @@ describe('JournalScreen', () => {
       findPressableByLabel(renderer, '写第一篇手记').props.onPress();
     });
 
-    // 确认不包含关联路线选择
+    // 确认精简后不再堆放关联路线/天气/10 处院落网格/贴纸/导出模板
     const editorText = collectText(renderer);
     expect(editorText).not.toContain('关联路线');
     expect(editorText).not.toContain('名人宅院线');
     expect(editorText).not.toContain('声音更新线');
-
-    // 确认地点选择严格为 10 个核验点
-    const spotButtons = findSpotButtons(renderer);
-    expect(spotButtons).toHaveLength(10);
-    const spotLabels = spotButtons.map(b => b.props.accessibilityLabel);
-    expect(spotLabels.join(' ')).not.toContain('50号');
-    expect(spotLabels.join(' ')).not.toContain('41号');
-    expect(spotLabels.join(' ')).not.toContain('42号');
-    expect(spotLabels.join(' ')).not.toContain('32号');
-    expect(spotLabels.join(' ')).not.toContain('8号');
-
-    // 空标题校验
-    act(() => {
-      findPressableByLabel(renderer, '仅保存手记').props.onPress();
-    });
-    expect(onSaveEntry).not.toHaveBeenCalled();
-    expect(collectText(renderer)).toContain('请先填写手记标题');
-
-    // 填写标题与正文
-    const titleInput = renderer.root
-      .findAllByType(TextInput)
-      .find(n => n.props.accessibilityLabel === '手记标题')!;
-    const bodyInput = renderer.root
-      .findAllByType(TextInput)
-      .find(n => n.props.accessibilityLabel === '手记正文')!;
-    act(() => {
-      titleInput.props.onChangeText('清晨的 24 号');
-      bodyInput.props.onChangeText('门口安静，光影穿过砖墙。');
-    });
+    expect(editorText).not.toContain('关联院落');
+    expect(editorText).not.toContain('点缀贴纸');
+    expect(editorText).not.toContain('默认导出模板');
+    expect(editorText).not.toContain('晴 · 微风');
+    expect(findSpotButtons(renderer)).toHaveLength(0);
 
     // 拍照选图并预览
     await act(async () => {
@@ -343,7 +380,6 @@ describe('JournalScreen', () => {
     await act(async () => {
       await findPressableByLabel(renderer, '相册选图').props.onPress();
     });
-    expect(mockPickPhoto).toHaveBeenCalledWith('album');
     expect(
       renderer.root
         .findAllByType(Image)
@@ -360,24 +396,75 @@ describe('JournalScreen', () => {
         .some(img => img.props.source?.uri === 'file:///app/photos/album-2.jpg'),
     ).toBe(true);
 
-    // 切换院落与贴纸，保存并去导出
+    // 取消记录日期后隐藏日期输入框
+    const dateToggle = findPressableByLabel(renderer, '记录日期');
+    expect(dateToggle.props.accessibilityState.checked).toBe(true);
     act(() => {
-      findPressableByLabel(renderer, '选择院落20号人艺').props.onPress();
-      findPressableByLabel(renderer, '贴纸胡同猫').props.onPress();
+      dateToggle.props.onPress();
     });
+    expect(
+      renderer.root
+        .findAllByType(TextInput)
+        .find(n => n.props.accessibilityLabel === '漫游日期'),
+    ).toBeUndefined();
+
+    // 添加自由 #标签（输入 #银杏 #24号，留尾段在保存时自动收入）与常用推荐标签
+    const tagInput = renderer.root
+      .findAllByType(TextInput)
+      .find(n => n.props.accessibilityLabel === '添加自由标签')!;
+    act(() => {
+      findPressableByLabel(renderer, '推荐标签秋日胡同').props.onPress();
+      tagInput.props.onChangeText('#银杏 #24号');
+    });
+
+    // 标题与正文全留空也直接允许保存并去导出
     act(() => {
       findPressableByLabel(renderer, '保存并去导出').props.onPress();
     });
 
     expect(onSaveEntry).toHaveBeenCalledTimes(1);
     const saved = onSaveEntry.mock.calls[0][0] as JournalEntryExtended;
-    expect(saved.title).toBe('清晨的 24 号');
-    expect(saved.body).toBe('门口安静，光影穿过砖墙。');
-    expect(saved.poiIds).toEqual(['H01-P011', 'H01-P013']);
+    expect(saved.title).toBe(JOURNAL_UNTITLED_FALLBACK);
+    expect(saved.body).toBe('');
+    expect(getJournalDisplayTitle(saved)).toBe('');
+    expect(shouldShowJournalDate(saved)).toBe(false);
+    expect(getVisibleJournalTags(saved)).toEqual(['秋日胡同', '银杏', '24号']);
     expect(saved.aspectRatio).toBe('3:4');
     expect(saved.photoUri).toBe('file:///app/photos/album-2.jpg');
-    expect(saved.stickers).toEqual(['ginkgo', 'seal', 'cat']);
+    expect(saved.stickers).toEqual([]);
     expect(onExportEntry).toHaveBeenCalledWith(saved.id);
+  });
+
+  test('无题无日期手记在列表隐藏兜底标题和日期且不泄露内部标记', () => {
+    const savedRes = validateJournalDraft(
+      createSampleEntry({
+        title: '',
+        body: '',
+        weatherTag: '',
+        showDate: false,
+        poiIds: [],
+        moodTags: ['砖瓦光影'],
+        stickers: [],
+      }),
+    );
+    let renderer!: ReactTestRenderer.ReactTestRenderer;
+    act(() => {
+      renderer = ReactTestRenderer.create(
+        <JournalScreen
+          entries={[savedRes.entry!]}
+          stampedIds={[]}
+          onBack={jest.fn()}
+          onSaveEntry={jest.fn()}
+          onDeleteEntry={jest.fn()}
+          onExportEntry={jest.fn()}
+        />,
+      );
+    });
+    const text = collectText(renderer);
+    expect(text).toContain('#砖瓦光影');
+    expect(text).not.toContain(JOURNAL_UNTITLED_FALLBACK);
+    expect(text).not.toContain('__meta:');
+    expect(text).not.toContain('2026.12.22');
   });
 
   test('选图异常时显示错误提示，移除配图后可恢复无图状态', async () => {
@@ -480,13 +567,17 @@ describe('JournalExportScreen', () => {
     expect(collectText(renderer)).not.toContain('24号 · 博物馆');
   });
 
-  test('提供两套 3:4 模板、真实配图预览、贴纸更新且无原型提示', () => {
+  test('提供两套 3:4 模板、真实配图预览且暂隐藏贴纸与未勾选日期', () => {
     const onUpdateEntry = jest.fn();
     let renderer!: ReactTestRenderer.ReactTestRenderer;
     act(() => {
       renderer = ReactTestRenderer.create(
         <JournalExportScreen
           entry={createSampleEntry({
+            title: JOURNAL_UNTITLED_FALLBACK,
+            body: '',
+            weatherTag: '',
+            moodTags: [JOURNAL_NO_TITLE_META, JOURNAL_HIDE_DATE_META, '秋日'],
             templateId: 'minimal_cinema',
             photoUri: 'file:///app/photos/card.jpg',
           })}
@@ -502,6 +593,10 @@ describe('JournalExportScreen', () => {
     expect(initialText).toContain('特刊报刊');
     expect(initialText).toContain('拍立得手账');
     expect(initialText).not.toContain('青砖电影感');
+    expect(initialText).not.toContain('点缀贴纸');
+    expect(initialText).not.toContain(JOURNAL_UNTITLED_FALLBACK);
+    expect(initialText).not.toContain('2026.12.22');
+    expect(initialText).not.toContain('__meta:');
     expect(initialText).not.toContain('原型');
     expect(initialText).not.toContain('ViewShot');
     expect(initialText).toContain('App 原创电子纪念章 · 非官方实体章');
@@ -521,15 +616,7 @@ describe('JournalExportScreen', () => {
       }),
     );
     expect(collectText(renderer)).toContain('秋日漫游碎片');
-
-    act(() => {
-      findPressableByLabel(renderer, '开关贴纸秋柿').props.onPress();
-    });
-    expect(onUpdateEntry).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        stickers: ['ginkgo', 'seal', 'persimmon'],
-      }),
-    );
+    expect(collectText(renderer)).not.toContain('2026.12.22');
   });
 
   test('EXT-05 单张配图按需分享原图或水印，失败可重试，坏图隐藏入口', async () => {

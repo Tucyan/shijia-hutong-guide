@@ -20,12 +20,8 @@ import {
 import {
   BackArrowIcon,
   HutongGateIllustration,
-  StickerSvg,
 } from '../components/icons/HutongIcons';
-import {
-  EXPORT_FOOTER_TEXT,
-  STICKER_OPTIONS,
-} from '../data/hutongPreviewData';
+import { EXPORT_FOOTER_TEXT } from '../data/hutongPreviewData';
 import { copyText, exportCard, sharePhoto } from '../native/media';
 import type { HutongSpot, JournalEntry, StickerId } from '../types/models';
 import { COLORS, STAMP_COLOR_MAP } from '../theme/tokens';
@@ -40,9 +36,10 @@ import {
   formatDateDot,
   getDisplaySpotById,
   getEntryPrimaryPhotoUri,
+  getJournalDisplayTitle,
   journalPosterSize,
   normalizeTemplateId,
-  toggleStickerSelection,
+  shouldShowJournalDate,
   type JournalEntryExtended,
   type JournalTemplateId,
 } from './journal/journalHelpers';
@@ -51,8 +48,6 @@ const SERIF_FONT =
   Platform.OS === 'web'
     ? 'Songti SC, STSong, Noto Serif CJK SC, SimSun, serif'
     : 'serif';
-
-const STICKER_ROTATIONS = ['-6deg', '5deg', '-3deg'] as const;
 
 interface JournalExportScreenProps {
   entry: JournalEntry;
@@ -105,6 +100,9 @@ export function JournalExportScreen({
   );
 
   const primarySpot = linkedSpots[0];
+  const displayTitle = getJournalDisplayTitle(entry);
+  const cleanBody = entry.body.trim();
+  const showDate = shouldShowJournalDate(entry);
   const accent = primarySpot
     ? STAMP_COLOR_MAP[primarySpot.stampColor]
     : COLORS.vermilion;
@@ -139,12 +137,6 @@ export function JournalExportScreen({
   const selectTemplate = (id: JournalTemplateId) => {
     setTemplateId(id);
     emitUpdate(id, stickers);
-  };
-
-  const handleToggleSticker = (id: StickerId) => {
-    const next = toggleStickerSelection(stickers, id);
-    setStickers(next);
-    emitUpdate(templateId, next);
   };
 
   const handleCopy = async () => {
@@ -265,9 +257,11 @@ export function JournalExportScreen({
                 {/* 拍立得顶部手账刊眉 */}
                 <View style={styles.polaroidTopRow}>
                   <Text style={styles.polaroidKicker}>秋日漫游碎片</Text>
-                  <Text style={styles.polaroidDate}>
-                    {formatDateDot(entry.visitDate)}
-                  </Text>
+                  {showDate && entry.visitDate ? (
+                    <Text style={styles.polaroidDate}>
+                      {formatDateDot(entry.visitDate)}
+                    </Text>
+                  ) : null}
                 </View>
 
                 {/* 倾斜白框相纸 */}
@@ -309,65 +303,54 @@ export function JournalExportScreen({
                         ? `${primarySpot.houseNumber} · ${primarySpot.shortLabel}`
                         : '史家胡同'}
                     </Text>
-                    <Text style={styles.polaroidChinRight} numberOfLines={1}>
-                      {entry.weatherTag || '晴'}
-                    </Text>
+                    {entry.weatherTag?.trim() ? (
+                      <Text style={styles.polaroidChinRight} numberOfLines={1}>
+                        {entry.weatherTag}
+                      </Text>
+                    ) : null}
                   </View>
                 </View>
 
                 {/* 标题、正文与票根标签 */}
-                <View style={styles.polaroidCopy}>
-                  <Text style={styles.polaroidTitle} numberOfLines={2}>
-                    {entry.title}
-                  </Text>
-                  <Text style={styles.polaroidExcerpt} numberOfLines={3}>
-                    {entry.body}
-                  </Text>
-                </View>
-
-                <View style={styles.polaroidBottomRow}>
-                  <View style={styles.ticketRow}>
-                    {linkedSpots.slice(0, 3).map(spot => (
-                      <View key={spot.id} style={styles.ticketStub}>
-                        <Text style={styles.ticketText}>
-                          {spot.houseNumber} {spot.shortLabel}
-                        </Text>
-                      </View>
-                    ))}
+                {displayTitle || cleanBody ? (
+                  <View style={styles.polaroidCopy}>
+                    {displayTitle ? (
+                      <Text style={styles.polaroidTitle} numberOfLines={2}>
+                        {displayTitle}
+                      </Text>
+                    ) : null}
+                    {cleanBody ? (
+                      <Text style={styles.polaroidExcerpt} numberOfLines={3}>
+                        {cleanBody}
+                      </Text>
+                    ) : null}
                   </View>
-                  {stickers.length > 0 ? (
-                    <View style={styles.stickerCluster}>
-                      {stickers.map((st, idx) => (
-                        <View
-                          key={st}
-                          style={[
-                            styles.stickerBadge,
-                            {
-                              transform: [
-                                {
-                                  rotate:
-                                    STICKER_ROTATIONS[
-                                      idx % STICKER_ROTATIONS.length
-                                    ],
-                                },
-                              ],
-                            },
-                          ]}>
-                          <StickerSvg id={st} size={22} />
+                ) : null}
+
+                {linkedSpots.length > 0 ? (
+                  <View style={styles.polaroidBottomRow}>
+                    <View style={styles.ticketRow}>
+                      {linkedSpots.slice(0, 3).map(spot => (
+                        <View key={spot.id} style={styles.ticketStub}>
+                          <Text style={styles.ticketText}>
+                            {spot.houseNumber} {spot.shortLabel}
+                          </Text>
                         </View>
                       ))}
                     </View>
-                  ) : null}
-                </View>
+                  </View>
+                ) : null}
 
                 <View style={styles.posterFooterPolaroid}>
                   <View style={styles.footerTopLine}>
                     <Text style={styles.footerBrand} numberOfLines={1}>
                       {EXPORT_FOOTER_TEXT}
                     </Text>
-                    <Text style={styles.footerWeather} numberOfLines={1}>
-                      {entry.weatherTag || '晴'}
-                    </Text>
+                    {entry.weatherTag?.trim() ? (
+                      <Text style={styles.footerWeather} numberOfLines={1}>
+                        {entry.weatherTag}
+                      </Text>
+                    ) : null}
                   </View>
                   <Text style={styles.footerSeal} numberOfLines={1}>
                     {JOURNAL_CARD_SEAL_DISCLAIMER}
@@ -383,7 +366,9 @@ export function JournalExportScreen({
                     <View style={styles.mastheadRuleRow}>
                       <View style={styles.mastheadRule} />
                       <Text style={styles.mastheadIssue}>
-                        ISSUE 01 · 东城卷 · {formatDateDot(entry.visitDate)}
+                        {showDate && entry.visitDate
+                          ? `ISSUE 01 · 东城卷 · ${formatDateDot(entry.visitDate)}`
+                          : 'ISSUE 01 · 东城卷'}
                       </Text>
                       <View style={styles.mastheadRule} />
                     </View>
@@ -436,19 +421,25 @@ export function JournalExportScreen({
                   </View>
 
                   {/* 标题与短评 */}
-                  <View style={styles.editorialCopy}>
-                    <Text style={styles.editorialTitle} numberOfLines={2}>
-                      {entry.title}
-                    </Text>
-                    <Text style={styles.editorialExcerpt} numberOfLines={3}>
-                      {entry.body}
-                    </Text>
-                  </View>
+                  {displayTitle || cleanBody ? (
+                    <View style={styles.editorialCopy}>
+                      {displayTitle ? (
+                        <Text style={styles.editorialTitle} numberOfLines={2}>
+                          {displayTitle}
+                        </Text>
+                      ) : null}
+                      {cleanBody ? (
+                        <Text style={styles.editorialExcerpt} numberOfLines={3}>
+                          {cleanBody}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
 
-                  {/* 经过院落轨迹 + 贴纸印章行 */}
-                  <View style={styles.editorialMetaBand}>
-                    <View style={styles.routeTrackBox}>
-                      {routeDots.length > 1 ? (
+                  {/* 经过院落轨迹 */}
+                  {routeDots.length > 1 ? (
+                    <View style={styles.editorialMetaBand}>
+                      <View style={styles.routeTrackBox}>
                         <View>
                           <Svg width="100%" height={18} viewBox="0 0 220 18">
                             <Line
@@ -490,19 +481,9 @@ export function JournalExportScreen({
                             ))}
                           </View>
                         </View>
-                      ) : null}
-                    </View>
-
-                    {stickers.length > 0 ? (
-                      <View style={styles.editorialStickers}>
-                        {stickers.map(st => (
-                          <View key={st} style={styles.stickerBadge}>
-                            <StickerSvg id={st} size={20} />
-                          </View>
-                        ))}
                       </View>
-                    ) : null}
-                  </View>
+                    </View>
+                  ) : null}
 
                   {/* 合规底栏 */}
                   <View style={styles.posterFooterEditorial}>
@@ -510,9 +491,11 @@ export function JournalExportScreen({
                       <Text style={styles.footerBrand} numberOfLines={1}>
                         {EXPORT_FOOTER_TEXT}
                       </Text>
-                      <Text style={styles.footerWeather} numberOfLines={1}>
-                        {entry.weatherTag || '晴'}
-                      </Text>
+                      {entry.weatherTag?.trim() ? (
+                        <Text style={styles.footerWeather} numberOfLines={1}>
+                          {entry.weatherTag}
+                        </Text>
+                      ) : null}
                     </View>
                     <Text style={styles.footerSeal} numberOfLines={1}>
                       {JOURNAL_CARD_SEAL_DISCLAIMER}
@@ -567,35 +550,6 @@ export function JournalExportScreen({
             )}
           </View>
         )}
-
-        {/* 贴纸开关条 */}
-        <View style={styles.stickerTray}>
-          <View style={styles.trayHead}>
-            <Text style={styles.trayLabel}>点缀贴纸</Text>
-            <Text style={styles.trayCount}>
-              已选 {stickers.length}/{JOURNAL_MAX_STICKERS}
-            </Text>
-          </View>
-          <View style={styles.stickerGrid}>
-            {STICKER_OPTIONS.map(st => {
-              const active = stickers.includes(st.id);
-              return (
-                <Pressable
-                  key={st.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`开关贴纸${st.label}`}
-                  onPress={() => handleToggleSticker(st.id)}
-                  style={[
-                    styles.stickerBtn,
-                    active && styles.stickerBtnActive,
-                  ]}>
-                  <StickerSvg id={st.id} size={28} />
-                  <Text style={styles.stickerBtnLabel}>{st.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
 
         {/* 分享文案预览 */}
         <View style={styles.copyCard}>
