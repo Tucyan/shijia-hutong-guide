@@ -523,6 +523,7 @@ export class WebFallbackDataStore {
       if (!existing.photoUris.includes(uri)) {
         existing.photoUris = [...existing.photoUris, uri];
       }
+      existing.isVisited = true;
       this.userState.userMarks[stamp.poiId] = existing;
     }
     this.userState.atlasPhotoMigrated = true;
