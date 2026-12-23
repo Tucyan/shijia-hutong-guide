@@ -82,7 +82,10 @@ describe('HutongVectorMap 自由漫游十点与 42 号普通门牌契约', () =>
     expect(svgText).not.toContain('41号');
     expect(svgText).not.toContain('32号');
     expect(svgText).not.toContain('会堂旧址');
-    expect(svgText).toContain('示意');
+    expect(svgText).not.toContain('示意');
+    expect(
+      renderer.root.findAll(n => n.props?.strokeDasharray === '5 3'),
+    ).toHaveLength(0);
 
     // 验证十点均可通过 onPress 选中
     const pressableGs = renderer.root.findAll(
@@ -129,7 +132,7 @@ describe('HutongVectorMap 自由漫游十点与 42 号普通门牌契约', () =>
     });
   });
 
-  it('全街小地图渲染全部十点标记（7 实心 + 3 相对示意空心环）', () => {
+  it('全街小地图统一渲染全部 13 点实心标记（不向用户区分坐标来源）', () => {
     let renderer!: ReactTestRenderer.ReactTestRenderer;
     act(() => {
       renderer = ReactTestRenderer.create(

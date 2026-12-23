@@ -376,14 +376,8 @@ export function Landmark({
       ? '历史建筑'
       : shortLabel;
   const label = name.startsWith(number) ? name : `${number} ${name}`;
-  const borderColor = selected
-    ? red
-    : stamped
-    ? pine
-    : isSchematic
-    ? '#7B8F9A'
-    : '#B6C5BB';
-  const a11yLabel = `${houseNumber} ${spot.name}${isSchematic ? '（相对位置示意）' : ''}${stamped ? '，已打卡' : ''}`;
+  const borderColor = selected ? red : stamped ? pine : '#B6C5BB';
+  const a11yLabel = `${houseNumber} ${spot.name}${stamped ? '，已打卡' : ''}`;
   // Web 端 react-native-web 会把 role/accessibilityRole="button" 的 SVG <g> 替换成 HTML <button>，导致 SVG 子节点不可见
   const a11yProps: Record<string, string> =
     Platform.OS === 'web'
@@ -406,8 +400,7 @@ export function Landmark({
         rx={8}
         fill={fill}
         stroke={borderColor}
-        strokeWidth={selected ? 3 : isSchematic ? 1.5 : 1.1}
-        strokeDasharray={isSchematic && !selected ? '5 3' : undefined}
+        strokeWidth={selected ? 3 : 1.1}
       />
       <G
         transform={`translate(${compact ? 25 : w / 2} ${
@@ -431,33 +424,9 @@ export function Landmark({
       >
         {label}
       </Text>
-      {/* 缺坐标院落诚实标注“示意”角标 */}
-      {isSchematic ? (
-        <G transform={`translate(${w - 30} 4)`}>
-          <Rect
-            width={26}
-            height={13}
-            rx={4}
-            fill="#FFFDF6"
-            stroke="#83959F"
-            strokeWidth={0.9}
-          />
-          <Text
-            x={13}
-            y={9.8}
-            fontFamily={font}
-            fontWeight="700"
-            fontSize={8.5}
-            textAnchor="middle"
-            fill="#4F626C"
-          >
-            示意
-          </Text>
-        </G>
-      ) : null}
-      {/* 已打卡小印角标 */}
+      {/* 已打卡小印角标（统一右上角，不向用户区分坐标来源） */}
       {stamped ? (
-        <G transform={`translate(${isSchematic ? 4 : w - 16} 4)`}>
+        <G transform={`translate(${w - 16} 4)`}>
           <Circle cx={6} cy={6} r={6} fill={red} stroke={paper} strokeWidth={1.2} />
           <Path
             d="M3.4 6.2L5.2 8L8.8 4.4"

@@ -228,7 +228,7 @@ export function HutongMiniMap({
             strokeWidth={Math.max(1, width * sy)} />
         ))}
 
-        {/* 首页互动地标（全十点：实心点=OSM 参考，空心环=相对示意 47/45/11 号） */}
+        {/* 首页互动地标（全部 13 处统一为实心点，坐标来源仅记录在文档中） */}
         {DISPLAY_SPOTS.map(spot => {
           const placement = getMapPlacementForSpot(spot);
           if (!placement) {
@@ -241,10 +241,10 @@ export function HutongMiniMap({
               key={spot.id}
               cx={placement.node.x * sx}
               cy={placement.node.y * sy}
-              r={isSel ? 3 : placement.isSchematic ? 1.9 : 2.1}
-              fill={placement.isSchematic && !isSel ? '#FFFFFF' : color}
-              stroke={placement.isSchematic && !isSel ? '#4F626C' : '#FFFFFF'}
-              strokeWidth={placement.isSchematic && !isSel ? 0.9 : 0.6}
+              r={isSel ? 3 : 2.1}
+              fill={color}
+              stroke="#FFFFFF"
+              strokeWidth={0.6}
             />
           );
         })}

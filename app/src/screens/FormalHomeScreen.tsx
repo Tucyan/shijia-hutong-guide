@@ -882,9 +882,7 @@ export function FormalHomeScreen({
               style={styles.popupIntroRow}
               onPress={() => onOpenStory(selectedSpot)}>
               <View style={styles.popupIntroTextWrap}>
-                <Text style={styles.popupIntroLabel}>
-                  {selectedPlacement?.isSchematic ? '介绍 · 相对位置示意' : '介绍'}
-                </Text>
+                <Text style={styles.popupIntroLabel}>介绍</Text>
                 <Text style={styles.popupIntroBody} numberOfLines={1}>
                   {selectedSpot.tagline}
                 </Text>

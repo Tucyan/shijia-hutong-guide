@@ -457,11 +457,7 @@ export function SpotSearchModal({
                       {done ? '已打卡' : '查看 ›'}
                     </Text>
                     <Text style={styles.resultMeta}>
-                      {placement
-                        ? placement.isSchematic
-                          ? '相对示意'
-                          : '地图定位'
-                        : '详情卡'}
+                      {placement ? '地图定位' : '详情卡'}
                     </Text>
                   </View>
                 </Pressable>

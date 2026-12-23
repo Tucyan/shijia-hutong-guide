@@ -668,7 +668,7 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     const homeText = collectText(renderer);
     expect(homeText).toContain('47 号');
     expect(homeText).toContain('荣毅仁故居');
-    expect(homeText).toContain('相对位置示意');
+    expect(homeText).not.toContain('相对位置示意');
     expect(homeText).not.toContain('路线');
 
     // 点击进入漫游，传递未吸附的 startProgress 与当前角色/视野快照
