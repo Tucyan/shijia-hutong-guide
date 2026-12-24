@@ -928,26 +928,35 @@ export function RoamScreen({
                 testID="voxel-nearby-card"
                 pointerEvents="box-none"
                 style={styles.voxelNearbyGroup}>
-                <View style={styles.voxelNearbyHeader}>
-                  <View
-                    style={[
-                      styles.voxelNearbyDot,
-                      { backgroundColor: voxelCardAccent },
-                    ]}
-                  />
-                  <Text
-                    style={styles.voxelNearbyTitle}
-                    numberOfLines={2}>
-                    {formatVoxelSpotTitle(voxelCardSpot)}
-                  </Text>
-                  {tappedSpotId && !nearbySpotId ? (
-                    <Pressable
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel="收起建筑卡片"
-                      onPress={() => setTappedSpotId(null)}>
-                      <Text style={styles.voxelCardClose}>×</Text>
-                    </Pressable>
+                <View>
+                  <View style={styles.voxelNearbyHeader}>
+                    <View
+                      style={[
+                        styles.voxelNearbyDot,
+                        { backgroundColor: voxelCardAccent },
+                      ]}
+                    />
+                    <Text
+                      style={styles.voxelNearbyTitle}
+                      numberOfLines={2}>
+                      {formatVoxelSpotTitle(voxelCardSpot)}
+                    </Text>
+                    {tappedSpotId && !nearbySpotId ? (
+                      <Pressable
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel="收起建筑卡片"
+                        onPress={() => setTappedSpotId(null)}>
+                        <Text style={styles.voxelCardClose}>×</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                  {voxelCardSpot.id === 'H01-P007' ? (
+                    <Text
+                      testID="voxel-artistic-note"
+                      style={styles.voxelArtisticNote}>
+                      备注：垂花门实位于私宅院内不对外开放，临街展示为艺术加工示意。
+                    </Text>
                   ) : null}
                 </View>
                 <View testID="voxel-nearby-actions" style={styles.nearbyActions}>
@@ -1480,6 +1489,15 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: COLORS.muted,
     paddingHorizontal: 1,
+  },
+  voxelArtisticNote: {
+    fontSize: 10.5,
+    lineHeight: 14.5,
+    color: COLORS.muted,
+    textAlign: 'center',
+    paddingHorizontal: 4,
+    marginTop: -2,
+    marginBottom: 4,
   },
   nearbyActions: {
     flexDirection: 'row',

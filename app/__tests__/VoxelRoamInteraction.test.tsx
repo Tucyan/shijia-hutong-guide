@@ -459,6 +459,11 @@ describe('体素漫游最新交互上层契约', () => {
     );
     const [title, actions] = card.children as ReactTestRenderer.ReactTestInstance[];
     expect(title.findAllByType(Text).some(t => t.props.children === '45号院')).toBe(true);
+    expect(
+      title
+        .findAllByType(Text)
+        .some(t => t.props.testID === 'voxel-artistic-note'),
+    ).toBe(true);
     expect(actions.props.style.flexDirection).toBe('row');
     expect(actions.findAllByType(Text).map(label => label.props.children)).toEqual([
       '介绍',

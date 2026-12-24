@@ -271,6 +271,14 @@ export function SpotStoryModal({
                 </Text>
               ) : null}
 
+              {requireVoxelPhoto && spot.id === 'H01-P007' ? (
+                <Text
+                  testID="voxel-story-artistic-note"
+                  style={styles.voxelArtisticNote}>
+                  体素世界备注：45 号实为私人住宅不对外开放，垂花门位于院内；体素中临街呈现为艺术加工示意（参考图亦为院内拍摄）。
+                </Text>
+              ) : null}
+
               {/* 地点介绍区块 */}
               {hasIntroContent ? (
                 <View
@@ -576,6 +584,17 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontWeight: '600',
     marginTop: -4,
+  },
+  voxelArtisticNote: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#7A5420',
+    backgroundColor: '#FBF2DC',
+    borderWidth: 1,
+    borderColor: '#E5CFA0',
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
   },
   sectionCard: {
     backgroundColor: '#FFFFFF',

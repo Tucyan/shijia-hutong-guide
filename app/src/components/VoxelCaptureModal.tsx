@@ -374,6 +374,13 @@ export function VoxelCaptureModal({
                       <Text style={styles.resultDesc} numberOfLines={1}>
                         {matchedSpot.name}
                       </Text>
+                      {matchedSpot.id === 'H01-P007' ? (
+                        <Text
+                          testID="voxel-capture-artistic-note"
+                          style={styles.artisticNote}>
+                          体素备注：垂花门实位于私宅院内，临街展示为艺术加工示意。
+                        </Text>
+                      ) : null}
                     </View>
                   </View>
                 ) : hasValidPhoto ? (
@@ -583,6 +590,12 @@ const styles = StyleSheet.create({
   resultDesc: {
     fontSize: 11.5,
     color: COLORS.muted,
+  },
+  artisticNote: {
+    fontSize: 10.5,
+    lineHeight: 14.5,
+    color: '#7A5420',
+    marginTop: 1,
   },
   missBox: {
     backgroundColor: '#F6F0E4',

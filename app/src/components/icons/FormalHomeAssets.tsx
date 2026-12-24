@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { Image, Platform } from 'react-native';
 import Svg, {
   Circle,
   G,
@@ -8,6 +8,7 @@ import Svg, {
   Rect,
   Text as SvgText,
 } from 'react-native-svg';
+import { BEIJING_JIYI_SEAL_ART } from '../../assets/images/poiArt';
 
 const SERIF_FONT =
   Platform.OS === 'web'
@@ -228,54 +229,17 @@ export function BeijingJiyiSeal({ size = 50, variant = 'zhuwen' }: SealProps) {
   }
 
   return (
-    <Svg width={size} height={size} viewBox="0 0 80 80" fill="none">
-      <Rect
-        x={5}
-        y={5}
-        width={70}
-        height={70}
-        rx={11}
-        fill="#FFF9EE"
-        fillOpacity={0.94}
-        stroke="#B63928"
-        strokeWidth={4.2}
-      />
-      <Rect
-        x={11}
-        y={11}
-        width={58}
-        height={58}
-        rx={6.5}
-        stroke="#B63928"
-        strokeWidth={1.3}
-        opacity={0.55}
-      />
-      <Path
-        d="M18 5H21M59 75H63M5 36V39M75 48V52"
-        stroke="#FFF9EE"
-        strokeWidth={3}
-        strokeLinecap="round"
-      />
-      <G
-        fill="#B63928"
-        fontFamily={SERIF_FONT}
-        fontSize={22}
-        fontWeight="700"
-        textAnchor="middle">
-        <SvgText x={27.5} y={35.5}>
-          北
-        </SvgText>
-        <SvgText x={52.5} y={35.5}>
-          京
-        </SvgText>
-        <SvgText x={27.5} y={60.5}>
-          记
-        </SvgText>
-        <SvgText x={52.5} y={60.5}>
-          忆
-        </SvgText>
-      </G>
-    </Svg>
+    <Image
+      source={BEIJING_JIYI_SEAL_ART}
+      resizeMode="contain"
+      accessibilityLabel="北京记忆方印"
+      accessibilityIgnoresInvertColors
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.14),
+      }}
+    />
   );
 }
 

@@ -338,7 +338,11 @@ describe('VoxelCaptureModal 交互与异常状态', () => {
         />,
       );
     });
-    expect(tree.root.findAllByType(Image)).toHaveLength(1);
+    expect(
+      tree.root
+        .findAllByType(Image)
+        .filter(img => img.props.source?.uri === 'file:///ok.jpg'),
+    ).toHaveLength(1);
     const confirmEnabled = tree.root.findByProps({
       accessibilityLabel: '确认打卡',
     });
