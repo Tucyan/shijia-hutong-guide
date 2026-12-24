@@ -1,5 +1,7 @@
 # 《史家胡同 · 漫游志》软件工程答辩提纲
 
+> [正式答辩 PPT](defense.pptx)按 10 分钟编排，含逐页讲稿。第 1、2、10 页由冯子轩主讲，第 4–7 页由王子熙主讲并负责现场操作，第 3、8、9 页由王瑔涛主讲。以下保留前期准备材料，页序和时间以 PPT 备注为准。横屏拍照三次超时，现场手记演示使用内置插画，见[截图记录](../04-process/tests/day5-shots/README.md)。
+
 **核心问题：游客断网后，能否通过搜索和推荐路线找到同一座博物馆，并在应用升级后保留游览记录？**
 
 [三人分工与 AI 使用](team-and-ai.md) · [软件工程图集与数据字典](engineering.md) · [静态资产管理](static-assets.md) · [文档和全部提交](evidence-index.md) · [旧提纲](archive/3feb58b/defense-outline-and-script.md) · [旧幻灯片](archive/3feb58b/defense-slides.html)
