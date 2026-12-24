@@ -749,7 +749,7 @@ describe('HomeSnapshotPersistence：图鉴/手记往返保留首页状态与漫�
       });
 
       const texts = renderer.root
-        .findAllByType(require('react-native').Text)
+        .findAllByType(rn.Text)
         .map(t =>
           Array.isArray(t.props.children)
             ? t.props.children.join('')
