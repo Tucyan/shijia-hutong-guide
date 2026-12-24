@@ -1,6 +1,6 @@
 # UI 组接线说明（`app/src/integration` · 历史交接快照）
 
-> **时效与归档说明（2026-12-24）**：本文为 Day 2/3 十点自由漫游阶段接线交接快照（当时 `routes` 暂返回空数组、`10` 点口径、`hasOsmCoords` 区分等）。**现行代码**已演进为 **13 处对外展示 / 18 条候选**（`P001/002/003/004/006/007/011/016/012/013/017/014/018`）、概览提供 `R03` 六站推荐（[ADR-008](../../../docs/01-research/adr-008-overview-walk.md)）、西↔东自由前后移动（[ADR-009](../../../docs/01-research/adr-009-bidirectional-free-roam.md)），并已接入 `ShijiaOrientationModule` 与全屏视图。以下原文仅供接口演进追溯。
+> **时效与归档说明（2026-12-24）**：本文为 Day 2/3 十点自由漫游阶段接线交接快照（当时 `routes` 暂返回空数组、`10` 点口径、`hasOsmCoords` 区分等）。**现行代码**已演进为 **13 处对外展示 / 18 条候选**（`P001/002/003/004/006/007/011/016/012/013/017/014/018`）、概览提供 `R03` 六站推荐（[ADR-008](../../../docs/01-research/adr-008-overview-walk.md)）、西↔东自由前后移动（[ADR-009](../../../docs/01-research/adr-009-bidirectional-free-roam.md)），并已接入 `ShijiaOrientationModule`、`ShijiaAudioModule`（[ADR-010](../../../docs/01-research/adr-010-offline-ai-narration.md) 离线 AI 语音讲解，共 5 个 Kotlin 模块）与全屏视图。以下原文仅供接口演进追溯。
 
 本轮已按最新需求完成数据层适配与 `App.tsx` 调整：**暂时取消所有推荐路线、主题线、选线与成就，统一改为东西双向沿街自由漫游**；保留 SQLite 8 表结构与历史记录兼容，对外不再注入任何旧路线；仅以调研表 `verified` 十点（`P001/002/003/004/006/007/011/012/013/014`，含 47/45/11 号，不含 42 号）作为唯一图鉴及交互集合，不伪造 `range_pending` 坐标。
 

@@ -80,7 +80,7 @@ WebView → RN 使用 `selectPoi(poiId)`、`fallback2D(reason)`，RN → WebView
 - 2026-12-23 交互更新：新增 `heading`（`headingDeg`）桥接消息驱动右上角实时方向罗盘（点击回正朝东）；摇杆尺寸/位置与首页同步并在「向东前行 →」上方提供「加速」开关（`#speed-pad`）；`_emitNearby` 仅在镜头面向目标建筑时触发（进入约 ±50°、保持约 ±60°）；新增横屏体验切换（进入默认弹窗「横屏体验更佳」且可勾选不再弹出，退出自动恢复竖屏），横屏下「图鉴/手记」移至与返回键同行、「拍照」居中于左栏顶部工具与摇杆之间，摇杆与右侧「加速 / 向东前行 →」放大内移，且加速按钮改为 `pointerdown` 并对镜头拖拽/摇杆/东行隔离 `pointerId`（`039f1d0..c6467dd`）。
 - 现有 `VoxelView` props（均已实现并完成接线）：`spotId: string`、`onClose: () => void`、`onSelectSpot?: (spotId: string) => void`、`startProgress?: number`、`onProgress?: (progress: number) => void`、`isLandscape?: boolean`、`onToggleOrientation?: () => void`。
 - **已接线交互与拍照契约 props**：
-  - `onNearbyChange?: (id: string | null) => void`：当用户靠近带有体素模型的 verified 建筑时通知上层当前附近点位 ID（无则 `null`），上层据此提供简洁的「查看介绍」与「播放讲解」（**仅预留，点击提示「录音待提供」，绝不播放音频或 TTS**）。
+  - `onNearbyChange?: (id: string | null) => void`：当用户靠近带有体素模型的 verified 建筑时通知上层当前附近点位 ID（无则 `null`），上层据此提供简洁的「查看介绍」与「播放讲解 ↔ 停止讲解」（已按 [ADR-010](../01-research/adr-010-offline-ai-narration.md) 接入离线随包 AI 语音 M4A 播放，绝不调用系统 TTS，异常降级为文字讲解稿）。
   - `captureRequest?: number`：递增触发一次体素画布真实截图拍照。
   - `onCapture?: (result: { uri: string; poiId: string | null; reason?: string }) => void`：回传真实成片 URI、命中的 verified `poiId`（未命中为 `null`）及未命中原因 `reason`；上层预览真实成片、支持写入手记，**仅当 `poiId` 命中目标核验点位时才允许确认打卡**，未命中时显示 `reason`。
 - **体素 HUD 规范**：游戏化简洁，外层使用 `pointerEvents="box-none"` 不可挡手势，**无左右彩条提示**，保持手记、图鉴、拍照/打卡入口直达；从体素内打开手记/图鉴/详情返回后保留当前位置，共享同一份 SQLite 进度；体素内图鉴/详情等所有打卡入口均不可绕过拍照验证（普通地图保留原功能）。

@@ -18,13 +18,13 @@
 <text x="382.5" y="711.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">schema.sql 建表，seed.sql 更新导览内容</text>
 <rect x="804" y="319" width="576" height="92" rx="36" fill="#e3f3ee" stroke="#006f69" stroke-width="2"/>
 <text x="1092.0" y="354.5" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">原生能力接口</text>
-<text x="1092.0" y="391.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">VoxelView   /   media   /   orientation</text>
+<text x="1092.0" y="391.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">VoxelView / media / orientation / audio</text>
 <rect x="804" y="485" width="576" height="92" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
 <text x="1092.0" y="520.5" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">安卓原生组件</text>
-<text x="1092.0" y="557.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">WebView、媒体服务与屏幕方向控制</text>
+<text x="1092.0" y="557.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">WebView、媒体、方向与音频播放模块</text>
 <rect x="804" y="642" width="576" height="86" rx="0" fill="#fff" stroke="#163348" stroke-width="2"/>
 <text x="1092.0" y="674.5" font-size="24" font-weight="700" text-anchor="middle" fill="#163348">内置体素场景与系统服务</text>
-<text x="1092.0" y="711.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">本地 HTML、设备相册与系统分享面板</text>
+<text x="1092.0" y="711.5" font-size="21" font-weight="400" text-anchor="middle" fill="#415b70">本地 HTML、M4A 音频、相册与分享面板</text>
 <path d="M382 249 L382 319" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
 <text x="400" y="290.0" font-size="20" font-weight="400" text-anchor="start" fill="#415b70">读取状态或发起操作</text>
 <path d="M382 411 L382 485" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
@@ -32,7 +32,7 @@
 <path d="M382 577 L382 642" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
 <text x="400" y="615.5" font-size="20" font-weight="400" text-anchor="start" fill="#415b70">参数化 SQL</text>
 <path d="M1092 249 L1092 319" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
-<text x="1110" y="290.0" font-size="20" font-weight="400" text-anchor="start" fill="#415b70">取景、选图与横屏</text>
+<text x="1110" y="290.0" font-size="20" font-weight="400" text-anchor="start" fill="#415b70">取景、选图、横屏与讲解</text>
 <path d="M1092 411 L1092 485" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>
 <text x="1110" y="454.0" font-size="20" font-weight="400" text-anchor="start" fill="#415b70">原生调用</text>
 <path d="M1092 577 L1092 642" fill="none" stroke="#006f69" stroke-width="2.5" marker-end="url(#end)"/>

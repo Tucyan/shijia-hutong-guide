@@ -1,8 +1,8 @@
 # 答辩备查材料索引
 
-统计截止 `0b35945`（共 **205** 条去重提交；2026-12-24 文档规范化归档前快照，提交本文后以 `git log` 最新记录为准）。下列标题和提交摘要用于查找原件，历史计划、旧截图与测试版本均以各自目录与归档说明为准。个人交付目录保留在本机。
+统计截止 `fec659e`（共 **216** 条去重提交；提交本次文档审计后以 `git log` 最新记录为准）。下列标题和提交摘要用于查找原件，历史计划、旧截图与测试版本均以各自目录与归档说明为准。个人交付目录保留在本机。
 
-## 仓库文档（共 111 份，含归档材料）
+## 仓库文档（共 117 份，含归档材料与体素实验页，不含本索引）
 
 - [北京胡同旅游导览课程设计 · AGENTS 索引与协作规范](../../AGENTS.md) · AGENTS.md
 - [《史家胡同 · 漫游志》React Native 客户端（`app/`）](../../app/README.md) · app
@@ -21,6 +21,7 @@
 - [ADR-007 · 地点相册与分享分工](../../docs/01-research/adr-007-atlas-photos-sharing.md) · 01-research
 - [ADR-008 · 在概览提供一条西向东推荐走法](../../docs/01-research/adr-008-overview-walk.md) · 01-research
 - [ADR-009 · 重新开放沿街自由前后移动](../../docs/01-research/adr-009-bidirectional-free-roam.md) · 01-research
+- [ADR-010：接入离线随包 AI 合成语音讲解（Edge TTS）](../../docs/01-research/adr-010-offline-ai-narration.md) · 01-research
 - [图片与数字资产](../../docs/01-research/asset-guidelines.md) · 01-research
 - [调研参考图片资产登记（`docs/01-research/assets/`）](../../docs/01-research/assets/README.md) · 01-research
 - [候选编号 · 胡同名称](../../docs/01-research/candidate-template.md) · 01-research
@@ -35,6 +36,8 @@
 - [坐标与步行路线](../../docs/01-research/geospatial-guidelines.md) · 01-research
 - [史家胡同调研摘要（Day 1 交付物 1 · 2026-12-24 更新）](../../docs/01-research/hutong-summary-half-page.md) · 01-research
 - [POI 数据快速采集表（史家胡同 `H01` · 共 18 个候选点位 / 13 个对外展示 verified · 状态单一枚举终校版）](../../docs/01-research/poi-data-sheet.md) · 01-research
+- [13 处史家胡同展示点文艺精修三层文案稿](../../docs/01-research/copy-drafts/shijia-13-spots-literary-draft.md) · 01-research
+- [13 处展示点位参考图片集中归档与收集进度](../../docs/01-research/poi-photos-13/README.md) · 01-research
 - [调研与数据核验规范](../../docs/01-research/research-guidelines.md) · 01-research
 - [选题复核评分表](../../docs/01-research/scoring-rubric.md) · 01-research
 - [照片分享模板调研 · 小红书北京胡同视觉参考](../../docs/01-research/share-template-xhs-research.md) · 01-research
@@ -89,6 +92,8 @@
 - [016 · Day 3 · 横屏体素手感与布局精调、首页中线对齐及文档冲突巡检](../../docs/04-process/session-logs/016-day3-landscape-ux-and-doc-audit.md) · 04-process
 - [会话记录 017 · Day 4 扩点至 13 处、故事扩充、全屏视图升级与通透白底提亮](../../docs/04-process/session-logs/017-day4-poi-expand-fullscreen-and-bright-ui.md) · 04-process
 - [会话记录 018 · Day 4 · 首页相机避让、53 号文案清理、离线体素包恢复与 Release APK 重打包](../../docs/04-process/session-logs/018-day4-web3d-restore-camera-fix-and-apk.md) · 04-process
+- [会话 019 · Day 5 AI 水彩资产全量替换、45 号体素备注与真机实测验收](../../docs/04-process/session-logs/019-day5-ai-assets-and-device-qa.md) · 04-process
+- [会话 020 · Day 5 故事主图/自适应图标/离线 AI 语音收口与全仓文档一致性审计](../../docs/04-process/session-logs/020-day5-heroes-icon-audio-and-doc-audit.md) · 04-process
 - [主工作会话记录（Session Logs）](../../docs/04-process/session-logs/README.md) · 04-process
 - [Day 1 站会记录（2026-12-21 · 下午 `13:00–13:30`）](../../docs/04-process/standups/day1.md) · 04-process
 - [Day 2 站会记录（待开展 · 下午 `13:00–13:30`）](../../docs/04-process/standups/day2.md) · 04-process
@@ -106,6 +111,7 @@
 - [用户手册（草稿 · 预算 2 页 A4）](../../docs/05-manual/user-manual.md) · 05-manual
 - [答辩幻灯片提纲（9 页）与 10 分钟演示脚本](../../docs/06-summary-defense/archive/3feb58b/defense-outline-and-script.md) · 06-summary-defense
 - [史家胡同 · 漫游志 —— 课程设计答辩幻灯片](../../docs/06-summary-defense/archive/3feb58b/defense-slides.html) · 06-summary-defense
+- [项目决策更迭记录（收尾汇总）](../../docs/06-summary-defense/decision-log.md) · 06-summary-defense
 - [《史家胡同 · 漫游志》软件工程答辩提纲](../../docs/06-summary-defense/defense-outline-and-script.md) · 06-summary-defense
 - [软件工程图集与数据字典](../../docs/06-summary-defense/engineering.md) · 06-summary-defense
 - [史家胡同 · 漫游志 —— 课程设计正式文档（10页 A4）](../../docs/06-summary-defense/formal-doc-pack.html) · 06-summary-defense
@@ -193,7 +199,7 @@
 - `作业交付/史家胡同体素建模任务书.md`
 - `作业交付/史家胡同街景取景图.html`
 
-## 全部 205 条提交
+## 全部 216 条提交
 
 按作者日期记录，含合并。文件数按首父差异计算，跨目录提交只计一次。
 
@@ -404,3 +410,14 @@
 | 2026-12-23 | `f19578d` | 8 | docs(design): 按 SQLite 实表与安卓实现补充七张工程图及数据字典 |
 | 2026-12-23 | `ee77dcb` | 8 | docs(defense): 按软件工程评分重排十分钟答辩并补充静态资产管理与问答 |
 | 2026-12-24 | `0b35945` | 2 | docs(defense): 编排十页答辩上屏文案、配图与三人讲稿 |
+| 2026-12-24 | `8e8268e` | 126 | docs: 归档旧文档与旧截图并统一现行文档时效性 |
+| 2026-12-24 | `a8f931a` | 2 | docs(defense): 新增项目决策更迭汇总文档 |
+| 2026-12-24 | `6ba398a` | 5 | docs(qa,process): 新增分层测试规范并记录 eb70299 实机测试与新缺陷 |
+| 2026-12-24 | `c44b154` | 12 | fix(roam,atlas,journal,data): 修复 BUG-008~011 并完成实机局部复核 |
+| 2026-12-24 | `10f7d3d` | 13 | feat(content,ui): 接入 13 处文艺精修三层文案与折叠史料小辨析 |
+| 2026-12-24 | `1c255b5` | 2 | style(atlas): 优化空相册纯色占位为原创胡同画册矢量取景框 |
+| 2026-12-24 | `298f683` | 32 | feat(assets,roam): 接入 18 个离线 AI 水彩 WebP 并补 45 号体素艺术加工备注 |
+| 2026-12-24 | `62e05ee` | 8 | docs(sync): 同步 18 个离线 AI 水彩 WebP、45 号体素备注及新版 APK 实机基线 |
+| 2026-12-24 | `0b67177` | 17 | feat(app): 接入史家胡同故事主图与手记导出插画 |
+| 2026-12-24 | `6fd9441` | 21 | feat(android): 接入院门与橘猫自适应桌面图标 |
+| 2026-12-24 | `fec659e` | 29 | feat(audio): 接入 13 处核验点位离线 AI 语音讲解播放 (ADR-010) |

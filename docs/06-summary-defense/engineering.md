@@ -1,6 +1,6 @@
 # 软件工程图集与数据字典
 
-对应 SCORE-02、DOC-02、FUNC-CORE-01～04、FUNC-STAMP-01。根据 3feb58b 的实现整理。图均为独立 SVG，可点击放大。图 08 及构建案例见[静态资产管理](static-assets.md)。主讲建议选图 02、04、06、08，其他图在追问时使用。
+对应 SCORE-02、DOC-02、FUNC-CORE-01～04、FUNC-STAMP-01。基线基于 `3feb58b` 整理，图 06 已于 2026-12-24 同步补入 `ShijiaAudioModule`（`fec659e`，[ADR-010](../01-research/adr-010-offline-ai-narration.md)）。图均为独立 SVG，可点击放大。图 08 及构建案例见[静态资产管理](static-assets.md)。主讲建议选图 02、04、06、08，其他图在追问时使用。
 
 ## 需求分析与系统边界
 
@@ -50,7 +50,7 @@ ORDER BY s.stop_order;
 
 ![图 06 分层架构](figures/architecture.svg)
 
-首页查询由 [AppDataProvider](../../app/src/integration/AppDataProvider.tsx) 调用[展示适配器](../../app/src/integration/repositoryAdapter.ts)，[仓储](../../app/src/db/repository.ts)执行查询，适配器核对事实状态和展示名单，并把[数据库类型](../../app/src/db/types.ts)转换为界面对象。安卓原生接口见[模块说明](../../app/src/native/README.md)。
+首页查询由 [AppDataProvider](../../app/src/integration/AppDataProvider.tsx) 调用[展示适配器](../../app/src/integration/repositoryAdapter.ts)，[仓储](../../app/src/db/repository.ts)执行查询，适配器核对事实状态和展示名单，并把[数据库类型](../../app/src/db/types.ts)转换为界面对象。安卓原生接口（含 `ShijiaAudioModule` 等 5 个 Kotlin 模块）见[模块说明](../../app/src/native/README.md)。
 
 ![图 07 删空相册时序](figures/sequence.svg)
 

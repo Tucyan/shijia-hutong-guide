@@ -10,10 +10,11 @@
 | `src/native/media.ts` | `ShijiaMedia`（`CAMERA` + `FileProvider` + `ACTION_GET_CONTENT` + `MediaStore` + `ClipboardManager`） | `media.web.ts`（`clipboard`、`file input` 选图，导出提示仅 Android） | 真实拍照、相册选图、私有沙盒复制/删除、文本复制、`exportCard(view, action)` |
 | `src/native/VoxelView.tsx` | `ShijiaVoxelWebView`（离线 `file:///android_asset/web3d/index.html#embedded=1&progress=...`） | `VoxelView.web.tsx`（Vite `?url` 加载同一份 HTML 至 `iframe`，仅失败时降级 `VoxelFallback2D`） | 全街离线体素 3D 沙盘（西↔东自由前后移动、`startProgress`/`onProgress`/`heading`/`onNearbyChange`/`capturePhoto`、横屏适配及失败降级） |
 | `src/native/orientation.ts` | `ShijiaOrientationModule`（`requestedOrientation` + `SharedPreferences("shijia_ui_prefs")`） | `orientation.web.ts`（`localStorage` 偏好持久化，方向切换为空操作） | 体素世界横/竖屏方向控制及「不再弹出横屏提示」偏好读写 |
+| `src/native/audio.ts` | `ShijiaAudioModule`（`MediaPlayer` + `AudioFocusRequest`，读取 `assets/audio/h01-pXXX.m4a`） | `audio.web.ts`（返回不可用，不播音频） | [ADR-010](../../../docs/01-research/adr-010-offline-ai-narration.md) 随包离线 AI 语音讲解播放、停止与状态事件订阅（绝不调用系统 TTS） |
 
 ## 2. 快速接入示例（供集成轮使用）
 
-### 2.1 初始化与查询（默认仅返回 `verified` 十点）
+### 2.1 初始化与查询（默认仅返回 `verified` 13 点）
 
 ```ts
 import { getDataRepository, VERIFIED_DISPLAY_POI_IDS } from '../db';
@@ -48,7 +49,7 @@ const entry = await repo.saveJournalEntry({
 
 - 调研表 `verified` **13 点**（按体素西→东）：`H01-P001`、`P002`、`P003`、`P004`、`P006`、`P007`、`P011`、`P016`、`P012`、`P013`、`P017`、`P014`、`P018`（不含 `P009` 42 号）；全库保留 18 条候选。
 - **10 处** `range_pending` 点位在 SQLite 中 `lat / lng / x_from_west_m / y_from_west_m` 严格保持 `NULL`。
-- 本期不做录音与 TTS：`audio_kind = 'recorded_audio'`、`audio_path = NULL`，普通页面无音频按钮，体素内面向建筑仅预留按钮提示「录音待提供」，可读内容以 `audioScript` 为准。
+- **离线 AI 语音讲解（[ADR-010](../../../docs/01-research/adr-010-offline-ai-narration.md)）**：13 处核验点位写入 `audio_kind = 'recorded_audio'`、`audio_path = 'audio/h01-pXXX.m4a'`、`audio_duration_sec` 与 `audio_credit = 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）'`（5 条未核验候选保持 `NULL`）；通过 `ShijiaAudioModule` 离线零解压播放（`build.gradle` 配置 `noCompress 'm4a'`），异常降级可读文字讲解稿，绝不调用系统 TTS。
 
 ### 2.2 拍照、相册、沙盒与卡片导出分享
 
@@ -93,7 +94,7 @@ import { VoxelView } from '../native/VoxelView';
 
 ## 3. 已知边界与缺口
 
-- 课程正式验收基线为 `Pixel_9a` 模拟器（`x86_64` 13 点全量回归待执行；另按用户指令在 `Xiaomi 23117RK66C` 实机装机试用旧 10 点版）。
+- 课程正式验收基线为 `Pixel_9a` 模拟器（`x86_64` 13 点与 ADR-010 语音全量回归待执行；另按用户指令在 `Xiaomi 23117RK66C` 实机试用过 `c6467dd`、`eb70299` 与 `298f683`，`fec659e` 音频新包 `24,648,163` B 尚未记录实机或模拟器运行验收）。
 - `captureAndExportView` 使用 `View.draw(Canvas)`，不包含原生 `WebView` / `SurfaceView` 的 GPU 合成纹理；卡片导出页使用 RN 视图与 `react-native-svg` 可完整导出。
 - 若后续需要更新街景至离线体素包，须将新街景模块合并入安卓专用模板并保留 `VERIFIED_POIS`、`speed-pad`、`headingDeg` 与 `_photoCore` 等桥接逻辑，再跑通 `app/__tests__/VoxelView.test.tsx`。
 - 手记贴纸偏好暂存于 Android `SharedPreferences` / Web `localStorage` 以保持 SQLite 物理表严格为设计稿规定的 8 张表；2026-12-23 起编辑页与导出页已暂隐贴纸 UI，待后续放到导出预览页自由粘贴。

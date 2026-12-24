@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | **图鉴** | 彩绘标准版 | `app/src/assets/svg/icon-tujian.svg` | `TujianColorIcon`（首页左上「图鉴」卡片） | `0 0 64 64` |
 | **手记** | 彩绘标准版 | `app/src/assets/svg/icon-shouji.svg` | `ShoujiColorIcon`（首页左上「手记」卡片） | `0 0 64 64` |
-| **北京记忆** | 朱文印（全部采用） | `app/src/assets/svg/seal-beijing-jiyi-zhuwen.svg` | `BeijingJiyiSeal variant="zhuwen"`（首页右上） | `0 0 80 80` |
+| **北京记忆** | 朱文印（全部采用） | `app/src/assets/svg/seal-beijing-jiyi-zhuwen.svg` | `BeijingJiyiSeal variant="zhuwen"`（首页右上；2026-12-24 已切至离线 AI 水彩 `seal_beijing_jiyi.webp`，SVG 留作源文件） | `0 0 80 80` |
 | **北京记忆** | 白文印（全部采用） | `app/src/assets/svg/seal-beijing-jiyi-baiwen.svg` | `BeijingJiyiSeal variant="baiwen"`（深色横幅反差） | `0 0 80 80` |
 | **进入漫游** | 完整立体主按钮 · 常态 | `app/src/assets/svg/cta-enter-roam-default.svg` | `EnterRoamButtonGraphic pressed={false}` | `0 0 240 68` |
 | **进入漫游** | 完整立体主按钮 · 按压态 | `app/src/assets/svg/cta-enter-roam-pressed.svg` | `EnterRoamButtonGraphic pressed={true}` | `0 0 240 68` |

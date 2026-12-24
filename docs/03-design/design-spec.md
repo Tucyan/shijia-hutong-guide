@@ -1,8 +1,8 @@
 # 系统设计说明书（`DOC-02` · 预算 4 页 A4 · Day 1 交付物 3 & 4）
 
-依照 [ADR-007](../01-research/adr-007-atlas-photos-sharing.md)，图鉴按地点管理个人照片，首图作封面，无图显示原创胡同画册取景框（已收集参考图的 10 处嵌入 AI 水彩建筑插画，其余 3 处保留矢量剪影占位，均标「原创插画 · 非实拍」）。手记承担照片创作与分享。照片顺序由 `user_marks.photo_uris_json` 保存。普通图鉴添加首图点亮印章，体素打卡还须命中目标。相册删空时在同一事务中撤销该地点打卡，保留收藏和手记。
+依照 [ADR-007](../01-research/adr-007-atlas-photos-sharing.md)，图鉴按地点管理个人照片，首图作封面，无图显示原创胡同画册取景框（已收集参考图的 10 处嵌入 AI 水彩建筑插画，其余 3 处保留矢量剪影占位，均标「原创插画 · 非实拍」）；故事卡与手记导出留空图另已接入 10 处专属主图插画与 1 张待补充底图（标「风格化插画 · AI生成」/「待补充」）。手记承担照片创作与分享。照片顺序由 `user_marks.photo_uris_json` 保存。普通图鉴添加首图点亮印章，体素打卡还须命中目标。相册删空时在同一事务中撤销该地点打卡，保留收藏和手记。
 
-> **状态**：现行设计说明书（2026-12-24 同步。对应 **史家胡同 + 可部署上线的安卓移动 App：`React Native 0.81.6 + TypeScript`（Offline-First）**；五页面架构、全局小游戏风 `#FCFBF7` / `#FFFFFF` 通透白底 UI、**13 处已核验展示 / 18 条候选**、概览提供 `R03` 西向东六站推荐走法、不设路线章与筛选，并按 [ADR-009](../01-research/adr-009-bidirectional-free-roam.md) 开放西↔东沿街自由前后移动；其余决策见 [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md)、[ADR-006](../01-research/adr-006-free-roam-cancel-routes-filters.md)、[ADR-007](../01-research/adr-007-atlas-photos-sharing.md) 与 [ADR-008](../01-research/adr-008-overview-walk.md)）。详尽工程图（8 张 SVG 与数据字典）见 [工程图集](../06-summary-defense/engineering.md)。
+> **状态**：现行设计说明书（2026-12-24 同步。对应 **史家胡同 + 可部署上线的安卓移动 App：`React Native 0.81.6 + TypeScript`（Offline-First）**；五页面架构、全局小游戏风 `#FCFBF7` / `#FFFFFF` 通透白底 UI、**13 处已核验展示 / 18 条候选**、概览提供 `R03` 西向东六站推荐走法、不设路线章与筛选，并按 [ADR-009](../01-research/adr-009-bidirectional-free-roam.md) 开放西↔东沿街自由前后移动、按 [ADR-010](../01-research/adr-010-offline-ai-narration.md) 接入 13 处离线随包 AI 语音讲解；其余决策见 [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md)、[ADR-006](../01-research/adr-006-free-roam-cancel-routes-filters.md)、[ADR-007](../01-research/adr-007-atlas-photos-sharing.md) 与 [ADR-008](../01-research/adr-008-overview-walk.md)）。详尽工程图（8 张 SVG 与数据字典）见 [工程图集](../06-summary-defense/engineering.md)。
 > **提交规范**：对应课程设计说明书要求（2–4 页 A4：系统架构简图、数据库/数据结构、核心界面原型）。
 
 ---
@@ -18,7 +18,7 @@ flowchart TB
         P3["3. 手记（全屏极简图文 CRUD）"]
         P4["4. 漫游中（体素 3D + 西↔东自由前后移动 + 横屏）"]
         P5["5. 手记导出页（2 套 3:4 模板 + 一键导出分享）"]
-        SVC["原生能力层 ShijiaNativePackage（4 个 Kotlin 模块）：SQLite · 媒体/导出/分享 · 离线体素 WebView · 屏幕方向"]
+        SVC["原生能力层 ShijiaNativePackage（5 个 Kotlin 模块）：SQLite · 媒体/导出/分享 · 离线体素 WebView · 屏幕方向 · 离线语音讲解"]
         REPO["DataRepository（抽象数据仓库：MVP 本地直读 / 上线期可切增量同步）"]
         DB["本地 SQLite（4 核心表 + 4 扩展表 = 8 张物理表）"]
         FS["App 沙盒与随包资源（打卡照 / 手记图 / 导图缓存 / 离线 web3d / 本地 SVG）"]
@@ -40,7 +40,7 @@ flowchart TB
     REPO -. "V1.x 版本化增量拉取" .-> API
 ```
 
-- **MVP 部署与运行（Day 5）**：全部核心数据（`schema.sql` + `seed.sql`）、矢量地图、**18 个离线 AI 水彩 WebP（`908.8 KB`：10/13 处建筑插画 + 5 款贴纸 + 启动/门楼/朱文方印，剩余 `20/27/13` 留 SVG）**、电子印章及离线体素 WebView 网页（`app/android/app/src/main/assets/web3d/index.html`，`1,397,405` B，13 点白名单 + 最新东段街景；**45 号垂花门体素临街版已单独备注艺术加工示意**）随包打入 Android APK，飞行模式下完整可用；**本期不做录音与 TTS**，**无外部 CDN 或地图 API Key 依赖**。已离线构建 `arm64-v8a` Release APK（**`19,776,788` B**，SHA-256 `C975E873FD35A4C0BF0A5EF227348513455EADCDA9890BBACC3C16C149ADDB85`）并在真机 `Xiaomi 23117RK66C` 截图验收；`x86_64` 模拟器全量回归待执行。
+- **MVP 部署与运行（Day 5）**：全部核心数据（`schema.sql` + `seed.sql`）、矢量地图、**29 个离线 AI 水彩 WebP（`2,211.8 KB`：10/13 建筑徽章插画 + 10 处故事主图 + 1 张待补充底图 + 5 款贴纸 + 启动/朱文方印，及 1 个已取消引用的 `gate_autumn.webp` 残留；`20/27/13` 徽章留 SVG）**、**院门与橘猫 Android 自适应桌面图标（`H01-M012`）**、**13 个离线 AI 语音 M4A（`3,176,829` B ≈ `3.03 MB` / `505.8s`，`noCompress 'm4a'`，[ADR-010](../01-research/adr-010-offline-ai-narration.md)）**、电子印章及离线体素 WebView 网页（`app/android/app/src/main/assets/web3d/index.html`，`1,397,405` B，13 点白名单 + 最新东段街景；**45 号垂花门体素临街版已单独备注艺术加工示意**）随包打入 Android APK，飞行模式下完整可用，**绝不调用系统 TTS，无外部 CDN 或地图 API Key 依赖**。`2026-12-24 15:41` 本地已构建最新 `arm64-v8a` Release APK（**`24,648,163` B**，SHA-256 `81BD25335CDB7983F80F37F9F2F3D49B4A6023F781C53C12976FEDE2F783BE41`，**尚未记录实机或模拟器运行验收**）；此前 `298f683`（`19,776,788` B）已在真机 `Xiaomi 23117RK66C` 完成截图验收，`x86_64` 模拟器全量回归待执行。
 - **现行工程目录**：`app/`（Bare RN `0.81.6`：`src/screens/`、`src/components/`、`src/db/`、`src/services/`、`src/assets/`、`src/theme/`；Web 预览独立 `vite.config.ts`），`docs/` 与 `scripts/` 保持分离。
 
 ---
@@ -192,7 +192,7 @@ CREATE TABLE IF NOT EXISTS journal_media (
 CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 ```
 
-> **音频与相册字段对齐提示（2026-12-24）**：上方 DDL 展示原始核心列；实际 `app/src/db/schema.sql` 另含 `user_marks.photo_uris_json`（及迁移逻辑，详见 [工程图集与数据字典](../06-summary-defense/engineering.md)）。**本期不做录音与 TTS**，普通页面无音频按钮，体素内面向建筑仅预留按钮提示「录音待提供」；`seed.sql` 显式写入 `audio_kind = 'recorded_audio'`、`audio_path = NULL` 以兼容既有表结构（`schema.sql` 的 `DEFAULT 'tts_script'` 暂留档，见 `BUG-002`），可读文字讲解稿保留在 `audio_script` 字段。
+> **音频与相册字段对齐提示（2026-12-24）**：上方 DDL 展示原始核心列；实际 `app/src/db/schema.sql` 另含 `user_marks.photo_uris_json`（及迁移逻辑，详见 [工程图集与数据字典](../06-summary-defense/engineering.md)）。**已按 [ADR-010](../01-research/adr-010-offline-ai-narration.md) 接入 13 处离线随包 AI 合成语音讲解**：`seed.sql` 为 13 处核验点位写入 `audio_kind = 'recorded_audio'`、`audio_path = 'audio/h01-pXXX.m4a'`、`audio_duration_sec` 与 `audio_credit = 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）'`（5 条未核验候选保持 `NULL`）；`schema.sql` 的 `DEFAULT 'tts_script'` 暂留档（见 `BUG-002`），仍保留可读文字讲解稿 `audio_script`，绝不调用系统 TTS。
 
 ### 核心 DataRepository 与服务契约（已编码 · 待安卓模拟器实测）
 
@@ -202,7 +202,7 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 | `listPois({ q, category, access, includeUnverified })` | 筛选与关键词搜索（`FUNC-CORE-02/04`），默认仅返回 `verified` **13 点** | 参数化 SQL `LIKE`，转义通配符防异常 |
 | `getPoiDetail(id)` | 详情 + 关联路线上下站 + 打卡/收藏状态 | 无效 ID 返回友好空态 |
 | `listRoutes({ includeUnverified })` | 概览仅展示 R03，六站关联已核验 POI，R01/R02 保留历史引用 | 未实测距离和耗时留空 |
-| `AudioGuideService` | **本期不做**（`FUNC-AUDIO-01` 已裁剪） | 无录音文件、界面无音频按钮，保留 `audio_script` 文字稿 |
+| `ShijiaAudio`（`playNarrationAsset` / `stopNarration` / `subscribeAudioState`） | 通过 Android 原生 `MediaPlayer` + `AudioFocusRequest` 零解压播放随包 `audio/h01-pXXX.m4a`（`FUNC-AUDIO-01`，[ADR-010](../01-research/adr-010-offline-ai-narration.md)） | 单实例播放，退出漫游自动释放，失败提示查看文字讲解稿，绝不调用系统 TTS |
 | `ShijiaMedia`（`capturePhoto` / `pickFromAlbum` / `exportCard`） | 复制照片至沙盒、写 `stamp_records`、卡片保存相册与系统分享（`FUNC-STAMP-01` / `FUNC-JOURNAL-01`） | 拒绝权限/取消返回空或提示不崩溃 |
 | `ShijiaVoxelWebView`（`postMessage`） | 两边**只同步东西位置**（`startProgress` / `onProgress`，`0` 西口、`1` 东口），来回切换保存，**不吸附建筑、不固定西口、不经过 2.5D 选站页**，直入离线 `file:///android_asset/web3d/index.html`（拦截外网返回 403）；新增 `onNearbyChange` / `captureRequest` / `onCapture` 支撑附近建筑交互与拍照打卡命中校验 | 仅加载失败/WebGL 异常/8s 超时自动降级 `VoxelFallback2D`；体素内直达手记/图鉴/打卡且共享 SQLite 进度；体素内所有打卡入口不可绕过拍照验证；HUD 不挡手势、无左右彩条提示 |
 
@@ -260,8 +260,8 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 ## 4. 关键视觉与交互规范
 
 1. **俯视简约地图投影与体素位置基准**：8 个有 OSM 坐标点位保留参考（`osm_node`/`osm_centroid`），**10 个 `range_pending` 点位在数据库中强制 `NULL`，不伪造坐标**。2026-12-23 起暂不涉及实际底图期间，展示点位相对位置与西→东街序统一以体素模型位置为准（`59→55→53→51→47→45→24→33→22→20→27→11→13`）；首页已移除非展示占位门牌（`50/41/42/32`）与面向用户的单点「示意」角标/虚线，初始相机上移避让摇杆（不动摇杆）完整露出「59 史家小学」。
-2. **图鉴 13 个独立图标、网格去图与无裁切看图**：`SpotEmblemIcon` 为 `P001/002/003/004/006/007/011/016/012/013/017/014/018`（**含 `47/45/33/27/11/13` 号，不含 `42` 号**）各自绘制独立矢量图标；取消路线章与筛选条，网格去缩略图清爽排布；点进**真全屏详情页**无需打卡即可同时阅读「介绍 + 故事」（**263–320 字/处**），「参观贴士」弹窗收起提示与拍照礼仪；空相册为 `SpotPhotoPlaceholder` 无字纯色矩形，主图与全屏看图器统一 **`contain` 无裁切**并支持双指捏合 **1×–4×**、单指拖拽平移、双击切换 1×/2× 与独立缩放工具条。
-3. **体素 3D 沙盘入口、协议与降级**：首页与体素世界之间**同步东西位置**（`startProgress` / `onProgress`，`0` = 西口、`1` = 东口），支持西↔东沿街自由前后移动（两端停住不越界、不循环），来回切换保存，**不吸附建筑、不固定西口、不经过 2.5D 选站页**。进入体素默认弹出「横屏体验更佳」提示（可勾选「不再弹出此提示」，确认直入横屏；右上角提供「横屏/竖屏」切换，退出或切换至其他页面自动恢复竖屏）。体素世界内可**直达手记、图鉴、打卡**（返回保留位置，共享同一份 SQLite 进度；横屏时「图鉴/手记」移至顶部与返回键同行、「拍照」居中于左栏顶部工具与摇杆之间）；右上角**实时方向罗盘**通过 `heading` 消息同步镜头方位（点击回正朝东）；摇杆尺寸/位置与首页同步并在横屏放大内移（`118×118`、`left:max(64px, env+32px)`、`bottom:22px`）；右侧「加速 / 向东前行 →」在横屏同步放大内移（`min-width:128px/150px`、`right:max(56px, env+32px)`、`bottom:96px/26px`），加速按钮采用 `pointerdown` 并对镜头拖拽/摇杆/东行隔离 `pointerId`，支持滑摇杆同时切换加速；**仅在靠近且镜头面向有模型建筑**时（`onNearbyChange`）弹出「介绍」与**「播放讲解」（只预留按钮，点击提示「录音待提供」，绝不播放音频或 TTS）**；体素内点击**拍照**（递增 `captureRequest`）通过 `onCapture` 预览真实成片、支持写入手记，**仅命中目标核验 POI 方可确认打卡，未命中显示 `reason` 原因**；**体素内图鉴/详情等所有打卡入口均不可绕过拍照验证（普通地图保留原功能）**。体素 HUD 游戏化简洁、使用 `pointerEvents="box-none"` 不挡手势、**无左右彩条提示**。已移除右上角手动 `2.5D` 切换按钮，仅在加载错误、WebGL 异常、渲染进程崩溃或 8 秒超时时自动降级 **`VoxelFallback2D` 等距 SVG 视图**。两种视图均常驻「示意沙盘 · 非测绘复原」。
+2. **图鉴 13 个独立图标、网格去图与无裁切看图**：`10/13` 点位已接入 AI 水彩建筑徽章与空相册取景框插画（`poiArt.ts`），`20/27/13` 暂留 `SpotEmblemIcon` 独立矢量图标与待补充底图（**含 `47/45/33/27/11/13` 号，不含 `42` 号**）；取消路线章与筛选条，网格去缩略图清爽排布；点进**真全屏详情页**无需打卡即可同时阅读「介绍 + 故事」（**263–320 字/处**），「参观贴士」弹窗收起提示与拍照礼仪；主图与全屏看图器统一 **`contain` 无裁切**并支持双指捏合 **1×–4×**、单指拖拽平移、双击切换 1×/2× 与独立缩放工具条。
+3. **体素 3D 沙盘入口、协议与降级**：首页与体素世界之间**同步东西位置**（`startProgress` / `onProgress`，`0` = 西口、`1` = 东口），支持西↔东沿街自由前后移动（两端停住不越界、不循环），来回切换保存，**不吸附建筑、不固定西口、不经过 2.5D 选站页**。进入体素默认弹出「横屏体验更佳」提示（可勾选「不再弹出此提示」，确认直入横屏；右上角提供「横屏/竖屏」切换，退出或切换至其他页面自动恢复竖屏）。体素世界内可**直达手记、图鉴、打卡**（返回保留位置，共享同一份 SQLite 进度；横屏时「图鉴/手记」移至顶部与返回键同行、「拍照」居中于左栏顶部工具与摇杆之间）；右上角**实时方向罗盘**通过 `heading` 消息同步镜头方位（点击回正朝东）；摇杆尺寸/位置与首页同步并在横屏放大内移（`118×118`、`left:max(64px, env+32px)`、`bottom:22px`）；右侧「加速 / 向东前行 →」在横屏同步放大内移（`min-width:128px/150px`、`right:max(56px, env+32px)`、`bottom:96px/26px`），加速按钮采用 `pointerdown` 并对镜头拖拽/摇杆/东行隔离 `pointerId`，支持滑摇杆同时切换加速；**仅在靠近且镜头面向有模型建筑**时（`onNearbyChange`）弹出「介绍」与**「播放讲解 ↔ 停止讲解」（按 [ADR-010](../01-research/adr-010-offline-ai-narration.md) 播放随包离线 AI 语音 M4A，绝不调用系统 TTS，异常提示查看文字讲解稿）**；体素内点击**拍照**（递增 `captureRequest`）通过 `onCapture` 预览真实成片、支持写入手记，**仅命中目标核验 POI 方可确认打卡，未命中显示 `reason` 原因**；**体素内图鉴/详情等所有打卡入口均不可绕过拍照验证（普通地图保留原功能）**。体素 HUD 游戏化简洁、使用 `pointerEvents="box-none"` 不挡手势、**无左右彩条提示**。已移除右上角手动 `2.5D` 切换按钮，仅在加载错误、WebGL 异常、渲染进程崩溃或 8 秒超时时自动降级 **`VoxelFallback2D` 等距 SVG 视图**。两种视图均常驻「示意沙盘 · 非测绘复原」，45 号垂花门临街版仅在体素世界内备注艺术加工。
 4. **首页交互与极简手记（2026-12-23 更新）**：进图鉴或手记返回保留首页地图位置、视野与选中院落；罗盘独立悬浮于左上「图鉴 / 手记」下方（不延长上方底板）；首页右侧定位与缩放控件组上移至与摇杆同一水平中线（容器高 `152` 保障点击区不裁切）；首页已打卡卡与故事弹层提供「查看图鉴」直达对应地点；故事弹层改用原生水平分页 `ScrollView` 支持左右滑动翻页；地图双指捏合使用固定尺寸 SVG + GPU `transform` 与帧合并避免卡顿。手记编辑器标题/正文均改为非必填，保留「记录日期」勾选框（默认勾选、取消即隐藏日期），标签合并为统一自由 `#` 标签栏（少量推荐 + `#` 确认/拆分去重，不做猜词匹配），贴纸功能暂隐延后至导出预览页自由贴。
 5. **社交媒体传播模板规格**：输出宽度基于 RN 视图与 `react-native-svg` 绘制（含 `3:4` 京城报刊特刊 / 拍立得手账碎片 2 套模板），由原生 `ShijiaMedia.captureAndExportView` 保存相册或调用系统分享，预留底栏署名但不伪造网址/二维码。后续胡同风版式优化参考见[小红书北京胡同视觉调研](../01-research/share-template-xhs-research.md)（待确认建议）。
 6. **电子印章与拍照合规**：印章以 `react-native-svg` 绘制（朱红/靛青/赭石/松墨四色），标注「App 原创电子纪念章 · 非馆方官方实体印章」；点击拍照前弹窗提醒「勿对准住户正门与小学生拍摄」，所有照片仅存本地沙盒。

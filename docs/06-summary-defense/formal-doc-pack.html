@@ -463,7 +463,7 @@
           <tr><td>特色</td><td>相册与电子打卡</td><td>图鉴 / 漫游</td><td>多图相册（首图封面、<code>contain</code> 无裁切、双指 1×–4× 缩放/拖拽/双击），删空撤章；普通图鉴首图打卡，体素打卡须命中目标建筑</td><td><span class="tag tag-coded">核心已验·待复测</span></td></tr>
           <tr><td>特色</td><td>漫游手记与导出</td><td>全屏编辑 / 导出</td><td>极简自由流（标题正文非必填、日期可勾选、自由 <code>#</code> 标签）；2 套 <code>3:4</code> 模板导出 <code>1080×1440</code> PNG 与复制配文</td><td><span class="tag tag-coded">单测/导出已验</span></td></tr>
           <tr><td>特色</td><td>离线体素 3D 沙盘</td><td>漫游中</td><td>按当前角色位置直入 3D，西↔东双向自由移动、实时方向罗盘、<code>pointerdown</code> 多指加速、仅面向建筑提示、横屏体验切换、东段街景精细建模；失败降级 2.5D</td><td><span class="tag tag-coded">已打包·待模拟器</span></td></tr>
-          <tr><td>不做</td><td>录音讲解播放</td><td>—</td><td>无授权录音素材，本期不播音频与 TTS；面向建筑时预留「播放讲解」按钮提示「录音待提供」</td><td><span class="tag tag-off">本期不做</span></td></tr>
+          <tr><td>语音</td><td>离线 AI 语音讲解（<code>ADR-010</code>）</td><td>漫游中 / 故事弹层</td><td>13 处核验点位 <code>Edge TTS · zh-CN-XiaoxiaoNeural</code> 合成 M4A（<code>3.03 MB</code>），原生 <code>ShijiaAudioModule</code> 离线播放，绝不调系统 TTS</td><td><span class="tag tag-coded">已打包·待实测</span></td></tr>
           <tr><td>后续</td><td>云端同步与分享 SDK</td><td>—</td><td>只读云端内容同步、微信等直连分享、商店上架等留在后续版本</td><td><span class="tag tag-off">后续规划</span></td></tr>
         </tbody>
       </table>
@@ -480,7 +480,7 @@
         </div>
         <div class="box">
           <h3>原生能力封装</h3>
-          <p>在工程内直接编写 <strong>4 个 Kotlin 原生模块</strong>提供数据库、拍照/相册/导出分享、离线体素 WebView 与横竖屏切换，<strong>不额外引入第三方原生依赖</strong>。</p>
+          <p>在工程内直接编写 <strong>5 个 Kotlin 原生模块</strong>提供数据库、拍照/相册/导出分享、离线体素 WebView、横竖屏切换与离线语音讲解，<strong>不额外引入第三方原生依赖</strong>。</p>
         </div>
       </div>
 
@@ -489,7 +489,7 @@
       <ul>
         <li><strong>图鉴精简为 13 处已核验点位</strong>：保留 18 条候选数据（4 partial + 1 conflict），对外展示与互动严格限定 13 处（含 47/45/33/27/11/13 号，不含 42 号）；各配独立矢量图标，点进即在<strong>真全屏页同时呈现介绍与故事</strong>。</li>
         <li><strong>空间基准与界面简洁</strong>：暂不接入实际底图时，相对位置与西→东街序统一以<strong>体素模型地图位置为准</strong>；无 OSM 坐标者仍保持 <code>NULL</code> 不伪造；首页移除 50/41/42/32 非展示门牌与单点「示意」角标/虚线区分。</li>
-        <li><strong>实拍纯色占位、录音不做</strong>：授权实拍未齐前空相册使用纯色矩形占位（支持无裁切 <code>contain</code> 放大缩放）；本期绝不播放音频与 TTS，仅预留按钮提示「录音待提供」，保留完整文字讲解稿。</li>
+        <li><strong>离线 AI 插画与随包语音</strong>：授权实拍未齐前，10/13 处接入 AI 水彩建筑徽章、空相册取景框与故事主图（<code>20/27/13</code> 留 SVG 与待补充底图，支持无裁切 <code>contain</code> 放大缩放）；13 处核验点位已按 <code>ADR-010</code> 接入离线 AI 合成 M4A 语音讲解，绝不调系统 TTS，保留完整文字讲解稿与 AI 署名。</li>
         <li><strong>正式基线以安卓模拟器为准、不扩张云端</strong>：课程正式验收与演示采用安卓模拟器（<code>Pixel 9a</code>）基线（另按需在 <code>Xiaomi 23117RK66C</code> 实机试用，不替代模拟器）；云端同步等本期不开发。</li>
       </ul>
 
@@ -556,7 +556,7 @@
 
           <rect x="408" y="100" width="258" height="58" rx="8" fill="#fbf3df" stroke="#b9862a" stroke-width="1.3"/>
           <text x="422" y="119" font-size="11" font-weight="700" fill="#6b4b12">跨端适配与降级边界</text>
-          <text x="422" y="136" font-size="9.5" fill="#594726">• 安卓端走 4 个 Kotlin 原生模块</text>
+          <text x="422" y="136" font-size="9.5" fill="#594726">• 安卓端走 5 个 Kotlin 原生模块</text>
           <text x="422" y="150" font-size="9.5" fill="#594726">• Web 端回退本地存储与 2.5D 视图</text>
 
           <!-- Arrows down -->
@@ -603,7 +603,7 @@
           <tr><td><code>src/data/hutongPreviewData.ts</code></td><td>数据参照层</td><td>保留 18 条 <code>HUTONG_SPOTS</code> 候选数据；导出 <code>DISPLAY_SPOTS</code> 与 <code>isDisplaySpot</code> 严格过滤展示 13 处</td></tr>
           <tr><td><code>src/db/</code></td><td>数据层</td><td><code>schema.sql</code>（8 表）、<code>seed.sql</code> 与 <code>sqlAssets.ts</code>（逐字一致、幂等更新）、<code>DataRepository</code> 封装</td></tr>
           <tr><td><code>src/integration/</code></td><td>集成层</td><td><code>AppDataProvider</code> 统一连接界面、本地数据库、媒体与白名单映射</td></tr>
-          <tr><td><code>src/native/</code> 与 <code>android/.../</code></td><td>原生桥接层</td><td>4 个 Kotlin 原生模块及 Web 回退实现；随包内置 13 点离线体素网页（<code>1,397,405</code> B）</td></tr>
+          <tr><td><code>src/native/</code> 与 <code>android/.../</code></td><td>原生桥接层</td><td>5 个 Kotlin 原生模块（含 <code>ShijiaAudioModule</code>）及 Web 回退；随包内置 13 点离线体素网页（<code>1,397,405</code> B）、13 个 M4A（<code>3.03 MB</code>）与 29 个 WebP</td></tr>
           <tr><td><code>__tests__/</code></td><td>测试层</td><td>共 15 份 Jest 测试文件，覆盖数据层、13 点过滤、全屏故事、相册、手记、横屏、体素拍照校验与地图对齐</td></tr>
         </tbody>
       </table>
@@ -629,7 +629,7 @@
       </div>
 
       <div class="box warn">
-        <strong>实现与验收区分：</strong><code>npx tsc --noEmit</code> 0 报错、全量 Jest <strong><code>15/15</code> 套件 / <code>112/112</code> 用例</strong>全部通过（含 <code>VoxelView.test.tsx</code>）；已恢复嵌入式 <code>assets/web3d/index.html</code>（<code>1,397,405</code> B）并离线构建 <code>arm64-v8a</code> Release APK（<code>18,796,022</code> B）。课程正式 <code>x86_64</code> 安卓模拟器全量回归仍待执行。
+        <strong>实现与验收区分：</strong><code>298f683</code> 已通过 <code>npx tsc --noEmit</code> 0 报错、全量 Jest <strong><code>15/15</code> 套件 / <code>112/112</code> 用例</strong>与真机视觉截图验收；<code>2026-12-24 15:41</code> 本地已构建 <code>fec659e</code>（含 29 WebP + 13 M4A + <code>1,397,405</code> B 体素包）<code>arm64-v8a</code> Release APK（<code>24,648,163</code> B，<strong>尚未记录运行验收</strong>）。课程正式 <code>x86_64</code> 安卓模拟器全量回归仍待执行。
       </div>
 
       <div class="page-footer">
@@ -835,7 +835,7 @@
       </div>
 
       <h2>2.11 图鉴唯一展示数据集（已核验 13 处点位，按体素西→东街序）</h2>
-      <p style="font-size:8.2pt;">数据层保留 <strong>18 条候选</strong>（4 partial + 1 conflict），首页地图已移除 50/41/42/32 非展示门牌，图鉴/搜索/漫游/导出统一限定以下 <strong>13 处点位</strong>（不含 42 号）。各配独立矢量图标，<code>storyPages</code> 已扩充至 <strong>263–320 字/处</strong>；图鉴网格去图，点击进入真全屏详情页（空相册纯色占位，实拍图 <code>contain</code> 无裁切并支持 1×–4× 捏合缩放）。</p>
+      <p style="font-size:8.2pt;">数据层保留 <strong>18 条候选</strong>（4 partial + 1 conflict），首页地图已移除 50/41/42/32 非展示门牌，图鉴/搜索/漫游/导出统一限定以下 <strong>13 处点位</strong>（不含 42 号）。<code>10/13</code> 接入 AI 水彩徽章/空相册取景框与故事主图（<code>20/27/13</code> 留 SVG 与待补充底图），<code>storyPages</code> 已扩充至 <strong>263–320 字/处</strong>；图鉴网格去图，点击进入真全屏详情页（实拍图 <code>contain</code> 无裁切并支持 1×–4× 捏合缩放）。</p>
       <table style="font-size:7.35pt;margin:4px 0 5px;">
         <thead>
           <tr><th style="width:8%;padding:2.5px 4px;">门牌</th><th style="width:22%;padding:2.5px 4px;">点位名称</th><th style="width:12%;padding:2.5px 4px;">类型</th><th style="width:24%;padding:2.5px 4px;">独立图标意象</th><th style="width:11%;padding:2.5px 4px;">空相册色</th><th style="width:23%;padding:2.5px 4px;">开放与史实红线提示</th></tr>
@@ -904,7 +904,7 @@
           <text x="604" y="60" font-size="7.6" text-anchor="middle" fill="#65594e">体素打卡须命中目标建筑</text>
         </svg>
       </div>
-      <p class="mini-note" style="font-size:7.3pt;">说明：两种视图常驻「示意沙盘 · 非测绘复原」。已移除右上角手动 2.5D 按钮，仅加载失败自动降级。面向建筑时预留「播放讲解」提示「录音待提供」。13 点离线体素包 <code>assets/web3d/index.html</code>（<code>1,397,405</code> B）已恢复并打入 <code>arm64-v8a</code> Release APK，待模拟器实测。</p>
+      <p class="mini-note" style="font-size:7.3pt;">说明：两种视图常驻「示意沙盘 · 非测绘复原」（45 号垂花门临街版仅体素内备注艺术加工）。已移除右上角手动 2.5D 按钮，仅加载失败自动降级。面向建筑时支持 <code>ADR-010</code> 离线 AI 语音「播放讲解 ↔ 停止讲解」。13 点离线体素包与 13 个 M4A 已打入最新 <code>arm64-v8a</code> APK（<code>24,648,163</code> B），待新包实测。</p>
 
       <div class="page-footer">
         <span>史家胡同 · 漫游志｜正式课程文档</span>
@@ -933,7 +933,7 @@
         <div class="box">
           <h3>安装步骤（最新 <code>arm64-v8a</code> 离线包）</h3>
           <ol>
-            <li>产物体积 <code>18,796,022</code> B（SHA-256 <code>DB4FEF…056CB</code>，不入 Git）；</li>
+            <li>产物体积 <code>24,648,163</code> B（SHA-256 <code>81BD25…83BE41</code>，不入 Git，含 13 M4A + 29 WebP）；</li>
             <li><code>Pixel 9a</code> 验收前另编 <code>x86_64</code> 包并执行 <code>adb install -r</code>；</li>
             <li>首次拍照或存图时按提示授权；拒绝不影响浏览导览。</li>
           </ol>
@@ -1049,8 +1049,8 @@
         </thead>
         <tbody>
           <tr><td><strong>1. 断网或飞行模式下能用吗？</strong></td><td>可以。胡同概览、13 处点位资料、文字讲解稿、数据库、独立图标和离线体素网页都随应用内置，无需网络连接。</td></tr>
-          <tr><td><strong>2. 为什么点击「播放讲解」提示录音待提供？</strong></td><td>本期没有录制授权讲解音频，绝不播放音频与 TTS；仅面向有模型建筑时预留按钮提示「录音待提供」，完整内容见文字讲解稿。</td></tr>
-          <tr><td><strong>3. 图鉴的空相册为啥是纯色块？</strong></td><td>授权实拍尚未齐备时用无字纯色矩形占位，不混入未授权图；上传照片后按序首图作封面，看图器 <code>contain</code> 无裁切并支持 1×–4× 缩放。</td></tr>
+          <tr><td><strong>2. 离线时也能播放讲解语音吗？</strong></td><td>可以。13 处核验点位已内置离线 AI 合成 M4A（<code>Edge TTS</code>，共 <code>3.03 MB</code>），绝不调系统 TTS，异常降级查看文字讲解稿。</td></tr>
+          <tr><td><strong>3. 空相册为什么显示水彩插画取景框？</strong></td><td>授权实拍未齐备时使用原创胡同画册取景框（10 处嵌入 AI 水彩插画、3 处留矢量剪影，并标非实拍）；上传照片后按序首图作封面，看图器 <code>contain</code> 无裁切并支持 1×–4× 缩放。</td></tr>
           <tr><td><strong>4. 为什么图鉴展示 13 处院落？</strong></td><td>数据层共保留 18 条候选（含 4 partial + 1 conflict）；按最新核验与体素建模基准对外展示 13 处（含 33/27/13 号，不含 42 号）。</td></tr>
           <tr><td><strong>5. 模拟器里没有摄像头怎么打卡？</strong></td><td>普通图鉴可从相册选图（删除最后一张即撤章）；体素内打卡必须命中目标建筑，不可绕过拍照验证。手记可不配图。</td></tr>
           <tr><td><strong>6. 3D 街景打不开或太卡怎么办？</strong></td><td>容器内置异常与 8 秒超时检测，会自动降级为 2.5D 等距矢量视图（支持前后切站），照常点击阅读文字讲稿。</td></tr>
@@ -1060,7 +1060,7 @@
       </table>
 
       <div class="box warn" style="margin-top:8px;">
-        <strong>当前版本限制提示：</strong>已重打 <code>arm64-v8a</code> Release APK（<code>18,796,022</code> B，SHA-256 前缀 <code>DB4FEFABB3</code>，完整值见 <code>user-manual.md</code>）；<code>Pixel 9a</code>（<code>x86_64</code>）全量回归截图将在完成模拟验收后补录。
+        <strong>当前版本限制提示：</strong>最新本地 <code>arm64-v8a</code> Release APK 为 <code>24,648,163</code> B（SHA-256 前缀 <code>81BD25335C</code>，完整值见 <code>user-manual.md</code>，尚未记录运行验收）；<code>Pixel 9a</code>（<code>x86_64</code>）全量回归截图将在完成模拟验收后补录。
       </div>
 
       <div class="page-footer">
@@ -1076,7 +1076,7 @@
         <span>《史家胡同 · 漫游志》软件工程课程设计</span>
       </div>
 
-      <h2>4.1 阶段完成情况汇总（截至 2026 年 12 月 23 日 · Day 4）</h2>
+      <h2>4.1 阶段完成情况汇总（截至 2026 年 12 月 24 日 · Day 5 准备）</h2>
       <p>下表严格区分<strong>已完成验证</strong>与<strong>仍待模拟器回归</strong>的内容。所有尚未在新版安卓模拟器跑通的功能均如实标为待验，不提前填报为已通过。</p>
       <table>
         <thead>
@@ -1088,8 +1088,8 @@
           <tr><td>推荐走法与漫游</td><td>西向东六站推荐 + 西↔东自由漫游</td><td><span class="tag tag-pending">待新版模拟器验</span></td><td>已合入 <code>ADR-009</code> 双向自由移动、横屏切换、多指加速与东段精细建模；待重打体素包后复测</td></tr>
           <tr><td>本地 8 表数据库</td><td>离线存储与原地升级</td><td><span class="tag tag-coded">单测与升级已验</span></td><td><code>seed.sql</code> 与 <code>sqlAssets.ts</code> 逐字一致；10 处 <code>range_pending</code> 强制 <code>NULL</code>；<code>ST-03/04c/07a</code> 旧库原地升级已验</td></tr>
           <tr><td>相册、看图器与导出</td><td>多图相册、<code>contain</code> 缩放、海报导出</td><td><span class="tag tag-coded">核心已验·待复测</span></td><td><code>ST-06</code> 两套 <code>3:4</code> 模板输出 <code>1080×1440</code> PNG 与分享已验；无裁切双指 1×–4× 缩放已编码待模拟器实测</td></tr>
-          <tr><td>原生模块与体素 3D</td><td>4 个 Kotlin 模块与 2.5D 降级</td><td><span class="tag tag-coded">已打包·待实测</span></td><td>已恢复嵌入式 <code>assets/web3d/index.html</code>（<code>1,397,405</code> B）并构建 <code>arm64-v8a</code> Release APK（<code>18,796,022</code> B）</td></tr>
-          <tr><td>录音讲解播放</td><td>原规划音频播报</td><td><span class="tag tag-off">本期不做</span></td><td>无授权录音素材，绝不播音频/TTS；仅预留按钮提示「录音待提供」，保留文字讲解稿</td></tr>
+          <tr><td>原生模块与体素 3D</td><td>5 个 Kotlin 模块与 2.5D 降级</td><td><span class="tag tag-coded">已打包·待实测</span></td><td>已打入 <code>assets/web3d/index.html</code>（<code>1,397,405</code> B）、29 个 WebP 与自适应桌面图标，构建 <code>arm64-v8a</code> APK（<code>24,648,163</code> B）</td></tr>
+          <tr><td>离线 AI 语音讲解</td><td><code>ADR-010</code> 随包合成语音</td><td><span class="tag tag-coded">已打包·待实测</span></td><td>13 处核验点位 <code>Edge TTS</code> 合成 M4A（<code>3.03 MB</code> / <code>505.8s</code>），<code>ShijiaAudioModule</code> 零解压播放，绝不调系统 TTS</td></tr>
           <tr><td>测试与安装包构建</td><td>类型检查、单测、模拟器、APK</td><td><span class="tag tag-coded">单测全过·待回归</span></td><td><code>tsc --noEmit</code> 0 报错、全量 Jest <strong><code>15/15</code>（<code>112/112</code>）</strong>通过、WebGL 烟测 0 错；<code>x86_64</code> 模拟器回归待做</td></tr>
           <tr><td>课程文档与答辩材料</td><td>≤10 页文档包 + 答辩幻灯片</td><td><span class="tag tag-coded">已同步·待复核</span></td><td>本 HTML 已同步至 13 点/全屏/白底最新口径，最终导出 PDF 时须实测确认 <strong>≤10 页 A4</strong></td></tr>
         </tbody>
@@ -1110,7 +1110,7 @@
         <div class="box">
           <h3>难点 3：零额外原生依赖实现横竖屏与媒体</h3>
           <p><strong>问题：</strong>有限实训期内引入大量第三方原生库易产生编译冲突与下载超时。<br>
-          <strong>做法：</strong>内部编写 4 个轻量 Kotlin 模块处理数据库、媒体/分享、离线体素 WebView 与屏幕方向切换，并提供 Web 端回退预览实现。</p>
+          <strong>做法：</strong>内部编写 5 个轻量 Kotlin 模块处理数据库、媒体/分享、离线体素 WebView、屏幕方向切换与离线 AI 语音播放，并提供 Web 端回退预览实现。</p>
         </div>
         <div class="box">
           <h3>难点 4：离线 3D 稳定性与无裁切看图</h3>
@@ -1147,8 +1147,8 @@
         <tbody>
           <tr><td><strong>坐标与步行测量</strong></td><td>10 处 <code>range_pending</code> 点位缺少公开 OSM 节点；单街分段步行距离与耗时未经实地测量</td><td>SQLite 严格保持 <code>NULL</code>，界面以体素位置为相对街序基准，不编造经纬度或分钟数</td></tr>
           <tr><td><strong>线下档案核查</strong></td><td>32 号与 47 号归属争议缺《东城区地名志》原件；33/13 号个别网络说法缺权威交叉印证；22 号营业时间待查</td><td>争议点位 32 号不入图鉴；33/13 号严守红线，未证实说法仅留备注说明</td></tr>
-          <tr><td><strong>实拍图与音频</strong></td><td>大部分院落缺少已登记授权实拍照片；本期未录制讲解音频</td><td>空相册用纯色矩形占位，实拍图 <code>contain</code> 无裁切；不做录音与 TTS，仅预留按钮提示</td></tr>
-          <tr><td><strong>模拟器全量回归</strong></td><td>已完成 <code>arm64-v8a</code> 离线打包（<code>18,796,022</code> B）；需另编 <code>x86_64</code> 模拟器包</td><td>在课程正式 <strong><code>Pixel 9a</code> 模拟器</strong>完成全量回归与截图（含 <code>ST-02/04a/07</code>、性能与 <code>360×800</code> 窄屏）</td></tr>
+          <tr><td><strong>实拍图与音频验收</strong></td><td>大部分院落缺少已登记授权实拍照片；13 处离线 AI 语音（<code>ADR-010</code>）新包尚未实机/模拟器实测</td><td>10/13 接入 AI 水彩徽章/取景框与主图（<code>20/27/13</code> 留 SVG）；新包待验证语音播放/停止/异常兜底并保留文字稿</td></tr>
+          <tr><td><strong>模拟器全量回归</strong></td><td>已完成 <code>arm64-v8a</code> 离线打包（<code>24,648,163</code> B）；需另编 <code>x86_64</code> 模拟器包</td><td>在课程正式 <strong><code>Pixel 9a</code> 模拟器</strong>完成全量回归与截图（含 <code>ST-02/04a/07</code>、<code>IT-08</code>、性能与 <code>360×800</code> 窄屏）</td></tr>
           <tr><td><strong>手册与 PDF 页数核验</strong></td><td>用户手册与采集表已同步至 13 点口径；本正式文档需实测分页确认</td><td>浏览器打印导出 PDF 实测确认 <strong>≤10 页 A4</strong>，准备 Day 5 演示彩排与备份录屏</td></tr>
           <tr><td><strong>已验自动化基础</strong></td><td><code>tsc --noEmit</code> 0 报错、全量 Jest <code>15/15</code>（<code>112/112</code>）全过、无头 Chrome 预览与 WebGL 烟测 0 错</td><td><code>VoxelView.test.tsx</code> 既有 CSS 断言已随恢复嵌入式体素包通过</td></tr>
         </tbody>
@@ -1159,7 +1159,7 @@
         <p>五天集中实训节奏紧凑，从最初的网页构想到离线优先的安卓应用，再到坚持史实底线与体验精修（扩至 13 处核验展示、严守史实红线、升级真全屏与通透白底、无裁切缩放相册、西↔东双向体素漫游与横屏切换），小组最大的体会是：</p>
         <ul style="margin-bottom:0;">
           <li><strong>先保真实底线，再做体验亮点</strong>：把资料来源、门牌争议、<code>range_pending</code> 空值与未完成测试诚实地记录清楚，比堆砌未经核实的图文更能保证软件质量。</li>
-          <li><strong>学会做减法与准备降级方案</strong>：没有授权音频就绝不强播 TTS、仅留提示与文字稿；体素 3D 可能不稳定就准备 2.5D 自动降级，避免答辩卡壳。</li>
+          <li><strong>学会做减法与准备降级方案</strong>：不用系统 TTS，改用经署名的离线随包合成语音并保留文字讲解稿兜底；体素 3D 可能不稳定就准备 2.5D 自动降级，避免答辩卡壳。</li>
           <li><strong>分工明确、文档与代码同步</strong>：组长统筹数据红线与内容扩充、主程专注客户端/原生模块/全屏重构、测试文档成员推进回归与报告对齐，高频小步提交减少返工。</li>
         </ul>
       </div>
@@ -1173,7 +1173,7 @@
         </div>
         <div class="box">
           <h3>第二阶段：体验丰富</h3>
-          <p>在具备配音授权条件后，录制核心点位讲解音频与获准的老城声景；补齐 <code>BUG-005</code> 短笔记 UI、增加导出海报贴纸自由粘贴与第三套电影感模板。</p>
+          <p>在具备配音授权条件后，将 AI 合成语音升级为真人录制讲解与获准的老城声景；补齐 <code>BUG-005</code> 短笔记 UI、增加导出海报贴纸自由粘贴与第三套电影感模板。</p>
         </div>
         <div class="box">
           <h3>第三阶段：上线合规</h3>
@@ -1183,7 +1183,7 @@
 
       <div class="box warn" style="margin-top:8px;">
         <strong>打包记录与答辩回填区：</strong><br>
-        • 新版 <code>arm64-v8a</code> Release APK：<code>18,796,022</code> B（<code>2026-12-23 19:55:46</code>），SHA-256 <code>DB4FEFABB3C8735285F0F5C0A7EC4CABDBBEE36CB21A5595A76122A72AA056CB</code>（<code>Pixel 9a</code> 回归结果待第 5 天补填）<br>
+        • 最新 <code>arm64-v8a</code> Release APK：<code>24,648,163</code> B（<code>2026-12-24 15:41:20</code>），SHA-256 <code>81BD25335CDB7983F80F37F9F2F3D49B4A6023F781C53C12976FEDE2F783BE41</code>（含 29 WebP + 13 M4A + 13 点体素包；新包运行验收与 <code>Pixel 9a</code> 回归待补填）<br>
         • 教师点评与改进建议：<em>待第 5 天 14:30–15:30 答辩后填写</em>
       </div>
 

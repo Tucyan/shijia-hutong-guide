@@ -49,7 +49,7 @@
 5. **模型能当实地导航吗？** 示意沙盘 · 非测绘复原。位置沿模型街序排列，缺坐标保留空值。App 原创 · 非官方实体章。体素命中只证明虚拟取景符合规则。
 6. **静态资源完整，为什么还会坏？** 清单验证了几何等输入，不能覆盖安卓交互代码。曾经桌面页面覆盖安卓页面，后来恢复桥接并检查内嵌文件。长期改进是把安卓合并和接口检查自动化。
 7. **三人如何协作，AI 写过哪些？** 说明共用一台电脑，按个人日志和具体成果回答。AI 参与候选调研、参考图整理、故事扩写、单图分享和测试脚本编码、弹窗改造及迁移审查。不能从提交账号推算个人工作比例。[分工与出处](team-and-ai.md)
-8. **测试通过意味着什么？** [会话 018](../04-process/session-logs/018-day4-web3d-restore-camera-fix-and-apk.md)记录 15 套 Jest 共 112 例通过。[四项安卓集成](../04-process/tests/integration-test-day3.md)及[安装升级实测](../04-process/tests/system-test-day4.md)有旧版证据。新版安卓全流程须另验。院落短笔记无独立入口，录音未接入。
+8. **测试通过意味着什么？** [会话 018](../04-process/session-logs/018-day4-web3d-restore-camera-fix-and-apk.md) 与 [019](../04-process/session-logs/019-day5-ai-assets-and-device-qa.md) 记录 15 套 Jest 共 112 例通过与 `298f683` 实机截图验收。[四项安卓集成](../04-process/tests/integration-test-day3.md)及[安装升级实测](../04-process/tests/system-test-day4.md)有旧版证据。`fec659e`（[ADR-010](../01-research/adr-010-offline-ai-narration.md) 离线 AI 语音、新故事主图与自适应桌面图标）已打包为本地 `24,648,163` B `arm64-v8a` APK，**尚未记录运行验收**；新版 `x86_64` 安卓模拟器全流程须另验，院落短笔记仍无独立入口。
 
 ## 彩排检查
 
