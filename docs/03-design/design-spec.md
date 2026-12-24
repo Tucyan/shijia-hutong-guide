@@ -1,6 +1,6 @@
 # 系统设计说明书（`DOC-02` · 预算 4 页 A4 · Day 1 交付物 3 & 4）
 
-依照 [ADR-007](../01-research/adr-007-atlas-photos-sharing.md)，图鉴按地点管理个人照片，首图作封面，无图才显示纯色占位。手记承担照片创作与分享。照片顺序由 user_marks.photo_uris_json 保存。普通图鉴添加首图点亮印章，体素打卡还须命中目标。相册删空时在同一事务中撤销该地点打卡，保留收藏和手记。
+依照 [ADR-007](../01-research/adr-007-atlas-photos-sharing.md)，图鉴按地点管理个人照片，首图作封面，无图显示原创胡同画册取景框（已收集参考图的 10 处嵌入 AI 水彩建筑插画，其余 3 处保留矢量剪影占位，均标「原创插画 · 非实拍」）。手记承担照片创作与分享。照片顺序由 `user_marks.photo_uris_json` 保存。普通图鉴添加首图点亮印章，体素打卡还须命中目标。相册删空时在同一事务中撤销该地点打卡，保留收藏和手记。
 
 > **状态**：现行设计说明书（2026-12-24 同步。对应 **史家胡同 + 可部署上线的安卓移动 App：`React Native 0.81.6 + TypeScript`（Offline-First）**；五页面架构、全局小游戏风 `#FCFBF7` / `#FFFFFF` 通透白底 UI、**13 处已核验展示 / 18 条候选**、概览提供 `R03` 西向东六站推荐走法、不设路线章与筛选，并按 [ADR-009](../01-research/adr-009-bidirectional-free-roam.md) 开放西↔东沿街自由前后移动；其余决策见 [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md)、[ADR-006](../01-research/adr-006-free-roam-cancel-routes-filters.md)、[ADR-007](../01-research/adr-007-atlas-photos-sharing.md) 与 [ADR-008](../01-research/adr-008-overview-walk.md)）。详尽工程图（8 张 SVG 与数据字典）见 [工程图集](../06-summary-defense/engineering.md)。
 > **提交规范**：对应课程设计说明书要求（2–4 页 A4：系统架构简图、数据库/数据结构、核心界面原型）。
@@ -40,7 +40,7 @@ flowchart TB
     REPO -. "V1.x 版本化增量拉取" .-> API
 ```
 
-- **MVP 部署与运行（Day 5）**：全部核心数据（`schema.sql` + `seed.sql`）、矢量地图、13 点独立 SVG 图标与电子印章及离线体素 WebView 网页（`app/android/app/src/main/assets/web3d/index.html`，`1,397,405` B，13 点白名单 + 最新东段街景）随包打入 Android APK，飞行模式下完整可用；**本期不做录音与 TTS**，**无外部 CDN 或地图 API Key 依赖**。已离线构建 `arm64-v8a` Release APK（`18,796,022` B），`x86_64` 模拟器全量回归待执行。
+- **MVP 部署与运行（Day 5）**：全部核心数据（`schema.sql` + `seed.sql`）、矢量地图、**18 个离线 AI 水彩 WebP（`908.8 KB`：10/13 处建筑插画 + 5 款贴纸 + 启动/门楼/朱文方印，剩余 `20/27/13` 留 SVG）**、电子印章及离线体素 WebView 网页（`app/android/app/src/main/assets/web3d/index.html`，`1,397,405` B，13 点白名单 + 最新东段街景；**45 号垂花门体素临街版已单独备注艺术加工示意**）随包打入 Android APK，飞行模式下完整可用；**本期不做录音与 TTS**，**无外部 CDN 或地图 API Key 依赖**。已离线构建 `arm64-v8a` Release APK（**`19,776,788` B**，SHA-256 `C975E873FD35A4C0BF0A5EF227348513455EADCDA9890BBACC3C16C149ADDB85`）并在真机 `Xiaomi 23117RK66C` 截图验收；`x86_64` 模拟器全量回归待执行。
 - **现行工程目录**：`app/`（Bare RN `0.81.6`：`src/screens/`、`src/components/`、`src/db/`、`src/services/`、`src/assets/`、`src/theme/`；Web 预览独立 `vite.config.ts`），`docs/` 与 `scripts/` 保持分离。
 
 ---

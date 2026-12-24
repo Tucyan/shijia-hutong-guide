@@ -46,6 +46,8 @@
 | 12-23 | 离线包/首页 | 首页初始相机上移避让摇杆；清理 53 号讲稿尾句；合并恢复 13 点安卓内嵌体素包，禁以 `dist-web3d` 直覆 | 现行 | [会话 018](../04-process/session-logs/018-day4-web3d-restore-camera-fix-and-apk.md) · [静态资产](static-assets.md) |
 | 12-23/24 | 答辩材料 | 归档旧提纲与旧 HTML 幻灯，按工程评分重排 10 分钟提纲、补 8 张 SVG 图集及 10 页 PPT 文案稿 | 现行 | [答辩提纲](defense-outline-and-script.md) · [PPT 内容稿](ppt-content.md) · [工程图集](engineering.md) |
 | 12-24 | 文档归档 | 归档 Day 2 体素报告、Day 3 接力、旧概念图、旧 Web 与 10 点安卓截图，统一全仓 13 点时效口径 | 现行 | [设计归档](../03-design/archive/README.md) · [计划归档](../02-plan/archive/README.md) · [测试归档](../04-process/tests/archive/README.md) |
+| 12-24 | 视觉资产 | 接入 **18 个离线 AI 水彩 WebP（`908.8 KB`）**：10/13 建筑插画驱动徽章与空相册取景框、`20/27/13` 留原 SVG 待收集；5 款贴纸及启动/门楼/朱文方印同步替换，集中归档 21 张本地参考图 | 现行 | [参考图台账](../01-research/poi-photos-13/README.md) · [会话 019](../04-process/session-logs/019-day5-ai-assets-and-device-qa.md) |
+| 12-24 | 体素备注 | 确认 45 号垂花门实位于私宅院内（参考图亦系院内拍摄）；保留体素临街版作艺术加工，**仅在体素世界内**添加说明备注 | 现行 | [会话 019](../04-process/session-logs/019-day5-ai-assets-and-device-qa.md) · [POI 表](../01-research/poi-data-sheet.md) |
 
 ## 三、关联文档与待闭环项
 

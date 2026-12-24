@@ -14,7 +14,8 @@
 
 | 资产 | 维护建议与源文件 | 更新与验收 |
 |---|---|---|
-| 首页图标与印章 | 王瑔涛维护[六份 SVG 登记表](../../app/src/assets/svg/index.ts)及[正式组件](../../app/src/components/icons/FormalHomeAssets.tsx) | 图鉴、手记各一份，北京记忆两种印色，漫游按钮两种状态。运行时由 react-native-svg 绘制，检查设计与组件同步。地点徽章和地图符号另见 [HutongIcons](../../app/src/components/icons/HutongIcons.tsx) 与 [MapArtwork](../../app/src/components/icons/MapArtwork.tsx) |
+| 首页图标与印章 | 王瑔涛维护[六份 SVG 登记表](../../app/src/assets/svg/index.ts)及[正式组件](../../app/src/components/icons/FormalHomeAssets.tsx) | 图鉴、手记各一份，北京记忆两种印色（朱文现接入离线 WebP，白文留 SVG），漫游按钮两种状态。地点徽章和地图符号另见 [HutongIcons](../../app/src/components/icons/HutongIcons.tsx) 与 [MapArtwork](../../app/src/components/icons/MapArtwork.tsx) |
+| 离线 AI 水彩插画 | 集中登记于 [poiArt.ts](../../app/src/assets/images/poiArt.ts)（`app/src/assets/images/`，共 **18 个 `.webp`、`908.8 KB`**） | 10/13 处建筑插画（徽章与空相册取景框共用，`20/27/13` 留 SVG 待收集）、5 款白边贴纸、启动页/通用门楼/朱文方印；零外部 CDN，保留「原创插画 · 非实拍」及「App 原创 · 非官方实体章」标注 |
 | 地点与路线 | 冯子轩核来源和地点 ID，王子熙同步[建表](../../app/src/db/schema.sql)、[种子](../../app/src/db/seed.sql)及[包内 SQL 文本](../../app/src/db/sqlAssets.ts) | [数据层测试](../../app/__tests__/DataLayer.test.ts)检查一致性。初始化用非破坏式更新，用户表独立保留 |
 | 体素素材 | 王瑔涛核造型与场景，冯子轩核依据。例如[西口模型](../../assets/voxel/models/landmark-west-entrance/model.json)与[同目录元数据](../../assets/voxel/models/landmark-west-entrance/meta.json) | assetId 关联几何与来源说明，revision 表示修订。meta 记录参考、推断、许可和课程预览范围。[可复用灯笼](../../assets/voxel/components/lantern.json)、[场景](../../assets/voxel/scenes/shijia-hutong.json)与[色板](../../assets/voxel/palettes/shijia-real-sampled-v1.json)分开保存 |
 | 安卓内嵌场景 | 王子熙负责[安卓资源](../../app/android/app/src/main/assets/web3d/index.html)和[客户端接口](../../app/src/native/VoxelView.tsx)，王瑔涛复测 | 加载离线文件，检查 13 点名单、罗盘、移动、附近提示、取景及失败降级。场景标注“示意沙盘 · 非测绘复原” |
