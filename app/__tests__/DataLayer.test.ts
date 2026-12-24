@@ -195,7 +195,7 @@ describe('SQLite 8 表 DataRepository（node:sqlite 实测）', () => {
     expect(DISPLAY_SPOTS.map(spot => spot.id)).toEqual(EXPECTED_VERIFIED);
     for (const spot of DISPLAY_SPOTS) {
       const detail = await repo.getPoiDetail(spot.id);
-      expect(spot.storyPages).toHaveLength(2);
+      expect(spot.storyPages).toHaveLength(3);
       expect(detail?.poi).toMatchObject({
         summary: spot.tagline,
         story: spot.storyPages.join(''),

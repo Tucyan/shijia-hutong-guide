@@ -178,6 +178,8 @@ export function mapPoiRecordToHutongSpot(poi: PoiRecord): HutongSpot {
     shortLabel: resolveShortLabel(poi, template),
     name: poi.name,
     tagline: template?.tagline ?? poi.summary,
+    intro: template?.intro,
+    glimpse: template?.glimpse ? [...template.glimpse] : undefined,
     storyPages: storyPages.length > 0 ? storyPages : [poi.summary],
     audioScript: poi.audioScript ?? template?.audioScript ?? '',
     hasAudio: hasRealAudio,
@@ -198,7 +200,7 @@ export function mapPoiRecordToHutongSpot(poi: PoiRecord): HutongSpot {
     openingNote: poi.openingNote,
     correctionNote: poi.correctionNote,
     sourceIds: poi.sourceIds,
-    soundTag: poi.soundTag,
+    soundTag: poi.soundTag ?? template?.soundTag ?? null,
     stampTagline: poi.stampTagline,
     isDisplaySpot: verifiedDisplay,
   };

@@ -667,7 +667,9 @@ describe('AtlasScreen, SpotStoryModal, SpotSearchModal, RoamScreen, FormalHomeSc
     ).toHaveLength(0);
     const homeText = collectText(renderer);
     expect(homeText).toContain('47 号');
-    expect(homeText).toContain('荣毅仁故居');
+    expect(homeText).toContain(
+      DISPLAY_SPOTS.find(s => s.id === 'H01-P006')!.tagline,
+    );
     expect(homeText).not.toContain('相对位置示意');
     expect(homeText).not.toContain('路线');
 

@@ -32,6 +32,7 @@ import {
   type PhotoMode,
   SpotPhotoManager,
 } from '../components/SpotPhotoGallery';
+import { HistoricalNoteCard } from '../components/HistoricalNoteCard';
 import { VisitTipsModal } from '../components/VisitTipsModal';
 import type { AddPoiPhotoResult, PoiPhotoMoveDirection } from '../integration';
 import {
@@ -694,7 +695,31 @@ export function AtlasScreen({
                       </Text>
                     ) : null}
 
-                    {activeSpot.architecture ? (
+                    {activeSpot.intro ? (
+                      <Text style={styles.introBody}>{activeSpot.intro}</Text>
+                    ) : null}
+
+                    {activeSpot.glimpse && activeSpot.glimpse.length > 0 ? (
+                      <View
+                        testID="atlas-detail-glimpse"
+                        style={styles.introBlock}
+                      >
+                        <Text style={styles.introSubLabel}>门外三看</Text>
+                        <View style={styles.glimpseList}>
+                          {activeSpot.glimpse.map((item, idx) => (
+                            <View
+                              key={`${activeSpot.id}-glimpse-${idx}`}
+                              style={styles.glimpseRow}
+                            >
+                              <Text style={styles.glimpseIndex}>
+                                {idx + 1}
+                              </Text>
+                              <Text style={styles.glimpseText}>{item}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      </View>
+                    ) : activeSpot.architecture ? (
                       <View style={styles.introBlock}>
                         <Text style={styles.introSubLabel}>建筑特色</Text>
                         <Text style={styles.introBody}>
@@ -706,6 +731,7 @@ export function AtlasScreen({
                     {activeLocationLabel ||
                     activeSpot.category ||
                     activeSpot.protectionTier ||
+                    activeSpot.soundTag ||
                     activeVisitTip ? (
                       <View style={styles.infoGrid}>
                         {activeLocationLabel ? (
@@ -729,6 +755,14 @@ export function AtlasScreen({
                             <Text style={styles.infoKey}>保护等级</Text>
                             <Text style={styles.infoVal}>
                               {activeSpot.protectionTier}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {activeSpot.soundTag ? (
+                          <View style={styles.infoRow}>
+                            <Text style={styles.infoKey}>声景意象</Text>
+                            <Text style={styles.infoVal}>
+                              {activeSpot.soundTag}
                             </Text>
                           </View>
                         ) : null}
@@ -778,13 +812,15 @@ export function AtlasScreen({
                         </Text>
                       ))}
                     </View>
-
-                    {activeSpot.correctionNote ? (
-                      <Text style={styles.correctionNote}>
-                        核验说明：{activeSpot.correctionNote}
-                      </Text>
-                    ) : null}
                   </View>
+
+                  {activeSpot.correctionNote ? (
+                    <HistoricalNoteCard
+                      note={activeSpot.correctionNote}
+                      resetKey={activeSpot.id}
+                      testID="atlas-historical-note"
+                    />
+                  ) : null}
 
                   <Text style={styles.detailDisclaimer}>{DISCLAIMER_TEXT}</Text>
                 </>
@@ -1314,6 +1350,34 @@ const styles = StyleSheet.create({
   introBody: {
     fontSize: 13.5,
     lineHeight: 21,
+    color: COLORS.inkSoft,
+  },
+  glimpseList: {
+    gap: 7,
+    marginTop: 2,
+  },
+  glimpseRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  glimpseIndex: {
+    width: 18,
+    height: 18,
+    lineHeight: 18,
+    borderRadius: 9,
+    overflow: 'hidden',
+    textAlign: 'center',
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+    backgroundColor: '#EFE9DD',
+    marginTop: 2,
+  },
+  glimpseText: {
+    flex: 1,
+    fontSize: 13.2,
+    lineHeight: 20,
     color: COLORS.inkSoft,
   },
   infoGrid: {

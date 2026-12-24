@@ -134,15 +134,54 @@ describe('SpotStoryModal vertical full content & VisitTipsModal', () => {
     });
   });
 
-  test('does not duplicate audioScript when identical to storyPages[0], shows when distinct', () => {
+  test('does not repeat audioScript inside intro and renders glimpse plus collapsible 史料小辨析', () => {
     const distinctSpot: HutongSpot = {
       ...SPOT_51,
-      id: 'H01-TEST-AUDIO-SCRIPT',
-      audioScript: '这是一段独立的导览补充简介。',
-      storyPages: ['这是正文第一段。', '这是正文第二段。'],
+      id: 'H01-TEST-THREE-LAYER',
+      intro: '独立的地点小传。',
+      glimpse: ['看点一。', '看点二。', '看点三。'],
+      audioScript: '这是一段不应在正文区重复出现的朗读备稿。',
+      storyPages: ['这是正文第一段。', '这是正文第二段。', '这是正文第三段。'],
+      correctionNote: '这里是待核边界说明。',
     };
     const { renderer } = renderModal({ spot: distinctSpot });
-    expect(collectText(renderer)).toContain('这是一段独立的导览补充简介。');
+    const initialText = collectText(renderer);
+    expect(initialText).toContain('独立的地点小传。');
+    expect(initialText).toContain('门外三看');
+    expect(initialText).toContain('看点一。');
+    expect(initialText).not.toContain('这是一段不应在正文区重复出现的朗读备稿。');
+    // 史料小辨析默认折叠
+    expect(
+      renderer.root.findAllByProps({ testID: 'story-historical-note-body' }),
+    ).toHaveLength(0);
+
+    act(() => {
+      renderer.root
+        .findByProps({ testID: 'story-historical-note-toggle' })
+        .props.onPress();
+    });
+    expect(
+      renderer.root.findByProps({ testID: 'story-historical-note-body' }),
+    ).toBeDefined();
+    expect(collectText(renderer)).toContain('这里是待核边界说明。');
+
+    // 切换地点后自动重新折叠
+    act(() => {
+      renderer.update(
+        <SpotStoryModal
+          visible
+          spot={SPOT_24}
+          isFavorite={false}
+          isStamped={false}
+          onClose={jest.fn()}
+          onToggleFavorite={jest.fn()}
+          onRequestCheckin={jest.fn()}
+        />,
+      );
+    });
+    expect(
+      renderer.root.findAllByProps({ testID: 'story-historical-note-body' }),
+    ).toHaveLength(0);
     act(() => {
       renderer.unmount();
     });

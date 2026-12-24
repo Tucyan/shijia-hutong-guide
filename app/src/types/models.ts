@@ -18,7 +18,7 @@ export type RouteId = 'R01' | 'R02';
 export interface FreeRoamState {
   mode: RoamMode;
   direction: RoamDirection;
-  /** 严格按西→东排列的 verified 10 点 ID 列表 */
+  /** 对应 verified 13 点ID 列表 */
   orderedSpotIds: string[];
   currentSpotId: string | null;
   currentIndex: number;
@@ -51,6 +51,10 @@ export interface HutongSpot {
   shortLabel: string;
   name: string;
   tagline: string;
+  /** 独立地点小传（方位、保护身份与格局，不复读 storyPages） */
+  intro?: string;
+  /** 门外三看：站在街边真正看得到的形制、材质与细节短句 */
+  glimpse?: string[];
   storyPages: string[];
   /** 可读文字讲解稿（无随包录音或播放异常时作默认降级） */
   audioScript: string;
@@ -85,7 +89,7 @@ export interface HutongSpot {
   coordStatus?: 'osm_node' | 'osm_centroid' | 'range_pending';
   /** 是否具有真实 OSM 坐标（osm_node / osm_centroid），range_pending 必须为 false */
   hasOsmCoords?: boolean;
-  /** verified 十点按西→东沿街顺序的 1-based 序号 */
+  /** 对应 verified 13 点按西→东沿街顺序的 1-based 序号 */
   streetOrder?: number;
   protectionTier?: string | null;
   architecture?: string | null;

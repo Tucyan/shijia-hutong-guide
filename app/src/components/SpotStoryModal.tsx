@@ -20,6 +20,7 @@ import {
   StarIcon,
 } from './icons/HutongIcons';
 import { PaperHintGlyph } from './icons/MapArtwork';
+import { HistoricalNoteCard } from './HistoricalNoteCard';
 import { VisitTipsModal } from './VisitTipsModal';
 import { DISCLAIMER_TEXT } from '../data/hutongPreviewData';
 import type { HutongSpot } from '../types/models';
@@ -99,26 +100,29 @@ export function SpotStoryModal({
   const heroHeight = Math.round(Math.min(240, Math.max(198, winWidth * 0.54)));
 
   const tagline = spot.tagline?.trim() ?? '';
+  const intro = spot.intro?.trim() ?? '';
+  const glimpse = (spot.glimpse ?? [])
+    .map(item => item.trim())
+    .filter(Boolean);
   const architecture = spot.architecture?.trim() ?? '';
   const category = spot.category?.trim() ?? '';
   const protectionTier = spot.protectionTier?.trim() ?? '';
-  const metaTags = [category, protectionTier].filter(Boolean);
+  const soundTag = spot.soundTag?.trim() ?? '';
+  const metaTags = [category, protectionTier, soundTag].filter(Boolean);
 
   const storyPages = (spot.storyPages ?? [])
     .map(page => page.trim())
     .filter(Boolean);
 
-  const rawAudioScript = spot.audioScript?.trim() ?? '';
-  const showAudioScript = Boolean(
-    rawAudioScript &&
-      rawAudioScript !== tagline &&
-      !storyPages.some(page => page === rawAudioScript),
-  );
-
   const hasIntroContent = Boolean(
-    tagline || architecture || showAudioScript || metaTags.length > 0,
+    tagline ||
+      intro ||
+      glimpse.length > 0 ||
+      architecture ||
+      metaTags.length > 0,
   );
   const visitTip = spot.visitTip ?? spot.openingNote;
+  const historicalNote = spot.correctionNote?.trim() ?? '';
 
   const showAtlasPrimaryOnly = Boolean(
     onOpenAtlas && isStamped && !requireVoxelPhoto,
@@ -296,15 +300,33 @@ export function SpotStoryModal({
                     <Text style={styles.introTagline}>{tagline}</Text>
                   ) : null}
 
-                  {architecture ? (
+                  {intro ? (
+                    <Text style={styles.introDetail}>{intro}</Text>
+                  ) : null}
+
+                  {glimpse.length > 0 ? (
+                    <View
+                      testID="story-glimpse-section"
+                      style={styles.introBlock}>
+                      <Text style={styles.introSubLabel}>门外三看</Text>
+                      <View style={styles.glimpseList}>
+                        {glimpse.map((item, idx) => (
+                          <View
+                            key={`${spot.id}-glimpse-${idx}`}
+                            style={styles.glimpseRow}>
+                            <Text style={styles.glimpseIndex}>
+                              {idx + 1}
+                            </Text>
+                            <Text style={styles.glimpseText}>{item}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  ) : architecture ? (
                     <View style={styles.introBlock}>
                       <Text style={styles.introSubLabel}>建筑特征</Text>
                       <Text style={styles.introDetail}>{architecture}</Text>
                     </View>
-                  ) : null}
-
-                  {showAudioScript ? (
-                    <Text style={styles.introDetail}>{rawAudioScript}</Text>
                   ) : null}
                 </View>
               ) : null}
@@ -339,6 +361,14 @@ export function SpotStoryModal({
                     ))}
                   </View>
                 </View>
+              ) : null}
+
+              {historicalNote ? (
+                <HistoricalNoteCard
+                  note={historicalNote}
+                  resetKey={`${spot.id}-${visible}`}
+                  testID="story-historical-note"
+                />
               ) : null}
 
               <Text style={styles.disclaimer}>{DISCLAIMER_TEXT}</Text>
@@ -627,6 +657,34 @@ const styles = StyleSheet.create({
   introDetail: {
     fontSize: 14,
     lineHeight: 22,
+    color: COLORS.inkSoft,
+  },
+  glimpseList: {
+    gap: 7,
+    marginTop: 2,
+  },
+  glimpseRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  glimpseIndex: {
+    width: 18,
+    height: 18,
+    lineHeight: 18,
+    borderRadius: 9,
+    overflow: 'hidden',
+    textAlign: 'center',
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: COLORS.slateRoof,
+    backgroundColor: '#EFE9DD',
+    marginTop: 2,
+  },
+  glimpseText: {
+    flex: 1,
+    fontSize: 13.5,
+    lineHeight: 20,
     color: COLORS.inkSoft,
   },
   storyParagraphs: {
