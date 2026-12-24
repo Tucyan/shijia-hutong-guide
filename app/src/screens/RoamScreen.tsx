@@ -174,6 +174,8 @@ interface RoamScreenProps {
   /** 外部（如体素内图鉴/详情）触发的一次性拍照验证请求 */
   captureTrigger?: VoxelCaptureTrigger | null;
   onCaptureTriggerConsumed?: () => void;
+  /** 体素内打开图鉴/手记/导出等全屏覆盖页时置 true，隐藏悬浮 HUD 避免 Android elevation 反压与误触 */
+  overlayOpen?: boolean;
 }
 
 /** 等距体素风胡同示意地块（2.5D 降级视图 · 无汽车、黄叶秋景） */
@@ -336,6 +338,7 @@ export function RoamScreen({
   onNotify,
   captureTrigger = null,
   onCaptureTriggerConsumed,
+  overlayOpen = false,
 }: RoamScreenProps) {
   const insets = useSafeAreaInsets();
   const { width: winWidth, height: winHeight } = useWindowDimensions();
@@ -799,10 +802,13 @@ export function RoamScreen({
             onCapture={handleVoxelCapture}
             isLandscape={isLandscape}
             onToggleOrientation={handleToggleOrientation}
+            hideControls={overlayOpen}
             onClose={handleCloseVoxel}
           />
         </VoxelErrorBoundary>
 
+        {!overlayOpen ? (
+          <>
         {/* 横屏顶部左侧：与返回键同行展示「图鉴 / 手记」，保持「拍照」留在原位 */}
         {isLandscape ? (
           <View
@@ -989,6 +995,8 @@ export function RoamScreen({
             ]}>
             <Text style={styles.voxelInlineToastText}>{inlineToast}</Text>
           </View>
+        ) : null}
+          </>
         ) : null}
 
         <VoxelCaptureModal

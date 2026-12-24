@@ -52,6 +52,8 @@ export interface VoxelViewProps {
   /** 可选：当前是否为横屏及切换方向回调 */
   isLandscape?: boolean;
   onToggleOrientation?: () => void;
+  /** 可选：上层打开图鉴/手记/导出等全屏覆盖页时隐藏体素悬浮 HUD（避免 Android elevation 反压） */
+  hideControls?: boolean;
 }
 
 interface NativeWebMessageEvent {
@@ -110,6 +112,7 @@ export function VoxelView({
   onCapture,
   isLandscape = false,
   onToggleOrientation,
+  hideControls = false,
 }: VoxelViewProps) {
   const NativeWebView = getNativeVoxelWebView();
   const webViewRef = useRef<React.ComponentRef<typeof View> | null>(null);
@@ -481,15 +484,17 @@ export function VoxelView({
         )}
       </View>
 
-      <VoxelFloatingControls
-        disclaimerText={VOXEL_DISCLAIMER}
-        useFallback={useFallback}
-        headingDeg={headingDeg}
-        isLandscape={isLandscape}
-        onToggleOrientation={onToggleOrientation}
-        onClose={handleClose}
-        onAlignEast={handleAlignEast}
-      />
+      {!hideControls ? (
+        <VoxelFloatingControls
+          disclaimerText={VOXEL_DISCLAIMER}
+          useFallback={useFallback}
+          headingDeg={headingDeg}
+          isLandscape={isLandscape}
+          onToggleOrientation={onToggleOrientation}
+          onClose={handleClose}
+          onAlignEast={handleAlignEast}
+        />
+      ) : null}
     </View>
   );
 }

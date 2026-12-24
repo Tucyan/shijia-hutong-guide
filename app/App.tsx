@@ -844,12 +844,13 @@ function AppShell() {
             onConfirmVoxelStamp={handleConfirmVoxelStamp}
             onWriteCaptureToJournal={handleWriteCaptureToJournal}
             onNotify={notify}
+            overlayOpen={voxelOverlay !== 'none'}
             captureTrigger={voxelCaptureTrigger}
             onCaptureTriggerConsumed={() => setVoxelCaptureTrigger(null)}
           />
 
           {voxelOverlay === 'atlas' && (
-            <View style={StyleSheet.absoluteFill}>
+            <View style={styles.voxelOverlayLayer}>
               <AtlasScreen
                 stampedIds={stampedIds}
                 favoriteIds={favoriteIds}
@@ -871,7 +872,7 @@ function AppShell() {
           )}
 
           {voxelOverlay === 'journal' && (
-            <View style={StyleSheet.absoluteFill}>
+            <View style={styles.voxelOverlayLayer}>
               <JournalScreen
                 entries={journalEntries}
                 stampedIds={stampedIds}
@@ -886,7 +887,7 @@ function AppShell() {
           )}
 
           {voxelOverlay === 'export' && activeExportEntry ? (
-            <View style={StyleSheet.absoluteFill}>
+            <View style={styles.voxelOverlayLayer}>
               <JournalExportScreen
                 entry={activeExportEntry}
                 onBack={() => setVoxelOverlay('journal')}
@@ -1038,6 +1039,12 @@ const styles = StyleSheet.create({
   toastWrapRoam: {
     bottom: undefined,
     top: 158,
+  },
+  voxelOverlayLayer: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 100,
+    elevation: 20,
+    backgroundColor: COLORS.cream,
   },
   toastText: {
     backgroundColor: 'rgba(36, 44, 44, 0.92)',

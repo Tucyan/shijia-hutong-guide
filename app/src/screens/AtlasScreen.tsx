@@ -540,11 +540,18 @@ export function AtlasScreen({
             </TactileIconBtn>
 
             <View style={styles.detailHeaderCenter}>
-              <Text style={styles.detailHeaderHouse} numberOfLines={1}>
-                {activeSpot ? activeSpot.houseNumber : ''}
-              </Text>
+              {activeSpot &&
+              getCleanSpotName(activeSpot) !== activeSpot.houseNumber ? (
+                <Text style={styles.detailHeaderHouse} numberOfLines={1}>
+                  {activeSpot.houseNumber}
+                </Text>
+              ) : null}
               <Text style={styles.detailHeaderTitle} numberOfLines={1}>
-                {activeSpot ? getCleanSpotName(activeSpot) : ''}
+                {activeSpot
+                  ? getCleanSpotName(activeSpot) === activeSpot.houseNumber
+                    ? activeSpot.name
+                    : getCleanSpotName(activeSpot)
+                  : ''}
               </Text>
             </View>
 

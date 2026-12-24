@@ -34,6 +34,7 @@ export interface VoxelViewProps {
   onCapture?: (result: VoxelCaptureResult) => void;
   isLandscape?: boolean;
   onToggleOrientation?: () => void;
+  hideControls?: boolean;
 }
 
 interface MinimalFrameWindow {
@@ -72,6 +73,7 @@ export function VoxelView({
   onCapture,
   isLandscape = false,
   onToggleOrientation,
+  hideControls = false,
 }: VoxelViewProps) {
   const iframeRef = useRef<MinimalIFrameElement | null>(null);
   const initialProgressRef = useRef<number>(clampVoxelProgress(startProgress));
@@ -410,15 +412,17 @@ export function VoxelView({
         )}
       </View>
 
-      <VoxelFloatingControls
-        disclaimerText={VOXEL_DISCLAIMER}
-        useFallback={useFallback}
-        headingDeg={headingDeg}
-        isLandscape={isLandscape}
-        onToggleOrientation={onToggleOrientation}
-        onClose={handleClose}
-        onAlignEast={handleAlignEast}
-      />
+      {!hideControls ? (
+        <VoxelFloatingControls
+          disclaimerText={VOXEL_DISCLAIMER}
+          useFallback={useFallback}
+          headingDeg={headingDeg}
+          isLandscape={isLandscape}
+          onToggleOrientation={onToggleOrientation}
+          onClose={handleClose}
+          onAlignEast={handleAlignEast}
+        />
+      ) : null}
     </View>
   );
 }

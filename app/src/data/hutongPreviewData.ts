@@ -565,7 +565,11 @@ export function generateShareCopy(entry: JournalEntry): string {
   const stopNames = entry.poiIds
     .map(id => DISPLAY_SPOTS.find(s => s.id === id))
     .filter((s): s is HutongSpot => Boolean(s))
-    .map(s => `${s.houseNumber}${s.shortLabel}`)
+    .map(s =>
+      s.shortLabel.startsWith(s.houseNumber)
+        ? s.shortLabel
+        : `${s.houseNumber}${s.shortLabel}`,
+    )
     .join(' · ');
   const tags = entry.moodTags.map(t => `#${t}`).join(' ');
   const parts = [

@@ -131,6 +131,7 @@ export function computePreviewFrameSize(
   windowWidth: number,
   windowHeight: number,
   naturalSize: { width: number; height: number } | null,
+  options?: { maxWidthOverride?: number; maxHeightOverride?: number },
 ): PreviewFrameSize {
   const safeW =
     Number.isFinite(windowWidth) && windowWidth > 0 ? windowWidth : 390;
@@ -138,8 +139,14 @@ export function computePreviewFrameSize(
     Number.isFinite(windowHeight) && windowHeight > 0 ? windowHeight : 844;
   const cardW = Math.min(Math.max(240, safeW - 32), 360);
   // 卡片水平内边距 15*2 + 衬垫水平内边距 6*2 + 框线
-  const maxW = Math.max(180, cardW - 48);
-  const maxH = Math.max(160, Math.min(390, Math.floor(safeH * 0.45)));
+  const maxW =
+    options?.maxWidthOverride && options.maxWidthOverride > 0
+      ? Math.max(140, options.maxWidthOverride)
+      : Math.max(180, cardW - 48);
+  const maxH =
+    options?.maxHeightOverride && options.maxHeightOverride > 0
+      ? Math.max(120, options.maxHeightOverride)
+      : Math.max(160, Math.min(390, Math.floor(safeH * 0.45)));
 
   if (
     !naturalSize ||
@@ -213,14 +220,27 @@ export function VoxelCaptureModal({
     ? STAMP_COLOR_MAP[matchedSpot.stampColor]
     : COLORS.paperEdge;
 
-  const frameSize = computePreviewFrameSize(
-    winWidth,
-    winHeight,
-    hasValidPhoto ? naturalSize : null,
-  );
+  const safeWinW = Number.isFinite(winWidth) && winWidth > 0 ? winWidth : 390;
+  const safeWinH =
+    Number.isFinite(winHeight) && winHeight > 0 ? winHeight : 844;
+  const isCompactLandscape = safeWinW > safeWinH && safeWinH <= 520;
+  const cardMaxWidth = isCompactLandscape
+    ? Math.min(640, Math.max(420, safeWinW - 40))
+    : 360;
   const cardMaxHeight = Math.max(
-    320,
-    (Number.isFinite(winHeight) && winHeight > 0 ? winHeight : 844) - 36,
+    isCompactLandscape ? 260 : 320,
+    safeWinH - (isCompactLandscape ? 24 : 36),
+  );
+  const frameSize = computePreviewFrameSize(
+    safeWinW,
+    safeWinH,
+    hasValidPhoto ? naturalSize : null,
+    isCompactLandscape
+      ? {
+          maxWidthOverride: Math.floor((cardMaxWidth - 48) * 0.56),
+          maxHeightOverride: Math.max(150, cardMaxHeight - 86),
+        }
+      : undefined,
   );
 
   const resolvedMissReason = resolveCaptureReasonText(
@@ -257,14 +277,22 @@ export function VoxelCaptureModal({
       transparent
       animationType="fade"
       onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable
+        style={[styles.backdrop, isCompactLandscape && styles.backdropLandscape]}
+        onPress={onClose}>
         <Pressable
-          style={[styles.card, { maxHeight: cardMaxHeight }]}
+          style={[
+            styles.card,
+            { maxWidth: cardMaxWidth, maxHeight: cardMaxHeight },
+          ]}
           onPress={() => {}}>
           <ScrollView
             bounces={false}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.cardInner}>
+            contentContainerStyle={[
+              styles.cardInner,
+              isCompactLandscape && styles.cardInnerLandscape,
+            ]}>
             <View style={styles.headRow}>
               <Text style={styles.title}>街景成片预览</Text>
               <Pressable
@@ -276,116 +304,141 @@ export function VoxelCaptureModal({
               </Pressable>
             </View>
 
-            <View style={styles.previewMat}>
-              {hasValidPhoto ? (
-                <View
-                  testID="voxel-capture-frame"
-                  style={[
-                    styles.previewPrint,
-                    { width: frameSize.width, height: frameSize.height },
-                  ]}>
-                  <Image
-                    source={{ uri: trimmedUri }}
-                    resizeMode="contain"
-                    testID="voxel-capture-image"
-                    accessibilityLabel="体素街景真实拍照成片"
-                    onLoad={handleImageLoad}
-                    onError={() => setImageBroken(true)}
-                    style={styles.previewImage}
+            <View
+              style={
+                isCompactLandscape ? styles.landscapeBody : styles.portraitBody
+              }>
+              <View
+                style={[
+                  styles.previewMat,
+                  isCompactLandscape && styles.previewMatLandscape,
+                ]}>
+                {hasValidPhoto ? (
+                  <View
+                    testID="voxel-capture-frame"
+                    style={[
+                      styles.previewPrint,
+                      { width: frameSize.width, height: frameSize.height },
+                    ]}>
+                    <Image
+                      source={{ uri: trimmedUri }}
+                      resizeMode="contain"
+                      testID="voxel-capture-image"
+                      accessibilityLabel="体素街景真实拍照成片"
+                      onLoad={handleImageLoad}
+                      onError={() => setImageBroken(true)}
+                      style={styles.previewImage}
+                    />
+                  </View>
+                ) : (
+                  <View
+                    testID="voxel-capture-empty"
+                    style={[
+                      styles.previewFallback,
+                      { minHeight: Math.min(frameSize.height, 210) },
+                    ]}>
+                    <CameraIcon size={30} color={COLORS.muted} />
+                    <Text style={styles.previewFallbackTitle}>
+                      {imageBroken ? '照片没能打开' : '这次没拍到画面'}
+                    </Text>
+                    <Text style={styles.previewFallbackText}>
+                      {resolvedFailReason}
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              <View
+                style={
+                  isCompactLandscape
+                    ? styles.landscapeActionCol
+                    : styles.portraitActionCol
+                }>
+                {matchedSpot && hasValidPhoto ? (
+                  <View
+                    testID="voxel-capture-hit-box"
+                    style={[styles.resultBox, { borderColor: accent }]}>
+                    <SpotEmblemIcon
+                      spotId={matchedSpot.id}
+                      motif={matchedSpot.motif}
+                      color={matchedSpot.stampColor}
+                      size={40}
+                      lit
+                    />
+                    <View style={styles.resultMeta}>
+                      <Text
+                        style={[styles.resultTitle, { color: COLORS.pine }]}>
+                        已命中：{matchedSpot.houseNumber} ·{' '}
+                        {matchedSpot.shortLabel}
+                      </Text>
+                      <Text style={styles.resultDesc} numberOfLines={1}>
+                        {matchedSpot.name}
+                      </Text>
+                    </View>
+                  </View>
+                ) : hasValidPhoto ? (
+                  <View testID="voxel-capture-miss-box" style={styles.missBox}>
+                    <Text style={styles.missTitle}>未命中可打卡建筑</Text>
+                    <Text style={styles.missReason}>{resolvedMissReason}</Text>
+                  </View>
+                ) : (
+                  <View testID="voxel-capture-miss-box" style={styles.missBox}>
+                    <Text style={styles.missTitle}>
+                      {imageBroken ? '成片预览异常' : '暂时无法完成打卡'}
+                    </Text>
+                    <Text style={styles.missReason}>
+                      请稍候重拍一张，当前漫游进度不会丢失
+                    </Text>
+                  </View>
+                )}
+
+                <GameButton
+                  label={submitting ? '打卡保存中…' : '确认打卡'}
+                  variant={canConfirmCheckin ? 'vermilion' : 'paper'}
+                  compact={isCompactLandscape}
+                  disabled={!canConfirmCheckin}
+                  accessibilityLabel="确认打卡"
+                  onPress={() => {
+                    if (canConfirmCheckin && matchedSpot) {
+                      onConfirmCheckin(matchedSpot, trimmedUri);
+                    }
+                  }}
+                />
+
+                <View style={styles.secondaryRow}>
+                  <GameButton
+                    label="写入手记"
+                    variant="paper"
+                    compact
+                    disabled={!canWriteJournal}
+                    accessibilityLabel="写入手记"
+                    onPress={() => {
+                      if (canWriteJournal) {
+                        onWriteJournal(trimmedUri, matchedSpot);
+                      }
+                    }}
+                    style={styles.flexBtn}
+                  />
+                  <GameButton
+                    label="重拍"
+                    variant={
+                      hasValidPhoto
+                        ? matchedSpot
+                          ? 'paper'
+                          : 'gold'
+                        : 'vermilion'
+                    }
+                    compact
+                    disabled={submitting}
+                    accessibilityLabel="重拍"
+                    onPress={onRetake}
+                    style={styles.flexBtn}
                   />
                 </View>
-              ) : (
-                <View
-                  testID="voxel-capture-empty"
-                  style={[
-                    styles.previewFallback,
-                    { minHeight: Math.min(frameSize.height, 210) },
-                  ]}>
-                  <CameraIcon size={30} color={COLORS.muted} />
-                  <Text style={styles.previewFallbackTitle}>
-                    {imageBroken ? '照片没能打开' : '这次没拍到画面'}
-                  </Text>
-                  <Text style={styles.previewFallbackText}>
-                    {resolvedFailReason}
-                  </Text>
-                </View>
-              )}
+
+                <Text style={styles.disclaimer}>{STAMP_DISCLAIMER_TEXT}</Text>
+              </View>
             </View>
-
-            {matchedSpot && hasValidPhoto ? (
-              <View
-                testID="voxel-capture-hit-box"
-                style={[styles.resultBox, { borderColor: accent }]}>
-                <SpotEmblemIcon
-                  spotId={matchedSpot.id}
-                  motif={matchedSpot.motif}
-                  color={matchedSpot.stampColor}
-                  size={40}
-                  lit
-                />
-                <View style={styles.resultMeta}>
-                  <Text style={[styles.resultTitle, { color: COLORS.pine }]}>
-                    已命中：{matchedSpot.houseNumber} · {matchedSpot.shortLabel}
-                  </Text>
-                  <Text style={styles.resultDesc} numberOfLines={1}>
-                    {matchedSpot.name}
-                  </Text>
-                </View>
-              </View>
-            ) : hasValidPhoto ? (
-              <View testID="voxel-capture-miss-box" style={styles.missBox}>
-                <Text style={styles.missTitle}>未命中可打卡建筑</Text>
-                <Text style={styles.missReason}>{resolvedMissReason}</Text>
-              </View>
-            ) : (
-              <View testID="voxel-capture-miss-box" style={styles.missBox}>
-                <Text style={styles.missTitle}>
-                  {imageBroken ? '成片预览异常' : '暂时无法完成打卡'}
-                </Text>
-                <Text style={styles.missReason}>
-                  请稍候重拍一张，当前漫游进度不会丢失
-                </Text>
-              </View>
-            )}
-
-            <GameButton
-              label={submitting ? '打卡保存中…' : '确认打卡'}
-              variant={canConfirmCheckin ? 'vermilion' : 'paper'}
-              disabled={!canConfirmCheckin}
-              accessibilityLabel="确认打卡"
-              onPress={() => {
-                if (canConfirmCheckin && matchedSpot) {
-                  onConfirmCheckin(matchedSpot, trimmedUri);
-                }
-              }}
-            />
-
-            <View style={styles.secondaryRow}>
-              <GameButton
-                label="写入手记"
-                variant="paper"
-                compact
-                disabled={!canWriteJournal}
-                accessibilityLabel="写入手记"
-                onPress={() => {
-                  if (canWriteJournal) {
-                    onWriteJournal(trimmedUri, matchedSpot);
-                  }
-                }}
-                style={styles.flexBtn}
-              />
-              <GameButton
-                label="重拍"
-                variant={hasValidPhoto ? (matchedSpot ? 'paper' : 'gold') : 'vermilion'}
-                compact
-                disabled={submitting}
-                accessibilityLabel="重拍"
-                onPress={onRetake}
-                style={styles.flexBtn}
-              />
-            </View>
-
-            <Text style={styles.disclaimer}>{STAMP_DISCLAIMER_TEXT}</Text>
           </ScrollView>
         </Pressable>
       </Pressable>
@@ -400,6 +453,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 16,
+  },
+  backdropLandscape: {
+    paddingVertical: 10,
+    paddingHorizontal: 18,
   },
   card: {
     width: '100%',
@@ -416,6 +473,27 @@ const styles = StyleSheet.create({
   cardInner: {
     padding: 15,
     gap: 10,
+  },
+  cardInnerLandscape: {
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    gap: 8,
+  },
+  portraitBody: {
+    gap: 10,
+  },
+  landscapeBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  portraitActionCol: {
+    gap: 10,
+  },
+  landscapeActionCol: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: 8,
   },
   headRow: {
     flexDirection: 'row',
@@ -444,6 +522,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  previewMatLandscape: {
+    flex: 1.22,
+    width: undefined,
+    paddingVertical: 6,
+    paddingHorizontal: 6,
   },
   previewPrint: {
     borderRadius: 9,

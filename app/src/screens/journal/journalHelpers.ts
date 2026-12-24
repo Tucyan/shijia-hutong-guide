@@ -469,7 +469,11 @@ export function buildJournalShareCopy(entry: JournalEntry): string {
   const stopNames = filterDisplayPoiIds(entry.poiIds)
     .map(id => getDisplaySpotById(id))
     .filter((spot): spot is HutongSpot => Boolean(spot))
-    .map(spot => `${spot.houseNumber}${spot.shortLabel}`)
+    .map(spot =>
+      spot.shortLabel.startsWith(spot.houseNumber)
+        ? spot.shortLabel
+        : `${spot.houseNumber}${spot.shortLabel}`,
+    )
     .join(' · ');
   const tags = getVisibleJournalTags(entry)
     .map(tag => `#${tag}`)

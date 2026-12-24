@@ -160,6 +160,26 @@ function Emblem({
     );
   }
 
+  // 13号（细活里 · 外翻绿门、红门并置与菱格亮窗，避免与 22 号文创铅笔撞样）
+  if (spotId === 'H01-P018') {
+    return (
+      <>
+        <Polygon points="-19,-3 -11,-12 11,-12 19,-3" fill={jade} stroke={ink} strokeWidth={1.7} strokeLinejoin="round" />
+        <Rect x={-17} y={-3} width={34} height={19} fill={paper} />
+        {/* 菱格亮窗 */}
+        <Rect x={-14} y={1} width={9} height={9} rx={1} fill="#D5E4E0" stroke={ink} strokeWidth={1.1} />
+        <Path d="M-9.5 1L-5 5.5L-9.5 10L-14 5.5Z" fill={paper} stroke={ink} strokeWidth={0.9} />
+        {/* 外翻绿门 */}
+        <Rect x={-2} y={0} width={8.5} height={16} fill="#5E8A7F" stroke={ink} strokeWidth={1.2} />
+        <Rect x={-0.3} y={2} width={5.1} height={5} fill="#E6EFEA" stroke={ink} strokeWidth={0.8} />
+        {/* 并置红门 */}
+        <Rect x={8} y={0} width={7} height={16} fill={red} stroke={ink} strokeWidth={1.2} />
+        <Circle cx={10.2} cy={8.5} r={0.9} fill={gold} stroke="none" />
+        <Line x1={-20} y1={16} x2={20} y2={16} stroke={ink} />
+      </>
+    );
+  }
+
   switch (motif) {
     case 'school':
       return (
