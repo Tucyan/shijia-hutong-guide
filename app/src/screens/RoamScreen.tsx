@@ -169,8 +169,12 @@ interface RoamScreenProps {
   ) => Promise<void> | void;
   /** 体素拍照成片写入手记（命中或未命中均可保存真实成片） */
   onWriteCaptureToJournal?: (photoUri: string, spot: HutongSpot | null) => void;
-  /** 统一提示（如点击预留「播放讲解」提示「录音待提供」） */
+  /** 统一提示（如播放异常或录音待提供） */
   onNotify?: (msg: string) => void;
+  /** 当前正在播放离线语音讲解的点位 ID */
+  playingAudioSpotId?: string | null;
+  /** 点击附近卡片「播放讲解 / 停止讲解」回调 */
+  onToggleGuideAudio?: (spot: HutongSpot) => void;
   /** 外部（如体素内图鉴/详情）触发的一次性拍照验证请求 */
   captureTrigger?: VoxelCaptureTrigger | null;
   onCaptureTriggerConsumed?: () => void;
@@ -336,6 +340,8 @@ export function RoamScreen({
   onConfirmVoxelStamp,
   onWriteCaptureToJournal,
   onNotify,
+  playingAudioSpotId = null,
+  onToggleGuideAudio,
   captureTrigger = null,
   onCaptureTriggerConsumed,
   overlayOpen = false,
@@ -502,10 +508,16 @@ export function RoamScreen({
     [onNotify],
   );
 
-  // 预留「播放讲解」：用户最终明确仅提示「录音待提供」，绝不播放音频或调用 TTS
-  const handlePlayGuidePlaceholder = useCallback(() => {
-    showNotice('录音待提供');
-  }, [showNotice]);
+  const handlePlayGuide = useCallback(
+    (target: HutongSpot) => {
+      if (onToggleGuideAudio) {
+        onToggleGuideAudio(target);
+        return;
+      }
+      showNotice('录音待提供');
+    },
+    [onToggleGuideAudio, showNotice],
+  );
 
   useEffect(() => {
     if (!displayIdSet.has(spotId) && orderedSpotIds.length > 0) {
@@ -978,14 +990,29 @@ export function RoamScreen({
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="播放讲解"
-                    onPress={handlePlayGuidePlaceholder}
+                    accessibilityLabel={
+                      playingAudioSpotId === voxelCardSpot.id
+                        ? '停止讲解'
+                        : '播放讲解'
+                    }
+                    onPress={() => handlePlayGuide(voxelCardSpot)}
                     style={({ pressed }) => [
                       styles.nearbyAction,
-                      styles.voxelAudioBtn,
+                      playingAudioSpotId === voxelCardSpot.id
+                        ? styles.voxelAudioBtnPlaying
+                        : styles.voxelAudioBtn,
                       pressed && styles.cardPressed,
                     ]}>
-                    <Text style={styles.voxelAudioBtnText}>播放讲解</Text>
+                    <Text
+                      style={
+                        playingAudioSpotId === voxelCardSpot.id
+                          ? styles.voxelAudioBtnPlayingText
+                          : styles.voxelAudioBtnText
+                      }>
+                      {playingAudioSpotId === voxelCardSpot.id
+                        ? '停止讲解'
+                        : '播放讲解'}
+                    </Text>
                   </Pressable>
                 </View>
               </View>
@@ -1528,6 +1555,17 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.slateRoof,
+  },
+  voxelAudioBtnPlaying: {
+    flex: 1.4,
+    backgroundColor: '#2F6F5E',
+    borderWidth: 1,
+    borderColor: '#25584A',
+  },
+  voxelAudioBtnPlayingText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.cream,
   },
   voxelTopLeftTools: {
     position: 'absolute',

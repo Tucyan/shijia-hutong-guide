@@ -229,8 +229,8 @@ describe('verified 十点、无伪造坐标与西→东自由漫游状态', () =
       ]);
 
       for (const spot of mapped) {
-        expect(spot.hasAudio).toBe(false);
-        expect(spot.audioPath).toBeNull();
+        expect(spot.hasAudio).toBe(true);
+        expect(spot.audioPath).toBe(`audio/${spot.id.toLowerCase()}.m4a`);
         expect(spot.isDisplaySpot).toBe(true);
         if (RANGE_PENDING_IN_DISPLAY.includes(spot.id)) {
           expect(spot.hasOsmCoords).toBe(false);

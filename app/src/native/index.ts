@@ -24,6 +24,16 @@ export {
   type ScreenOrientationMode,
 } from './orientation';
 export {
+  AUDIO_EVENT_NAME,
+  isAudioNativeAvailable,
+  playNarrationAsset,
+  stopNarration,
+  subscribeAudioState,
+  type AudioPlayResult,
+  type AudioPlaybackStatus,
+  type AudioStateEvent,
+} from './audio';
+export {
   VoxelView,
   type VoxelCaptureResult,
   type VoxelViewProps,

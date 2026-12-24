@@ -187,7 +187,14 @@ describe('SQLite 8 表 DataRepository（node:sqlite 实测）', () => {
     }
     for (const p of all15) {
       expect(p.audioKind).toBe('recorded_audio');
-      expect(p.audioPath).toBeNull();
+      if (EXPECTED_VERIFIED.includes(p.id)) {
+        expect(p.audioPath).toBe(`audio/${p.id.toLowerCase()}.m4a`);
+        expect(p.audioDurationSec).toBeGreaterThan(0);
+        expect(p.audioCredit).toContain('Edge TTS');
+      } else {
+        expect(p.audioPath).toBeNull();
+        expect(p.audioDurationSec).toBeNull();
+      }
     }
   });
 
@@ -315,11 +322,19 @@ describe('SQLite 8 表 DataRepository（node:sqlite 实测）', () => {
       const fkRows = await freshExec.all<SqlRow>('PRAGMA foreign_keys');
       expect(Number(fkRows[0]?.foreign_keys ?? 0)).toBe(1);
 
-      // ST-03 补齐：种子不含虚构路线距离/耗时、图片路径或音频时长；R03 六站顺序与引用完整
-      const nullMediaRows = await freshExec.all<SqlRow>(
-        'SELECT COUNT(*) AS cnt FROM pois WHERE image_path IS NOT NULL OR audio_path IS NOT NULL OR audio_duration_sec IS NOT NULL',
+      // ST-03 补齐：种子不含虚构路线距离/耗时或实拍图片路径；仅 13 处核验展示点位配备真实离线 AI 合成音频
+      const nullImageRows = await freshExec.all<SqlRow>(
+        'SELECT COUNT(*) AS cnt FROM pois WHERE image_path IS NOT NULL',
       );
-      expect(Number(nullMediaRows[0]?.cnt ?? -1)).toBe(0);
+      expect(Number(nullImageRows[0]?.cnt ?? -1)).toBe(0);
+      const audioReadyRows = await freshExec.all<SqlRow>(
+        "SELECT COUNT(*) AS cnt FROM pois WHERE fact_status = 'verified' AND audio_path IS NOT NULL AND audio_duration_sec > 0 AND audio_credit LIKE '%Edge TTS%'",
+      );
+      expect(Number(audioReadyRows[0]?.cnt ?? -1)).toBe(13);
+      const nonVerifiedAudioRows = await freshExec.all<SqlRow>(
+        "SELECT COUNT(*) AS cnt FROM pois WHERE fact_status <> 'verified' AND (audio_path IS NOT NULL OR audio_duration_sec IS NOT NULL)",
+      );
+      expect(Number(nonVerifiedAudioRows[0]?.cnt ?? -1)).toBe(0);
       const routeMetricRows = await freshExec.all<SqlRow>(
         'SELECT COUNT(*) AS cnt FROM routes WHERE distance_m IS NOT NULL OR estimated_walk_min IS NOT NULL OR estimated_visit_min IS NOT NULL',
       );

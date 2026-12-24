@@ -8,7 +8,7 @@
 --   2. 重复执行或版本升级仅更新字典字段，绝不影响 user_marks / stamp_records / journal_entries / journal_media。
 --   3. 10 个 range_pending 点位的 lat/lng/x_from_west_m/y_from_west_m 严格为 NULL（相对位置以体素模型为准）。
 --   4. 独立命令行导入请显式包事务：BEGIN; .read seed.sql; COMMIT;
---   5. 录音文件尚未录制（无真实音频授权资产），audio_kind 显式写入 'recorded_audio' 且 audio_path 为 NULL。
+--   5. 13 处核验展示点位随包离线 AI 语音合成讲解（Edge TTS zh-CN-XiaoxiaoNeural，转单声道 24kHz 48k AAC/M4A），audio_kind='recorded_audio'。
 
 PRAGMA foreign_keys = ON;
 
@@ -68,7 +68,7 @@ INSERT INTO pois (
   'verified', '["H01-S001","H01-S014","H01-S018","H01-S019","H01-S028"]', NULL, 'schematic_svg', 'school',
   '原创 SVG 示意（M003/M009 实拍另行核验归档）', 'original_svg_cc0',
   '从东四南大街折入史家胡同，喧嚣慢慢退远了。路北偏西的 59 号，白灰砖门墙上探出明黄横向格栅雨棚，这是史家胡同小学二年级部。按东起西止、路北单号的顺序，它是入巷不久便遇见的高号门牌。北京市教委公开资料将这处校址的创办追溯到 1939 年 9 月。八十多年过去，院墙里面依旧是书声和下课铃。至于地方报道提及的史可法祠堂旧址渊源，仍待档案互证。长巷就从这一院书声里开了篇。',
-  NULL, 'recorded_audio', NULL, NULL, 'shijia-59-school', 'stamp-p001', '学堂', '2026-12-21'
+  'audio/h01-p001.m4a', 'recorded_audio', 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）', 42, 'shijia-59-school', 'stamp-p001', '学堂', '2026-12-21'
 ),
 (
   'H01-P002', 'H01', '史家胡同 55 号院', '["55号院"]', '55号', NULL, 'north', '市级文保 / 故居',
@@ -81,7 +81,7 @@ INSERT INTO pois (
   'verified', '["H01-S001","H01-S002","H01-S013","H01-S016","H01-S041","H01-S042"]', NULL, 'schematic_svg', 'mansion',
   '原创 SVG 示意图', 'original_svg_cc0',
   '路北 55 号院，旧门牌 26 号，与东侧 53 号、51 号合列北京市第八批文物保护单位，现为外交部宿舍。门前是一座广亮大门，门扇退设在中柱之间，留出深凹而端肃的门洞。据东城区图书馆资料，院落前后共有三进，南半部在史家胡同，北半部一路连通到内务部街 44 号。地方文史常提起焦祐瀛旧居之说，仍待档案佐证。高墙之内，老宅默默牵起了两条平行的胡同。',
-  NULL, 'recorded_audio', NULL, NULL, 'shijia-55-courtyard', 'stamp-p002', '广亮', '2026-12-21'
+  'audio/h01-p002.m4a', 'recorded_audio', 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）', 39, 'shijia-55-courtyard', 'stamp-p002', '广亮', '2026-12-21'
 ),
 (
   'H01-P003', 'H01', '好园宾馆 / 53 号宅院', '["好园宾馆","53号院"]', '53号', '25号', 'north', '市级文保 / 宅院',
@@ -94,7 +94,7 @@ INSERT INTO pois (
   'verified', '["H01-S001","H01-S002","H01-S017","H01-S031","H01-S039"]', NULL, 'schematic_svg', 'garden',
   '原创 SVG 示意图', 'original_svg_cc0',
   '紧挨 55 号东侧的 53 号，旧门牌 25 号，同样列在北京市第八批文物保护单位之中，门前嵌着三院合列的灰石保护碑。新中国成立后，全国妇联早期曾在这里办公，帅孟奇、邓颖超、康克清都曾在此工作。1984 年改建为好园宾馆，门楼上的“好园”二字由邓颖超亲笔题写。后人常作一则拆字趣解，把“好”字拆开读作“女子园”，借字形留住了那一段女性工作者的旧日记忆。',
-  NULL, 'recorded_audio', NULL, NULL, 'shijia-53-haoyuan', 'stamp-p003', '好园', '2026-12-21'
+  'audio/h01-p003.m4a', 'recorded_audio', 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）', 38, 'shijia-53-haoyuan', 'stamp-p003', '好园', '2026-12-21'
 ),
 (
   'H01-P004', 'H01', '史家胡同 51 号院', '["51号院"]', '51号', '24号', 'north', '市级文保 / 故居',
@@ -107,7 +107,7 @@ INSERT INTO pois (
   'verified', '["H01-S001","H01-S002","H01-S017","H01-S039","H01-S044","H01-S045","H01-S046","H01-S047"]', NULL, 'schematic_svg', 'redgate',
   '原创 SVG 示意图（参考 PD 档案 M006）', 'original_svg_cc0',
   '从 53 号向东，青砖墙映着一扇红门，便是史家胡同 51 号院。它旧门牌 24 号，与 55、53 号合列北京市第八批文物保护单位，原为李树春私邸。1953 年夏，沪津合并后的新《大公报》购下旧 24 号两院、约七八十间屋宇，设北京办事处与职工宿舍，1956 年迁往永安路 173 号。1960 年章士钊一家迁入，章含之将院中往事写进《跨过厚厚的大红门》，让光阴留在了纸页里。',
-  NULL, 'recorded_audio', NULL, NULL, 'shijia-51-courtyard', 'stamp-p004', '红门', '2026-12-21'
+  'audio/h01-p004.m4a', 'recorded_audio', 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）', 40, 'shijia-51-courtyard', 'stamp-p004', '红门', '2026-12-21'
 ),
 (
   'H01-P005', 'H01', '史家胡同 50 号', '["50号院"]', '50号', NULL, 'south', '名人旧居',
@@ -133,7 +133,7 @@ INSERT INTO pois (
   'verified', '["H01-S009","H01-S010","H01-S013","H01-S014","H01-S030"]', NULL, 'schematic_svg', 'residence',
   '原创 SVG 示意图', 'original_svg_cc0',
   '从 51 号再向东，路北 47 号便是荣毅仁故居，旧门牌 23 号。临街灰砖墙上嵌着白石腰带线，门楼朴素内敛。据中央统战部资料确认，1978 年他由北太平庄迁入此院，在这里一住就是二十多年。报道曾记，院中种着各色月季，客厅里悬着邓小平 1988 年亲笔题写的“戒欺室”匾额。“戒欺”亦见于父亲荣德生无锡书房的同名匾，两代人的信条，就这样留在了史家胡同。',
-  NULL, 'recorded_audio', NULL, NULL, 'shijia-47-courtyard', 'stamp-p006', '戒欺', '2026-12-21'
+  'audio/h01-p006.m4a', 'recorded_audio', 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）', 39, 'shijia-47-courtyard', 'stamp-p006', '戒欺', '2026-12-21'
 ),
 (
   'H01-P007', 'H01', '史家胡同 45 号', '["45号院"]', '45号', NULL, 'north', '社区治理 / 建筑',
@@ -146,7 +146,7 @@ INSERT INTO pois (
   'verified', '["H01-S008","H01-S025","H01-S026","H01-S032","H01-S033","H01-S034","H01-S035","H01-S036"]', NULL, 'schematic_svg', 'arch',
   '原创 SVG 示意图', 'original_svg_cc0',
   '路北 45 号，是一座居民自治的微更新试点院落。2015 年改造时，院内垂花门破损严重，曾以油毡布暂遮。修缮团队先用三维扫描记录残存构件，再从旧漆片里找回原始配色线索，按低调典雅的“黑红净”面貌修旧如旧，并增设可移动木质无障碍坡道。它所在的东四南街区公众参与项目获 2017 年度中国人居环境范例奖；沿街居民共创的胡同微花园，亦是同一份社区营建的延续。',
-  NULL, 'recorded_audio', NULL, NULL, 'shijia-45-chuihuamen', 'stamp-p007', '垂花', '2026-12-21'
+  'audio/h01-p007.m4a', 'recorded_audio', 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）', 39, 'shijia-45-chuihuamen', 'stamp-p007', '垂花', '2026-12-21'
 ),
 (
   'H01-P008', 'H01', '北京红墙花园酒店', '["41号","红墙花园酒店"]', '41号', '22号片区', 'north', '精品酒店 / 使馆片区',
@@ -198,7 +198,7 @@ INSERT INTO pois (
   'verified', '["H01-S001","H01-S020","H01-S021","H01-S022","H01-S038"]', NULL, 'schematic_svg', 'museum',
   '原创 SVG 示意（M002 展板 CC BY-SA 4.0 / M004 另行归档）', 'original_svg_cc0',
   '路南 24 号，旧门牌甲 54 号，原是作家凌叔华故居。深棕红木双门配白大理石门墩，门上悬着舒乙题写的匾额。2013 年这里改建为史家胡同博物馆，两进院落里栽着老柿子树，设有八个展厅。依 1957 年测绘与 1959 年航拍制成的微缩沙盘，铺开 130 座院落；200 余位居民与合作方捐来收音机、黑白电视机和公交月票，声音展厅还收录警哨与脚铃等 70 余种声景，让散去的日常仍可细听。',
-  NULL, 'recorded_audio', NULL, NULL, 'shijia-24-museum', 'stamp-p011', '京声', '2026-12-21'
+  'audio/h01-p011.m4a', 'recorded_audio', 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）', 42, 'shijia-24-museum', 'stamp-p011', '京声', '2026-12-21'
 ),
 (
   'H01-P012', 'H01', '史家胡同文创社 / 文创馆', '["史家胡同文创社","22号文创馆"]', '22号', NULL, 'south', '公共文化 / 文创',
@@ -211,7 +211,7 @@ INSERT INTO pois (
   'verified', '["H01-S001","H01-S024"]', NULL, 'schematic_svg', 'craft',
   '原创 SVG 示意图', 'original_svg_cc0',
   '紧挨 24 号博物馆东侧的 22 号，原是街边一间四十余平方米的闲置小屋。2016 年，史家胡同文创社在此改造落成，成为连接街坊与行人的公共文化空间，据 2025 年底《北京日报》报道仍在持续运营。地方不大，却曾推出近三米长的研学画卷，把沿街二十六个院落的故事细细串联起来。在深墙大院的间隙里，它用平实的纸面与尺幅，为路人留出了一扇读懂胡同的小窗。',
-  NULL, 'recorded_audio', NULL, NULL, 'shijia-22-store', 'stamp-p012', '文创', '2026-12-21'
+  'audio/h01-p012.m4a', 'recorded_audio', 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）', 37, 'shijia-22-store', 'stamp-p012', '文创', '2026-12-21'
 ),
 (
   'H01-P013', 'H01', '北京人艺发祥地大院', '["海棠院儿","20号院","北京人艺摇篮"]', '20号', '56号', 'south', '戏剧文化 / 历史院落',
@@ -224,7 +224,7 @@ INSERT INTO pois (
   'verified', '["H01-S001","H01-S028","H01-S037","H01-S040"]', NULL, 'schematic_svg', 'theater',
   '原创 SVG 示意图（参考 PD 档案 M008）', 'original_svg_cc0',
   '路南 20 号院，旧门牌是史家胡同 56 号，人称“海棠院儿”。临街是一层灰砖院门，后侧院内则是五层爬藤的棕砖宿舍楼。1952 年 6 月 12 日，北京人民艺术剧院在这里举行建院大会，剧作家曹禺出任首任院长。剧院早年曾在此酝酿、排练剧目，后来迁至首都剧场办公演出，这里渐转为职工宿舍，焦菊隐、于是之、蓝天野等戏剧艺术家都曾在此居住。大幕早已迁走，旧称仍留在胡同南侧。',
-  NULL, 'recorded_audio', NULL, NULL, 'shijia-20-bpat', 'stamp-p013', '海棠', '2026-12-21'
+  'audio/h01-p013.m4a', 'recorded_audio', 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）', 41, 'shijia-20-bpat', 'stamp-p013', '海棠', '2026-12-21'
 ),
 (
   'H01-P014', 'H01', '史家胡同 11 号住宅', '["11号院"]', '11号', NULL, 'north', '北京市历史建筑',
@@ -237,7 +237,7 @@ INSERT INTO pois (
   'verified', '["H01-S004","H01-S005","H01-S006"]', NULL, 'schematic_svg', 'villa',
   '原创 SVG 示意图', 'original_svg_cc0',
   '沿着路北来到 11 号，这里列在 2019 年公布的北京市第一批历史建筑名录第 22 处，也是前三批名录里史家胡同唯一的门牌。名录括注同时写下“西式楼房”与“倒座房”。传统四合院的倒座房位于宅院最南端，坐南朝北、背街面院，隔开市井喧嚣，又迎自家院内风日；它与西式楼房并列一处，留下一段中西形制的对话。至于建年与旧主，仍待日后档案补全。',
-  NULL, 'recorded_audio', NULL, NULL, 'shijia-11-western', 'stamp-p014', '西楼', '2026-12-21'
+  'audio/h01-p014.m4a', 'recorded_audio', 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）', 36, 'shijia-11-western', 'stamp-p014', '西楼', '2026-12-21'
 ),
 (
   'H01-P015', 'H01', '史家胡同 8 号', '["8号院"]', '8号', '61号', 'south', '名人旧居',
@@ -263,7 +263,7 @@ INSERT INTO pois (
   'verified', '["H01-S048","H01-S049","H01-S050","H01-S051","H01-S052"]', NULL, 'schematic_svg', 'residence',
   '原创 SVG 示意图', 'original_svg_cc0',
   '路北 33 号院位于 24 号博物馆斜对面偏东，青灰砖墙配双灯笼门楼，东侧紧邻社区彩绘墙。公开报道与走访记录显示，原外交部副部长王炳南 1964 年后曾居此院。据外交部官网简历，他曾任驻波兰大使兼中美大使级会谈中方首席代表九年，后任外交部副部长与对外友协会长。走访亦记其遗孀姚淑贤后来仍居此。住址尚无房契原件，素墙之间，只余一段平实年表。',
-  NULL, 'recorded_audio', NULL, NULL, 'north-mural', 'stamp-p016', '外交', '2026-12-23'
+  'audio/h01-p016.m4a', 'recorded_audio', 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）', 40, 'north-mural', 'stamp-p016', '外交', '2026-12-23'
 ),
 (
   'H01-P017', 'H01', '史家胡同 27 号', '["27号院","艾青寓所"]', '27号', NULL, 'north', '名人寓所',
@@ -276,7 +276,7 @@ INSERT INTO pois (
   'verified', '["H01-S054","H01-S055","H01-S056"]', NULL, 'schematic_svg', 'redgate',
   '原创 SVG 示意图', 'original_svg_cc0',
   '路北 27 号，是灰砖门楼与彩绘门廊构成的一处寻常门户。诗人艾青自新疆返京后，于 1978 年 7 月至 1979 年 12 月间在此暂住，一家人分得五间房。其间他迎来平反、户口调回北京，也写下了《在浪尖上》《光的赞歌》等诗篇。1978 年底，友人牛汉接到他的电话，赶来听他朗诵刚写完的《光的赞歌》。人已迁走，唯有诗里的光，留在了那段借居年月。',
-  NULL, 'recorded_audio', NULL, NULL, 'lane27-north', 'stamp-p017', '诗韵', '2026-12-23'
+  'audio/h01-p017.m4a', 'recorded_audio', 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）', 37, 'lane27-north', 'stamp-p017', '诗韵', '2026-12-23'
 ),
 (
   'H01-P018', 'H01', '史家胡同 13 号', '["13号院","史家13號","细活里"]', '13号', NULL, 'north', '街景空间 / 手作',
@@ -289,7 +289,7 @@ INSERT INTO pois (
   'verified', '["H01-S001"]', NULL, 'schematic_svg', 'residence',
   '原创 SVG 示意图', 'original_svg_cc0',
   '走到胡同东段路北的 13 号，便快要接近史家胡同东口与朝阳门南小街了。一扇外翻绿门挂着“史家 13 號”木牌，与相邻红门并排而立；旁侧菱格亮窗里，能看见主打手作与可持续生活小物的“细活里”。从西口一路读来，七百余米的长街至此收笔。再往东便是大街，这一抹绿与一格亮窗，像轻手合上一本薄册子，替这段漫游留住淡静的余韵。',
-  NULL, 'recorded_audio', NULL, NULL, 'dongdan-north', 'stamp-p018', '细活', '2026-12-23'
+  'audio/h01-p018.m4a', 'recorded_audio', 'AI 语音合成（Edge TTS · zh-CN-XiaoxiaoNeural）', 34, 'dongdan-north', 'stamp-p018', '细活', '2026-12-23'
 )
 ON CONFLICT(id) DO UPDATE SET
   hutong_id = excluded.hutong_id,

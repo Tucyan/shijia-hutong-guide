@@ -33,6 +33,12 @@ import {
   type MediaAdapter,
 } from './src/integration';
 import { setScreenOrientation } from './src/native/orientation';
+import {
+  isAudioNativeAvailable,
+  playNarrationAsset,
+  stopNarration,
+  subscribeAudioState,
+} from './src/native/audio';
 import { AtlasScreen } from './src/screens/AtlasScreen';
 import {
   FormalHomeScreen,
@@ -165,6 +171,9 @@ function AppShell() {
   const [storyFromVoxel, setStoryFromVoxel] = useState<boolean>(false);
   const [storyShowAudioPlaceholder, setStoryShowAudioPlaceholder] =
     useState<boolean>(false);
+  const [playingAudioSpotId, setPlayingAudioSpotId] = useState<string | null>(
+    null,
+  );
   const [checkinSpot, setCheckinSpot] = useState<HutongSpot | null>(null);
 
   const [toast, setToast] = useState<string | null>(null);
@@ -292,9 +301,57 @@ function AppShell() {
     [resolveDisplaySpot],
   );
 
-  const handlePlayGuidePlaceholder = useCallback(() => {
-    notify('录音待提供');
+  useEffect(() => {
+    const sub = subscribeAudioState(event => {
+      if (event.status === 'playing' && event.poiId) {
+        setPlayingAudioSpotId(event.poiId);
+      } else if (
+        event.status === 'completed' ||
+        event.status === 'stopped' ||
+        event.status === 'error'
+      ) {
+        setPlayingAudioSpotId(prev =>
+          !event.poiId || prev === event.poiId ? null : prev,
+        );
+        if (event.status === 'error') {
+          notify('播放失败，请查看文字讲解稿');
+        }
+      }
+    });
+    return () => {
+      sub?.remove();
+      void stopNarration();
+    };
   }, [notify]);
+
+  const handleToggleGuideAudio = useCallback(
+    (spot?: HutongSpot) => {
+      const target = spot ?? storySpot;
+      if (!target) {
+        notify('录音待提供');
+        return;
+      }
+      if (playingAudioSpotId === target.id) {
+        void stopNarration();
+        setPlayingAudioSpotId(null);
+        return;
+      }
+      if (!target.hasAudio || !target.audioPath) {
+        notify('录音待提供');
+        return;
+      }
+      if (!isAudioNativeAvailable()) {
+        notify('当前环境不支持离线语音播放');
+        return;
+      }
+      setPlayingAudioSpotId(target.id);
+      void playNarrationAsset(target.audioPath, target.id).catch(() => {
+        setPlayingAudioSpotId(null);
+        notify('播放失败，请查看文字讲解稿');
+      });
+    },
+    [notify, playingAudioSpotId, storySpot],
+  );
 
   const handleToggleFavorite = useCallback(
     (spot: HutongSpot) => {
@@ -549,6 +606,8 @@ function AppShell() {
 
   const handleExitRoam = useCallback(
     (finalProgress?: number) => {
+      void stopNarration();
+      setPlayingAudioSpotId(null);
       const resolved =
         typeof finalProgress === 'number' && Number.isFinite(finalProgress)
           ? Math.max(0, Math.min(1, finalProgress))
@@ -844,6 +903,8 @@ function AppShell() {
             onConfirmVoxelStamp={handleConfirmVoxelStamp}
             onWriteCaptureToJournal={handleWriteCaptureToJournal}
             onNotify={notify}
+            playingAudioSpotId={playingAudioSpotId}
+            onToggleGuideAudio={handleToggleGuideAudio}
             overlayOpen={voxelOverlay !== 'none'}
             captureTrigger={voxelCaptureTrigger}
             onCaptureTriggerConsumed={() => setVoxelCaptureTrigger(null)}
@@ -942,7 +1003,10 @@ function AppShell() {
           activeStorySpot ? stampedIds.includes(activeStorySpot.id) : false
         }
         showAudioPlaceholder={storyShowAudioPlaceholder}
-        onPlayGuidePlaceholder={handlePlayGuidePlaceholder}
+        isAudioPlaying={
+          Boolean(activeStorySpot && playingAudioSpotId === activeStorySpot.id)
+        }
+        onPlayGuidePlaceholder={handleToggleGuideAudio}
         requireVoxelPhoto={storyFromVoxel}
         onClose={() => {
           setStorySpot(null);

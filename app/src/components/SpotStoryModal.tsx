@@ -48,10 +48,12 @@ interface SpotStoryModalProps {
   spot: HutongSpot | null;
   isFavorite: boolean;
   isStamped: boolean;
-  /** 仅体素内附近有模型建筑详情启用：显示预留「播放讲解」按钮（绝不播放或 TTS） */
+  /** 仅体素内附近有模型建筑详情启用：显示「播放讲解」按钮 */
   showAudioPlaceholder?: boolean;
-  /** 体素内打开时点击「播放讲解」的回调（只提示「录音待提供」） */
-  onPlayGuidePlaceholder?: () => void;
+  /** 当前点位是否正在播放离线语音讲解 */
+  isAudioPlaying?: boolean;
+  /** 体素内打开时点击「播放讲解 / 停止讲解」的回调 */
+  onPlayGuidePlaceholder?: (spot?: HutongSpot) => void;
   /** 体素内打开时打卡不可绕过拍照验证 */
   requireVoxelPhoto?: boolean;
   /** 可选：从故事弹层便捷直达对应图鉴详情 */
@@ -74,6 +76,7 @@ export function SpotStoryModal({
   isFavorite,
   isStamped,
   showAudioPlaceholder = false,
+  isAudioPlaying = false,
   onPlayGuidePlaceholder,
   requireVoxelPhoto = false,
   onOpenAtlas,
@@ -253,14 +256,23 @@ export function SpotStoryModal({
                 {showAudioPlaceholder ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="播放讲解"
-                    onPress={() => onPlayGuidePlaceholder?.()}
+                    accessibilityLabel={isAudioPlaying ? '停止讲解' : '播放讲解'}
+                    onPress={() => onPlayGuidePlaceholder?.(spot)}
                     style={({ pressed }) => [
                       styles.audioPlaceholderBtn,
+                      isAudioPlaying && styles.audioPlayingBtn,
                       pressed && styles.btnPressed,
                     ]}>
-                    <Text style={styles.audioPlaceholderText}>
-                      播放讲解 · 录音待提供
+                    <Text
+                      style={[
+                        styles.audioPlaceholderText,
+                        isAudioPlaying && styles.audioPlayingText,
+                      ]}>
+                      {!spot.hasAudio
+                        ? '播放讲解 · 录音待提供'
+                        : isAudioPlaying
+                        ? '停止讲解'
+                        : '播放讲解'}
                     </Text>
                   </Pressable>
                 ) : null}
@@ -575,6 +587,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.slateRoof,
+  },
+  audioPlayingBtn: {
+    backgroundColor: '#2F6F5E',
+    borderColor: '#25584A',
+    borderBottomColor: '#1E463B',
+  },
+  audioPlayingText: {
+    color: '#FFFFFF',
   },
   btnPressed: {
     transform: [{ translateY: 1 }],
