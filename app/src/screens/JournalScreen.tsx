@@ -707,7 +707,7 @@ export function JournalScreen({
                     <View style={styles.photoEmptyBox}>
                       <CameraIcon size={22} color={COLORS.slateRoof} />
                       <Text style={styles.photoEmptyText}>
-                        拍一张胡同光影，或从相册挑一张照片；留空也可使用原创门楼插画
+                        拍一张胡同光影，或从相册挑一张照片；留空时使用地点插画，暂无插画时显示待补充底图
                       </Text>
                     </View>
                   )}

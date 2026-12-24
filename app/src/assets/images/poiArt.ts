@@ -12,6 +12,18 @@ import p016Gate from './badges/p016_33_gate.webp';
 import p012Store from './badges/p012_22_store.webp';
 import p014Villa from './badges/p014_11_villa.webp';
 
+import heroPending from './heroes/hero_pending.webp';
+import heroP001 from './heroes/hero_p001_59.webp';
+import heroP002 from './heroes/hero_p002_55.webp';
+import heroP003 from './heroes/hero_p003_53.webp';
+import heroP004 from './heroes/hero_p004_51.webp';
+import heroP006 from './heroes/hero_p006_47.webp';
+import heroP007 from './heroes/hero_p007_45.webp';
+import heroP011 from './heroes/hero_p011_24.webp';
+import heroP016 from './heroes/hero_p016_33.webp';
+import heroP012 from './heroes/hero_p012_22.webp';
+import heroP014 from './heroes/hero_p014_11.webp';
+
 import stickerGinkgo from './stickers/sticker_ginkgo.webp';
 import stickerPersimmon from './stickers/sticker_persimmon.webp';
 import stickerGate from './stickers/sticker_gate.webp';
@@ -19,7 +31,6 @@ import stickerCat from './stickers/sticker_cat.webp';
 import stickerSeal from './stickers/sticker_seal.webp';
 
 import splashHutong from './splash_hutong.webp';
-import gateAutumn from './gate_autumn.webp';
 import sealBeijingJiyi from './seal_beijing_jiyi.webp';
 
 /**
@@ -55,8 +66,24 @@ export const STICKER_ART_MAP: Record<StickerId, ImageSourcePropType> = {
 /** 启动加载页门楼与银杏水彩主视觉（边缘羽化透明底 WebP） */
 export const SPLASH_HUTONG_ART: ImageSourcePropType = splashHutong;
 
-/** 故事卡与手记导出页共用的秋日胡同门楼大插画（WebP，须保留「原创插画 · 非实拍」提示） */
-export const GATE_AUTUMN_ART: ImageSourcePropType = gateAutumn;
+export const HERO_PENDING_ART: ImageSourcePropType = heroPending;
+
+export const POI_HERO_ART_MAP: Partial<Record<string, ImageSourcePropType>> = {
+  'H01-P001': heroP001,
+  'H01-P002': heroP002,
+  'H01-P003': heroP003,
+  'H01-P004': heroP004,
+  'H01-P006': heroP006,
+  'H01-P007': heroP007,
+  'H01-P011': heroP011,
+  'H01-P016': heroP016,
+  'H01-P012': heroP012,
+  'H01-P014': heroP014,
+};
+
+export function getHeroLabel(spotId?: string) {
+  return spotId && POI_HERO_ART_MAP[spotId] ? '风格化插画 · AI生成' : '待补充';
+}
 
 /** 主页「北京记忆」朱文方印（App 原创电子纪念章 · 非官方实体章） */
 export const BEIJING_JIYI_SEAL_ART: ImageSourcePropType = sealBeijingJiyi;

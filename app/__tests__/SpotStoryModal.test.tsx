@@ -57,6 +57,18 @@ describe('SpotStoryModal vertical full content & VisitTipsModal', () => {
     return { renderer, props };
   }
 
+  test.each([
+    ['H01-P003', '风格化插画 · AI生成'],
+    ['H01-P013', '待补充'],
+    ['H01-P017', '待补充'],
+    ['H01-P018', '待补充'],
+  ])('shows the hero label for %s', (id, label) => {
+    const spot = HUTONG_SPOTS.find(s => s.id === id)!;
+    const { renderer } = renderModal({ spot });
+    expect(collectText(renderer)).toContain(label);
+    act(() => renderer.unmount());
+  });
+
   test('renders both intro and all story pages vertically without hiding page 2', () => {
     const { renderer } = renderModal();
     const intro = renderer.root.findByProps({ testID: 'story-intro-section' });

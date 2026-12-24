@@ -10,7 +10,8 @@ import Svg, {
   Rect,
 } from 'react-native-svg';
 import {
-  GATE_AUTUMN_ART,
+  HERO_PENDING_ART,
+  POI_HERO_ART_MAP,
   POI_ILLUSTRATION_MAP,
   STICKER_ART_MAP,
 } from '../../assets/images/poiArt';
@@ -494,18 +495,20 @@ export function SpotEmblemIcon({
   );
 }
 
-/** 故事卡与手记导出页共用的秋日胡同门楼插画（原创 AI 水彩插画 · 非实拍照片） */
+/** 故事卡与手记导出页共用的秋日胡同故事主图 */
 export function HutongGateIllustration({
+  spotId,
   height = 178,
 }: {
+  spotId?: string;
   accent?: string;
   height?: number;
 }) {
   return (
     <Image
-      source={GATE_AUTUMN_ART}
+      source={(spotId && POI_HERO_ART_MAP[spotId]) || HERO_PENDING_ART}
       resizeMode="cover"
-      accessibilityLabel="史家胡同秋日门楼原创插画"
+      accessibilityLabel="史家胡同秋日水彩插画"
       accessibilityIgnoresInvertColors
       style={{
         width: '100%',

@@ -21,6 +21,7 @@ import {
   BackArrowIcon,
   HutongGateIllustration,
 } from '../components/icons/HutongIcons';
+import { getHeroLabel } from '../assets/images/poiArt';
 import { EXPORT_FOOTER_TEXT } from '../data/hutongPreviewData';
 import { copyText, exportCard, sharePhoto } from '../native/media';
 import type { HutongSpot, JournalEntry, StickerId } from '../types/models';
@@ -286,9 +287,9 @@ export function JournalExportScreen({
                       />
                     ) : (
                       <>
-                        <HutongGateIllustration accent={accent} height={176} />
+                        <HutongGateIllustration spotId={primarySpot?.id} accent={accent} height={176} />
                         <View style={styles.artBadge}>
-                          <Text style={styles.artBadgeText}>原创插画</Text>
+                          <Text style={styles.artBadgeText}>{getHeroLabel(primarySpot?.id)}</Text>
                         </View>
                       </>
                     )}
@@ -395,9 +396,9 @@ export function JournalExportScreen({
                       />
                     ) : (
                       <>
-                        <HutongGateIllustration accent={accent} height={184} />
+                        <HutongGateIllustration spotId={primarySpot?.id} accent={accent} height={184} />
                         <View style={styles.artBadge}>
-                          <Text style={styles.artBadgeText}>原创插画</Text>
+                          <Text style={styles.artBadgeText}>{getHeroLabel(primarySpot?.id)}</Text>
                         </View>
                       </>
                     )}

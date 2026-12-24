@@ -22,6 +22,7 @@ import {
 import { PaperHintGlyph } from './icons/MapArtwork';
 import { HistoricalNoteCard } from './HistoricalNoteCard';
 import { VisitTipsModal } from './VisitTipsModal';
+import { getHeroLabel } from '../assets/images/poiArt';
 import { DISCLAIMER_TEXT } from '../data/hutongPreviewData';
 import type { HutongSpot } from '../types/models';
 import {
@@ -177,11 +178,11 @@ export function SpotStoryModal({
             style={styles.bodyScroll}
             contentContainerStyle={styles.bodyContent}
             showsVerticalScrollIndicator={false}>
-            {/* 顶部全宽秋日门楼原创 SVG 插画 */}
+            {/* 顶部全宽故事主图 */}
             <View style={styles.heroWrap}>
-              <HutongGateIllustration accent={accent} height={heroHeight} />
+              <HutongGateIllustration spotId={spot.id} accent={accent} height={heroHeight} />
               <View style={styles.illusNote}>
-                <Text style={styles.illusNoteText}>原创门楼插画 · 非实拍</Text>
+                <Text style={styles.illusNoteText}>{getHeroLabel(spot.id)}</Text>
               </View>
             </View>
 
