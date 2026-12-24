@@ -724,8 +724,9 @@ export function SpotPhotoManager({
           {!photos.length ? (
             <SpotPhotoPlaceholder
               color={placeholderColor}
+              spotId={spotId}
               spotTitle={spotTitle}
-              height={112}
+              height={136}
               borderRadius={12}
               testID="atlas-modal-placeholder"
             />
