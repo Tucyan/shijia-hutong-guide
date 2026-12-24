@@ -565,6 +565,11 @@ export function FormalHomeScreen({
   const handleRootLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     if (width > 0 && height > 0) {
+      // 从横屏 3D 漫游退回竖屏首页时，Android 旋转动画完成前可能先收到一次宽>高的瞬时横屏 layout；
+      // 若此时按 width / MAP_WORLD.width (如 923/540≈1.7x) 钳制 camera，会导致退出后缩放卡在 1.7x 且 camera.x=0 丢失角色。
+      if (Platform.OS !== 'web' && width > height) {
+        return;
+      }
       const firstLayout = !didFrameMap.current;
       didFrameMap.current = true;
       viewportRef.current = { width, height };

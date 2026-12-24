@@ -707,4 +707,62 @@ describe('HomeSnapshotPersistence：图鉴/手记往返保留首页状态与漫�
       renderer.unmount();
     });
   });
+
+  test('从横屏 3D 退出时忽略瞬时横屏 layout，避免首页缩放被错误钳制至 1.7x 并偏移 camera.x', () => {
+    const rn = require('react-native') as typeof import('react-native');
+    const origOS = rn.Platform.OS;
+    let renderer!: ReactTestRenderer.ReactTestRenderer;
+    try {
+      (rn.Platform as { OS: string }).OS = 'android';
+      act(() => {
+        renderer = ReactTestRenderer.create(
+          <FormalHomeScreen
+            stampedIds={[]}
+            initialPlayerY={1200}
+            initialCamera={{ x: 28, y: 760, scale: 0.85 }}
+            initialSelectedSpotId={null}
+            onOpenAtlas={jest.fn()}
+            onOpenJournal={jest.fn()}
+            onOpenRoam={jest.fn()}
+            onOpenOverview={jest.fn()}
+            onOpenSearch={jest.fn()}
+            onOpenStory={jest.fn()}
+            onRequestCheckin={jest.fn()}
+          />,
+        );
+      });
+
+      const rootView = renderer.root.find(
+        n => typeof n.props?.onLayout === 'function' && n.props?.style?.flex === 1,
+      );
+      // 模拟退出横屏 3D 后先抵达的瞬时横屏尺寸（923×411）
+      act(() => {
+        rootView.props.onLayout({
+          nativeEvent: { layout: { x: 0, y: 0, width: 923, height: 411 } },
+        });
+      });
+      // 随后旋转完成抵达竖屏尺寸（411×923）
+      act(() => {
+        rootView.props.onLayout({
+          nativeEvent: { layout: { x: 0, y: 0, width: 411, height: 923 } },
+        });
+      });
+
+      const texts = renderer.root
+        .findAllByType(require('react-native').Text)
+        .map(t =>
+          Array.isArray(t.props.children)
+            ? t.props.children.join('')
+            : String(t.props.children ?? ''),
+        );
+      // 缩放应保持 0.85x，而非被瞬时 923/540 钳制到 1.7x
+      expect(texts.some(t => t.includes('1.7'))).toBe(false);
+      expect(texts.some(t => t.includes('0.8') || t.includes('0.9'))).toBe(true);
+    } finally {
+      (rn.Platform as { OS: string }).OS = origOS;
+      act(() => {
+        renderer?.unmount();
+      });
+    }
+  });
 });

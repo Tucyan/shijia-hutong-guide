@@ -616,6 +616,7 @@ function AppShell() {
     (finalProgress?: number) => {
       void stopNarration();
       setPlayingAudioSpotId(null);
+      void setScreenOrientation('portrait');
       const resolved =
         typeof finalProgress === 'number' && Number.isFinite(finalProgress)
           ? Math.max(0, Math.min(1, finalProgress))
