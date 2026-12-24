@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import {
   Modal,
   Platform,
@@ -7,7 +7,9 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { PHOTO_PRIVACY_TIP } from '../data/hutongPreviewData';
 import { COLORS, RADII } from '../theme/tokens';
 import { GameButton } from './GamePrimitives';
@@ -34,21 +36,43 @@ export function VisitTipsModal({
   visitTip,
   onClose,
 }: VisitTipsModalProps) {
+  const { width: winWidth, height: winHeight } = useWindowDimensions();
+  const isLandscape = winWidth > winHeight && winHeight <= 520;
+  const safeInsets = useContext(SafeAreaInsetsContext) ?? {
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+  };
+
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      supportedOrientations={['portrait', 'landscape']}
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
+      <View
+        style={[
+          styles.backdrop,
+          {
+            paddingLeft: Math.max(safeInsets.left, 20),
+            paddingRight: Math.max(safeInsets.right, 20),
+            paddingTop: Math.max(safeInsets.top, isLandscape ? 10 : 20),
+            paddingBottom: Math.max(safeInsets.bottom, isLandscape ? 10 : 20),
+          },
+        ]}
+      >
         <Pressable
           style={StyleSheet.absoluteFill}
           accessibilityRole="button"
           accessibilityLabel="关闭参观贴士"
           onPress={onClose}
         />
-        <View style={styles.card}>
+        <View style={[styles.card, isLandscape && styles.cardLandscape]}>
           <View style={styles.header}>
             <View style={styles.titleRow}>
               <PaperHintGlyph variant="tip" size={18} color={COLORS.slateRoof} />
@@ -65,12 +89,15 @@ export function VisitTipsModal({
             </Pressable>
           </View>
 
-          <Text style={styles.spotLabel} numberOfLines={2}>
+          <Text
+            style={[styles.spotLabel, isLandscape && styles.spotLabelLandscape]}
+            numberOfLines={2}
+          >
             {spotTitle}
           </Text>
 
           <ScrollView
-            style={styles.scroll}
+            style={[styles.scroll, isLandscape && styles.scrollLandscape]}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
@@ -97,9 +124,13 @@ export function VisitTipsModal({
 
           <GameButton
             label="知道了"
+            compact={isLandscape}
             onPress={onClose}
             variant="pine"
-            style={styles.confirmBtn}
+            style={[
+              styles.confirmBtn,
+              isLandscape && styles.confirmBtnLandscape,
+            ]}
           />
         </View>
       </View>
@@ -215,5 +246,22 @@ const styles = StyleSheet.create({
   confirmBtn: {
     marginTop: 14,
     alignSelf: 'stretch',
+  },
+  cardLandscape: {
+    maxWidth: 580,
+    maxHeight: '90%',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
+  },
+  spotLabelLandscape: {
+    marginTop: 4,
+    marginBottom: 8,
+  },
+  scrollLandscape: {
+    maxHeight: 210,
+  },
+  confirmBtnLandscape: {
+    marginTop: 10,
   },
 });

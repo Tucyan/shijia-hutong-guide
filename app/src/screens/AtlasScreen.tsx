@@ -128,8 +128,28 @@ export function AtlasScreen({
   onNotify,
 }: AtlasScreenProps) {
   const insets = useSafeAreaInsets();
-  const { width: winWidth } = useWindowDimensions();
+  const { width: winWidth, height: winHeight } = useWindowDimensions();
   const narrow = winWidth < 370;
+  const isLandscape = winWidth > winHeight && winHeight <= 520;
+  const rootPadLeft = isLandscape ? Math.max(insets.left, 12) : 0;
+  const rootPadRight = isLandscape ? Math.max(insets.right, 12) : 0;
+  const landscapeGridGap = 8;
+  const landscapeContentPadH = 10;
+  const landscapeFramePadH = 8;
+  const landscapeFrameBorderH = 3;
+  const landscapeGridInnerWidth = Math.max(
+    0,
+    winWidth -
+      rootPadLeft -
+      rootPadRight -
+      landscapeContentPadH * 2 -
+      landscapeFramePadH * 2 -
+      landscapeFrameBorderH,
+  );
+  const landscapeCellWidth = Math.max(
+    120,
+    Math.floor((landscapeGridInnerWidth - landscapeGridGap * 3 - 1) / 4),
+  );
   const appData = useOptionalAppData();
 
   const [activeSpotId, setActiveSpotId] = useState<string | null>(null);
@@ -332,74 +352,419 @@ export function AtlasScreen({
     ? activeSpot.visitTip ?? activeSpot.openingNote ?? null
     : null;
   const activeLocationLabel = activeSpot ? getLocationLabel(activeSpot) : null;
+  const activeCleanName = activeSpot ? getCleanSpotName(activeSpot) : '';
+  const activeHeaderDisplayName = activeSpot
+    ? activeCleanName === activeSpot.houseNumber
+      ? activeSpot.name
+      : activeCleanName
+    : '';
+  const activeLandscapeHeaderTitle = activeSpot
+    ? activeCleanName === activeSpot.houseNumber
+      ? activeSpot.name
+      : `${activeSpot.houseNumber} · ${activeCleanName}`
+    : '';
+
+  const renderDetailIntroCard = () =>
+    activeSpot ? (
+      <View style={styles.sectionCard} testID="atlas-detail-intro">
+        <View style={styles.sectionHead}>
+          <View
+            style={[styles.sectionDot, { backgroundColor: activeAccent }]}
+          />
+          <Text style={styles.sectionTitle}>地点介绍</Text>
+        </View>
+
+        {activeSpot.tagline ? (
+          <Text style={styles.introTagline}>{activeSpot.tagline}</Text>
+        ) : null}
+
+        {activeSpot.intro ? (
+          <Text style={styles.introBody}>{activeSpot.intro}</Text>
+        ) : null}
+
+        {activeSpot.glimpse && activeSpot.glimpse.length > 0 ? (
+          <View testID="atlas-detail-glimpse" style={styles.introBlock}>
+            <Text style={styles.introSubLabel}>门外三看</Text>
+            <View style={styles.glimpseList}>
+              {activeSpot.glimpse.map((item, idx) => (
+                <View
+                  key={`${activeSpot.id}-glimpse-${idx}`}
+                  style={styles.glimpseRow}
+                >
+                  <Text style={styles.glimpseIndex}>{idx + 1}</Text>
+                  <Text style={styles.glimpseText}>{item}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : activeSpot.architecture ? (
+          <View style={styles.introBlock}>
+            <Text style={styles.introSubLabel}>建筑特色</Text>
+            <Text style={styles.introBody}>{activeSpot.architecture}</Text>
+          </View>
+        ) : null}
+
+        {activeLocationLabel ||
+        activeSpot.category ||
+        activeSpot.protectionTier ||
+        activeSpot.soundTag ||
+        activeVisitTip ? (
+          <View style={styles.infoGrid}>
+            {activeLocationLabel ? (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoKey}>位置朝向</Text>
+                <Text style={styles.infoVal}>{activeLocationLabel}</Text>
+              </View>
+            ) : null}
+            {activeSpot.category ? (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoKey}>院落类别</Text>
+                <Text style={styles.infoVal}>{activeSpot.category}</Text>
+              </View>
+            ) : null}
+            {activeSpot.protectionTier ? (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoKey}>保护等级</Text>
+                <Text style={styles.infoVal}>{activeSpot.protectionTier}</Text>
+              </View>
+            ) : null}
+            {activeSpot.soundTag ? (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoKey}>声景意象</Text>
+                <Text style={styles.infoVal}>{activeSpot.soundTag}</Text>
+              </View>
+            ) : null}
+            {activeVisitTip ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="打开参观贴士"
+                onPress={() => setTipsOpen(true)}
+                style={({ pressed }) => [
+                  styles.infoRow,
+                  styles.infoRowInteractive,
+                  pressed && styles.cellPressed,
+                ]}
+              >
+                <Text style={styles.infoKey}>开放与礼仪</Text>
+                <Text style={styles.infoValLink}>点击查看参观贴士 →</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    ) : null;
+
+  const renderDetailStoryCard = () =>
+    activeSpot ? (
+      <View style={styles.sectionCard} testID="atlas-detail-story">
+        <View style={styles.sectionHead}>
+          <View
+            style={[styles.sectionDot, { backgroundColor: activeAccent }]}
+          />
+          <Text style={styles.sectionTitle}>院落故事</Text>
+          <Text style={styles.sectionMeta}>
+            共 {activeSpot.storyPages.length} 段
+          </Text>
+        </View>
+
+        <View style={styles.storyBodyWrap}>
+          {activeSpot.storyPages.map((para, idx) => (
+            <Text key={idx} style={styles.storyPara}>
+              {para}
+            </Text>
+          ))}
+        </View>
+      </View>
+    ) : null;
+
+  const renderDetailActionRow = (compactLandscape = false) =>
+    activeSpot ? (
+      <View
+        style={[
+          styles.detailActionRow,
+          compactLandscape && styles.landscapeDetailActionRow,
+        ]}
+      >
+        <GameButton
+          label="参观贴士"
+          variant="paper"
+          compact
+          testID="atlas-visit-tips-btn"
+          icon={
+            <PaperHintGlyph
+              variant="tip"
+              size={15}
+              color={COLORS.slateRoof}
+            />
+          }
+          onPress={() => setTipsOpen(true)}
+          style={styles.detailActionBtn}
+        />
+        {requireVoxelPhoto ? (
+          <GameButton
+            label="回街景拍照打卡"
+            variant="vermilion"
+            compact
+            icon={<CameraIcon size={15} color="#FFFFFF" />}
+            onPress={() => {
+              handleCloseSpot();
+              onRequestCheckin(activeSpot);
+            }}
+            style={styles.detailActionPrimary}
+          />
+        ) : null}
+      </View>
+    ) : null;
 
   return (
-    <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
+    <View
+      style={[
+        styles.root,
+        {
+          paddingTop: Math.max(insets.top, isLandscape ? 4 : 8),
+          paddingLeft: rootPadLeft,
+          paddingRight: rootPadRight,
+        },
+      ]}
+    >
       <PaperTextureOverlay opacity={0.08} />
 
-      {/* 纸木牌匾顶栏 */}
-      <WoodPlaqueHeader
-        title="胡同图鉴"
-        subtitle={`地点收集 · 共 ${totalCount} 处`}
-        left={
-          <TactileIconBtn accessibilityLabel="返回主页" onPress={onBack}>
-            <BackArrowIcon size={20} />
-          </TactileIconBtn>
-        }
-        right={
-          <TactileIconBtn accessibilityLabel="搜索院落" onPress={onOpenSearch}>
-            <SearchIcon size={18} />
-          </TactileIconBtn>
-        }
-      />
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-      >
-        {/* 青灰木框地点收集进度横幅（无成就章/其它收藏品） */}
-        <View style={styles.banner}>
-          <WashiTapeStrip
-            color={COLORS.washiGold}
-            width={52}
-            rotate="-8deg"
-            style={styles.bannerTape}
-          />
-          <View style={styles.bannerLeft}>
-            <Text style={styles.bannerTitle}>史家胡同集章志</Text>
-            <QuestProgressBar
-              current={litCount}
-              total={totalCount}
-              fillColor={COLORS.ginkgoGold}
-              trackColor="rgba(255, 255, 255, 0.24)"
-              height={10}
-              showNodes
-              accessibilityLabel={`地点收集进度 ${litCount}/${totalCount}`}
-            />
-            <View style={styles.bannerMetaRow}>
-              <StarIcon size={13} filled />
-              <Text style={styles.bannerSub}>
-                已点亮 {litCount} / {totalCount} · 收藏{' '}
+      {isLandscape ? (
+        <View testID="atlas-landscape-toolbar" style={styles.landscapeToolbar}>
+          <View style={styles.landscapeToolbarLeft}>
+            <TactileIconBtn
+              accessibilityLabel="返回主页"
+              onPress={onBack}
+              style={styles.landscapeIconBtn}
+            >
+              <BackArrowIcon size={18} />
+            </TactileIconBtn>
+            <Text style={styles.landscapeTitle} numberOfLines={1}>
+              胡同图鉴
+            </Text>
+            <View style={styles.landscapeProgressPill}>
+              <View style={styles.landscapeProgressBarWrap}>
+                <QuestProgressBar
+                  current={litCount}
+                  total={totalCount}
+                  fillColor={COLORS.ginkgoGold}
+                  trackColor="rgba(255, 255, 255, 0.24)"
+                  height={7}
+                  showNodes={false}
+                  accessibilityLabel={`地点收集进度 ${litCount}/${totalCount}`}
+                />
+              </View>
+              <Text style={styles.landscapeProgressText} numberOfLines={1}>
+                已点亮 {litCount}/{totalCount} · {progress}% · 收藏{' '}
                 {displayFavoriteIds.length}
               </Text>
             </View>
           </View>
 
-          <View style={styles.tallyPlaque}>
-            <Text style={styles.tallyValue}>{progress}%</Text>
-            <Text style={styles.tallyLabel}>地点进度</Text>
+          <View style={styles.landscapeToolbarRight}>
+            <GameButton
+              label={requireVoxelPhoto ? '回街景拍照打卡' : '拍照点亮印章'}
+              variant="vermilion"
+              compact
+              disabled={!nextPendingSpot}
+              icon={<CameraIcon size={14} color="#FFFFFF" />}
+              onPress={() => {
+                if (nextPendingSpot) {
+                  onRequestCheckin(nextPendingSpot);
+                }
+              }}
+            />
+            <GameButton
+              label="分享图鉴"
+              variant="paper"
+              compact
+              onPress={() => setPosterOpen(true)}
+            />
+            <TactileIconBtn
+              accessibilityLabel="搜索院落"
+              onPress={onOpenSearch}
+              style={styles.landscapeIconBtn}
+            >
+              <SearchIcon size={16} />
+            </TactileIconBtn>
           </View>
         </View>
+      ) : (
+        /* 纸木牌匾顶栏 */
+        <WoodPlaqueHeader
+          title="胡同图鉴"
+          subtitle={`地点收集 · 共 ${totalCount} 处`}
+          left={
+            <TactileIconBtn accessibilityLabel="返回主页" onPress={onBack}>
+              <BackArrowIcon size={20} />
+            </TactileIconBtn>
+          }
+          right={
+            <TactileIconBtn
+              accessibilityLabel="搜索院落"
+              onPress={onOpenSearch}
+            >
+              <SearchIcon size={18} />
+            </TactileIconBtn>
+          }
+        />
+      )}
 
-        {/* 木盒收集格（2 列响应式网格：仅保留徽章 + 门牌简称 + 状态，不展示实拍图或纯色占位） */}
-        <View style={styles.woodFrame}>
-          <WoodGrainStrip height={7} style={styles.woodStripTop} />
-          <View style={styles.grid}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          isLandscape ? styles.landscapeContent : styles.content,
+          isLandscape && {
+            paddingBottom: Math.max(insets.bottom, 6) + 4,
+          },
+        ]}
+        showsVerticalScrollIndicator={!isLandscape}
+      >
+        {!isLandscape ? (
+          /* 青灰木框地点收集进度横幅（无成就章/其它收藏品） */
+          <View style={styles.banner}>
+            <WashiTapeStrip
+              color={COLORS.washiGold}
+              width={52}
+              rotate="-8deg"
+              style={styles.bannerTape}
+            />
+            <View style={styles.bannerLeft}>
+              <Text style={styles.bannerTitle}>史家胡同集章志</Text>
+              <QuestProgressBar
+                current={litCount}
+                total={totalCount}
+                fillColor={COLORS.ginkgoGold}
+                trackColor="rgba(255, 255, 255, 0.24)"
+                height={10}
+                showNodes
+                accessibilityLabel={`地点收集进度 ${litCount}/${totalCount}`}
+              />
+              <View style={styles.bannerMetaRow}>
+                <StarIcon size={13} filled />
+                <Text style={styles.bannerSub}>
+                  已点亮 {litCount} / {totalCount} · 收藏{' '}
+                  {displayFavoriteIds.length}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.tallyPlaque}>
+              <Text style={styles.tallyValue}>{progress}%</Text>
+              <Text style={styles.tallyLabel}>地点进度</Text>
+            </View>
+          </View>
+        ) : null}
+
+        {/* 木盒收集格（竖屏 2 列；横屏 4 列横向紧凑卡） */}
+        <View
+          style={[
+            styles.woodFrame,
+            isLandscape && styles.landscapeWoodFrame,
+          ]}
+        >
+          <WoodGrainStrip
+            height={isLandscape ? 4 : 7}
+            style={styles.woodStripTop}
+          />
+          <View
+            testID="atlas-spot-grid"
+            style={[
+              styles.grid,
+              isLandscape && [
+                styles.landscapeGrid,
+                { gap: landscapeGridGap },
+              ],
+            ]}
+          >
             {displaySpots.map(spot => {
               const done = displayStampedIds.includes(spot.id);
               const fav = displayFavoriteIds.includes(spot.id);
               const photoCount = (effectivePhotosByPoi[spot.id] ?? []).length;
               const tint = STAMP_COLOR_MAP[spot.stampColor];
+
+              if (isLandscape) {
+                return (
+                  <Pressable
+                    key={spot.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${spot.houseNumber} ${spot.name} ${
+                      done ? '已点亮' : '未点亮'
+                    }`}
+                    onPress={() => handleOpenSpot(spot)}
+                    style={({ pressed }) => [
+                      styles.cellLandscape,
+                      { width: landscapeCellWidth },
+                      done
+                        ? [styles.cellLit, { borderColor: COLORS.gold }]
+                        : styles.cellLocked,
+                      pressed && styles.cellPressed,
+                    ]}
+                  >
+                    <SpotEmblemIcon
+                      spotId={spot.id}
+                      motif={spot.motif}
+                      color={spot.stampColor}
+                      size={40}
+                      lit={done}
+                    />
+                    <View style={styles.cellLandscapeText}>
+                      <Text
+                        style={[
+                          styles.cellLandscapeHouse,
+                          done && { color: tint },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {spot.houseNumber} · {spot.shortLabel}
+                      </Text>
+                      <View style={styles.cellLandscapeMeta}>
+                        <View
+                          style={[
+                            styles.statusChip,
+                            styles.statusChipCompact,
+                            done
+                              ? styles.statusChipLit
+                              : styles.statusChipPending,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.statusChipText,
+                              styles.statusChipTextCompact,
+                              done && { color: COLORS.pine },
+                            ]}
+                          >
+                            {done ? '已点亮' : '待打卡'}
+                          </Text>
+                        </View>
+                        {photoCount > 0 ? (
+                          <View style={styles.landscapePhotoPill}>
+                            <Text style={styles.cellPhotoCountText}>
+                              {photoCount}张
+                            </Text>
+                          </View>
+                        ) : null}
+                        {fav ? (
+                          <StarIcon size={12} filled />
+                        ) : (
+                          <View
+                            style={[
+                              styles.landscapePinDot,
+                              {
+                                backgroundColor: done
+                                  ? COLORS.ginkgoGold
+                                  : '#C9BFA9',
+                              },
+                            ]}
+                          />
+                        )}
+                      </View>
+                    </View>
+                  </Pressable>
+                );
+              }
+
               return (
                 <Pressable
                   key={spot.id}
@@ -479,38 +844,50 @@ export function AtlasScreen({
               );
             })}
           </View>
-          <WoodGrainStrip height={6} style={styles.woodStripBottom} />
+          <WoodGrainStrip
+            height={isLandscape ? 4 : 6}
+            style={styles.woodStripBottom}
+          />
         </View>
 
-        <Text style={styles.disclaimer}>{STAMP_DISCLAIMER_TEXT}</Text>
+        <Text
+          style={[
+            styles.disclaimer,
+            isLandscape && styles.landscapeDisclaimer,
+          ]}
+        >
+          {STAMP_DISCLAIMER_TEXT}
+        </Text>
       </ScrollView>
 
-      {/* 底部双立体按钮栏 */}
-      <View
-        style={[
-          styles.bottomBar,
-          { paddingBottom: Math.max(insets.bottom, 12) },
-        ]}
-      >
-        <GameButton
-          label={requireVoxelPhoto ? '回街景拍照打卡' : '拍照点亮印章'}
-          variant="vermilion"
-          disabled={!nextPendingSpot}
-          icon={<CameraIcon size={16} color="#FFFFFF" />}
-          onPress={() => {
-            if (nextPendingSpot) {
-              onRequestCheckin(nextPendingSpot);
-            }
-          }}
-          style={styles.bottomPrimary}
-        />
-        <GameButton
-          label="分享图鉴"
-          variant="paper"
-          onPress={() => setPosterOpen(true)}
-          style={styles.bottomSecondary}
-        />
-      </View>
+      {!isLandscape ? (
+        /* 底部双立体按钮栏 */
+        <View
+          style={[
+            styles.bottomBar,
+            { paddingBottom: Math.max(insets.bottom, 12) },
+          ]}
+        >
+          <GameButton
+            label={requireVoxelPhoto ? '回街景拍照打卡' : '拍照点亮印章'}
+            variant="vermilion"
+            disabled={!nextPendingSpot}
+            icon={<CameraIcon size={16} color="#FFFFFF" />}
+            onPress={() => {
+              if (nextPendingSpot) {
+                onRequestCheckin(nextPendingSpot);
+              }
+            }}
+            style={styles.bottomPrimary}
+          />
+          <GameButton
+            label="分享图鉴"
+            variant="paper"
+            onPress={() => setPosterOpen(true)}
+            style={styles.bottomSecondary}
+          />
+        </View>
+      ) : null}
 
       {/* 全屏地点详情页（非弹窗：默认完整展示无裁切可缩放照片、「地点介绍」与全部「院落故事」；提示收起至「参观贴士」） */}
       <Modal
@@ -518,12 +895,19 @@ export function AtlasScreen({
         transparent={false}
         animationType="slide"
         presentationStyle="fullScreen"
+        statusBarTranslucent
+        navigationBarTranslucent
+        supportedOrientations={['portrait', 'landscape']}
         onRequestClose={handleCloseSpot}
       >
         <View
           style={[
             styles.detailScreen,
-            { paddingTop: Math.max(insets.top, 8) },
+            {
+              paddingTop: Math.max(insets.top, isLandscape ? 4 : 8),
+              paddingLeft: rootPadLeft,
+              paddingRight: rootPadRight,
+            },
             photoMode === 'delete' &&
               Platform.OS === 'android' &&
               styles.blurred,
@@ -532,288 +916,129 @@ export function AtlasScreen({
           <PaperTextureOverlay opacity={0.08} />
 
           {/* 顶部导航栏：返回 + 地点标题 + 收藏 */}
-          <View style={styles.detailHeader}>
+          <View
+            style={[
+              styles.detailHeader,
+              isLandscape && styles.landscapeDetailHeader,
+            ]}
+          >
             <TactileIconBtn
               accessibilityLabel="关闭地点卡"
               onPress={handleCloseSpot}
+              style={isLandscape ? styles.landscapeIconBtn : undefined}
             >
-              <BackArrowIcon size={20} />
+              <BackArrowIcon size={isLandscape ? 18 : 20} />
             </TactileIconBtn>
 
-            <View style={styles.detailHeaderCenter}>
-              {activeSpot &&
-              getCleanSpotName(activeSpot) !== activeSpot.houseNumber ? (
-                <Text style={styles.detailHeaderHouse} numberOfLines={1}>
-                  {activeSpot.houseNumber}
+            {isLandscape ? (
+              <View style={styles.landscapeDetailHeaderCenter}>
+                <Text
+                  style={styles.landscapeDetailHeaderTitle}
+                  numberOfLines={1}
+                >
+                  {activeLandscapeHeaderTitle}
                 </Text>
-              ) : null}
-              <Text style={styles.detailHeaderTitle} numberOfLines={1}>
-                {activeSpot
-                  ? getCleanSpotName(activeSpot) === activeSpot.houseNumber
-                    ? activeSpot.name
-                    : getCleanSpotName(activeSpot)
-                  : ''}
-              </Text>
-            </View>
+                <View
+                  style={[
+                    styles.inlineStateBadge,
+                    activeIsLit
+                      ? styles.statusChipLit
+                      : styles.statusChipPending,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.inlineStateText,
+                      activeIsLit && { color: COLORS.pine },
+                    ]}
+                  >
+                    {activeIsLit ? '已点亮' : '未打卡'}
+                  </Text>
+                </View>
+                {activeSpot &&
+                typeof activeSpot.streetOrder === 'number' &&
+                activeSpot.streetOrder > 0 ? (
+                  <View style={styles.metaChip}>
+                    <Text style={styles.metaChipText}>
+                      第 {activeSpot.streetOrder} 站
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : (
+              <View style={styles.detailHeaderCenter}>
+                {activeSpot && activeCleanName !== activeSpot.houseNumber ? (
+                  <Text style={styles.detailHeaderHouse} numberOfLines={1}>
+                    {activeSpot.houseNumber}
+                  </Text>
+                ) : null}
+                <Text style={styles.detailHeaderTitle} numberOfLines={1}>
+                  {activeHeaderDisplayName}
+                </Text>
+              </View>
+            )}
 
             <TactileIconBtn
               accessibilityLabel={activeIsFav ? '取消收藏' : '收藏地点'}
               onPress={handleToggleActiveFavorite}
+              style={isLandscape ? styles.landscapeIconBtn : undefined}
             >
-              <StarIcon size={18} filled={activeIsFav} />
+              <StarIcon size={isLandscape ? 16 : 18} filled={activeIsFav} />
             </TactileIconBtn>
           </View>
 
           {activeSpot ? (
-            <ScrollView
-              style={styles.detailScroll}
-              contentContainerStyle={[
-                styles.detailScrollContent,
-                { paddingBottom: Math.max(insets.bottom, 24) + 12 },
-              ]}
-              scrollEnabled={detailScrollEnabled}
-              showsVerticalScrollIndicator={false}
-            >
-              {/* 地点抬头卡 */}
-              <View style={styles.heroCard}>
-                <SpotEmblemIcon
-                  spotId={activeSpot.id}
-                  motif={activeSpot.motif}
-                  color={activeSpot.stampColor}
-                  size={54}
-                  lit={activeIsLit}
-                />
-                <View style={styles.heroTextWrap}>
-                  <View style={styles.heroBadgeRow}>
-                    <View
-                      style={[
-                        styles.inlineStateBadge,
-                        activeIsLit
-                          ? styles.statusChipLit
-                          : styles.statusChipPending,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.inlineStateText,
-                          activeIsLit && { color: COLORS.pine },
-                        ]}
-                      >
-                        {activeIsLit ? '已点亮' : '未打卡'}
-                      </Text>
-                    </View>
-                    {typeof activeSpot.streetOrder === 'number' &&
-                    activeSpot.streetOrder > 0 ? (
-                      <View style={styles.metaChip}>
-                        <Text style={styles.metaChipText}>
-                          第 {activeSpot.streetOrder} 站
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  <Text style={styles.heroTitle}>{activeSpot.name}</Text>
-                </View>
-              </View>
-
-              {/* 地点相册区（主图完整无裁切 + 捏合/双击/工具条缩放平移） */}
-              <View style={styles.sectionCard}>
-                <SpotPhotoManager
-                  mode={photoMode}
-                  setMode={setPhotoMode}
-                  spotId={activeSpot.id}
-                  spotTitle={`${activeSpot.houseNumber} · ${activeSpot.name}`}
-                  placeholderColor={getPlaceholderColor(activeSpot.id)}
-                  photos={activePhotos}
-                  isStamped={activeIsLit}
-                  latestStamp={appData?.latestStampByPoi?.[activeSpot.id]}
-                  requireVoxelPhoto={requireVoxelPhoto}
-                  onAddPhoto={source =>
-                    handleSpotAddPhoto(activeSpot.id, source)
-                  }
-                  onDeletePhoto={uri =>
-                    handleSpotDeletePhoto(activeSpot.id, uri)
-                  }
-                  onMovePhoto={(index, direction) =>
-                    handleSpotMovePhoto(activeSpot.id, index, direction)
-                  }
-                  onParentScrollEnabledChange={setDetailScrollEnabled}
-                />
-              </View>
-
-              {photoMode === 'browse' ? (
-                <>
-                  {/* 醒目操作行：参观贴士（弹窗） + 体素模式拍照打卡入口 */}
-                  <View style={styles.detailActionRow}>
-                    <GameButton
-                      label="参观贴士"
-                      variant="paper"
-                      compact
-                      testID="atlas-visit-tips-btn"
-                      icon={
-                        <PaperHintGlyph
-                          variant="tip"
-                          size={15}
-                          color={COLORS.slateRoof}
-                        />
+            isLandscape ? (
+              <View
+                testID="atlas-detail-landscape-body"
+                style={[
+                  styles.landscapeDetailBody,
+                  { paddingBottom: Math.max(insets.bottom, 6) + 2 },
+                ]}
+              >
+                <ScrollView
+                  style={styles.landscapeDetailLeftCol}
+                  contentContainerStyle={styles.landscapeDetailColContent}
+                  scrollEnabled={detailScrollEnabled}
+                  showsVerticalScrollIndicator={false}
+                >
+                  <View
+                    style={[styles.sectionCard, styles.landscapeSectionCard]}
+                  >
+                    <SpotPhotoManager
+                      mode={photoMode}
+                      setMode={setPhotoMode}
+                      spotId={activeSpot.id}
+                      spotTitle={`${activeSpot.houseNumber} · ${activeSpot.name}`}
+                      placeholderColor={getPlaceholderColor(activeSpot.id)}
+                      photos={activePhotos}
+                      isStamped={activeIsLit}
+                      latestStamp={appData?.latestStampByPoi?.[activeSpot.id]}
+                      requireVoxelPhoto={requireVoxelPhoto}
+                      compactLandscape
+                      onAddPhoto={source =>
+                        handleSpotAddPhoto(activeSpot.id, source)
                       }
-                      onPress={() => setTipsOpen(true)}
-                      style={styles.detailActionBtn}
+                      onDeletePhoto={uri =>
+                        handleSpotDeletePhoto(activeSpot.id, uri)
+                      }
+                      onMovePhoto={(index, direction) =>
+                        handleSpotMovePhoto(activeSpot.id, index, direction)
+                      }
+                      onParentScrollEnabledChange={setDetailScrollEnabled}
                     />
-                    {requireVoxelPhoto ? (
-                      <GameButton
-                        label="回街景拍照打卡"
-                        variant="vermilion"
-                        compact
-                        icon={<CameraIcon size={15} color="#FFFFFF" />}
-                        onPress={() => {
-                          handleCloseSpot();
-                          onRequestCheckin(activeSpot);
-                        }}
-                        style={styles.detailActionPrimary}
-                      />
-                    ) : null}
                   </View>
 
-                  {/* 地点介绍区块（默认完整可见，不平铺参观提示/拍照礼仪长文） */}
-                  <View
-                    style={styles.sectionCard}
-                    testID="atlas-detail-intro"
-                  >
-                    <View style={styles.sectionHead}>
-                      <View
-                        style={[
-                          styles.sectionDot,
-                          { backgroundColor: activeAccent },
-                        ]}
-                      />
-                      <Text style={styles.sectionTitle}>地点介绍</Text>
-                    </View>
+                  {photoMode === 'browse' ? renderDetailActionRow(true) : null}
+                </ScrollView>
 
-                    {activeSpot.tagline ? (
-                      <Text style={styles.introTagline}>
-                        {activeSpot.tagline}
-                      </Text>
-                    ) : null}
-
-                    {activeSpot.intro ? (
-                      <Text style={styles.introBody}>{activeSpot.intro}</Text>
-                    ) : null}
-
-                    {activeSpot.glimpse && activeSpot.glimpse.length > 0 ? (
-                      <View
-                        testID="atlas-detail-glimpse"
-                        style={styles.introBlock}
-                      >
-                        <Text style={styles.introSubLabel}>门外三看</Text>
-                        <View style={styles.glimpseList}>
-                          {activeSpot.glimpse.map((item, idx) => (
-                            <View
-                              key={`${activeSpot.id}-glimpse-${idx}`}
-                              style={styles.glimpseRow}
-                            >
-                              <Text style={styles.glimpseIndex}>
-                                {idx + 1}
-                              </Text>
-                              <Text style={styles.glimpseText}>{item}</Text>
-                            </View>
-                          ))}
-                        </View>
-                      </View>
-                    ) : activeSpot.architecture ? (
-                      <View style={styles.introBlock}>
-                        <Text style={styles.introSubLabel}>建筑特色</Text>
-                        <Text style={styles.introBody}>
-                          {activeSpot.architecture}
-                        </Text>
-                      </View>
-                    ) : null}
-
-                    {activeLocationLabel ||
-                    activeSpot.category ||
-                    activeSpot.protectionTier ||
-                    activeSpot.soundTag ||
-                    activeVisitTip ? (
-                      <View style={styles.infoGrid}>
-                        {activeLocationLabel ? (
-                          <View style={styles.infoRow}>
-                            <Text style={styles.infoKey}>位置朝向</Text>
-                            <Text style={styles.infoVal}>
-                              {activeLocationLabel}
-                            </Text>
-                          </View>
-                        ) : null}
-                        {activeSpot.category ? (
-                          <View style={styles.infoRow}>
-                            <Text style={styles.infoKey}>院落类别</Text>
-                            <Text style={styles.infoVal}>
-                              {activeSpot.category}
-                            </Text>
-                          </View>
-                        ) : null}
-                        {activeSpot.protectionTier ? (
-                          <View style={styles.infoRow}>
-                            <Text style={styles.infoKey}>保护等级</Text>
-                            <Text style={styles.infoVal}>
-                              {activeSpot.protectionTier}
-                            </Text>
-                          </View>
-                        ) : null}
-                        {activeSpot.soundTag ? (
-                          <View style={styles.infoRow}>
-                            <Text style={styles.infoKey}>声景意象</Text>
-                            <Text style={styles.infoVal}>
-                              {activeSpot.soundTag}
-                            </Text>
-                          </View>
-                        ) : null}
-                        {activeVisitTip ? (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="打开参观贴士"
-                            onPress={() => setTipsOpen(true)}
-                            style={({ pressed }) => [
-                              styles.infoRow,
-                              styles.infoRowInteractive,
-                              pressed && styles.cellPressed,
-                            ]}
-                          >
-                            <Text style={styles.infoKey}>开放与礼仪</Text>
-                            <Text style={styles.infoValLink}>
-                              点击查看参观贴士 →
-                            </Text>
-                          </Pressable>
-                        ) : null}
-                      </View>
-                    ) : null}
-                  </View>
-
-                  {/* 院落故事区块（默认完整展开显示全部段落，无需再点击折叠开关） */}
-                  <View
-                    style={styles.sectionCard}
-                    testID="atlas-detail-story"
-                  >
-                    <View style={styles.sectionHead}>
-                      <View
-                        style={[
-                          styles.sectionDot,
-                          { backgroundColor: activeAccent },
-                        ]}
-                      />
-                      <Text style={styles.sectionTitle}>院落故事</Text>
-                      <Text style={styles.sectionMeta}>
-                        共 {activeSpot.storyPages.length} 段
-                      </Text>
-                    </View>
-
-                    <View style={styles.storyBodyWrap}>
-                      {activeSpot.storyPages.map((para, idx) => (
-                        <Text key={idx} style={styles.storyPara}>
-                          {para}
-                        </Text>
-                      ))}
-                    </View>
-                  </View>
-
+                <ScrollView
+                  style={styles.landscapeDetailRightCol}
+                  contentContainerStyle={styles.landscapeDetailColContent}
+                  showsVerticalScrollIndicator={false}
+                >
+                  {renderDetailIntroCard()}
+                  {renderDetailStoryCard()}
                   {activeSpot.correctionNote ? (
                     <HistoricalNoteCard
                       note={activeSpot.correctionNote}
@@ -821,11 +1046,111 @@ export function AtlasScreen({
                       testID="atlas-historical-note"
                     />
                   ) : null}
-
                   <Text style={styles.detailDisclaimer}>{DISCLAIMER_TEXT}</Text>
-                </>
-              ) : null}
-            </ScrollView>
+                </ScrollView>
+              </View>
+            ) : (
+              <ScrollView
+                style={styles.detailScroll}
+                contentContainerStyle={[
+                  styles.detailScrollContent,
+                  { paddingBottom: Math.max(insets.bottom, 24) + 12 },
+                ]}
+                scrollEnabled={detailScrollEnabled}
+                showsVerticalScrollIndicator={false}
+              >
+                {/* 地点抬头卡 */}
+                <View style={styles.heroCard}>
+                  <SpotEmblemIcon
+                    spotId={activeSpot.id}
+                    motif={activeSpot.motif}
+                    color={activeSpot.stampColor}
+                    size={54}
+                    lit={activeIsLit}
+                  />
+                  <View style={styles.heroTextWrap}>
+                    <View style={styles.heroBadgeRow}>
+                      <View
+                        style={[
+                          styles.inlineStateBadge,
+                          activeIsLit
+                            ? styles.statusChipLit
+                            : styles.statusChipPending,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.inlineStateText,
+                            activeIsLit && { color: COLORS.pine },
+                          ]}
+                        >
+                          {activeIsLit ? '已点亮' : '未打卡'}
+                        </Text>
+                      </View>
+                      {typeof activeSpot.streetOrder === 'number' &&
+                      activeSpot.streetOrder > 0 ? (
+                        <View style={styles.metaChip}>
+                          <Text style={styles.metaChipText}>
+                            第 {activeSpot.streetOrder} 站
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    <Text style={styles.heroTitle}>{activeSpot.name}</Text>
+                  </View>
+                </View>
+
+                {/* 地点相册区（主图完整无裁切 + 捏合/双击/工具条缩放平移） */}
+                <View style={styles.sectionCard}>
+                  <SpotPhotoManager
+                    mode={photoMode}
+                    setMode={setPhotoMode}
+                    spotId={activeSpot.id}
+                    spotTitle={`${activeSpot.houseNumber} · ${activeSpot.name}`}
+                    placeholderColor={getPlaceholderColor(activeSpot.id)}
+                    photos={activePhotos}
+                    isStamped={activeIsLit}
+                    latestStamp={appData?.latestStampByPoi?.[activeSpot.id]}
+                    requireVoxelPhoto={requireVoxelPhoto}
+                    onAddPhoto={source =>
+                      handleSpotAddPhoto(activeSpot.id, source)
+                    }
+                    onDeletePhoto={uri =>
+                      handleSpotDeletePhoto(activeSpot.id, uri)
+                    }
+                    onMovePhoto={(index, direction) =>
+                      handleSpotMovePhoto(activeSpot.id, index, direction)
+                    }
+                    onParentScrollEnabledChange={setDetailScrollEnabled}
+                  />
+                </View>
+
+                {photoMode === 'browse' ? (
+                  <>
+                    {/* 醒目操作行：参观贴士（弹窗） + 体素模式拍照打卡入口 */}
+                    {renderDetailActionRow(false)}
+
+                    {/* 地点介绍区块（默认完整可见，不平铺参观提示/拍照礼仪长文） */}
+                    {renderDetailIntroCard()}
+
+                    {/* 院落故事区块（默认完整展开显示全部段落，无需再点击折叠开关） */}
+                    {renderDetailStoryCard()}
+
+                    {activeSpot.correctionNote ? (
+                      <HistoricalNoteCard
+                        note={activeSpot.correctionNote}
+                        resetKey={activeSpot.id}
+                        testID="atlas-historical-note"
+                      />
+                    ) : null}
+
+                    <Text style={styles.detailDisclaimer}>
+                      {DISCLAIMER_TEXT}
+                    </Text>
+                  </>
+                ) : null}
+              </ScrollView>
+            )
           ) : null}
 
           <VisitTipsModal
@@ -844,110 +1169,258 @@ export function AtlasScreen({
         visible={posterOpen}
         transparent
         animationType="fade"
+        statusBarTranslucent
+        navigationBarTranslucent
+        supportedOrientations={['portrait', 'landscape']}
         onRequestClose={() => setPosterOpen(false)}
       >
         <Pressable
-          style={styles.modalBackdrop}
+          style={[
+            styles.modalBackdrop,
+            isLandscape && {
+              paddingLeft: Math.max(insets.left, 16),
+              paddingRight: Math.max(insets.right, 16),
+              paddingTop: Math.max(insets.top, 8),
+              paddingBottom: Math.max(insets.bottom, 8),
+            },
+          ]}
           onPress={() => setPosterOpen(false)}
         >
-          <Pressable style={styles.posterCard} onPress={() => {}}>
-            <View style={styles.posterTopRow}>
-              <Text style={styles.posterHead}>地点图鉴海报</Text>
-              <Pressable
-                hitSlop={10}
-                accessibilityLabel="关闭海报预览"
-                onPress={() => setPosterOpen(false)}
-              >
-                <Text style={styles.modalClose}>×</Text>
-              </Pressable>
-            </View>
-
-            {/* collapsable={false} 保障安卓端 ViewShot 完整截取 */}
-            <View
-              ref={posterRef}
-              collapsable={false}
-              testID="atlas-poster-canvas"
-              style={styles.posterCanvas}
-            >
-              <View style={styles.posterBanner}>
-                <View style={styles.posterBannerText}>
-                  <Text style={styles.posterBrand}>史家胡同 · 地点图鉴</Text>
-                  <Text style={styles.posterSub}>
-                    {totalCount} 处核验风物地点 · 西起东四南大街
-                  </Text>
-                </View>
-                <View style={styles.posterTally}>
-                  <Text style={styles.posterTallyNum}>
-                    {litCount}/{totalCount}
-                  </Text>
-                </View>
-              </View>
-
-              <QuestProgressBar
-                current={litCount}
-                total={totalCount}
-                fillColor={COLORS.vermilion}
-                trackColor="#EFE9DD"
-                height={7}
-              />
-
-              <View style={styles.posterGrid}>
-                {displaySpots.map(s => {
-                  const done = displayStampedIds.includes(s.id);
-                  return (
-                    <View
-                      key={s.id}
-                      style={[styles.posterItem, done && styles.posterItemDone]}
-                    >
-                      <SpotEmblemIcon
-                        spotId={s.id}
-                        motif={s.motif}
-                        color={s.stampColor}
-                        size={36}
-                        lit={done}
-                      />
-                      <Text
-                        style={[
-                          styles.posterItemLabel,
-                          done && { color: STAMP_COLOR_MAP[s.stampColor] },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {s.houseNumber}
+          <Pressable
+            style={[
+              styles.posterCard,
+              isLandscape && styles.posterCardLandscape,
+            ]}
+            onPress={() => {}}
+          >
+            {isLandscape ? (
+              <>
+                <View
+                  ref={posterRef}
+                  collapsable={false}
+                  testID="atlas-poster-canvas"
+                  style={[styles.posterCanvas, styles.posterCanvasLandscape]}
+                >
+                  <View
+                    style={[styles.posterBanner, styles.posterBannerLandscape]}
+                  >
+                    <View style={styles.posterBannerText}>
+                      <Text style={styles.posterBrand}>
+                        史家胡同 · 地点图鉴
+                      </Text>
+                      <Text style={styles.posterSub}>
+                        {totalCount} 处核验风物地点 · 西起东四南大街
                       </Text>
                     </View>
-                  );
-                })}
-              </View>
+                    <View style={styles.posterTally}>
+                      <Text style={styles.posterTallyNum}>
+                        {litCount}/{totalCount}
+                      </Text>
+                    </View>
+                  </View>
 
-              <View style={styles.posterFootWrap}>
-                <Text style={styles.posterFoot}>{STAMP_DISCLAIMER_TEXT}</Text>
-                <Text style={styles.posterFoot}>{EXPORT_FOOTER_TEXT}</Text>
-              </View>
-            </View>
+                  <QuestProgressBar
+                    current={litCount}
+                    total={totalCount}
+                    fillColor={COLORS.vermilion}
+                    trackColor="#EFE9DD"
+                    height={6}
+                  />
 
-            <View style={styles.posterActions}>
-              <GameButton
-                label={exportingMode === 'save' ? '保存中…' : '保存海报'}
-                variant="paper"
-                compact
-                disabled={exportingMode !== null}
-                onPress={() => {
-                  handleExportPoster('save');
-                }}
-                style={styles.sheetSideBtn}
-              />
-              <GameButton
-                label={exportingMode === 'share' ? '导出中…' : '分享海报'}
-                variant="vermilion"
-                compact
-                disabled={exportingMode !== null}
-                onPress={() => {
-                  handleExportPoster('share');
-                }}
-                style={styles.sheetMainBtn}
-              />
-            </View>
+                  <View style={[styles.posterGrid, styles.posterGridLandscape]}>
+                    {displaySpots.map(s => {
+                      const done = displayStampedIds.includes(s.id);
+                      return (
+                        <View
+                          key={s.id}
+                          style={[
+                            styles.posterItem,
+                            styles.posterItemLandscape,
+                            done && styles.posterItemDone,
+                          ]}
+                        >
+                          <SpotEmblemIcon
+                            spotId={s.id}
+                            motif={s.motif}
+                            color={s.stampColor}
+                            size={30}
+                            lit={done}
+                          />
+                          <Text
+                            style={[
+                              styles.posterItemLabel,
+                              done && { color: STAMP_COLOR_MAP[s.stampColor] },
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {s.houseNumber}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+
+                  <View style={styles.posterFootWrap}>
+                    <Text style={styles.posterFoot}>
+                      {STAMP_DISCLAIMER_TEXT}
+                    </Text>
+                    <Text style={styles.posterFoot}>{EXPORT_FOOTER_TEXT}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.posterLandscapeSide}>
+                  <View style={styles.posterTopRow}>
+                    <Text style={styles.posterHead}>地点图鉴海报</Text>
+                    <Pressable
+                      hitSlop={10}
+                      accessibilityLabel="关闭海报预览"
+                      onPress={() => setPosterOpen(false)}
+                    >
+                      <Text style={styles.modalClose}>×</Text>
+                    </Pressable>
+                  </View>
+
+                  <View style={styles.posterLandscapeStats}>
+                    <Text style={styles.posterLandscapeStatValue}>
+                      {progress}%
+                    </Text>
+                    <Text style={styles.posterLandscapeStatLabel}>
+                      已点亮 {litCount} / {totalCount} 处
+                    </Text>
+                  </View>
+
+                  <View style={styles.posterLandscapeActions}>
+                    <GameButton
+                      label={exportingMode === 'save' ? '保存中…' : '保存海报'}
+                      variant="paper"
+                      compact
+                      disabled={exportingMode !== null}
+                      onPress={() => {
+                        handleExportPoster('save');
+                      }}
+                    />
+                    <GameButton
+                      label={
+                        exportingMode === 'share' ? '导出中…' : '分享海报'
+                      }
+                      variant="vermilion"
+                      compact
+                      disabled={exportingMode !== null}
+                      onPress={() => {
+                        handleExportPoster('share');
+                      }}
+                    />
+                  </View>
+                </View>
+              </>
+            ) : (
+              <>
+                <View style={styles.posterTopRow}>
+                  <Text style={styles.posterHead}>地点图鉴海报</Text>
+                  <Pressable
+                    hitSlop={10}
+                    accessibilityLabel="关闭海报预览"
+                    onPress={() => setPosterOpen(false)}
+                  >
+                    <Text style={styles.modalClose}>×</Text>
+                  </Pressable>
+                </View>
+
+                {/* collapsable={false} 保障安卓端 ViewShot 完整截取 */}
+                <View
+                  ref={posterRef}
+                  collapsable={false}
+                  testID="atlas-poster-canvas"
+                  style={styles.posterCanvas}
+                >
+                  <View style={styles.posterBanner}>
+                    <View style={styles.posterBannerText}>
+                      <Text style={styles.posterBrand}>
+                        史家胡同 · 地点图鉴
+                      </Text>
+                      <Text style={styles.posterSub}>
+                        {totalCount} 处核验风物地点 · 西起东四南大街
+                      </Text>
+                    </View>
+                    <View style={styles.posterTally}>
+                      <Text style={styles.posterTallyNum}>
+                        {litCount}/{totalCount}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <QuestProgressBar
+                    current={litCount}
+                    total={totalCount}
+                    fillColor={COLORS.vermilion}
+                    trackColor="#EFE9DD"
+                    height={7}
+                  />
+
+                  <View style={styles.posterGrid}>
+                    {displaySpots.map(s => {
+                      const done = displayStampedIds.includes(s.id);
+                      return (
+                        <View
+                          key={s.id}
+                          style={[
+                            styles.posterItem,
+                            done && styles.posterItemDone,
+                          ]}
+                        >
+                          <SpotEmblemIcon
+                            spotId={s.id}
+                            motif={s.motif}
+                            color={s.stampColor}
+                            size={36}
+                            lit={done}
+                          />
+                          <Text
+                            style={[
+                              styles.posterItemLabel,
+                              done && { color: STAMP_COLOR_MAP[s.stampColor] },
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {s.houseNumber}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+
+                  <View style={styles.posterFootWrap}>
+                    <Text style={styles.posterFoot}>
+                      {STAMP_DISCLAIMER_TEXT}
+                    </Text>
+                    <Text style={styles.posterFoot}>{EXPORT_FOOTER_TEXT}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.posterActions}>
+                  <GameButton
+                    label={exportingMode === 'save' ? '保存中…' : '保存海报'}
+                    variant="paper"
+                    compact
+                    disabled={exportingMode !== null}
+                    onPress={() => {
+                      handleExportPoster('save');
+                    }}
+                    style={styles.sheetSideBtn}
+                  />
+                  <GameButton
+                    label={exportingMode === 'share' ? '导出中…' : '分享海报'}
+                    variant="vermilion"
+                    compact
+                    disabled={exportingMode !== null}
+                    onPress={() => {
+                      handleExportPoster('share');
+                    }}
+                    style={styles.sheetMainBtn}
+                  />
+                </View>
+              </>
+            )}
           </Pressable>
         </Pressable>
       </Modal>
@@ -1571,5 +2044,228 @@ const styles = StyleSheet.create({
   posterActions: {
     flexDirection: 'row',
     gap: 10,
+  },
+  landscapeToolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    minHeight: 46,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#ECE5D8',
+  },
+  landscapeToolbarLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  landscapeToolbarRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 0,
+  },
+  landscapeIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+  },
+  landscapeTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+  },
+  landscapeProgressPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    backgroundColor: COLORS.brick,
+    borderRadius: 12,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    flexShrink: 1,
+  },
+  landscapeProgressBarWrap: {
+    width: 60,
+  },
+  landscapeProgressText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  landscapeContent: {
+    paddingHorizontal: 10,
+    paddingTop: 8,
+    gap: 6,
+  },
+  landscapeWoodFrame: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    gap: 6,
+  },
+  landscapeGrid: {
+    justifyContent: 'flex-start',
+    rowGap: 7,
+  },
+  cellLandscape: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: RADII.slot,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
+    paddingVertical: 7,
+    paddingHorizontal: 8,
+  },
+  cellLandscapeText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  cellLandscapeHouse: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.inkSoft,
+  },
+  cellLandscapeMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  statusChipCompact: {
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 7,
+  },
+  statusChipTextCompact: {
+    fontSize: 9.5,
+  },
+  landscapePhotoPill: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 6,
+    backgroundColor: 'rgba(59, 91, 91, 0.08)',
+    borderWidth: 0.8,
+    borderColor: 'rgba(59, 91, 91, 0.16)',
+  },
+  landscapePinDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    opacity: 0.75,
+  },
+  landscapeDisclaimer: {
+    fontSize: 10,
+    marginTop: 0,
+  },
+  landscapeDetailHeader: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    minHeight: 44,
+    gap: 8,
+  },
+  landscapeDetailHeaderCenter: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    minWidth: 0,
+  },
+  landscapeDetailHeaderTitle: {
+    fontSize: 15.5,
+    fontWeight: '700',
+    color: COLORS.brick,
+    fontFamily: SERIF_FONT,
+    flexShrink: 1,
+  },
+  landscapeDetailBody: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 10,
+    paddingTop: 8,
+  },
+  landscapeDetailLeftCol: {
+    width: '41%',
+    flexGrow: 0,
+    flexShrink: 0,
+  },
+  landscapeDetailRightCol: {
+    flex: 1,
+  },
+  landscapeDetailColContent: {
+    gap: 10,
+    paddingBottom: 6,
+  },
+  landscapeSectionCard: {
+    padding: 10,
+    gap: 8,
+  },
+  landscapeDetailActionRow: {
+    gap: 8,
+  },
+  posterCardLandscape: {
+    maxWidth: 740,
+    maxHeight: '96%',
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 14,
+    padding: 12,
+  },
+  posterCanvasLandscape: {
+    flex: 1.55,
+    padding: 10,
+    gap: 7,
+    justifyContent: 'space-between',
+  },
+  posterBannerLandscape: {
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  posterGridLandscape: {
+    justifyContent: 'flex-start',
+    columnGap: 6,
+    rowGap: 5,
+  },
+  posterItemLandscape: {
+    width: '18.6%',
+    paddingVertical: 4,
+    gap: 1,
+  },
+  posterLandscapeSide: {
+    width: 196,
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  posterLandscapeStats: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FAF9F6',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E6DECF',
+    paddingVertical: 14,
+    paddingHorizontal: 10,
+    gap: 3,
+  },
+  posterLandscapeStatValue: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: COLORS.vermilion,
+    fontFamily: SERIF_FONT,
+  },
+  posterLandscapeStatLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.muted,
+  },
+  posterLandscapeActions: {
+    gap: 8,
   },
 });

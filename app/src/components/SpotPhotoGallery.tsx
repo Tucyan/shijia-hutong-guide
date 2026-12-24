@@ -17,6 +17,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import type { AddPoiPhotoResult, PoiPhotoMoveDirection } from '../integration';
@@ -527,6 +528,8 @@ interface SpotPhotoManagerProps {
   isStamped: boolean;
   latestStamp?: StampRecord;
   requireVoxelPhoto?: boolean;
+  /** 可选：横屏矮屏紧凑模式（降低占位/主图高度以适配 411dp 高分栏详情） */
+  compactLandscape?: boolean;
   onAddPhoto: (source: 'camera' | 'album') => Promise<AddPoiPhotoResult>;
   onDeletePhoto: (photoUri: string) => Promise<void>;
   onMovePhoto: (
@@ -555,11 +558,15 @@ export function SpotPhotoManager({
   isStamped,
   latestStamp,
   requireVoxelPhoto = false,
+  compactLandscape = false,
   onAddPhoto,
   onDeletePhoto,
   onMovePhoto,
   onParentScrollEnabledChange,
 }: SpotPhotoManagerProps) {
+  const { width: winWidth, height: winHeight } = useWindowDimensions();
+  const isLandscape =
+    compactLandscape || (winWidth > winHeight && winHeight <= 520);
   const safeInsets = useContext(SafeAreaInsetsContext) ?? {
     top: 0,
     bottom: 0,
@@ -726,7 +733,7 @@ export function SpotPhotoManager({
               color={placeholderColor}
               spotId={spotId}
               spotTitle={spotTitle}
-              height={136}
+              height={compactLandscape ? 124 : 136}
               borderRadius={12}
               testID="atlas-modal-placeholder"
             />
@@ -787,6 +794,7 @@ export function SpotPhotoManager({
                   onPress={() => setViewerIndex(safeBrowseIndex)}
                   style={({ pressed }) => [
                     styles.mainBrokenStage,
+                    compactLandscape && styles.mainBrokenStageCompact,
                     pressed && styles.pressed,
                   ]}
                 >
@@ -797,7 +805,12 @@ export function SpotPhotoManager({
                   uri={activeBrowseUri}
                   accessibilityLabel={`${spotTitle}第${safeBrowseIndex + 1}张照片`}
                   imageTestID="atlas-main-photo"
-                  stageHeight={260}
+                  stageHeight={compactLandscape ? 168 : 260}
+                  hintText={
+                    compactLandscape
+                      ? '双指 / 双击缩放 · 完整显示'
+                      : undefined
+                  }
                   backgroundColor="#26201B"
                   borderRadius={14}
                   showExpandAction
@@ -951,12 +964,25 @@ export function SpotPhotoManager({
           transparent
           animationType="fade"
           statusBarTranslucent
+          navigationBarTranslucent
+          supportedOrientations={['portrait', 'landscape']}
           onRequestClose={() => change('manage')}
         >
-          <View style={[styles.scrim, Platform.OS === 'web' && webBlur]}>
+          <View
+            style={[
+              styles.scrim,
+              {
+                paddingTop: Math.max(safeInsets.top, 12),
+                paddingBottom: Math.max(safeInsets.bottom, 12),
+                paddingLeft: Math.max(safeInsets.left, 24),
+                paddingRight: Math.max(safeInsets.right, 24),
+              },
+              Platform.OS === 'web' && webBlur,
+            ]}
+          >
             <View
               accessibilityViewIsModal
-              style={styles.dialog}
+              style={[styles.dialog, isLandscape && styles.dialogCompact]}
               testID="atlas-photo-delete-confirm"
             >
               <Text style={styles.question}>
@@ -997,6 +1023,8 @@ export function SpotPhotoManager({
         transparent={false}
         animationType="fade"
         statusBarTranslucent={Platform.OS === 'android'}
+        navigationBarTranslucent
+        supportedOrientations={['portrait', 'landscape']}
         onRequestClose={closeViewer}
       >
         {previewing && souvenir ? (
@@ -1004,8 +1032,10 @@ export function SpotPhotoManager({
             style={[
               styles.souvenirScreen,
               {
-                paddingTop: Math.max(safeInsets.top, 16),
-                paddingBottom: Math.max(safeInsets.bottom, 16),
+                paddingTop: Math.max(safeInsets.top, isLandscape ? 8 : 16),
+                paddingBottom: Math.max(safeInsets.bottom, isLandscape ? 8 : 16),
+                paddingLeft: Math.max(safeInsets.left, 16),
+                paddingRight: Math.max(safeInsets.right, 16),
               },
             ]}
           >
@@ -1024,9 +1054,12 @@ export function SpotPhotoManager({
           <View
             style={[
               styles.viewerScreen,
+              isLandscape && styles.viewerScreenCompact,
               {
-                paddingTop: Math.max(safeInsets.top, 12),
-                paddingBottom: Math.max(safeInsets.bottom, 14),
+                paddingTop: Math.max(safeInsets.top, isLandscape ? 6 : 12),
+                paddingBottom: Math.max(safeInsets.bottom, isLandscape ? 8 : 14),
+                paddingLeft: Math.max(safeInsets.left, 14),
+                paddingRight: Math.max(safeInsets.right, 14),
               },
             ]}
           >
@@ -1084,9 +1117,19 @@ export function SpotPhotoManager({
             </View>
 
             {(photos.length > 1 || souvenir) && (
-              <View style={styles.viewerFooter}>
+              <View
+                style={[
+                  styles.viewerFooter,
+                  isLandscape && styles.viewerFooterCompact,
+                ]}
+              >
                 {photos.length > 1 && (
-                  <View style={styles.viewerControls}>
+                  <View
+                    style={[
+                      styles.viewerControls,
+                      isLandscape && styles.viewerControlsCompact,
+                    ]}
+                  >
                     <GameButton
                       label="上一张"
                       variant="paper"
@@ -1119,6 +1162,7 @@ export function SpotPhotoManager({
                     compact
                     testID="atlas-souvenir"
                     onPress={() => setPreviewUri(souvenir.uri)}
+                    style={isLandscape ? styles.viewerSouvenirCompact : undefined}
                   />
                 )}
               </View>
@@ -1328,6 +1372,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 20,
   },
+  mainBrokenStageCompact: {
+    height: 140,
+  },
   switchBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1461,6 +1508,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.cream,
     ...SHADOWS.floating,
   },
+  dialogCompact: {
+    maxWidth: 380,
+    padding: 16,
+    gap: 10,
+  },
   question: {
     fontSize: 18,
     fontWeight: '700',
@@ -1486,6 +1538,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#1A1613',
     paddingHorizontal: 14,
     gap: 10,
+  },
+  viewerScreenCompact: {
+    gap: 6,
   },
   viewerHeader: {
     flexDirection: 'row',
@@ -1557,8 +1612,20 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingTop: 4,
   },
+  viewerFooterCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 2,
+  },
   viewerControls: {
     flexDirection: 'row',
     gap: 10,
+  },
+  viewerControlsCompact: {
+    flex: 1,
+  },
+  viewerSouvenirCompact: {
+    minWidth: 140,
   },
 });

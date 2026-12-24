@@ -295,6 +295,9 @@ export function SpotPhotoPlaceholder({
         visible={zoomOpen}
         transparent
         animationType="fade"
+        statusBarTranslucent
+        navigationBarTranslucent
+        supportedOrientations={['portrait', 'landscape']}
         onRequestClose={() => setZoomOpen(false)}>
         <Pressable
           style={styles.backdrop}
