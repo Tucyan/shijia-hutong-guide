@@ -1,4 +1,6 @@
-# Day 3 集成测试报告 · Android 模拟器
+# Day 3 集成测试报告 · Android 模拟器（历史 10 点基线 `725452f`）
+
+> **版本与归档说明（2026-12-24）**：本报告记录 **Day 3 旧版 10 点提交 `725452f`** 在 4 GB `Pixel_9a` 飞行模式下的实测结果，61 张证据截图已归档至 [`archive/core-android-10pt-725452f/`](archive/core-android-10pt-725452f/)。当前代码已扩至 **13 处展示点位**、概览 `R03` 全屏化并合入 [ADR-009](../../01-research/adr-009-bidirectional-free-roam.md) 西↔东自由前后漫游，新版 `x86_64` 模拟器全量回归待执行。
 
 - 2026-12-23，应用提交 `725452f`，Release x86_64，Pixel_9a，Android 17（API 37），4096 MB，1080×2424。全程飞行模式，使用测试数据，不含个人照片。
 - APK SHA-256 为 `FCDC3C1F0E46C22EA5D7976D1A08FBA69F862E9C5E63FFE2392B5BB2C6E8AA13`。APK 不入库。
@@ -18,7 +20,7 @@
 | `IT-06` | `FUNC-UX-01` | 在 **主页 / 图鉴 / 手记 / 漫游中 / 手记导出页** 5 页面与弹层间往返切换并按 Android 返回键 | 优先关闭弹层，再返回主页，主页交还系统退出；无效 ID 友好提示不崩溃 | 待测 | 待执行 |
 | `IT-07` | `FUNC-UX-04` | 在 `DataRepository` 校验 8 表建表、`PRAGMA foreign_keys = ON`、重复 `init()` 非破坏导入与 `ON DELETE RESTRICT` | 严格 8 张物理表；重复导入不清空 `user_marks` / `stamp_records` / `journal_entries`；非法坐标或枚举被拒 | 2026-12-23 `node:sqlite`（SQLite 3.50.4，`1a8e6f6`）：`DataLayer.test.ts` 14/14 通过；`PRAGMA foreign_keys=1`、6 类非法外键与 12 类 `CHECK` 被拒、`RESTRICT`/`CASCADE`/`SET NULL` 隔离验证、连续重开 `init()`/`reseedNonDestructive()` 主键/数量/照片顺序一致；回归套件 40/40 与 `Souvenir.test.tsx` 5/5 通过 | 通过（数据层实测） |
 | `IT-08` | `FUNC-AUDIO-01` | 在普通页面确认无音频按钮；在体素内靠近有模型建筑点击「播放讲解」 | 普通页面无音频播放按钮；体素内「播放讲解」**仅提示「录音待提供」**，绝不播放音频或调用 TTS | 待测 | **已裁剪（仅预留提示）** |
-| `IT-09` | `FUNC-VOXEL-01` | 在主页移动角色到任意东西位置后点「进入漫游」，在体素内前后移动与开关「加速」、旋转视角测试实时罗盘、仅面向有模型建筑时点「介绍」/「播放讲解」、直达「手记」/「图鉴」/「打卡」并返回，再退出回首页 | **两边同步东西位置，来回切换保存，不吸附建筑、不固定西口、不经过 2.5D 选站页**；已移除右上角手动 `2.5D` 按钮，常驻「示意沙盘 · 非测绘复原」；外网请求被拦截；右上角罗盘实时指示方位且点击回正朝东；摇杆与首页同步；「加速」开关对摇杆和前行按钮生效；体素 HUD 不挡手势、无左右彩条提示；打开手记/图鉴返回保留当前位置且共享同一份 SQLite 进度；仅面向附近建筑时出现介绍与预留「播放讲解」（提示「录音待提供」） | 待测 | 待执行 |
+| `IT-09` | `FUNC-VOXEL-01` | 在主页移动角色到任意东西位置后点「进入漫游」，在体素内前后移动与开关「加速」、旋转视角测试实时罗盘、仅面向有模型建筑时点「介绍」/「播放讲解」、直达「手记」/「图鉴」/「打卡」并返回，再退出回首页 | **两边同步东西位置，来回切换保存，不吸附建筑、不固定西口、不经过 2.5D 选站页**；已移除右上角手动 `2.5D` 按钮，常驻「示意沙盘 · 非测绘复原」；外网请求被拦截；右上角罗盘实时指示方位且点击回正朝东；摇杆与首页同步；「加速」开关对摇杆和前行按钮生效；体素 HUD 不挡手势、无左右彩条提示；打开手记/图鉴返回保留当前位置且共享同一份 SQLite 进度；仅面向附近建筑时出现介绍与预留「播放讲解」（提示「录音待提供」）；13 点白名单与 `ADR-009` 西↔东自由前后移动 | 待新版 `x86_64` 模拟器执行 | 待执行 |
 | `IT-09a` | `FUNC-VOXEL-01` / `EXT-03` | 飞行模式冷启动，在不同东西位置反复进出漫游页并测试体素「拍照」：命中目标 / 未命中目标 / 写入手记 / 从体素内图鉴和详情点打卡 | 零外网请求，来回同步东西位置且不吸附；拍照预览**真实成片**并支持写入手记；**仅命中目标方可确认打卡**，未命中显示 `reason` 原因并禁止打卡；**体素内图鉴/详情等所有打卡入口均不可绕过拍照验证**；普通地图保留原功能 | 待测 | 待执行 |
 | `IT-09b` | `FUNC-VOXEL-01` / `FUNC-UX-04` | 模拟 WebView 加载失败 / WebGL 错误 / 8s 超时 | **仅在失败/超时时**自动降级 `VoxelFallback2D` 等距 SVG 视图，仍可点击查看文字讲解稿与打卡，无白屏 | 待测 | 待执行 |
 
@@ -30,40 +32,40 @@
 
 ## 核心验收证据
 
-[启动加载](core-android/loading.png) · [概览上部](core-android/overview.png) · [参观提示与礼仪](core-android/scroll2.png) · [图鉴上部](core-android/grid59.png) · [图鉴下部](core-android/grid20.png) · [路线起点](core-android/route.png) · [路线终点](core-android/more.png)
+[启动加载](archive/core-android-10pt-725452f/loading.png) · [概览上部](archive/core-android-10pt-725452f/overview.png) · [参观提示与礼仪](archive/core-android-10pt-725452f/scroll2.png) · [图鉴上部](archive/core-android-10pt-725452f/grid59.png) · [图鉴下部](archive/core-android-10pt-725452f/grid20.png) · [路线起点](archive/core-android-10pt-725452f/route.png) · [路线终点](archive/core-android-10pt-725452f/more.png)
 
 ### 地点逐项记录
 
 | 地点 | 首页介绍 | 图鉴故事 | 推荐站次 |
 |---|---|---|---|
-| 59号 · 史家胡同小学二年级部 | [打开并返回](core-android/homePOI59.png) | [展开并收起](core-android/story59.png) | [第1站](core-android/stop1.png) |
-| 55号 · 史家胡同 55 号院 | [打开并返回](core-android/homePOI55.png) | [展开并收起](core-android/story55.png) | [第2站](core-android/stop2.png) |
-| 53号 · 好园宾馆 / 53 号宅院 | [打开并返回](core-android/homePOI53.png) | [展开并收起](core-android/story53.png) | [第3站](core-android/stop3.png) |
-| 51号 · 史家胡同 51 号院 | [打开并返回](core-android/homePOI51.png) | [展开并收起](core-android/story51.png) | [第4站](core-android/stop4.png) |
-| 47号 · 史家胡同 47 号（荣毅仁故居） | [打开并返回](core-android/homePOI47.png) | [展开并收起](core-android/story47.png) | — |
-| 45号 · 史家胡同 45 号 | [打开并返回](core-android/homePOI45.png) | [展开并收起](core-android/story45.png) | — |
-| 24号 · 史家胡同博物馆 | [打开并返回](core-android/homePOI24.png) | [展开并收起](core-android/story24.png) | [第5站](core-android/stop5.png) |
-| 22号 · 史家胡同文创社 / 文创馆 | [打开并返回](core-android/homePOI22.png) | [展开并收起](core-android/story22.png) | — |
-| 20号 · 北京人艺发祥地大院 | [打开并返回](core-android/homePOI20.png) | [展开并收起](core-android/story20.png) | [第6站](core-android/stop6.png) |
-| 11号 · 史家胡同 11 号住宅 | [打开并返回](core-android/homePOI11.png) | [展开并收起](core-android/story11.png) | — |
+| 59号 · 史家胡同小学二年级部 | [打开并返回](archive/core-android-10pt-725452f/homePOI59.png) | [展开并收起](archive/core-android-10pt-725452f/story59.png) | [第1站](archive/core-android-10pt-725452f/stop1.png) |
+| 55号 · 史家胡同 55 号院 | [打开并返回](archive/core-android-10pt-725452f/homePOI55.png) | [展开并收起](archive/core-android-10pt-725452f/story55.png) | [第2站](archive/core-android-10pt-725452f/stop2.png) |
+| 53号 · 好园宾馆 / 53 号宅院 | [打开并返回](archive/core-android-10pt-725452f/homePOI53.png) | [展开并收起](archive/core-android-10pt-725452f/story53.png) | [第3站](archive/core-android-10pt-725452f/stop3.png) |
+| 51号 · 史家胡同 51 号院 | [打开并返回](archive/core-android-10pt-725452f/homePOI51.png) | [展开并收起](archive/core-android-10pt-725452f/story51.png) | [第4站](archive/core-android-10pt-725452f/stop4.png) |
+| 47号 · 史家胡同 47 号（荣毅仁故居） | [打开并返回](archive/core-android-10pt-725452f/homePOI47.png) | [展开并收起](archive/core-android-10pt-725452f/story47.png) | — |
+| 45号 · 史家胡同 45 号 | [打开并返回](archive/core-android-10pt-725452f/homePOI45.png) | [展开并收起](archive/core-android-10pt-725452f/story45.png) | — |
+| 24号 · 史家胡同博物馆 | [打开并返回](archive/core-android-10pt-725452f/homePOI24.png) | [展开并收起](archive/core-android-10pt-725452f/story24.png) | [第5站](archive/core-android-10pt-725452f/stop5.png) |
+| 22号 · 史家胡同文创社 / 文创馆 | [打开并返回](archive/core-android-10pt-725452f/homePOI22.png) | [展开并收起](archive/core-android-10pt-725452f/story22.png) | — |
+| 20号 · 北京人艺发祥地大院 | [打开并返回](archive/core-android-10pt-725452f/homePOI20.png) | [展开并收起](archive/core-android-10pt-725452f/story20.png) | [第6站](archive/core-android-10pt-725452f/stop6.png) |
+| 11号 · 史家胡同 11 号住宅 | [打开并返回](archive/core-android-10pt-725452f/homePOI11.png) | [展开并收起](archive/core-android-10pt-725452f/story11.png) | — |
 
 ### 双入口搜索
 
 | 输入 | 两入口实际结果 | 示例 |
 |---|---|---|
-| `史家胡同博物馆` | 24 号 | [首页](core-android/home_01.png) · [图鉴](core-android/atlas_01.png) |
-| `博物馆` | 24、22 号 | [首页](core-android/home_02.png) · [图鉴](core-android/atlas_02.png) |
-| `荣毅仁` | 47 号 | [首页](core-android/home_03.png) · [图鉴](core-android/atlas_03.png) |
-| `47号` | 47 号 | [首页](core-android/home_04.png) · [图鉴](core-android/atlas_04.png) |
-| `42号` | 0 处，有空态提示 | [首页](core-android/home_05.png) · [图鉴](core-android/atlas_05.png) |
-| `32号` | 0 处，有空态提示 | [首页](core-android/home_06.png) · [图鉴](core-android/atlas_06.png) |
-| `不存在的点位` | 0 处，有空态提示 | [首页](core-android/home_07.png) · [图鉴](core-android/atlas_07.png) |
-| `'` | 0 处，有空态提示 | [首页](core-android/home_08.png) · [图鉴](core-android/atlas_08.png) |
-| `%` | 0 处，有空态提示 | [首页](core-android/home_09.png) · [图鉴](core-android/atlas_09.png) |
-| `_` | 0 处，有空态提示 | [首页](core-android/home_10.png) · [图鉴](core-android/atlas_10.png) |
-| 50号 | 0 处，有空态提示 | [首页](core-android/exclude0_50.png) · [图鉴](core-android/exclude1_50.png) |
-| 41号 | 0 处，有空态提示 | [首页](core-android/exclude0_41.png) · [图鉴](core-android/exclude1_41.png) |
-| 8号 | 0 处，有空态提示 | [首页](core-android/exclude0_8.png) · [图鉴](core-android/exclude1_8.png) |
-| 清空 | 恢复 10 处 | [首页](core-android/home_clear.png) · [图鉴](core-android/atlas_clear.png) |
+| `史家胡同博物馆` | 24 号 | [首页](archive/core-android-10pt-725452f/home_01.png) · [图鉴](archive/core-android-10pt-725452f/atlas_01.png) |
+| `博物馆` | 24、22 号 | [首页](archive/core-android-10pt-725452f/home_02.png) · [图鉴](archive/core-android-10pt-725452f/atlas_02.png) |
+| `荣毅仁` | 47 号 | [首页](archive/core-android-10pt-725452f/home_03.png) · [图鉴](archive/core-android-10pt-725452f/atlas_03.png) |
+| `47号` | 47 号 | [首页](archive/core-android-10pt-725452f/home_04.png) · [图鉴](archive/core-android-10pt-725452f/atlas_04.png) |
+| `42号` | 0 处，有空态提示 | [首页](archive/core-android-10pt-725452f/home_05.png) · [图鉴](archive/core-android-10pt-725452f/atlas_05.png) |
+| `32号` | 0 处，有空态提示 | [首页](archive/core-android-10pt-725452f/home_06.png) · [图鉴](archive/core-android-10pt-725452f/atlas_06.png) |
+| `不存在的点位` | 0 处，有空态提示 | [首页](archive/core-android-10pt-725452f/home_07.png) · [图鉴](archive/core-android-10pt-725452f/atlas_07.png) |
+| `'` | 0 处，有空态提示 | [首页](archive/core-android-10pt-725452f/home_08.png) · [图鉴](archive/core-android-10pt-725452f/atlas_08.png) |
+| `%` | 0 处，有空态提示 | [首页](archive/core-android-10pt-725452f/home_09.png) · [图鉴](archive/core-android-10pt-725452f/atlas_09.png) |
+| `_` | 0 处，有空态提示 | [首页](archive/core-android-10pt-725452f/home_10.png) · [图鉴](archive/core-android-10pt-725452f/atlas_10.png) |
+| 50号 | 0 处，有空态提示 | [首页](archive/core-android-10pt-725452f/exclude0_50.png) · [图鉴](archive/core-android-10pt-725452f/exclude1_50.png) |
+| 41号 | 0 处，有空态提示 | [首页](archive/core-android-10pt-725452f/exclude0_41.png) · [图鉴](archive/core-android-10pt-725452f/exclude1_41.png) |
+| 8号 | 0 处，有空态提示 | [首页](archive/core-android-10pt-725452f/exclude0_8.png) · [图鉴](archive/core-android-10pt-725452f/exclude1_8.png) |
+| 清空 | 恢复 10 处 | [首页](archive/core-android-10pt-725452f/home_clear.png) · [图鉴](archive/core-android-10pt-725452f/atlas_clear.png) |
 
 完整名称仅命中 24 号。模糊词“博物馆”也匹配 22 号文创社介绍中的文字，已对照离线数据库核实。地图上的非展示参照点未作为图鉴地点或搜索结果返回。

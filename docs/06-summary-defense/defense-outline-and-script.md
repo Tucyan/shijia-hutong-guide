@@ -4,7 +4,7 @@
 
 [三人分工与 AI 使用](team-and-ai.md) · [软件工程图集与数据字典](engineering.md) · [静态资产管理](static-assets.md) · [文档和全部提交](evidence-index.md) · [旧提纲](archive/3feb58b/defense-outline-and-script.md) · [旧幻灯片](archive/3feb58b/defense-slides.html)
 
-依据[课程指导书](../00-source/course-guide-5day-pm.md)和[总评标准](../00-source/grading-criteria.md)。本版为讲解和操作计划，PPT 留待后续制作。四项核心功能由同一段现场操作验收，架构用两张主图解释，协作用同一案例的交接展示。
+依据[课程指导书](../00-source/course-guide-5day-pm.md)和[总评标准](../00-source/grading-criteria.md)。本版与 [10 页 PPT 逐页内容稿](ppt-content.md) 配套（最终幻灯片待排版制作）。四项核心功能由同一段现场操作验收，架构用两张主图解释，协作用同一案例的交接展示。
 
 ## 10 分钟现场安排
 
@@ -19,7 +19,7 @@
 | 3:15–4:00 | 王子熙 | 静态资产怎样复用、校验、随包发布？同名预览页面覆盖安卓交互后如何修复？ | [资产图与口述稿](static-assets.md)，强调模型校验与客户端验证各管什么 |
 | 4:00–6:40 | 冯子轩 | 现场验收概览、推荐路线、名称搜索和地点详情 | 按下表在飞行模式操作，用两条入口核对 24 号 |
 | 6:40–7:30 | 王子熙 | 推荐路线提供顺序，自由漫游允许折返。如何避免未命中建筑也盖章？ | 从当前位置进入体素，前后移动，取景预览。只在事前验证通过时演示命中与未命中 |
-| 7:30–8:45 | 王瑔涛 | 如何发现和验证旧库缺陷？AI 参与了哪些环节？ | 对照[升级前](../04-process/tests/data-qa-android/03-legacy-atlas-2of10.png)与[升级后](../04-process/tests/data-qa-android/06-upgraded-atlas-bottom.png)，注明旧版 10 点 |
+| 7:30–8:45 | 王瑔涛 | 如何发现和验证旧库缺陷？AI 参与了哪些环节？ | 对照[升级前](../04-process/tests/archive/data-qa-android-10pt-1a8e6f6/03-legacy-atlas-2of10.png)与[升级后](../04-process/tests/archive/data-qa-android-10pt-1a8e6f6/06-upgraded-atlas-bottom.png)，注明旧版 10 点 |
 | 8:45–9:30 | 王瑔涛 | 谁定义规则、谁实现、谁验收？集中提交如何追溯？ | [分工与开发记录](team-and-ai.md)，讲一次从门牌核验到回归测试的交接 |
 | 9:30–10:00 | 冯子轩 | 回答开场问题，指出当前版本的证据范围和下一步 | 总结离线查找、路线复用和数据保留。按当天实测更新结论 |
 

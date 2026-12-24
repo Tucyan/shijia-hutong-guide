@@ -1,8 +1,8 @@
 # 体素资产契约 · FUNC-VOXEL-01
 
-[ADR-004 推荐方案](../01-research/adr-004-voxel-assets.md)的工程附录。现行 13 点安卓内嵌包、桌面预览差异与校验范围见[静态资产管理](../06-summary-defense/static-assets.md)。
+[ADR-004 推荐方案](../01-research/adr-004-voxel-assets.md)的工程附录。现行 13 点安卓内嵌包（`1,397,405` B，含东段街景与安卓交互桥接）、桌面预览差异与校验范围见[静态资产管理](../06-summary-defense/static-assets.md)与[会话 018](../04-process/session-logs/018-day4-web3d-restore-camera-fix-and-apk.md)。
 
-*2026-12-22 历史记录*：当前 `app/` 已集成原生 `ShijiaVoxelWebViewManager.kt` + `app/src/native/VoxelView.tsx` + `app/android/app/src/main/assets/web3d/index.html`（离线包）与 `VoxelFallback2D` 等距 SVG 自动降级（拦截外网请求、8 秒超时/异常回退，点击经 `isVerifiedDisplayPoiId` 白名单校验核验 10 点）；但**安卓模拟器运行态帧率、触控与内存仍待实测验收**。现有[胡同秋色](../../experiments/voxel-hutong/index.html)仍为独立桌面实验页，不作安卓验收依据。
+*历史记录（2026-12-22 初期 10 点集成）*：早期 `app/` 接入原生 `ShijiaVoxelWebViewManager.kt` + `VoxelView.tsx` + `VoxelFallback2D` 自动降级（拦截外网请求、8 秒超时回退），后续已于 2026-12-23 扩至 `verified` **13 点**并合入横屏切换、实时罗盘、多指加速与拍照命中校验；**`x86_64` 安卓模拟器运行态帧率、触控与内存仍待实测验收**。现有[胡同秋色](../../experiments/voxel-hutong/index.html)为独立桌面实验页，不作安卓验收依据；原仓库根 Day 2 体素报告已归档至 [day2-voxel-delivery-report.md](archive/day2-voxel-delivery-report.md)。
 
 ## 秋景与无汽车通行要求（已确认）
 

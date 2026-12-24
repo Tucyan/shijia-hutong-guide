@@ -1,20 +1,22 @@
+> **归档说明（2026-12-24）**：2026-12-22 Web 端旧版 10 点联调快照（已归档）。后续 13 点扩容、全屏视图与白底提亮见 [会话 015–018](../../session-logs/README.md)。
+
 # Web 端功能联调与初审记录（2026-12-22）
 
 > 测试目标：`http://127.0.0.1:5187`（React Native Web 预览 + 离线体素 3D `web3d/index.html`），使用本机 Microsoft Edge + Playwright（`deviceScaleFactor: 1`, `isMobile: true`, `hasTouch: true`）进行实操联调与重叠检测。本轮未启动安卓模拟器，未关闭 `5187/5188`。
 
 ## 1. 修复项
 
-1. **体素 HUD 布局与避让（[RoamScreen.tsx](../../../app/src/screens/RoamScreen.tsx)）**
+1. **体素 HUD 布局与避让（[RoamScreen.tsx](../../../../app/src/screens/RoamScreen.tsx)）**
    - 将原底部居中的 `图鉴 / 手记 / 拍照`（旧截图中遮挡左下摇杆与右下「向东前行 →」）移至**右侧中部紧凑小游戏悬浮工具区**（无左右彩条，外层 `pointerEvents="box-none"` 不挡手势）。
    - 将附近建筑交互卡（`voxel-nearby-card`）与东端提示移至**顶部居中天空留白区**，远离底部摇杆、`向东前行 →` 及右中工具栏。
    - 将底层拍照未命中错误码（`no_target` / `facing_away` / `too_far` / `occluded` 等）映射为可读中文提示。
-2. **Web 系统返回与控制台报错修复（[App.tsx](../../../app/App.tsx)、[FormalHomeAssets.tsx](../../../app/src/components/icons/FormalHomeAssets.tsx)、[index.html](../../../app/index.html)）**
+2. **Web 系统返回与控制台报错修复（[App.tsx](../../../../app/App.tsx)、[FormalHomeAssets.tsx](../../../../app/src/components/icons/FormalHomeAssets.tsx)、[index.html](../../../../app/index.html)）**
    - Web 端跳过 `BackHandler.addEventListener`（消除 3 条 Web 端报错），改为共用返回优先级处理 + `history.pushState` / `popstate` 同步，确保浏览器系统返回同样先关弹层/叠加页、退出漫游时仅同步东西位置。
    - 体素页全局 Toast（`录音待提供` / `已点亮…`）上移至 `top: 158` 天空区，避免遮挡摇杆。
    - 使用 `roamStartProgressRef` 避免退出回调闭包陈旧。
    - `FormalHomeAssets.tsx` 将 `<G rotation={-38} origin="44, 36">` 改为 `<G transform="rotate(-38 44 36)">`，消除 DOM `transform-origin` 报错。
    - `app/index.html` 增加内联 SVG favicon，消除 `/favicon.ico` 404 报错。
-3. **测试夹具修复（[AppIntegration.test.tsx](../../../app/__tests__/AppIntegration.test.tsx)）**
+3. **测试夹具修复（[AppIntegration.test.tsx](../../../../app/__tests__/AppIntegration.test.tsx)）**
    - 为 `react-native-safe-area-context` mock 补全 `SafeAreaInsetsContext`，修复 `VoxelFloatingControls` 在集成单测中触发 `VoxelErrorBoundary` 降级的问题。
 
 ## 2. Edge 手机端实测结果

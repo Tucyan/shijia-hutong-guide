@@ -7,9 +7,9 @@
 ## 目标与产出
 
 1. **五屏低保真线框重绘与 PNG 导出**：
-   - 将 [day1-prototype.html](../../03-design/day1-prototype.html) 重写为纯 HTML/CSS（零外链、零 JS）的简洁低保真线框板，仅保留结构框、说明文字与 3×2 总览排版（5 屏移动界面 + 图例/8 表底座/合规边界说明）。
+   - 将 [day1-prototype.html](../../03-design/archive/day1-prototype.html) 重写为纯 HTML/CSS（零外链、零 JS）的简洁低保真线框板，仅保留结构框、说明文字与 3×2 总览排版（5 屏移动界面 + 图例/8 表底座/合规边界说明）。
    - 同步纠正此前原型中的「OSM 实测坐标」误表述为「OSM 节点或面中心坐标（2 个 `osm_node` + 6 个 `osm_centroid`）」，并统一 `FUNC-AUDIO-01`（额外功能 · P1/P2 · 真机必测）、体素 3D「示意沙盘 · 非测绘复原」与电子印章「App 原创 · 非官方实体章」表述。
-   - 使用无头 Chrome（`1600×1900` @2x）导出 [day1-prototype-wireframe.png](../../03-design/day1-prototype-wireframe.png)（`3200×3800 px`，`1,493,079` bytes）。
+   - 使用无头 Chrome（`1600×1900` @2x）导出 [day1-prototype-wireframe.png](../../03-design/archive/day1-prototype-wireframe.png)（`3200×3800 px`，`1,493,079` bytes）。
 2. **Day 1 文档缺口收口**：
    - 在 [requirements-and-priority.md](../../02-plan/requirements-and-priority.md) 补齐 4 类目标用户画像（U1–U4）与核心需求映射表；
    - 在 [hutong-summary-half-page.md](../../01-research/hutong-summary-half-page.md) 补齐 4 类游客定位并明确语音播放为额外功能（非 P0 阻塞）；

@@ -1,39 +1,37 @@
 # 《史家胡同 · 漫游志》React Native 客户端（`app/`）
 
-> **当前状态（2026-12-22）**：核心代码、原生 Kotlin 模块、8 表 SQLite 种子数据与五页面界面正在按最新需求口径收口（[ADR-006](../docs/01-research/adr-006-free-roam-cancel-routes-filters.md)：**概览提供一条推荐走法，不设路线章与筛选，改为仅西向东单向沿街漫游——东段资料不全待后续，不允许换向倒退或循环；图鉴原地展开/收起故事无需打卡，全局小游戏风**）。重启前已在安卓模拟器（`Pixel_9a`）验证 **Release 飞行模式首页（但为旧 UI）**；最新版界面、旧筛选/路线/双向控件清理及全流程实测待完成。课程阶段**无真机、无随包录音文件**，云端同步等上线期能力本期不扩张。
+> **当前状态（2026-12-24）**：核心代码、4 个项目内 Kotlin 模块、8 表 SQLite 种子数据与五页面 `#FCFBF7` 通透白底界面已按 **13 处对外展示 / 18 条候选**（含 `47/45/33/27/11/13`，不含 `42`）、概览 `R03` 六站推荐（[ADR-008](../docs/01-research/adr-008-overview-walk.md)）与**西↔东沿街自由前后移动**（[ADR-009](../docs/01-research/adr-009-bidirectional-free-roam.md)，部分替代 [ADR-006](../docs/01-research/adr-006-free-roam-cancel-routes-filters.md) 原单向限制）完成编码。已恢复嵌入式离线体素包（`1,397,405` B，13 点白名单 + 最新东段街景），`npx tsc --noEmit` 退出 `0`、全量 Jest **`15/15` 套件 / `112/112` 用例通过**，并离线重打 `arm64-v8a` Release APK（`18,796,022` B，不入 Git）。课程正式 `x86_64` 安卓模拟器（`Pixel_9a`）13 点全量回归待执行。
 
 ## 1. 产品范围与设计要点
 
 - **目标平台**：`React Native 0.81.6` + `TypeScript`（Android 优先，Offline-First 本地 SQLite）。
-- **视觉风格**：全局轻治愈**小游戏风**（宣纸米白、瓦青、朱漆红、秋金与胡桃描边）。
+- **视觉风格**：全局轻治愈**小游戏风** + **`#FCFBF7` / `#FFFFFF` 通透白底层次**（`PaperTextureOverlay` 不透明度 `0.08`）。
 - **五个核心页面**：
-  1. **主页**（`src/screens/FormalHomeScreen.tsx`）：全屏俯视 2.5D 建筑矢量地图（保留 15 条 `HUTONG_SPOTS` 供底图参照）、胡同概览、搜索与「进入漫游」入口（取消推荐路线切换栏，点选已核验院落查看介绍）。
-  2. **图鉴**（`src/screens/AtlasScreen.tsx`）：仅展示调研表 `fact_status='verified'` 的 **10 处点位**（`P001/002/003/004/006/007/011/012/013/014`，**含 47、45、11 号，不含 42 号**），每个点位各独立设计矢量图标（`SpotEmblemIcon`）；**取消路线章与路线/状态/分类筛选**；点开地点后**无需打卡即可原地展开/收起完整故事**；实拍图位采用**无字纯色矩形占位**（`SpotPhotoPlaceholder`，点击可 `1×/1.5×/2×` 放大预览），保留可选拍照/相册电子打卡（标「App 原创 · 非官方实体章」）与长图导出。
-  3. **手记**（`src/screens/JournalScreen.tsx`）：图文手记增删改查、关联已核验点位、心情标签、贴纸与本地照片预览（底层 `route_id` 兼容可空，界面不强调路线绑定）。
-  4. **漫游中**（`src/screens/RoamScreen.tsx`）：离线体素 3D 沙盘（`VoxelView`，常驻「示意沙盘 · 非测绘复原」，异常或超时自动降级至 `VoxelFallback2D`）、**仅西向东单向沿街漫游**（`src/integration/freeRoam.ts`，按用户最终决定调整中：**东段资料不全待后续，不允许换向倒退或循环，取消推荐路线与选线面板**）与可读文字讲解稿（**本期不做录音播放**，界面不展示音频按钮）。
-  5. **手记导出页**（`src/screens/JournalExportScreen.tsx`）：2 套 `3:4` 社交传播模板（「京城报刊特刊」「拍立得手账碎片」）、一键复制文案、保存相册与调用安卓系统分享面板。
-
-[ADR-008](../docs/01-research/adr-008-overview-walk.md) 补充一条六站推荐走法，在主页概览展开，逐站打开介绍。安卓模拟器按 IT-03 验收。
+  1. **主页**（`src/screens/FormalHomeScreen.tsx`）：全屏俯视 2.5D 建筑矢量地图（仅展示 13 处可交互核验院落，已移除 `50/41/42/32` 占位门牌与单点「示意」角标/虚线；初始相机避让摇杆完整露出 `59` 号）、真全屏胡同概览（含 `R03` 西向东六站推荐）、全屏搜索与「进入漫游」入口。
+  2. **图鉴**（`src/screens/AtlasScreen.tsx`）：仅展示调研表 `fact_status='verified'` 的 **13 处点位**（按体素模型位置西→东：`59→55→53→51→47→45→24→33→22→20→27→11→13`，**含 `47/45/33/27/11/13` 号，不含 `42` 号**），各配独立 SVG 图标（`SpotEmblemIcon`），**无路线章与筛选条**；网格去缩略图，点进真全屏详情无需打卡即可同时阅读「介绍 + 故事」（263–320 字/处），「参观贴士」弹窗收起提示与礼仪；空相册显示纯色矩形占位，主图与看图器采用 `contain` 无裁切并支持双指捏合 1×–4× 缩放、拖拽与双击切换；支持多图相册、首图打卡与删空撤章（[ADR-007](../docs/01-research/adr-007-atlas-photos-sharing.md)）。
+  3. **手记**（`src/screens/JournalScreen.tsx`）：真全屏极简自由流编辑页（标题与正文非必填、保留「记录日期」勾选框、合并自由 `#` 标签栏，贴纸暂隐延后至导出预览），支持增删改查、关联核验点位与本地照片。
+  4. **漫游中**（`src/screens/RoamScreen.tsx`）：按角色当前世界纵向位置直入离线体素 3D 沙盘（`VoxelView`，常驻「示意沙盘 · 非测绘复原」，仅加载失败或 8 秒超时自动降级至 13 点 `VoxelFallback2D`）；支持**西↔东沿街自由前后移动**（两端停住不越界、不循环，东段资料不全待后续）、横屏体验切换、实时方向罗盘、`pointerdown` 多指隔离加速、直达手记/图鉴/拍照打卡（必须命中目标建筑）。**本期不做录音与 TTS**，仅面向附近建筑时预留「播放讲解」提示「录音待提供」。
+  5. **手记导出页**（`src/screens/JournalExportScreen.tsx`）：2 套 `3:4` 社交传播模板（「京城报刊特刊」「拍立得手账碎片」，`1080×1440` PNG）、复制配文、保存相册、系统分享及「只分享照片」原图/水印副本。
 
 ## 2. 目录结构
 
-- `src/data/hutongPreviewData.ts`：保留 15 条 `HUTONG_SPOTS` 供地图参照及原有类型/路线字段兼容；导出 `DISPLAY_SPOTS: HutongSpot[]` 与 `isDisplaySpot(id: string): boolean` 严格过滤出已核验 10 点（含 47/45/11，不含 42），逐段距离/耗时未实测留空。
-- `src/integration/freeRoam.ts`：沿街漫游纯函数逻辑（当前文件待按最新口径收敛为**仅西向东单向沿街漫游，不允许换向倒退或循环**，东段资料不全待后续补全，覆盖已核验 10 点）。
-- `src/db/`：`schema.sql`（8 张物理表）、`seed.sql`（幂等非破坏式导入，7 处 `range_pending` 坐标为 `NULL`，`audio_path` 为 `NULL`）、`repository.ts`（`DataRepository` 参数化查询与事务保护）。
-- `src/native/` + `android/.../ShijiaNativePackage.kt`：零新增第三方原生依赖的 Kotlin 封装——
+- `src/data/hutongPreviewData.ts`：保留 **18 条** `HUTONG_SPOTS` 候选供参照；导出 `DISPLAY_SPOTS` 与 `DISPLAY_SPOT_IDS` 严格限定为已核验 **13 点**（`P001/002/003/004/006/007/011/016/012/013/017/014/018`），逐段距离/耗时未实测留空。
+- `src/integration/freeRoam.ts`：沿街自由漫游纯函数逻辑（支持西↔东前后步进、两端停住不越界不循环）。
+- `src/db/`：`schema.sql`（8 张物理表）、`seed.sql` 与 `sqlAssets.ts`（逐字一致、幂等非破坏式更新，10 处 `range_pending` 坐标为 `NULL`，`audio_path` 为 `NULL`）、`repository.ts`（参数化查询与事务保护）。
+- `src/native/` + `android/.../ShijiaNativePackage.kt`：零新增第三方原生依赖的 **4 个 Kotlin 模块**——
   - `ShijiaSqliteModule.kt`：真实本地 `SQLiteDatabase`（`PRAGMA foreign_keys = ON`）
   - `ShijiaMediaModule.kt`：拍照、相册选图、私有沙盒、`ClipboardManager`、`captureAndExportView` 保存/分享
   - `ShijiaVoxelWebViewManager.kt`：离线 `file:///android_asset/web3d/index.html`（拦截外网请求返回 403）与 `VoxelFallback2D` 降级
+  - `ShijiaOrientationModule.kt`：体素页横竖屏方向控制与提示偏好持久化
   - `.web.ts` / `.web.tsx`：Web 浏览器预览回退实现，不侵入 Android 工程。
-- `src/integration/`：`AppDataProvider` 与数据/媒体适配器，统一管理初始化重试、持久化与 10 点白名单过滤。
-- `__tests__/`：目前包含 `App.test.tsx`、`AppIntegration.test.tsx`、`DataLayer.test.ts`、`FreeRoamMap.test.tsx`、`GuideDisplayAndUI.test.tsx`、`Journal.test.tsx`、`MapFrontages.test.ts` 等 Jest 测试文件（运行请用 `--runInBand` 避免并行耗内存）。
+- `src/integration/`：`AppDataProvider` 与数据/媒体适配器，统一管理初始化重试、持久化、13 点白名单过滤与概览 `R03` 六站读取。
+- `__tests__/`：共 **15 份** Jest 测试文件（最近全量 `15/15`、`112/112` 通过，运行请用 `--runInBand`）。
+
+> **离线体素资源防覆盖提醒**：切勿用仓库根桌面预览构建产物 `dist-web3d/index.html` 直接覆盖 `android/app/src/main/assets/web3d/index.html`（后者包含安卓专用 `VERIFIED_POIS`、`speed-pad`、`headingDeg` 与 `_photoCore` 桥接）。详情见 [静态资产管理](../docs/06-summary-defense/static-assets.md)。
 
 ## 3. 常用命令
 
 ```sh
-# 安装依赖
-npm install
-
 # 桌面浏览器 UI 预览（仅调样式/交互，不替代安卓模拟器验收）
 npm run web
 
@@ -41,18 +39,18 @@ npm run web
 npm run typecheck:web
 npm run build:web
 
-# 启动 Metro 与安卓模拟器（仅使用 AVD Pixel_9a，无真机）
+# 启动 Metro 与安卓模拟器（正式验收基线 AVD Pixel_9a）
 npm start
 npm run android
 
-# 单元测试与代码检查
-npm test
-npm run lint
+# 单元测试（建议串行）与类型检查
+npx tsc --noEmit
+node node_modules/jest/bin/jest.js --runInBand
 ```
 
 ## 4. 已知边界与待验证项
 
-- **已验证（旧版）与待验证项**：重启前已在安卓模拟器（`Pixel_9a`）验证 **Release 飞行模式首页（但为旧 UI）**；最新版尚待收口旧筛选/推荐路线/双向换向控件，并待在模拟器完成冷启动、飞行模式全流程、SQLite 跨重启持久化、相机/相册权限拒绝降级、导出图片与系统分享、`VoxelView` 渲染帧率与降级切换、Jest（`--runInBand`）及最新版 APK 构建与体积记录。
-- 暂缓路线章、选线、录音制作与授权实拍素材。当前只从地图位置向东漫游。
+- **历史已验与待回归项**：旧 10 点基线（`725452f`、`91b950b`→`1a8e6f6`）已在 4 GB `Pixel_9a` 飞行模式通过 `IT-01~04` 与旧库覆盖升级（截图已归档至 `docs/04-process/tests/archive/`）；新版 13 点需另编 `x86_64` 包并在 `Pixel_9a` 补齐全量回归与性能指标。
+- `user_marks.note` 短笔记无独立 UI（`BUG-005`）；`BUG-007` 留存跟踪。
 
 更多项目说明与设计文档见仓库根 [docs/README.md](../docs/README.md) 与 [src/native/README.md](src/native/README.md)。

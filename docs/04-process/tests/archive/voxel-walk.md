@@ -1,6 +1,8 @@
+> **归档说明（2026-12-24）**：2026-12-22 旧版「仅西向东单向」10 点输入回归记录（已归档）。单向限制已由 [ADR-009](../../../01-research/adr-009-bidirectional-free-roam.md) 替代为西↔东自由前后移动。
+
 # 单向漫游输入回归 · FUNC-VOXEL-01 / IT-09
 
-2026-12-22 在无头 Edge（390×844，SwiftShader）加载[安卓离线页](../../../app/android/app/src/main/assets/web3d/index.html)，[脚本](../../../app/verifyVoxelWalk.cjs)退出码 0。使用 Playwright 鼠标按住页面向东按钮，采集 WebView 桥消息。脚本按每帧 50 ms 驱动原动画回调，仅在每批末帧执行 WebGL 绘制调用，不改相机坐标。
+2026-12-22 在无头 Edge（390×844，SwiftShader）加载[安卓离线页](../../../../app/android/app/src/main/assets/web3d/index.html)，[脚本](../../../../app/verifyVoxelWalk.cjs)退出码 0。使用 Playwright 鼠标按住页面向东按钮，采集 WebView 桥消息。脚本按每帧 50 ms 驱动原动画回调，仅在每批末帧执行 WebGL 绘制调用，不改相机坐标。
 
 - 从 0 长按 801 帧至 0.34896112600535684，松开后按 S 20 帧，进度未退。附近消息依次为 P001、002、003、004、006、007，各站之间均收到空值。
 - 按入口格式将进度保留四位小数，以 0.349 重新加载，首报进度一致，重新收到 P007。继续长按 1600 帧，收到空值、P011、P012、空值、P013、空值、P014、空值。24 号直接切换到 22 号，未出现来回跳变。

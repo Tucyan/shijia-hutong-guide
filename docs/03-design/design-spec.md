@@ -2,7 +2,7 @@
 
 依照 [ADR-007](../01-research/adr-007-atlas-photos-sharing.md)，图鉴按地点管理个人照片，首图作封面，无图才显示纯色占位。手记承担照片创作与分享。照片顺序由 user_marks.photo_uris_json 保存。普通图鉴添加首图点亮印章，体素打卡还须命中目标。相册删空时在同一事务中撤销该地点打卡，保留收藏和手记。
 
-> **状态**：设计说明书（对应已确认的 **史家胡同 + 可部署上线的安卓移动 App：`React Native + TypeScript`（Offline-First）**；五页面架构、全局小游戏风 UI，概览提供一条推荐走法，不设路线章与筛选，并按 [ADR-009](../01-research/adr-009-bidirectional-free-roam.md) 重新开放西↔东沿街自由前后移动（东段资料不全待后续，两端停住不越界、不循环）；其余历史决策见 [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md)、[ADR-006](../01-research/adr-006-free-roam-cancel-routes-filters.md) 与 [ADR-008](../01-research/adr-008-overview-walk.md)）。
+> **状态**：现行设计说明书（2026-12-24 同步。对应 **史家胡同 + 可部署上线的安卓移动 App：`React Native 0.81.6 + TypeScript`（Offline-First）**；五页面架构、全局小游戏风 `#FCFBF7` / `#FFFFFF` 通透白底 UI、**13 处已核验展示 / 18 条候选**、概览提供 `R03` 西向东六站推荐走法、不设路线章与筛选，并按 [ADR-009](../01-research/adr-009-bidirectional-free-roam.md) 开放西↔东沿街自由前后移动；其余决策见 [ADR-005](../01-research/adr-005-five-pages-persona-recorded-audio.md)、[ADR-006](../01-research/adr-006-free-roam-cancel-routes-filters.md)、[ADR-007](../01-research/adr-007-atlas-photos-sharing.md) 与 [ADR-008](../01-research/adr-008-overview-walk.md)）。详尽工程图（8 张 SVG 与数据字典）见 [工程图集](../06-summary-defense/engineering.md)。
 > **提交规范**：对应课程设计说明书要求（2–4 页 A4：系统架构简图、数据库/数据结构、核心界面原型）。
 
 ---
@@ -12,13 +12,13 @@
 ```mermaid
 flowchart TB
     subgraph App["React Native + TypeScript（Android 优先 · Offline-First）"]
-        NAV["5 页面导航 + 轻量弹层（介绍卡 / 概览 / 搜索 / 拍照确认 / 灯箱）"]
-        P1["1. 主页（俯视 2.5D 地图 + 轻 HUD）"]
-        P2["2. 图鉴（10点独立图标 + 原地展开故事）"]
-        P3["3. 手记（图文记录 CRUD）"]
-        P4["4. 漫游中（体素 3D + 西↔东自由前后漫游）"]
-        P5["5. 手记导出页（模板 + 一键导出分享图）"]
-        SVC["原生能力层 ShijiaNativePackage：SQLite · 媒体/导出/分享 · 离线体素 WebView"]
+        NAV["5 页面导航 + 真全屏视图（概览 / 搜索 / 故事 / 详情 / 手记编辑）+ 简洁弹窗（参观贴士 / 隐私 / 删除确认 / 横屏提示）"]
+        P1["1. 主页（13 点俯视 2.5D 地图 + 轻 HUD）"]
+        P2["2. 图鉴（13 点去图网格 + 全屏详情直读）"]
+        P3["3. 手记（全屏极简图文 CRUD）"]
+        P4["4. 漫游中（体素 3D + 西↔东自由前后移动 + 横屏）"]
+        P5["5. 手记导出页（2 套 3:4 模板 + 一键导出分享）"]
+        SVC["原生能力层 ShijiaNativePackage（4 个 Kotlin 模块）：SQLite · 媒体/导出/分享 · 离线体素 WebView · 屏幕方向"]
         REPO["DataRepository（抽象数据仓库：MVP 本地直读 / 上线期可切增量同步）"]
         DB["本地 SQLite（4 核心表 + 4 扩展表 = 8 张物理表）"]
         FS["App 沙盒与随包资源（打卡照 / 手记图 / 导图缓存 / 离线 web3d / 本地 SVG）"]
@@ -40,7 +40,7 @@ flowchart TB
     REPO -. "V1.x 版本化增量拉取" .-> API
 ```
 
-- **MVP 部署与运行（Day 5）**：全部核心数据（`schema.sql` + `seed.sql`）、矢量地图、SVG 门楼插画/电子印章、规划内本地录音文件与离线体素 WebView 资源随包打入 Android APK，飞行模式下完整可用；**无外部 CDN 或地图 API Key 依赖**。
+- **MVP 部署与运行（Day 5）**：全部核心数据（`schema.sql` + `seed.sql`）、矢量地图、13 点独立 SVG 图标与电子印章及离线体素 WebView 网页（`app/android/app/src/main/assets/web3d/index.html`，`1,397,405` B，13 点白名单 + 最新东段街景）随包打入 Android APK，飞行模式下完整可用；**本期不做录音与 TTS**，**无外部 CDN 或地图 API Key 依赖**。已离线构建 `arm64-v8a` Release APK（`18,796,022` B），`x86_64` 模拟器全量回归待执行。
 - **现行工程目录**：`app/`（Bare RN `0.81.6`：`src/screens/`、`src/components/`、`src/db/`、`src/services/`、`src/assets/`、`src/theme/`；Web 预览独立 `vite.config.ts`），`docs/` 与 `scripts/` 保持分离。
 
 ---
@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS hutongs (
   last_verified_date TEXT NOT NULL CHECK (last_verified_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
 );
 
--- 核心表 2：景点 POI（pois，Day 3 ≥8，Day 4 ≥10，规划录入 15 条）
+-- 核心表 2：景点 POI（pois，Day 3 ≥8，Day 4 ≥10，现行录入 18 条候选 / 13 条 verified 展示）
 CREATE TABLE IF NOT EXISTS pois (
   id TEXT PRIMARY KEY,
   hutong_id TEXT NOT NULL REFERENCES hutongs(id),
@@ -192,14 +192,14 @@ CREATE TABLE IF NOT EXISTS journal_media (
 CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 ```
 
-> **音频字段对齐提示（2026-12-22 晚）**：下方 DDL 与 `app/src/db/schema.sql` 保持一致。**本期不做录音播放**，界面不展示音频按钮；`seed.sql` 显式写入 `audio_kind = 'recorded_audio'`、`audio_path = NULL` 以兼容既有表结构，可读文字讲解稿保留在 `audio_script` 字段。
+> **音频与相册字段对齐提示（2026-12-24）**：上方 DDL 展示原始核心列；实际 `app/src/db/schema.sql` 另含 `user_marks.photo_uris_json`（及迁移逻辑，详见 [工程图集与数据字典](../06-summary-defense/engineering.md)）。**本期不做录音与 TTS**，普通页面无音频按钮，体素内面向建筑仅预留按钮提示「录音待提供」；`seed.sql` 显式写入 `audio_kind = 'recorded_audio'`、`audio_path = NULL` 以兼容既有表结构（`schema.sql` 的 `DEFAULT 'tts_script'` 暂留档，见 `BUG-002`），可读文字讲解稿保留在 `audio_script` 字段。
 
 ### 核心 DataRepository 与服务契约（已编码 · 待安卓模拟器实测）
 
 | 服务 / 方法 | 职责与关联需求 | 参数化 / 容错规则 |
 |---|---|---|
 | `getHutongOverview()` | 读取胡同主信息、交通与礼仪（`FUNC-CORE-01`） | 失败时给出可读重试页 |
-| `listPois({ q, category, access, includeUnverified })` | 筛选与关键词搜索（`FUNC-CORE-02/04`），默认仅返回 `verified` 10 点 | 参数化 SQL `LIKE`，转义通配符防异常 |
+| `listPois({ q, category, access, includeUnverified })` | 筛选与关键词搜索（`FUNC-CORE-02/04`），默认仅返回 `verified` **13 点** | 参数化 SQL `LIKE`，转义通配符防异常 |
 | `getPoiDetail(id)` | 详情 + 关联路线上下站 + 打卡/收藏状态 | 无效 ID 返回友好空态 |
 | `listRoutes({ includeUnverified })` | 概览仅展示 R03，六站关联已核验 POI，R01/R02 保留历史引用 | 未实测距离和耗时留空 |
 | `AudioGuideService` | **本期不做**（`FUNC-AUDIO-01` 已裁剪） | 无录音文件、界面无音频按钮，保留 `audio_script` 文字稿 |
@@ -212,32 +212,30 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 
 > 现行产品为**默认竖屏、轻治愈小游戏风 · 5 个核心页面**（仅体素 3D「漫游中」页支持横屏体验切换并默认弹窗提示，退出/切回其余页面自动恢复竖屏；去常驻底部 5-Tab 栏、概览提供一条推荐走法，不设路线章与筛选）：**主页 / 图鉴 / 手记 / 漫游中 / 手记导出页**。旧版底部 5-Tab ASCII 线框已归档至 [day1-5tab-persona-tts-baseline.md](archive/day1-5tab-persona-tts-baseline.md)。
 
-- **正式首页草图**：[formal-home-sketch.jpg](formal-home-sketch.jpg) · [说明](formal-home-sketch.md)
-- **正式首页高保真（定稿）**：[极简 2.5D 建筑矢量地图版（上东下西、左北右南）](formal-home-hifi-map.jpg) · [点选院落三段式卡片弹窗态](formal-home-hifi-popup.jpg)
+- **正式首页草图（Day 2 初期参考）**：[formal-home-sketch.jpg](formal-home-sketch.jpg) · [说明](formal-home-sketch.md)
+- **正式首页高保真（Day 2 视觉定稿参考，含旧 `5/15` 与国赫宫占位）**：[极简 2.5D 建筑矢量地图版](formal-home-hifi-map.jpg) · [点选院落三段式卡片弹窗态](formal-home-hifi-popup.jpg)
 - **正式采用 SVG 资产（6 项）**：[formal-home-assets.md](formal-home-assets.md)（源码入库 `app/src/assets/svg/` 与 `app/src/components/icons/FormalHomeAssets.tsx`）
-- **次级交互界面参考（小游戏风）**：[故事卡](prototypes-game/02-game-story.jpg) · [体素 3D 沙盘](prototypes-game/03-game-voxel.jpg) · [漫游手账](prototypes-game/04-game-journal.jpg) · [胡同图鉴](prototypes-game/05-game-stamps.jpg)
-- **历史草图与旧方案归档**：[archive/README.md](archive/README.md)（含 Day 1 低保真线框 [day1-prototype.html](archive/day1-prototype.html)、[PNG](archive/day1-prototype-wireframe.png) 及 [5-Tab/画像/TTS 归档基线](archive/day1-5tab-persona-tts-baseline.md)）
+- **历史草图、早期原型、旧截图与 Day 2 体素报告归档**：[archive/README.md](archive/README.md)（含 Day 1 线框 [day1-prototype.html](archive/day1-prototype.html)、[PNG](archive/day1-prototype-wireframe.png)、Day 2 次级小游戏概念图 [prototypes-game/](archive/prototypes-game/)、旧 Web 首页截图 [day2-web-home/](archive/day2-web-home/)、[Day 2 体素报告](archive/day2-voxel-delivery-report.md) 及 [5-Tab/画像/TTS 归档基线](archive/day1-5tab-persona-tts-baseline.md)）
 
 ### 面向最终用户的展示规则（2026-12-22 确认）
 
 - **争议史实**：界面正文采用证据最充分的主流说法，故事卡底部以灰色小字免责声明标注「历史资料整理自公开档案，仅供参考」，不在用户界面展示红色考据警示框或开发术语。
 - **信息不全字段**：底层 SQLite 保持 `NULL`/原始 Enum 不伪造；**前端直接隐藏未收集齐的字段**，不向用户展示「待核」「部分核验」「信息不全」「`range_pending`」「`unknown`」等内部标签。
 
-统一视觉语言：**宣纸米白 `#FAF7ED` / 暖米白 `#FFF9EE` + 瓦青 `#3B5B5B` / 青灰 `#243C3C` + 朱漆门红 `#C74532` + 胡同秋金 `#EBB24A` + 胡桃描边 `#332820`**（详见 `app/src/theme/tokens.ts`）。
+统一视觉语言：**宣纸亮白 `#FCFBF7` / 纯白卡片 `#FFFFFF`（`PaperTextureOverlay` 不透明度 `0.08`）+ 瓦青 `#3B5B5B` / 青灰 `#243C3C` + 朱漆门红 `#C74532` + 胡同秋金 `#EBB24A` + 细描边 `#E6DECF`**（详见 `app/src/theme/tokens.ts`）。
 
 ```text
 +-----------------------+  +-----------------------+  +-----------------------+
-| 1. 主页（地图与HUD）   |  | 2. 图鉴（10点+故事）   |  | 3. 手记（记录工具）    |
+| 1. 主页（13 点地图）   |  | 2. 图鉴（13 点去图）   |  | 3. 手记（全屏编辑）    |
 +-----------------------+  +-----------------------+  +-----------------------+
-| [图鉴] 史家胡同 [记忆] |  | ← 主页   胡同图鉴 10点 |  | ← 主页   漫游手记      |
+| [图鉴] 史家胡同 [记忆] |  | ← 主页   胡同图鉴 13点 |  | ← 主页   漫游手记      |
 | [手记]          [小图] |  | (无路线章 / 无筛选条)  |  | [+ 新建图文手记]       |
-|   ┌───────────────┐   |  | ┌─────┐┌─────┐┌─────┐ |  | ┌───────────────────┐ |
-|   │ 2.5D 俯视地图  │   |  | │[24] ││[20] ││[47] │ |  | │ 秋日漫步史家胡同   │ |
-|   │  (上东 下西)   │   |  | │独立icon│独立icon│独立 │ |  | │ 照片 · 心情 · 院落 │ |
-|   │ [院落点选弹窗] │   |  | └─────┘└─────┘└─────┘ |  | │      [去导出 →]   │ |
-|   └───────────────┘   |  | [点开原地展开/收起故事]|  | └───────────────────┘ |
-| [罗盘] [概览/搜][缩放] |  | [无需打卡 · 可选拍照章]|  | (本地 SQLite 持久化)   |
-|     [ 进入漫游 ]       |  | 注:App原创非官方实体章 |  |                       |
+| [罗盘]┌──────────┐    |  | ┌─────┐┌─────┐┌─────┐ |  | ┌───────────────────┐ |
+|       │2.5D俯视地图│   |  | │[59] ││[55] ││[33] │ |  | │ 全屏自由编辑页     │ |
+|       │上东 下西  │    |  | │独立icon│去缩略图│... │ |  | │ 标题/正文非必填    │ |
+|       └──────────┘    |  | └─────┘└─────┘└─────┘ |  | │ 日期勾选 / #标签   │ |
+| [概览/搜]      [缩放]  |  | [点进全屏详情:介绍+故事]|  | │      [去导出 →]   │ |
+|     [ 进入漫游 ]       |  | [contain缩放 · 参观贴士]|  | └───────────────────┘ |
 +-----------------------+  +-----------------------+  +-----------------------+
 
 +-----------------------+  +-----------------------+
@@ -245,25 +243,24 @@ CREATE INDEX IF NOT EXISTS idx_journal_media_entry ON journal_media(entry_id);
 +-----------------------+  +-----------------------+
 | ← [图鉴][手记] [示意] [罗盘][竖屏] | ← 手记   导出分享图    |
 | (横屏: 顶行同行) [东段待续]       | 模板:[报刊][拍立得]    |
-| [拍照]    +---+   +---+           | 画幅:[3:4]            |
+| [拍照]    +---+   +---+           | 画幅:[3:4] 1080×1440  |
 |        / 53/   / 24/            | ┌───────────────────┐ |
 |       +---+   +---+             | │ ISSUE 01 · 东城卷 │ |
 |       [面向时弹出:介绍/播放讲解]| │  [本地照片拼贴框]  │ |
-| [摇杆]              [加速]      | │  (标题/正文/日期选填)| |
-| (无手动2.5D)    [向东前行→]     | │  (贴纸暂隐延后)    │ |
-+-----------------------+  | └───────────────────┘ |
-                           | [复制文案] [一键导出] |
+| [摇杆]              [加速]      | │  只分享照片/水印副本 │ |
+| (无手动2.5D)    [向东前行→]     | └───────────────────┘ |
++-----------------------+  | [复制文案] [一键导出] |
                            +-----------------------+
 ```
 
-> **课程 4 项必做** · `FUNC-CORE-01` 主页概览，`FUNC-CORE-02` 图鉴十点与详情，`FUNC-CORE-03` [概览六站推荐走法](../01-research/adr-008-overview-walk.md)，`FUNC-CORE-04` 主页和图鉴搜索。
+> **课程 4 项必做** · `FUNC-CORE-01` 主页全屏概览，`FUNC-CORE-02` 图鉴 13 点与全屏详情，`FUNC-CORE-03` [概览六站推荐走法 `R03`](../01-research/adr-008-overview-walk.md)，`FUNC-CORE-04` 主页和图鉴全屏搜索。
 
 ---
 
 ## 4. 关键视觉与交互规范
 
-1. **俯视简约地图投影与避让**：在 `lat0 = 39.917°N` 处按 `1°经度 ≈ 85,200 m`、`1°纬度 ≈ 111,030 m` 投影仅 **8 个有坐标点位**（`osm_node`/`osm_centroid`）；`55/53/51` 与 `24/22/20` 密集簇错层引线避让；保留 15 条 `HUTONG_SPOTS` 供底图参照，互动与图鉴仅限 `verified` 10 点（`DISPLAY_SPOTS`）。7 个 `range_pending` 点位在数据库中强制 `NULL`，不伪造坐标。
-2. **图鉴 10 个独立图标、原地展开故事与纯色实拍占位**：`SpotEmblemIcon` 为 `P001/002/003/004/006/007/011/012/013/014`（**含 47/45/11 号，不含 42 号**）各自绘制独立图标（书卷校门、广亮大门、松竹花木、红门铜铺首、戒欺书室、垂花门、声景沙盘、文创手作、舞台海棠、西洋山花楼）；取消路线章与筛选条，点击任意地点**无需打卡即可原地展开/收起完整故事**；实拍图位统一采用 `SpotPhotoPlaceholder` **无字纯色矩形**（点击支持 `1× / 1.5× / 2×` 放大预览）。
+1. **俯视简约地图投影与体素位置基准**：8 个有 OSM 坐标点位保留参考（`osm_node`/`osm_centroid`），**10 个 `range_pending` 点位在数据库中强制 `NULL`，不伪造坐标**。2026-12-23 起暂不涉及实际底图期间，展示点位相对位置与西→东街序统一以体素模型位置为准（`59→55→53→51→47→45→24→33→22→20→27→11→13`）；首页已移除非展示占位门牌（`50/41/42/32`）与面向用户的单点「示意」角标/虚线，初始相机上移避让摇杆（不动摇杆）完整露出「59 史家小学」。
+2. **图鉴 13 个独立图标、网格去图与无裁切看图**：`SpotEmblemIcon` 为 `P001/002/003/004/006/007/011/016/012/013/017/014/018`（**含 `47/45/33/27/11/13` 号，不含 `42` 号**）各自绘制独立矢量图标；取消路线章与筛选条，网格去缩略图清爽排布；点进**真全屏详情页**无需打卡即可同时阅读「介绍 + 故事」（**263–320 字/处**），「参观贴士」弹窗收起提示与拍照礼仪；空相册为 `SpotPhotoPlaceholder` 无字纯色矩形，主图与全屏看图器统一 **`contain` 无裁切**并支持双指捏合 **1×–4×**、单指拖拽平移、双击切换 1×/2× 与独立缩放工具条。
 3. **体素 3D 沙盘入口、协议与降级**：首页与体素世界之间**同步东西位置**（`startProgress` / `onProgress`，`0` = 西口、`1` = 东口），支持西↔东沿街自由前后移动（两端停住不越界、不循环），来回切换保存，**不吸附建筑、不固定西口、不经过 2.5D 选站页**。进入体素默认弹出「横屏体验更佳」提示（可勾选「不再弹出此提示」，确认直入横屏；右上角提供「横屏/竖屏」切换，退出或切换至其他页面自动恢复竖屏）。体素世界内可**直达手记、图鉴、打卡**（返回保留位置，共享同一份 SQLite 进度；横屏时「图鉴/手记」移至顶部与返回键同行、「拍照」居中于左栏顶部工具与摇杆之间）；右上角**实时方向罗盘**通过 `heading` 消息同步镜头方位（点击回正朝东）；摇杆尺寸/位置与首页同步并在横屏放大内移（`118×118`、`left:max(64px, env+32px)`、`bottom:22px`）；右侧「加速 / 向东前行 →」在横屏同步放大内移（`min-width:128px/150px`、`right:max(56px, env+32px)`、`bottom:96px/26px`），加速按钮采用 `pointerdown` 并对镜头拖拽/摇杆/东行隔离 `pointerId`，支持滑摇杆同时切换加速；**仅在靠近且镜头面向有模型建筑**时（`onNearbyChange`）弹出「介绍」与**「播放讲解」（只预留按钮，点击提示「录音待提供」，绝不播放音频或 TTS）**；体素内点击**拍照**（递增 `captureRequest`）通过 `onCapture` 预览真实成片、支持写入手记，**仅命中目标核验 POI 方可确认打卡，未命中显示 `reason` 原因**；**体素内图鉴/详情等所有打卡入口均不可绕过拍照验证（普通地图保留原功能）**。体素 HUD 游戏化简洁、使用 `pointerEvents="box-none"` 不挡手势、**无左右彩条提示**。已移除右上角手动 `2.5D` 切换按钮，仅在加载错误、WebGL 异常、渲染进程崩溃或 8 秒超时时自动降级 **`VoxelFallback2D` 等距 SVG 视图**。两种视图均常驻「示意沙盘 · 非测绘复原」。
 4. **首页交互与极简手记（2026-12-23 更新）**：进图鉴或手记返回保留首页地图位置、视野与选中院落；罗盘独立悬浮于左上「图鉴 / 手记」下方（不延长上方底板）；首页右侧定位与缩放控件组上移至与摇杆同一水平中线（容器高 `152` 保障点击区不裁切）；首页已打卡卡与故事弹层提供「查看图鉴」直达对应地点；故事弹层改用原生水平分页 `ScrollView` 支持左右滑动翻页；地图双指捏合使用固定尺寸 SVG + GPU `transform` 与帧合并避免卡顿。手记编辑器标题/正文均改为非必填，保留「记录日期」勾选框（默认勾选、取消即隐藏日期），标签合并为统一自由 `#` 标签栏（少量推荐 + `#` 确认/拆分去重，不做猜词匹配），贴纸功能暂隐延后至导出预览页自由贴。
 5. **社交媒体传播模板规格**：输出宽度基于 RN 视图与 `react-native-svg` 绘制（含 `3:4` 京城报刊特刊 / 拍立得手账碎片 2 套模板），由原生 `ShijiaMedia.captureAndExportView` 保存相册或调用系统分享，预留底栏署名但不伪造网址/二维码。后续胡同风版式优化参考见[小红书北京胡同视觉调研](../01-research/share-template-xhs-research.md)（待确认建议）。

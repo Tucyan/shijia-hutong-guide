@@ -21,7 +21,7 @@
 3. **移动架构、8 表 SQLite DDL 与五屏手机原型（`c9d85de`）**：
    - 更新 [design-spec.md](../../03-design/design-spec.md)：4 核心表 + 4 扩展表 = **8 张物理表**（`hutongs`/`pois`/`routes`/`route_stops`/`user_marks`/`stamp_records`/`journal_entries`/`journal_media`），`ON DELETE RESTRICT` 防重导误删用户数据；
    - 更新 [engineering-guidelines.md](../../03-design/engineering-guidelines.md)；
-   - 重写 [day1-prototype.html](../../03-design/day1-prototype.html)：单文件零外链 Android 五屏交互草图（导览地图、景点+语音讲解、Canvas 体素 3D 示意沙盘、3 套潮流海报模板+live 编辑+文案复制、电子拍照打卡盖章册+动效+导出预览+2 页 A4 横向打印摘要）。
+   - 重写 [day1-prototype.html](../../03-design/archive/day1-prototype.html)：单文件零外链 Android 五屏交互草图（导览地图、景点+语音讲解、Canvas 体素 3D 示意沙盘、3 套潮流海报模板+live 编辑+文案复制、电子拍照打卡盖章册+动效+导出预览+2 页 A4 横向打印摘要）。
 4. **全仓规范、测试、手册与答辩材料同步（`03f824f` 及后续提交）**：
    - 同步 `AGENTS.md`、`docs/README.md`、`docs/00-course-requirements.md`、`collaboration.md`、`quality-gates.md`、`risk-and-contingency.md`；
    - 同步 Day 3/4 测试模板、Day 1–5 站会与日报、[user-manual.md](../../05-manual/user-manual.md)、[project-summary.md](../../06-summary-defense/project-summary.md)、[defense-outline-and-script.md](../../06-summary-defense/defense-outline-and-script.md)。

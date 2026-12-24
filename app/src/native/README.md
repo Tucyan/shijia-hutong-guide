@@ -6,7 +6,7 @@
 
 | 模块 | Android 实现 | Web 回退 | 用途 |
 |---|---|---|---|
-| `src/db` (`DataRepository`) | `ShijiaSqlite`（真实 `SQLiteDatabase`，8 表，`PRAGMA foreign_keys = ON`） | `WebFallbackDataStore`（直接解析 `seed.sql` + `localStorage`） | 非破坏初始化、verified 十点查询/搜索、收藏/短笔记、打卡盖章、手记 CRUD |
+| `src/db` (`DataRepository`) | `ShijiaSqlite`（真实 `SQLiteDatabase`，8 表，`PRAGMA foreign_keys = ON`） | `WebFallbackDataStore`（直接解析 `seed.sql` + `localStorage`） | 非破坏初始化、verified **13 点**查询/搜索、概览 `R03`、收藏/短笔记、多图相册与打卡盖章、手记 CRUD |
 | `src/native/media.ts` | `ShijiaMedia`（`CAMERA` + `FileProvider` + `ACTION_GET_CONTENT` + `MediaStore` + `ClipboardManager`） | `media.web.ts`（`clipboard`、`file input` 选图，导出提示仅 Android） | 真实拍照、相册选图、私有沙盒复制/删除、文本复制、`exportCard(view, action)` |
 | `src/native/VoxelView.tsx` | `ShijiaVoxelWebView`（离线 `file:///android_asset/web3d/index.html#embedded=1&progress=...`） | `VoxelView.web.tsx`（Vite `?url` 加载同一份 HTML 至 `iframe`，仅失败时降级 `VoxelFallback2D`） | 全街离线体素 3D 沙盘（西↔东自由前后移动、`startProgress`/`onProgress`/`heading`/`onNearbyChange`/`capturePhoto`、横屏适配及失败降级） |
 | `src/native/orientation.ts` | `ShijiaOrientationModule`（`requestedOrientation` + `SharedPreferences("shijia_ui_prefs")`） | `orientation.web.ts`（`localStorage` 偏好持久化，方向切换为空操作） | 体素世界横/竖屏方向控制及「不再弹出横屏提示」偏好读写 |
@@ -21,12 +21,12 @@ import { getDataRepository, VERIFIED_DISPLAY_POI_IDS } from '../db';
 const repo = getDataRepository();
 await repo.init(); // 幂等、非破坏式 upsert，不清空用户收藏/打卡/手记
 
-// 10 个已核验图鉴与交互点位
+// 13 个已核验图鉴与交互点位
 const displayPois = await repo.listPois({ q: '博物馆' });
 // 路线默认仅返回 verified 站点；传 { includeUnverified: true } 可读取全部调研候选
 const routes = await repo.listRoutes();
-// 地图底图如需参照全部 15 条候选
-const all15 = await repo.listPois({ includeUnverified: true });
+// 如需查询全部 18 条调研候选
+const all18 = await repo.listPois({ includeUnverified: true });
 
 // 持久化收藏 / 打卡 / 手记
 await repo.setFavorite('H01-P011', true);
@@ -46,9 +46,9 @@ const entry = await repo.saveJournalEntry({
 });
 ```
 
-- 调研表 `verified` 十点：`H01-P001`、`P002`、`P003`、`P004`、`P006`、`P007`、`P011`、`P012`、`P013`、`P014`。
-- `range_pending` 点位在 SQLite 中 `lat / lng / x_from_west_m / y_from_west_m` 严格保持 `NULL`。
-- 录音文件尚未录制：`audio_kind = 'recorded_audio'`、`audio_path = NULL`，UI 须默认降级展示 `audioScript`。
+- 调研表 `verified` **13 点**（按体素西→东）：`H01-P001`、`P002`、`P003`、`P004`、`P006`、`P007`、`P011`、`P016`、`P012`、`P013`、`P017`、`P014`、`P018`（不含 `P009` 42 号）；全库保留 18 条候选。
+- **10 处** `range_pending` 点位在 SQLite 中 `lat / lng / x_from_west_m / y_from_west_m` 严格保持 `NULL`。
+- 本期不做录音与 TTS：`audio_kind = 'recorded_audio'`、`audio_path = NULL`，普通页面无音频按钮，体素内面向建筑仅预留按钮提示「录音待提供」，可读内容以 `audioScript` 为准。
 
 ### 2.2 拍照、相册、沙盒与卡片导出分享
 
@@ -89,11 +89,11 @@ import { VoxelView } from '../native/VoxelView';
 - 原生 WebView 仅允许加载 `file:///android_asset/` 本地资产，外网请求会被 `shouldInterceptRequest` 直接拒绝（`403 Offline Only`）。
 - 自动在 `onLoadError`、WebGL 异常（`fallback2D`）、渲染进程崩溃或 8 秒加载超时时切换至 `VoxelFallback2D`，常驻「示意沙盘 · 非测绘复原」。
 - 传入的 `spotId` 与 WebView 回传的 `selectPoi` 均经 `isVerifiedDisplayPoiId` 白名单校验。
-- 体素离线资产来源：由仓库根 `dist-web3d/index.html` 复制到 `app/android/app/src/main/assets/web3d/index.html`。
+- 体素离线资产位置：`app/android/app/src/main/assets/web3d/index.html`（`1,397,405` B，含 13 点 `VERIFIED_POIS`、`speed-pad`、`headingDeg` 与 `_photoCore` 桥接）。**切勿直接用仓库根桌面预览构建产物 `dist-web3d/index.html` 覆盖该文件**，详见 [静态资产管理](../../../docs/06-summary-defense/static-assets.md) 与 [会话 018](../../../docs/04-process/session-logs/018-day4-web3d-restore-camera-fix-and-apk.md)。
 
 ## 3. 已知边界与缺口
 
-- 课程正式验收基线为 `Pixel_9a` 模拟器（无随包录音文件；另按用户指令在 `Xiaomi 23117RK66C` 实机装机试用）。
+- 课程正式验收基线为 `Pixel_9a` 模拟器（`x86_64` 13 点全量回归待执行；另按用户指令在 `Xiaomi 23117RK66C` 实机装机试用旧 10 点版）。
 - `captureAndExportView` 使用 `View.draw(Canvas)`，不包含原生 `WebView` / `SurfaceView` 的 GPU 合成纹理；卡片导出页使用 RN 视图与 `react-native-svg` 可完整导出。
-- 若后续需要更换或重生成离线体素包，请在仓库根重建 `dist-web3d/index.html` 后同步覆盖 `app/android/app/src/main/assets/web3d/index.html`。
+- 若后续需要更新街景至离线体素包，须将新街景模块合并入安卓专用模板并保留 `VERIFIED_POIS`、`speed-pad`、`headingDeg` 与 `_photoCore` 等桥接逻辑，再跑通 `app/__tests__/VoxelView.test.tsx`。
 - 手记贴纸偏好暂存于 Android `SharedPreferences` / Web `localStorage` 以保持 SQLite 物理表严格为设计稿规定的 8 张表；2026-12-23 起编辑页与导出页已暂隐贴纸 UI，待后续放到导出预览页自由粘贴。

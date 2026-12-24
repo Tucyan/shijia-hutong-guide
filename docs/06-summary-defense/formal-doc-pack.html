@@ -654,7 +654,7 @@
         <tbody>
           <tr><td><strong>hutongs</strong><br><span class="mini-note">核心表 1</span></td><td><code>id</code></td><td>胡同名称、英文名、区县街道、官方与地图长度、门牌规律、起源说明、起止范围、地铁接驳、参观礼仪、声景主题、核验日期</td><td>长度大于 0；JSON 字段合法性检查；标准日期格式</td></tr>
           <tr><td><strong>pois</strong><br><span class="mini-note">核心表 2</span></td><td><code>id</code></td><td>归属胡同、名称、别名、新旧门牌、南北侧、类型、经纬度与相对米数、保护级别、开放类型与说明、简介、故事、建筑特点、备注、来源列表、图片与讲稿字段、模型键、印章设计键</td><td>三项状态字段独立枚举；缺坐标点位强制经纬度为空；<code>audio_path</code> 全为空</td></tr>
-          <tr><td><code>routes</code><br><span class="mini-note">核心表 3 · 推荐走法</span></td><td><code>id</code></td><td>历史调研路线标题、主题、距离、耗时与成就印章键（概览展示 R03，不设路线章）</td><td>未实测前距离与耗时留空，不进入当前界面</td></tr>
+          <tr><td><code>routes</code><br><span class="mini-note">核心表 3 · 推荐走法</span></td><td><code>id</code></td><td>路线标题、主题、距离、耗时与印章键（概览展示 <strong>R03</strong> 六站推荐；R01/R02 仅作历史兼容保留，不设路线章）</td><td>未实测前距离与耗时留空</td></tr>
           <tr><td><strong>route_stops</strong><br><span class="mini-note">核心表 4</span></td><td><code>(route_id, stop_order)</code></td><td>路线站点序号、关联点位 ID、沿途看点提示（微花园说明写入提示栏，不单建虚假点位）</td><td>序号大于 0；按西向东顺序排列</td></tr>
           <tr><td><strong>user_marks</strong><br><span class="mini-note">扩展表 5</span></td><td><code>poi_id</code></td><td>是否收藏、是否到访、个人短笔记、更新时间</td><td>外键设为<strong>限制删除</strong>，保护用户记录不被重置</td></tr>
           <tr><td><strong>stamp_records</strong><br><span class="mini-note">扩展表 6</span></td><td><code>id</code></td><td>点位 ID、本地沙盒照片路径、配文、印章色系（朱红/靛青/赭石/松墨）、盖章时间、可选定位坐标与来源</td><td>外键限制删除；定位来源与坐标联合校验</td></tr>
@@ -684,7 +684,7 @@
           <tr><td><code>getHutongOverview()</code></td><td>全屏概览视图</td><td>读取胡同主信息、交通距离说明、六站推荐、24 号馆规则与社区礼仪</td></tr>
           <tr><td><code>listPois({ q, routeId })</code></td><td>图鉴、全屏搜索、漫游中</td><td>默认仅返回已核验 <strong>13 处</strong>；搜索关键词做参数化绑定并转义通配符</td></tr>
           <tr><td><code>getPoiDetail(id)</code></td><td>全屏详情与故事页</td><td>点位详情（263–320 字故事）、收藏与多图打卡相册；无效 ID 返回空态</td></tr>
-          <tr><td><code>listRoutes()</code></td><td>底层兼容（未启用）</td><td>保留历史调研路线查询兼容；漫游期按 <code>ADR-009</code> 支持西↔东双向沿街自由前后移动</td></tr>
+          <tr><td><code>listRoutes()</code></td><td>全屏概览（R03）</td><td>概览读取 <code>R03</code> 西向东六站推荐（六站齐全且均 verified）；R01/R02 仅作历史记录兼容保留</td></tr>
           <tr><td><code>recordStamp()</code> / <code>saveJournalEntry()</code></td><td>图鉴、手记、导出页</td><td>写入用户扩展表；删空最后一张照片自动撤章，重启与原地升级后均完整保留</td></tr>
         </tbody>
       </table>

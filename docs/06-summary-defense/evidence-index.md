@@ -1,14 +1,13 @@
 # 答辩备查材料索引
 
-统计截止 3feb58b，覆盖本机所有 Git 分支可达的去重提交。下列标题和提交摘要用于查找原件，历史计划与测试版本以各自记录为准。个人交付目录保留在本机。
+统计截止 `0b35945`（共 **205** 条去重提交；2026-12-24 文档规范化归档前快照，提交本文后以 `git log` 最新记录为准）。下列标题和提交摘要用于查找原件，历史计划、旧截图与测试版本均以各自目录与归档说明为准。个人交付目录保留在本机。
 
-## 仓库文档
+## 仓库文档（共 111 份，含归档材料）
 
 - [北京胡同旅游导览课程设计 · AGENTS 索引与协作规范](../../AGENTS.md) · AGENTS.md
-- [史家胡同 · 漫游志](../../DELIVERY_REPORT.md) · DELIVERY_REPORT.md
-- [《史家胡同 · 漫游志》React Native 客户端（`app/`）](../../app/README.md) · README.md
-- [UI 组接线说明（`app/src/integration` · 自由漫游版）](../../app/src/integration/UI_WIRING.md) · src
-- [原生能力、数据层与离线体素接入说明（`app/src/native`）](../../app/src/native/README.md) · src
+- [《史家胡同 · 漫游志》React Native 客户端（`app/`）](../../app/README.md) · app
+- [UI 组接线说明（`app/src/integration` · 历史交接快照）](../../app/src/integration/UI_WIRING.md) · app
+- [原生能力、数据层与离线体素接入说明（`app/src/native`）](../../app/src/native/README.md) · app
 - [课程要求与全流程追溯矩阵](../../docs/00-course-requirements.md) · 00-course-requirements.md
 - [《软件工程课程设计》指导书（五天集中实训版）](../../docs/00-source/course-guide-5day-pm.md) · 00-source
 - [成绩评定标准](../../docs/00-source/grading-criteria.md) · 00-source
@@ -34,7 +33,7 @@
 - [H07 · 烟袋斜街（Yandai Xiejie）](../../docs/01-research/candidates/H07-yandaixiejie.md) · 01-research
 - [POI 从候选到验收](../../docs/01-research/data-quality.md) · 01-research
 - [坐标与步行路线](../../docs/01-research/geospatial-guidelines.md) · 01-research
-- [史家胡同调研摘要（Day 1 交付物 1）](../../docs/01-research/hutong-summary-half-page.md) · 01-research
+- [史家胡同调研摘要（Day 1 交付物 1 · 2026-12-24 更新）](../../docs/01-research/hutong-summary-half-page.md) · 01-research
 - [POI 数据快速采集表（史家胡同 `H01` · 共 18 个候选点位 / 13 个对外展示 verified · 状态单一枚举终校版）](../../docs/01-research/poi-data-sheet.md) · 01-research
 - [调研与数据核验规范](../../docs/01-research/research-guidelines.md) · 01-research
 - [选题复核评分表](../../docs/01-research/scoring-rubric.md) · 01-research
@@ -46,19 +45,21 @@
 - [B站实拍参考视频分镜索引 · `BV13SPKeBEvY`](../../docs/01-research/voxel-refs/bilibili-shot-log.md) · 01-research
 - [史家胡同体素建模实拍参考图库（本地离线浏览）](../../docs/01-research/voxel-refs/gallery.html) · 01-research
 - [AI 体素风格《史家胡同》建模参考规范与提示词包](../../docs/01-research/voxel-refs/voxel-modeling-brief.md) · 01-research
-- [史家胡同 · 漫游志｜跨工具接力计划](../../docs/02-plan/harness-handoff.md) · 02-plan
-- [项目计划书（预算 2 页 A4）](../../docs/02-plan/project-plan.md) · 02-plan
-- [核心功能列表与优先级排序（Day 1 交付物 2）](../../docs/02-plan/requirements-and-priority.md) · 02-plan
+- [计划归档说明（Archive）](../../docs/02-plan/archive/README.md) · 02-plan
+- [史家胡同 · 漫游志｜跨工具接力计划](../../docs/02-plan/archive/harness-handoff-day3.md) · 02-plan
+- [项目计划书（`DOC-01` · 预算 2 页 A4）](../../docs/02-plan/project-plan.md) · 02-plan
+- [核心功能列表与优先级排序（Day 1 交付物 2 · 2026-12-24 同步）](../../docs/02-plan/requirements-and-priority.md) · 02-plan
 - [详细任务分配与五天开发计划（Day 1 交付物 5）](../../docs/02-plan/task-allocation.md) · 02-plan
 - [设计归档说明（Archive）](../../docs/03-design/archive/README.md) · 03-design
 - [归档：Day 1 底部 5-Tab 架构、四类用户画像与 TTS 语音主方案基线](../../docs/03-design/archive/day1-5tab-persona-tts-baseline.md) · 03-design
 - [史家胡同 · 漫游志 — 五屏低保真线框原型（Day 1）](../../docs/03-design/archive/day1-prototype.html) · 03-design
+- [史家胡同 · 漫游志](../../docs/03-design/archive/day2-voxel-delivery-report.md) · 03-design
 - [史家胡同 · 漫游志 — 正式首页 SVG 图标交付稿](../../docs/03-design/archive/formal-home-svg-icons.html) · 03-design
 - [史家胡同 · 漫游志 — V1 安卓软件产品确认稿](../../docs/03-design/archive/v1-app-spec-preview.html) · 03-design
 - [系统设计说明书（`DOC-02` · 预算 4 页 A4 · Day 1 交付物 3 & 4）](../../docs/03-design/design-spec.md) · 03-design
 - [工程实施约定（RN Android）](../../docs/03-design/engineering-guidelines.md) · 03-design
 - [正式首页已采用 SVG 资产清单](../../docs/03-design/formal-home-assets.md) · 03-design
-- [正式设计原型 · 首页草图说明](../../docs/03-design/formal-home-sketch.md) · 03-design
+- [正式设计原型 · 首页草图说明（Day 2 初期设计基线）](../../docs/03-design/formal-home-sketch.md) · 03-design
 - [体素资产契约 · FUNC-VOXEL-01](../../docs/03-design/voxel-assets.md) · 03-design
 - [Bug 与问题追踪台账](../../docs/04-process/bugs.md) · 04-process
 - [协作与变更追溯](../../docs/04-process/collaboration.md) · 04-process
@@ -92,21 +93,28 @@
 - [Day 1 站会记录（2026-12-21 · 下午 `13:00–13:30`）](../../docs/04-process/standups/day1.md) · 04-process
 - [Day 2 站会记录（待开展 · 下午 `13:00–13:30`）](../../docs/04-process/standups/day2.md) · 04-process
 - [Day 3 站会记录（待开展 · 下午 `13:00–13:20`）](../../docs/04-process/standups/day3.md) · 04-process
-- [Day 4 站会记录（待开展 · 下午 `13:00–13:20`）](../../docs/04-process/standups/day4.md) · 04-process
+- [Day 4 站会记录（会前模板 · 未另行留存独立会议纪要）](../../docs/04-process/standups/day4.md) · 04-process
 - [Day 5 站会记录（待开展 · 下午 `13:00–13:30`）](../../docs/04-process/standups/day5.md) · 04-process
 - [作业报告与正式提交文档写作规范](../../docs/04-process/submission-writing-guidelines.md) · 04-process
-- [ST-07a · 图鉴地点相册检查](../../docs/04-process/tests/atlas-photos-web.md) · 04-process
-- [Day 3 集成测试报告 · Android 模拟器](../../docs/04-process/tests/integration-test-day3.md) · 04-process
-- [Day 4 系统测试计划与报告模板（RN Android · 仅模拟器）](../../docs/04-process/tests/system-test-day4.md) · 04-process
-- [体素拍照核验 · FUNC-VOXEL-01 / IT-09](../../docs/04-process/tests/voxel-photo-verification.md) · 04-process
-- [单向漫游输入回归 · FUNC-VOXEL-01 / IT-09](../../docs/04-process/tests/voxel-walk.md) · 04-process
-- [Web 端功能联调与初审记录（2026-12-22）](../../docs/04-process/tests/web-integration-check-2026-12-22.md) · 04-process
+- [测试记录与旧截图归档说明（Archive）](../../docs/04-process/tests/archive/README.md) · 04-process
+- [ST-07a · 图鉴地点相册检查](../../docs/04-process/tests/archive/atlas-photos-web.md) · 04-process
+- [体素拍照核验 · FUNC-VOXEL-01 / IT-09](../../docs/04-process/tests/archive/voxel-photo-verification.md) · 04-process
+- [单向漫游输入回归 · FUNC-VOXEL-01 / IT-09](../../docs/04-process/tests/archive/voxel-walk.md) · 04-process
+- [Web 端功能联调与初审记录（2026-12-22）](../../docs/04-process/tests/archive/web-integration-check-2026-12-22.md) · 04-process
+- [Day 3 集成测试报告 · Android 模拟器（历史 10 点基线 `725452f`）](../../docs/04-process/tests/integration-test-day3.md) · 04-process
+- [Day 4 系统测试记录（RN Android · 含旧 10 点实测与新版 13 点待回归）](../../docs/04-process/tests/system-test-day4.md) · 04-process
 - [用户手册（草稿 · 预算 2 页 A4）](../../docs/05-manual/user-manual.md) · 05-manual
 - [答辩幻灯片提纲（9 页）与 10 分钟演示脚本](../../docs/06-summary-defense/archive/3feb58b/defense-outline-and-script.md) · 06-summary-defense
 - [史家胡同 · 漫游志 —— 课程设计答辩幻灯片](../../docs/06-summary-defense/archive/3feb58b/defense-slides.html) · 06-summary-defense
+- [《史家胡同 · 漫游志》软件工程答辩提纲](../../docs/06-summary-defense/defense-outline-and-script.md) · 06-summary-defense
+- [软件工程图集与数据字典](../../docs/06-summary-defense/engineering.md) · 06-summary-defense
 - [史家胡同 · 漫游志 —— 课程设计正式文档（10页 A4）](../../docs/06-summary-defense/formal-doc-pack.html) · 06-summary-defense
+- [《史家胡同 · 漫游志》软件工程课程设计答辩｜PPT 逐页内容稿](../../docs/06-summary-defense/ppt-content.md) · 06-summary-defense
 - [项目总结报告（草稿 · 预算 2 页 A4）](../../docs/06-summary-defense/project-summary.md) · 06-summary-defense
+- [静态资产怎么管理](../../docs/06-summary-defense/static-assets.md) · 06-summary-defense
+- [三人分工、开发过程与 AI 使用说明](../../docs/06-summary-defense/team-and-ai.md) · 06-summary-defense
 - [北京胡同旅游导览 · 文档导航](../../docs/README.md) · README.md
+- [胡同秋色 · 体素漫游](../../experiments/voxel-hutong/index.html) · experiments
 
 ## 本机作业交付
 
@@ -185,7 +193,7 @@
 - `作业交付/史家胡同体素建模任务书.md`
 - `作业交付/史家胡同街景取景图.html`
 
-## 全部 201 条提交
+## 全部 205 条提交
 
 按作者日期记录，含合并。文件数按首父差异计算，跨目录提交只计一次。
 
@@ -392,3 +400,7 @@
 | 2026-12-23 | `8173642` | 6 | docs(defense,manual): 同步 6 份 Day 5 交付材料与用户手册至最新 13 点与全屏白底口径 |
 | 2026-12-23 | `eb70299` | 5 | fix(home,web3d,poi): 首页初始相机避让摇杆、清理53号讲稿并恢复13点嵌入式体素包 |
 | 2026-12-23 | `3feb58b` | 11 | docs(day4,manual,defense): 同步采集表、手册、正式文档包与新版APK记录 |
+| 2026-12-23 | `8b24700` | 10 | docs(defense): 归档原答辩材料并梳理三人分工、AI 使用与全部提交 |
+| 2026-12-23 | `f19578d` | 8 | docs(design): 按 SQLite 实表与安卓实现补充七张工程图及数据字典 |
+| 2026-12-23 | `ee77dcb` | 8 | docs(defense): 按软件工程评分重排十分钟答辩并补充静态资产管理与问答 |
+| 2026-12-24 | `0b35945` | 2 | docs(defense): 编排十页答辩上屏文案、配图与三人讲稿 |

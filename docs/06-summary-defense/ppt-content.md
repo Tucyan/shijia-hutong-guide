@@ -156,8 +156,8 @@
 
 **配图与版式**　左半页排六个站号，第五站用朱红圆圈和“第 5 站”文字标注。右半页并列放下方两张竖屏截图，分别保留推荐走法入口和 24 号详情。图注写“旧版 10 点安卓集成测试截图，现场操作以当前安装版本为准”。第一张只显示列表上半段，完整六站用左侧文字列出。
 
-![旧版安卓概览中的推荐走法入口](../04-process/tests/core-android/route.png)
-![旧版安卓点击推荐第五站后的博物馆详情](../04-process/tests/core-android/stop5.png)
+![旧版安卓概览中的推荐走法入口](../04-process/tests/archive/core-android-10pt-725452f/route.png)
+![旧版安卓点击推荐第五站后的博物馆详情](../04-process/tests/archive/core-android-10pt-725452f/stop5.png)
 
 **现场讲稿与操作｜冯子轩讲，王子熙操作**
 
@@ -216,8 +216,8 @@
 
 **配图与版式**　左侧 54% 放对比表，右侧并排放两张截图。左图放大“2/10 · 收藏 2”，右图放大 24 号相册中的 QA-B 和 QA-A。图下分别写“升级前的图鉴统计”“升级后的 24 号双图”。表格统计来自测试记录，右图只证明双图保留。页脚写“旧版 10 点覆盖升级测试 · Pixel_9a 模拟器 · 飞行模式”。
 
-![升级前的图鉴统计](../04-process/tests/data-qa-android/03-legacy-atlas-2of10.png)
-![升级后的 24 号双图相册](../04-process/tests/data-qa-android/07-upgraded-24-album.png)
+![升级前的图鉴统计](../04-process/tests/archive/data-qa-android-10pt-1a8e6f6/03-legacy-atlas-2of10.png)
+![升级后的 24 号双图相册](../04-process/tests/archive/data-qa-android-10pt-1a8e6f6/07-upgraded-24-album.png)
 
 **讲稿｜王瑔涛**
 

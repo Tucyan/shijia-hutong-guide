@@ -1,4 +1,6 @@
-# 正式设计原型 · 首页草图说明
+# 正式设计原型 · 首页草图说明（Day 2 初期设计基线）
+
+> **时效说明（2026-12-24）**：本草图与同目录 [formal-home-hifi-map.jpg](formal-home-hifi-map.jpg) / [popup](formal-home-hifi-popup.jpg) 形成于 Day 2（2026-12-22），图面 `5/15`、`国赫宫` 及下文旧「仅西向东单向」表述属早期阶段设计。现行产品已更新为 **13 处核验展示点位**、概览 `R03` 六站推荐（[ADR-008](../01-research/adr-008-overview-walk.md)）、**西↔东自由前后漫游**（[ADR-009](../01-research/adr-009-bidirectional-free-roam.md)）、真全屏子视图与 `#FCFBF7` 通透白底，详见 [设计说明书](design-spec.md)。
 
 - **原图归档**：[formal-home-sketch.jpg](formal-home-sketch.jpg)（用户 2026-12-22 手绘定稿）
 - **定位**：《史家胡同 · 漫游志》正式首页布局与核心交互基线，采用**极简竖屏全屏俯视地图 + 轻 HUD** 设计（类似竖屏小游戏主界面）。
