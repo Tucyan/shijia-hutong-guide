@@ -85,12 +85,15 @@ export function SpotStoryModal({
   onRequestCheckin,
 }: SpotStoryModalProps) {
   const insets = useContext(SafeAreaInsetsContext) ?? ZERO_INSETS;
-  const { width: winWidth } = useWindowDimensions();
+  const { width: winWidth, height: winHeight } = useWindowDimensions();
+  const landscape = winWidth > winHeight;
+  const leftScrollRef = useRef<ScrollView | null>(null);
   const [tipsOpen, setTipsOpen] = useState(false);
   const bodyScrollRef = useRef<ScrollView | null>(null);
 
   useEffect(() => {
     setTipsOpen(false);
+    leftScrollRef.current?.scrollTo({ y: 0, animated: false });
     bodyScrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [spot?.id, visible]);
 
@@ -101,7 +104,9 @@ export function SpotStoryModal({
   const accent = STAMP_COLOR_MAP[spot.stampColor];
   const spotTitle = `${spot.houseNumber} · ${spot.name}`;
   const cleanName = getCleanSpotName(spot);
-  const heroHeight = Math.round(Math.min(240, Math.max(198, winWidth * 0.54)));
+  const heroHeight = landscape
+    ? Math.round(Math.min(240, Math.max(112, winHeight * 0.36)))
+    : Math.round(Math.min(240, Math.max(198, winWidth * 0.54)));
 
   const tagline = spot.tagline?.trim() ?? '';
   const intro = spot.intro?.trim() ?? '';
@@ -132,10 +137,146 @@ export function SpotStoryModal({
     onOpenAtlas && isStamped && !requireVoxelPhoto,
   );
 
+  const hero = (
+    <View style={[styles.heroWrap, landscape && styles.landscapeHero]}>
+      <HutongGateIllustration spotId={spot.id} accent={accent} height={heroHeight} />
+      <View style={styles.illusNote}>
+        <Text style={styles.illusNoteText}>{getHeroLabel(spot.id)}</Text>
+      </View>
+    </View>
+  );
+  const actions = (
+    <>
+      <View style={[styles.actionRow, landscape && styles.landscapeActions]}>
+        {onOpenAtlas ? (
+          <Pressable
+            onPress={() => onOpenAtlas(spot)}
+            accessibilityRole="button"
+            accessibilityLabel={`查看${spot.houseNumber}图鉴`}
+            style={({ pressed }) => [
+              styles.actionChip,
+              showAtlasPrimaryOnly
+                ? styles.actionChipPine
+                : styles.actionChipPaper,
+              pressed && styles.btnPressed,
+            ]}>
+            <Text
+              style={[
+                styles.actionChipText,
+                showAtlasPrimaryOnly
+                  ? styles.actionChipTextLight
+                  : styles.actionChipTextDark,
+              ]}>
+              查看图鉴
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {!showAtlasPrimaryOnly ? (
+          <Pressable
+            onPress={() => onRequestCheckin(spot)}
+            accessibilityRole="button"
+            accessibilityLabel={
+              requireVoxelPhoto
+                ? '去拍照打卡'
+                : isStamped
+                ? '已打卡'
+                : '去打卡'
+            }
+            style={({ pressed }) => [
+              styles.actionChip,
+              isStamped && !requireVoxelPhoto
+                ? styles.actionChipPine
+                : styles.actionChipVermilion,
+              pressed && styles.btnPressed,
+            ]}>
+            <Text
+              style={[
+                styles.actionChipText,
+                styles.actionChipTextLight,
+              ]}>
+              {requireVoxelPhoto
+                ? '拍照打卡'
+                : isStamped
+                ? '已打卡'
+                : '打卡'}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {showAudioPlaceholder ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isAudioPlaying ? '停止讲解' : '播放讲解'}
+            onPress={() => onPlayGuidePlaceholder?.(spot)}
+            style={({ pressed }) => [
+              styles.audioPlaceholderBtn,
+              isAudioPlaying && styles.audioPlayingBtn,
+              pressed && styles.btnPressed,
+            ]}>
+            <Text
+              style={[
+                styles.audioPlaceholderText,
+                isAudioPlaying && styles.audioPlayingText,
+              ]}>
+              {!spot.hasAudio
+                ? '播放讲解 · 录音待提供'
+                : isAudioPlaying
+                ? '停止讲解'
+                : '播放讲解'}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {requireVoxelPhoto ? (
+        <Text style={styles.voxelCheckinHint}>
+          体素内打卡须回到街景对准拍照验证
+        </Text>
+      ) : null}
+    </>
+  );
+  const footer = (
+    <View
+      style={[
+        styles.footerBar,
+        landscape ? styles.landscapeFooter : { paddingBottom: Math.max(insets.bottom, 12) },
+      ]}>
+      <GameButton
+        testID="story-visit-tips-btn"
+        accessibilityLabel="参观贴士"
+        label="参观贴士"
+        variant="paper"
+        compact
+        icon={
+          <PaperHintGlyph
+            variant="tip"
+            size={15}
+            color={COLORS.slateRoof}
+          />
+        }
+        onPress={() => setTipsOpen(true)}
+        style={styles.footerTipsBtn}
+      />
+
+      <GameButton
+        accessibilityLabel="读完返回"
+        label="读完返回"
+        variant="vermilion"
+        compact
+        onPress={onClose}
+        style={styles.footerCloseBtn}
+      />
+    </View>
+  );
+
   return (
     <Modal
       visible={visible}
       transparent={false}
+      statusBarTranslucent
+      navigationBarTranslucent
+      supportedOrientations={['portrait', 'landscape']}
       animationType="slide"
       presentationStyle="fullScreen"
       onRequestClose={onClose}>
@@ -143,22 +284,22 @@ export function SpotStoryModal({
         style={[
           styles.screen,
           {
-            paddingTop: Math.max(insets.top, 8),
-            paddingLeft: insets.left,
-            paddingRight: insets.right,
+            paddingTop: Math.max(insets.top, landscape ? 4 : 8),
+            paddingLeft: landscape ? Math.max(insets.left, 12) : insets.left,
+            paddingRight: landscape ? Math.max(insets.right, 12) : insets.right,
           },
         ]}>
         <PaperTextureOverlay opacity={0.08} />
 
         {/* 顶部固定导航栏：返回 + 门牌院名 + 收藏 */}
-        <View style={styles.header}>
+        <View style={[styles.header, landscape && styles.landscapeHeader]}>
           <TactileIconBtn
             accessibilityLabel="关闭故事卡"
             onPress={onClose}>
             <BackArrowIcon size={20} />
           </TactileIconBtn>
 
-          <View style={styles.headerCenter}>
+          <View style={[styles.headerCenter, landscape && styles.landscapeTitle]}>
             <Text style={styles.headerHouse} numberOfLines={1}>
               {spot.houseNumber}
             </Text>
@@ -174,115 +315,39 @@ export function SpotStoryModal({
           </TactileIconBtn>
         </View>
 
-        <View testID="story-content-area" style={styles.bodyWrap}>
+        <View
+          testID="story-content-area"
+          style={[
+            styles.bodyWrap,
+            landscape && styles.landscapeBody,
+            landscape && { paddingBottom: Math.max(insets.bottom, 6) + 2 },
+          ]}>
+          {landscape && (
+            <ScrollView
+              ref={leftScrollRef}
+              testID="story-landscape-left"
+              style={styles.landscapeLeft}
+              contentContainerStyle={styles.landscapeLeftContent}
+              showsVerticalScrollIndicator={false}>
+              {hero}
+              {actions}
+              {footer}
+            </ScrollView>
+          )}
           <ScrollView
             ref={bodyScrollRef}
             testID="story-body-scroll"
             style={styles.bodyScroll}
             contentContainerStyle={styles.bodyContent}
             showsVerticalScrollIndicator={false}>
-            {/* 顶部全宽故事主图 */}
-            <View style={styles.heroWrap}>
-              <HutongGateIllustration spotId={spot.id} accent={accent} height={heroHeight} />
-              <View style={styles.illusNote}>
-                <Text style={styles.illusNoteText}>{getHeroLabel(spot.id)}</Text>
-              </View>
-            </View>
-
-            <View style={styles.readingColumn}>
-              {/* 门牌与院落标题条 */}
-              <View style={[styles.titleCard, { borderLeftColor: accent }]}>
-                <Text style={styles.titleText}>{spotTitle}</Text>
-              </View>
-
-              {/* 操作条：查看图鉴 / 打卡 / 预留播放讲解 */}
-              <View style={styles.actionRow}>
-                {onOpenAtlas ? (
-                  <Pressable
-                    onPress={() => onOpenAtlas(spot)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`查看${spot.houseNumber}图鉴`}
-                    style={({ pressed }) => [
-                      styles.actionChip,
-                      showAtlasPrimaryOnly
-                        ? styles.actionChipPine
-                        : styles.actionChipPaper,
-                      pressed && styles.btnPressed,
-                    ]}>
-                    <Text
-                      style={[
-                        styles.actionChipText,
-                        showAtlasPrimaryOnly
-                          ? styles.actionChipTextLight
-                          : styles.actionChipTextDark,
-                      ]}>
-                      查看图鉴
-                    </Text>
-                  </Pressable>
-                ) : null}
-
-                {!showAtlasPrimaryOnly ? (
-                  <Pressable
-                    onPress={() => onRequestCheckin(spot)}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      requireVoxelPhoto
-                        ? '去拍照打卡'
-                        : isStamped
-                        ? '已打卡'
-                        : '去打卡'
-                    }
-                    style={({ pressed }) => [
-                      styles.actionChip,
-                      isStamped && !requireVoxelPhoto
-                        ? styles.actionChipPine
-                        : styles.actionChipVermilion,
-                      pressed && styles.btnPressed,
-                    ]}>
-                    <Text
-                      style={[
-                        styles.actionChipText,
-                        styles.actionChipTextLight,
-                      ]}>
-                      {requireVoxelPhoto
-                        ? '拍照打卡'
-                        : isStamped
-                        ? '已打卡'
-                        : '打卡'}
-                    </Text>
-                  </Pressable>
-                ) : null}
-
-                {showAudioPlaceholder ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={isAudioPlaying ? '停止讲解' : '播放讲解'}
-                    onPress={() => onPlayGuidePlaceholder?.(spot)}
-                    style={({ pressed }) => [
-                      styles.audioPlaceholderBtn,
-                      isAudioPlaying && styles.audioPlayingBtn,
-                      pressed && styles.btnPressed,
-                    ]}>
-                    <Text
-                      style={[
-                        styles.audioPlaceholderText,
-                        isAudioPlaying && styles.audioPlayingText,
-                      ]}>
-                      {!spot.hasAudio
-                        ? '播放讲解 · 录音待提供'
-                        : isAudioPlaying
-                        ? '停止讲解'
-                        : '播放讲解'}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-
-              {requireVoxelPhoto ? (
-                <Text style={styles.voxelCheckinHint}>
-                  体素内打卡须回到街景对准拍照验证
-                </Text>
-              ) : null}
+            {!landscape && hero}
+            <View style={[styles.readingColumn, landscape && styles.landscapeReading]}>
+              {!landscape && (
+                <View style={[styles.titleCard, { borderLeftColor: accent }]}>
+                  <Text style={styles.titleText}>{spotTitle}</Text>
+                </View>
+              )}
+              {!landscape && actions}
 
               {requireVoxelPhoto && spot.id === 'H01-P007' ? (
                 <Text
@@ -396,38 +461,7 @@ export function SpotStoryModal({
             </View>
           </ScrollView>
 
-          {/* 底部固定操作栏：参观贴士弹窗入口 + 读完返回 */}
-          <View
-            style={[
-              styles.footerBar,
-              { paddingBottom: Math.max(insets.bottom, 12) },
-            ]}>
-            <GameButton
-              testID="story-visit-tips-btn"
-              accessibilityLabel="参观贴士"
-              label="参观贴士"
-              variant="paper"
-              compact
-              icon={
-                <PaperHintGlyph
-                  variant="tip"
-                  size={15}
-                  color={COLORS.slateRoof}
-                />
-              }
-              onPress={() => setTipsOpen(true)}
-              style={styles.footerTipsBtn}
-            />
-
-            <GameButton
-              accessibilityLabel="读完返回"
-              label="读完返回"
-              variant="vermilion"
-              compact
-              onPress={onClose}
-              style={styles.footerCloseBtn}
-            />
-          </View>
+          {!landscape && footer}
         </View>
       </View>
 
@@ -478,6 +512,26 @@ const styles = StyleSheet.create({
   bodyWrap: {
     flex: 1,
   },
+  landscapeHeader: { paddingVertical: 4, paddingHorizontal: 10 },
+  landscapeTitle: { flexDirection: 'row', gap: 8 },
+  landscapeBody: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 10,
+    paddingTop: 8,
+  },
+  landscapeLeft: { width: '41%', flexGrow: 0, flexShrink: 0 },
+  landscapeLeftContent: { gap: 8, paddingBottom: 6 },
+  landscapeHero: { overflow: 'hidden', borderRadius: 12 },
+  landscapeActions: { gap: 6, justifyContent: 'center' },
+  landscapeFooter: {
+    paddingHorizontal: 0,
+    paddingTop: 0,
+    borderTopWidth: 0,
+    backgroundColor: 'transparent',
+    gap: 8,
+  },
+  landscapeReading: { paddingHorizontal: 0, paddingTop: 0 },
   bodyScroll: {
     flex: 1,
   },

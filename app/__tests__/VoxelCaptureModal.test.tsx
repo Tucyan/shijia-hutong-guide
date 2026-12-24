@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, StyleSheet, Text } from 'react-native';
+import { Image, Modal, StyleSheet, Text } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import {
   CAPTURE_REASON_MESSAGES,
@@ -171,6 +171,10 @@ describe('VoxelCaptureModal 竖图/横图等比完整展示', () => {
       );
     });
 
+    const modal = tree.root.findByType(Modal);
+    expect(modal.props.statusBarTranslucent).toBe(true);
+    expect(modal.props.navigationBarTranslucent).toBe(true);
+    expect(modal.props.supportedOrientations).toEqual(['portrait', 'landscape']);
     const img = tree.root.findByProps({ testID: 'voxel-capture-image' });
     expect(img.props.resizeMode).toBe('contain');
     expect(img.props.source).toEqual({

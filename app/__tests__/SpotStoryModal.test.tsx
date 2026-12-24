@@ -69,6 +69,38 @@ describe('SpotStoryModal vertical full content & VisitTipsModal', () => {
     act(() => renderer.unmount());
   });
 
+  test('横屏故事页铺满窗口，左侧保留操作，右侧独立阅读，转回竖屏恢复单栏', () => {
+    const rn = require('react-native') as typeof import('react-native');
+    const dimensions = jest.spyOn(rn, 'useWindowDimensions').mockReturnValue({
+      width: 923, height: 411, scale: 2.625, fontScale: 1,
+    });
+    const { renderer, props } = renderModal({
+      requireVoxelPhoto: true,
+      onOpenAtlas: jest.fn(),
+      showAudioPlaceholder: true,
+    });
+    try {
+      const modal = renderer.root.findAllByType(rn.Modal)[0];
+      expect(modal.props.statusBarTranslucent).toBe(true);
+      expect(modal.props.navigationBarTranslucent).toBe(true);
+      expect(modal.props.supportedOrientations).toContain('landscape');
+      const left = renderer.root.findByProps({ testID: 'story-landscape-left' });
+      const right = renderer.root.findByProps({ testID: 'story-body-scroll' });
+      expect(left.findByProps({ testID: 'story-visit-tips-btn' })).toBeDefined();
+      expect(right.findByProps({ testID: 'story-intro-section' })).toBeDefined();
+      expect(right.findByProps({ testID: 'story-narrative-section' })).toBeDefined();
+      act(() => left.findByProps({ accessibilityLabel: '去拍照打卡' }).props.onPress());
+      expect(props.onRequestCheckin).toHaveBeenCalledWith(SPOT_51);
+      dimensions.mockReturnValue({ width: 411, height: 923, scale: 2.625, fontScale: 1 });
+      act(() => { renderer.update(<SpotStoryModal {...props} />); });
+      expect(renderer.root.findAllByProps({ testID: 'story-landscape-left' })).toHaveLength(0);
+      expect(collectText(renderer)).toContain(SPOT_51.tagline);
+    } finally {
+      act(() => renderer.unmount());
+      dimensions.mockRestore();
+    }
+  });
+
   test('renders both intro and all story pages vertically without hiding page 2', () => {
     const { renderer } = renderModal();
     const intro = renderer.root.findByProps({ testID: 'story-intro-section' });

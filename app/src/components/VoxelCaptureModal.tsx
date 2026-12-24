@@ -11,6 +11,7 @@ import {
   type ImageLoadEventData,
   type NativeSyntheticEvent,
 } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { GameButton } from './GamePrimitives';
 import { CameraIcon, SpotEmblemIcon } from './icons/HutongIcons';
 import { STAMP_DISCLAIMER_TEXT } from '../data/hutongPreviewData';
@@ -197,6 +198,7 @@ export function VoxelCaptureModal({
   onWriteJournal,
 }: VoxelCaptureModalProps) {
   const { width: winWidth, height: winHeight } = useWindowDimensions();
+  const insets = React.useContext(SafeAreaInsetsContext);
   const [imageBroken, setImageBroken] = useState(false);
   const [naturalSize, setNaturalSize] = useState<{
     width: number;
@@ -224,13 +226,21 @@ export function VoxelCaptureModal({
   const safeWinH =
     Number.isFinite(winHeight) && winHeight > 0 ? winHeight : 844;
   const isCompactLandscape = safeWinW > safeWinH && safeWinH <= 520;
-  const cardMaxWidth = isCompactLandscape
-    ? Math.min(640, Math.max(420, safeWinW - 40))
-    : 360;
-  const cardMaxHeight = Math.max(
-    isCompactLandscape ? 260 : 320,
-    safeWinH - (isCompactLandscape ? 24 : 36),
+  // Only the card avoids system bars. The dim layer fills the whole window.
+  const side = isCompactLandscape ? 18 : 16;
+  const vertical = isCompactLandscape ? 10 : 16;
+  const safePadding = {
+    paddingLeft: Math.max(side, insets?.left ?? 0),
+    paddingRight: Math.max(side, insets?.right ?? 0),
+    paddingTop: Math.max(vertical, insets?.top ?? 0),
+    paddingBottom: Math.max(vertical, insets?.bottom ?? 0),
+  };
+  const cardMaxWidth = Math.min(
+    isCompactLandscape ? 640 : 360,
+    safeWinW - safePadding.paddingLeft - safePadding.paddingRight,
   );
+  const cardMaxHeight =
+    safeWinH - safePadding.paddingTop - safePadding.paddingBottom;
   const frameSize = computePreviewFrameSize(
     safeWinW,
     safeWinH,
@@ -275,10 +285,13 @@ export function VoxelCaptureModal({
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      supportedOrientations={['portrait', 'landscape']}
       animationType="fade"
       onRequestClose={onClose}>
       <Pressable
-        style={[styles.backdrop, isCompactLandscape && styles.backdropLandscape]}
+        style={[styles.backdrop, safePadding]}
         onPress={onClose}>
         <Pressable
           style={[
@@ -459,11 +472,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(28, 22, 17, 0.56)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 16,
-  },
-  backdropLandscape: {
-    paddingVertical: 10,
-    paddingHorizontal: 18,
   },
   card: {
     width: '100%',
