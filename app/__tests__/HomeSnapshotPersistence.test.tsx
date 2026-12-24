@@ -643,4 +643,68 @@ describe('HomeSnapshotPersistence：图鉴/手记往返保留首页状态与漫�
       renderer.unmount();
     });
   });
+
+  test('FormalHomeScreen 院落弹层支持「播放讲解 / 停止讲解」按钮并回调当前点位', () => {
+    const onToggleGuideAudio = jest.fn();
+    let renderer!: ReactTestRenderer.ReactTestRenderer;
+    act(() => {
+      renderer = ReactTestRenderer.create(
+        <FormalHomeScreen
+          stampedIds={[]}
+          initialPlayerY={1200}
+          initialCamera={{ x: 50, y: 700, scale: 1.0 }}
+          initialSelectedSpotId="H01-P018"
+          onOpenAtlas={jest.fn()}
+          onOpenJournal={jest.fn()}
+          onOpenRoam={jest.fn()}
+          onOpenOverview={jest.fn()}
+          onOpenSearch={jest.fn()}
+          onOpenStory={jest.fn()}
+          onRequestCheckin={jest.fn()}
+          playingAudioSpotId={null}
+          onToggleGuideAudio={onToggleGuideAudio}
+        />,
+      );
+    });
+
+    const playBtn = findPressableByLabel(renderer, '播放13号讲解');
+    expect(
+      playBtn.findAllByProps({}).some(n => n.props?.children === '播放讲解'),
+    ).toBe(true);
+    act(() => {
+      playBtn.props.onPress();
+    });
+    expect(onToggleGuideAudio).toHaveBeenCalledTimes(1);
+    expect(onToggleGuideAudio.mock.calls[0][0].id).toBe('H01-P018');
+
+    act(() => {
+      renderer.update(
+        <FormalHomeScreen
+          stampedIds={['H01-P018']}
+          initialPlayerY={1200}
+          initialCamera={{ x: 50, y: 700, scale: 1.0 }}
+          initialSelectedSpotId="H01-P018"
+          onOpenAtlas={jest.fn()}
+          onOpenJournal={jest.fn()}
+          onOpenRoam={jest.fn()}
+          onOpenOverview={jest.fn()}
+          onOpenSearch={jest.fn()}
+          onOpenStory={jest.fn()}
+          onRequestCheckin={jest.fn()}
+          playingAudioSpotId="H01-P018"
+          onToggleGuideAudio={onToggleGuideAudio}
+        />,
+      );
+    });
+
+    const stopBtn = findPressableByLabel(renderer, '停止13号讲解');
+    expect(
+      stopBtn.findAllByProps({}).some(n => n.props?.children === '停止讲解'),
+    ).toBe(true);
+    expect(findPressableByLabel(renderer, '查看13号图鉴')).toBeDefined();
+
+    act(() => {
+      renderer.unmount();
+    });
+  });
 });

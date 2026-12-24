@@ -24,6 +24,7 @@ import {
   ShoujiColorIcon,
   TujianColorIcon,
 } from '../components/icons/FormalHomeAssets';
+import { SpeakerIcon } from '../components/icons/HutongIcons';
 import { getMapPlacementForSpot } from '../components/icons/MapArtwork';
 import {
   DISPLAY_SPOTS,
@@ -234,6 +235,10 @@ export interface FormalHomeScreenProps {
   onOpenSearch: () => void;
   onOpenStory: (spot: HutongSpot) => void;
   onRequestCheckin: (spot: HutongSpot) => void;
+  /** 当前正在播放离线语音讲解的点位 ID */
+  playingAudioSpotId?: string | null;
+  /** 点击首页院落弹层「播放讲解 / 停止讲解」回调 */
+  onToggleGuideAudio?: (spot: HutongSpot) => void;
 }
 
 export function FormalHomeScreen({
@@ -251,6 +256,8 @@ export function FormalHomeScreen({
   onOpenSearch,
   onOpenStory,
   onRequestCheckin,
+  playingAudioSpotId = null,
+  onToggleGuideAudio,
 }: FormalHomeScreenProps) {
   const insets = useSafeAreaInsets();
   const appData = useOptionalAppData();
@@ -618,7 +625,7 @@ export function FormalHomeScreen({
   const topPad = Math.max(insets.top, 12);
   const bottomPad = Math.max(insets.bottom, 34);
 
-  const popupCardW = Math.min(242, Math.max(198, viewport.width - 36));
+  const popupCardW = Math.min(258, Math.max(208, viewport.width - 36));
   const selectedPlacement = useMemo(
     () => (selectedSpot ? getMapPlacementForSpot(selectedSpot) : null),
     [selectedSpot],
@@ -890,32 +897,70 @@ export function FormalHomeScreen({
               <Text style={styles.popupChevron}>›</Text>
             </Pressable>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                displayStampedIds.includes(selectedSpot.id)
-                  ? `查看${selectedSpot.houseNumber}图鉴`
-                  : `打卡${selectedSpot.houseNumber}`
-              }
-              onPress={() => {
-                if (displayStampedIds.includes(selectedSpot.id)) {
-                  onOpenAtlas(captureSnapshot(), selectedSpot.id);
-                  return;
+            <View style={styles.popupActionRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  playingAudioSpotId === selectedSpot.id
+                    ? `停止${selectedSpot.houseNumber}讲解`
+                    : `播放${selectedSpot.houseNumber}讲解`
                 }
-                onRequestCheckin(selectedSpot);
-              }}
-              style={({ pressed }) => [
-                styles.stampActionBtn,
-                displayStampedIds.includes(selectedSpot.id) &&
-                  styles.stampActionDone,
-                pressed && styles.stampActionPressed,
-              ]}>
-              <Text style={styles.stampActionText}>
-                {displayStampedIds.includes(selectedSpot.id)
-                  ? '查看图鉴'
-                  : '打卡'}
-              </Text>
-            </Pressable>
+                testID="home-popup-audio-btn"
+                onPress={() => onToggleGuideAudio?.(selectedSpot)}
+                style={({ pressed }) => [
+                  styles.audioActionBtn,
+                  playingAudioSpotId === selectedSpot.id &&
+                    styles.audioActionPlaying,
+                  pressed && styles.stampActionPressed,
+                ]}>
+                <SpeakerIcon
+                  size={15}
+                  color={
+                    playingAudioSpotId === selectedSpot.id
+                      ? COLORS.cream
+                      : COLORS.slateRoof
+                  }
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.audioActionText,
+                    playingAudioSpotId === selectedSpot.id &&
+                      styles.audioActionPlayingText,
+                  ]}>
+                  {playingAudioSpotId === selectedSpot.id
+                    ? '停止讲解'
+                    : '播放讲解'}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  displayStampedIds.includes(selectedSpot.id)
+                    ? `查看${selectedSpot.houseNumber}图鉴`
+                    : `打卡${selectedSpot.houseNumber}`
+                }
+                onPress={() => {
+                  if (displayStampedIds.includes(selectedSpot.id)) {
+                    onOpenAtlas(captureSnapshot(), selectedSpot.id);
+                    return;
+                  }
+                  onRequestCheckin(selectedSpot);
+                }}
+                style={({ pressed }) => [
+                  styles.stampActionBtn,
+                  displayStampedIds.includes(selectedSpot.id) &&
+                    styles.stampActionDone,
+                  pressed && styles.stampActionPressed,
+                ]}>
+                <Text numberOfLines={1} style={styles.stampActionText}>
+                  {displayStampedIds.includes(selectedSpot.id)
+                    ? '查看图鉴'
+                    : '打卡'}
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       ) : null}
@@ -1212,12 +1257,48 @@ const styles = StyleSheet.create({
     fontSize: 22,
     color: COLORS.muted,
   },
-  stampActionBtn: {
+  popupActionRow: {
     marginTop: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  audioActionBtn: {
+    flex: 1.05,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    backgroundColor: '#FAF9F6',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 9,
+    borderWidth: 1.2,
+    borderColor: '#E6DECF',
+    borderBottomWidth: 3,
+    borderBottomColor: '#DCD2C1',
+  },
+  audioActionPlaying: {
+    backgroundColor: '#2F6F5E',
+    borderColor: '#25584A',
+    borderBottomColor: '#1E463B',
+  },
+  audioActionText: {
+    color: COLORS.slateRoof,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  audioActionPlayingText: {
+    color: COLORS.cream,
+  },
+  stampActionBtn: {
+    flex: 1,
     backgroundColor: COLORS.vermilion,
     borderRadius: 999,
+    paddingHorizontal: 8,
     paddingVertical: 9,
     alignItems: 'center',
+    justifyContent: 'center',
     borderBottomWidth: 3,
     borderBottomColor: COLORS.vermilionDeep,
   },

@@ -524,6 +524,8 @@ function AppShell() {
 
   const handleOpenAtlas = useCallback(
     (snapshot?: HomeRoamSnapshot, initialSpotId?: string | null) => {
+      void stopNarration();
+      setPlayingAudioSpotId(null);
       if (snapshot) {
         setHomeSnapshot(snapshot);
       }
@@ -550,6 +552,8 @@ function AppShell() {
         setVoxelOverlay('atlas');
         return;
       }
+      void stopNarration();
+      setPlayingAudioSpotId(null);
       if (screen === 'home') {
         const snap = homeSnapshotGetterRef.current?.();
         if (snap) {
@@ -562,6 +566,8 @@ function AppShell() {
   );
 
   const handleOpenJournal = useCallback((snapshot?: HomeRoamSnapshot) => {
+    void stopNarration();
+    setPlayingAudioSpotId(null);
     if (snapshot) {
       setHomeSnapshot(snapshot);
     }
@@ -574,6 +580,8 @@ function AppShell() {
       startProgress = 0,
       snapshot?: HomeRoamSnapshot,
     ) => {
+      void stopNarration();
+      setPlayingAudioSpotId(null);
       // 两边只同步东西位置，不固定西口、不吸附建筑、不经过 2.5D 选站页
       const validSpotId = spotId && isDisplaySpotId(spotId) ? spotId : null;
       const clampedProgress = Number.isFinite(startProgress)
@@ -857,6 +865,8 @@ function AppShell() {
           onOpenSearch={() => setSearchOpen(true)}
           onOpenStory={handleOpenStory}
           onRequestCheckin={handleRequestCheckin}
+          playingAudioSpotId={playingAudioSpotId}
+          onToggleGuideAudio={handleToggleGuideAudio}
         />
       )}
 
